@@ -61,37 +61,94 @@ class HomeTab extends StatelessWidget {
         ?.toLowerCase();
     final String? latestMoodLabel = _moodLabels[latestMood];
 
+    // ── Shared cycle-date math, used by both the hero header and the
+    // phase cards below, so both reflect the exact same phase windows. ──
+    final DateTime cycleStart = activePeriod != null
+        ? DateTime.parse(activePeriod.startDate)
+        : (state.cycles.isEmpty
+              ? DateTime.now()
+              : DateTime.parse(state.cycles.first.startDate));
+
+    final menstruationStart = cycleStart;
+    final menstruationEnd = cycleStart.add(Duration(days: state.pLen - 1));
+    final ovulationStart = cycleStart.add(const Duration(days: 13));
+    final ovulationEnd = cycleStart.add(const Duration(days: 14));
+    final follicularStart = menstruationEnd.add(const Duration(days: 1));
+    final follicularEnd = ovulationStart.subtract(const Duration(days: 1));
+    final lutealStart = ovulationEnd.add(const Duration(days: 1));
+    final lutealEnd = cycleStart.add(Duration(days: state.cyLen - 1));
+
+    final today = DateTime.now();
+    bool inRange(DateTime s, DateTime e) =>
+        !today.isBefore(DateTime(s.year, s.month, s.day)) &&
+        !today.isAfter(DateTime(e.year, e.month, e.day));
+
+    final menstruationActive =
+        activePeriod != null || inRange(menstruationStart, menstruationEnd);
+    final follicularActive =
+        !menstruationActive && inRange(follicularStart, follicularEnd);
+    final ovulationActive = inRange(ovulationStart, ovulationEnd);
+    final lutealActive = inRange(lutealStart, lutealEnd);
+
+    final cycleDayNumber = today.difference(cycleStart).inDays + 1;
+    final nextPeriodStart = cycleStart.add(Duration(days: state.cyLen));
+    final daysUntilPeriod = nextPeriodStart.difference(today).inDays;
+
+    String phaseLabel;
+    if (menstruationActive) {
+      phaseLabel = "MENSTRUAL PHASE";
+    } else if (follicularActive) {
+      phaseLabel = "FOLLICULAR PHASE";
+    } else if (ovulationActive) {
+      phaseLabel = "OVULATION PHASE";
+    } else if (lutealActive) {
+      final lutealMidpoint = lutealStart.add(
+        Duration(days: lutealEnd.difference(lutealStart).inDays ~/ 2),
+      );
+      phaseLabel = today.isBefore(lutealMidpoint)
+          ? "EARLY LUTEAL PHASE"
+          : "LATE LUTEAL PHASE";
+    } else {
+      phaseLabel = "${ci.status.name.toUpperCase()} PHASE";
+    }
+
+    String pregnancyChanceLabel;
+    if (ovulationActive) {
+      pregnancyChanceLabel = "High chance of pregnancy";
+    } else if (follicularActive &&
+        ovulationStart.difference(today).inDays <= 3) {
+      pregnancyChanceLabel = "Moderate chance of pregnancy";
+    } else {
+      pregnancyChanceLabel = "Low chance of pregnancy";
+    }
+
     return Scaffold(
       backgroundColor: const Color(0xFFFAF9F8),
       body: SafeArea(
+        bottom: false,
         child: ListView(
-          padding: const EdgeInsets.symmetric(vertical: 24),
+          padding: const EdgeInsets.only(bottom: 24),
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    "Welcome back, bestie",
-                    style: GoogleFonts.outfit(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF2D1B14),
+            // ── Header + hero "Period in N days" card ──
+            _HeroHeader(
+              userInitials: _initialsFor(state),
+              phaseLabel: phaseLabel,
+              daysUntilPeriod: daysUntilPeriod,
+              cycleDayNumber: cycleDayNumber,
+              pregnancyChanceLabel: pregnancyChanceLabel,
+              onPhaseTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => CycleInsightsScreen(
+                      dayNumber: cycleDayNumber,
+                      phase: phaseLabel,
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    "Here's your insight for today",
-                    style: GoogleFonts.outfit(
-                      fontSize: 16,
-                      color: const Color(0xFFA89B94),
-                    ),
-                  ),
-                ],
-              ),
+                );
+              },
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 44),
 
             // Cycle Phases section
             Padding(
@@ -99,8 +156,8 @@ class HomeTab extends StatelessWidget {
               child: Text(
                 "Your Cycle Phases",
                 style: GoogleFonts.outfit(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
                   color: const Color(0xFF2D1B14),
                 ),
               ),
@@ -108,209 +165,166 @@ class HomeTab extends StatelessWidget {
             const SizedBox(height: 12),
 
             // Horizontal Phase Cards
-            Builder(
-              builder: (context) {
-                final DateTime cycleStart = activePeriod != null
-                    ? DateTime.parse(activePeriod.startDate)
-                    : (state.cycles.isEmpty
-                          ? DateTime.now()
-                          : DateTime.parse(state.cycles.first.startDate));
-
-                final menstruationStart = cycleStart;
-                final menstruationEnd = cycleStart.add(
-                  Duration(days: state.pLen - 1),
-                );
-                final ovulationStart = cycleStart.add(const Duration(days: 13));
-                final ovulationEnd = cycleStart.add(const Duration(days: 14));
-                final follicularStart = menstruationEnd.add(
-                  const Duration(days: 1),
-                );
-                final follicularEnd = ovulationStart.subtract(
-                  const Duration(days: 1),
-                );
-                final lutealStart = ovulationEnd.add(const Duration(days: 1));
-                final lutealEnd = cycleStart.add(
-                  Duration(days: state.cyLen - 1),
-                );
-
-                final today = DateTime.now();
-                bool inRange(DateTime s, DateTime e) =>
-                    !today.isBefore(DateTime(s.year, s.month, s.day)) &&
-                    !today.isAfter(DateTime(e.year, e.month, e.day));
-
-                final menstruationActive =
-                    activePeriod != null ||
-                    inRange(menstruationStart, menstruationEnd);
-                final follicularActive =
-                    !menstruationActive &&
-                    inRange(follicularStart, follicularEnd);
-                final ovulationActive = inRange(ovulationStart, ovulationEnd);
-                final lutealActive = inRange(lutealStart, lutealEnd);
-
-                return SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
-                    children: [
-                      _PhaseCard(
-                        title: "Menstruation",
-                        icon: "🩸",
-                        dateLabel: _fmtDate(menstruationStart),
-                        desc: menstruationActive
-                            ? "Day ${today.difference(menstruationStart).inDays + 1} of ${state.pLen}"
-                            : "${state.pLen} days",
-                        gradientColors: const [
-                          Color(0xFFFFD7D2),
-                          Color(0xFFFFF1EE),
-                        ],
-                        accentColor: const Color(0xFFE85D75),
-                        isActive: menstruationActive,
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => CycleInsightsScreen(
-                                dayNumber:
-                                    today.difference(cycleStart).inDays + 1,
-                                phase: "Menstruation",
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                      _PhaseCard(
-                        title: "Follicular Phase",
-                        icon: "🌱",
-                        dateLabel: _fmtDate(follicularStart),
-                        desc: "Energy rising",
-                        gradientColors: const [
-                          Color(0xFFDCEFD3),
-                          Color(0xFFF1F8EC),
-                        ],
-                        accentColor: const Color(0xFF6BAA5C),
-                        isActive: follicularActive,
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => CycleInsightsScreen(
-                                dayNumber:
-                                    today.difference(cycleStart).inDays + 1,
-                                phase: "Follicular Phase",
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                      _PhaseCard(
-                        title: "Ovulation",
-                        icon: "✨",
-                        dateLabel: _fmtDate(ovulationStart),
-                        desc: "Peak fertility",
-                        gradientColors: const [
-                          Color(0xFFD9C7F0),
-                          Color(0xFFF1E9FA),
-                        ],
-                        accentColor: const Color(0xFF7B5EA7),
-                        isActive: ovulationActive,
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => CycleInsightsScreen(
-                                dayNumber:
-                                    today.difference(cycleStart).inDays + 1,
-                                phase: "Ovulation",
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                      _PhaseCard(
-                        title: "Luteal Phase",
-                        icon: "🌙",
-                        dateLabel: _fmtDate(lutealStart),
-                        desc: "Winding down",
-                        gradientColors: const [
-                          Color(0xFFCFE3E6),
-                          Color(0xFFEFF6F7),
-                        ],
-                        accentColor: const Color(0xFF4E8B93),
-                        isActive: lutealActive,
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => CycleInsightsScreen(
-                                dayNumber:
-                                    today.difference(cycleStart).inDays + 1,
-                                phase: "Luteal Phase",
-                              ),
-                            ),
-                          );
-                        },
-                      ),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  _PhaseCard(
+                    title: "Menstruation",
+                    icon: "🩸",
+                    dateLabel: _fmtDate(menstruationStart),
+                    desc: menstruationActive
+                        ? "Day ${today.difference(menstruationStart).inDays + 1} of ${state.pLen}"
+                        : "${state.pLen} days",
+                    gradientColors: const [
+                      Color(0xFFFFD7D2),
+                      Color(0xFFFFF1EE),
                     ],
+                    accentColor: const Color(0xFFE85D75),
+                    isActive: menstruationActive,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => CycleInsightsScreen(
+                            dayNumber: today.difference(cycleStart).inDays + 1,
+                            phase: "Menstruation",
+                          ),
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
+                  _PhaseCard(
+                    title: "Follicular Phase",
+                    icon: "🌱",
+                    dateLabel: _fmtDate(follicularStart),
+                    desc: "Energy rising",
+                    gradientColors: const [
+                      Color(0xFFDCEFD3),
+                      Color(0xFFF1F8EC),
+                    ],
+                    accentColor: const Color(0xFF6BAA5C),
+                    isActive: follicularActive,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => CycleInsightsScreen(
+                            dayNumber: today.difference(cycleStart).inDays + 1,
+                            phase: "Follicular Phase",
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  _PhaseCard(
+                    title: "Ovulation",
+                    icon: "✨",
+                    dateLabel: _fmtDate(ovulationStart),
+                    desc: "Peak fertility",
+                    gradientColors: const [
+                      Color(0xFFD9C7F0),
+                      Color(0xFFF1E9FA),
+                    ],
+                    accentColor: const Color(0xFF7B5EA7),
+                    isActive: ovulationActive,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => CycleInsightsScreen(
+                            dayNumber: today.difference(cycleStart).inDays + 1,
+                            phase: "Ovulation",
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  _PhaseCard(
+                    title: "Luteal Phase",
+                    icon: "🌙",
+                    dateLabel: _fmtDate(lutealStart),
+                    desc: "Winding down",
+                    gradientColors: const [
+                      Color(0xFFCFE3E6),
+                      Color(0xFFEFF6F7),
+                    ],
+                    accentColor: const Color(0xFF4E8B93),
+                    isActive: lutealActive,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => CycleInsightsScreen(
+                            dayNumber: today.difference(cycleStart).inDays + 1,
+                            phase: "Luteal Phase",
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
             ),
 
             const SizedBox(height: 30),
 
             // Daily Check-in
-            GestureDetector(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => MoodCheckinScreen(state: state),
-                  ),
-                );
-              },
-              child: Container(
-                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 14,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  border: Border.all(color: const Color(0xFFF0E0DA)),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  children: [
-                    _MoodBlobIcon(mood: latestMood, size: 44),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            "Daily Check-in",
-                            style: GoogleFonts.outfit(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFF2D1B14),
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            latestMoodLabel != null
-                                ? "You're feeling $latestMoodLabel today"
-                                : "How are you feeling today, bestie?",
-                            style: GoogleFonts.outfit(
-                              fontSize: 12,
-                              color: const Color(0xFFA89B94),
-                            ),
-                          ),
-                        ],
-                      ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: GestureDetector(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => MoodCheckinScreen(state: state),
                     ),
-                    const Icon(Icons.chevron_right, color: Color(0xFFA89B94)),
-                  ],
+                  );
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    border: Border.all(color: const Color(0xFFF0E0DA)),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    children: [
+                      _MoodBlobIcon(mood: latestMood, size: 44),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              "Daily Check-in",
+                              style: GoogleFonts.outfit(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                                color: const Color(0xFF2D1B14),
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              latestMoodLabel != null
+                                  ? "You're feeling $latestMoodLabel today"
+                                  : "How are you feeling today, bestie?",
+                              style: GoogleFonts.outfit(
+                                fontSize: 12,
+                                color: const Color(0xFFA89B94),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right, color: Color(0xFFA89B94)),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -350,6 +364,50 @@ class HomeTab extends StatelessWidget {
                     },
                   ),
                 ],
+              ),
+            ),
+
+            const SizedBox(height: 24),
+
+            // Add Partner promo — placeholder, not wired up to any real
+            // partner-sharing feature yet.
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: _PartnerPromoCard(
+                onAddPartner: () {
+                  // Placeholder — no partner feature yet.
+                },
+              ),
+            ),
+
+            const SizedBox(height: 24),
+
+            // Workout Plan + Daily Cardio — placeholder UI only, no real
+            // workout data model behind these yet.
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: SizedBox(
+                height: 210,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: _WorkoutPlanCard(
+                        onTap: () {
+                          // Placeholder — no workout feature yet.
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _DailyCardioCard(
+                        onStart: () {
+                          // Placeholder — no workout feature yet.
+                        },
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
 
@@ -415,6 +473,305 @@ class HomeTab extends StatelessWidget {
       ),
     );
   }
+
+  String _initialsFor(BloomState state) {
+    // Falls back to a friendly placeholder if there's no name on the user yet.
+    try {
+      final dynamic user = state.currentUser;
+      final String? name = user?.userMetadata?['name'] ?? user?.email;
+      if (name == null || name.isEmpty) return "B";
+      final parts = name.trim().split(RegExp(r'\s+'));
+      if (parts.length >= 2) {
+        return (parts[0][0] + parts[1][0]).toUpperCase();
+      }
+      return name.substring(0, name.length.clamp(0, 2)).toUpperCase();
+    } catch (_) {
+      return "B";
+    }
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────
+// HERO HEADER — "Today" script title + big "Period in N days" card
+// with a horizontally scrolling row of superpower/insight pills that
+// peek out from the bottom edge of the gradient card.
+// ─────────────────────────────────────────────────────────────────
+class _HeroHeader extends StatelessWidget {
+  final String userInitials;
+  final String phaseLabel;
+  final int daysUntilPeriod;
+  final int cycleDayNumber;
+  final String pregnancyChanceLabel;
+  final VoidCallback onPhaseTap;
+
+  const _HeroHeader({
+    required this.userInitials,
+    required this.phaseLabel,
+    required this.daysUntilPeriod,
+    required this.cycleDayNumber,
+    required this.pregnancyChanceLabel,
+    required this.onPhaseTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final periodCopy = daysUntilPeriod <= 0
+        ? "Period is here"
+        : "Period in $daysUntilPeriod days";
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          width: double.infinity,
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Color(0xFFF1E3F3), // soft lavender
+                Color(0xFFFCEEDD), // warm peach
+              ],
+            ),
+            borderRadius: BorderRadius.only(
+              bottomLeft: Radius.circular(32),
+              bottomRight: Radius.circular(32),
+            ),
+          ),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 44),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Top row: script "Today" + sparkles + avatar
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    "Today",
+                    style: GoogleFonts.caveat(
+                      fontSize: 36,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFFE0568C),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.auto_awesome,
+                        color: Color(0xFF7B5EA7),
+                        size: 22,
+                      ),
+                      const SizedBox(width: 12),
+                      CircleAvatar(
+                        radius: 18,
+                        backgroundColor: const Color(0xFFE0568C),
+                        child: Text(
+                          userInitials,
+                          style: GoogleFonts.outfit(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 22),
+
+              // Phase label pill-link
+              GestureDetector(
+                onTap: onPhaseTap,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      phaseLabel,
+                      style: GoogleFonts.outfit(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.1,
+                        color: const Color(0xFF5312F7),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    const Icon(
+                      Icons.chevron_right,
+                      size: 18,
+                      color: Color(0xFF5312F7),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 6),
+
+              // Big serif headline
+              Text(
+                periodCopy,
+                style: GoogleFonts.playfairDisplay(
+                  fontSize: 38,
+                  fontWeight: FontWeight.w800,
+                  height: 1.05,
+                  color: const Color(0xFF2D1B14),
+                ),
+              ),
+              const SizedBox(height: 8),
+
+              Text(
+                "${cycleDayNumber}th day of your cycle  •  $pregnancyChanceLabel",
+                style: GoogleFonts.outfit(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xFF2D1B14).withOpacity(0.65),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Superpower / insight pills, peeking out below the card edge.
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: -28,
+          child: SizedBox(
+            height: 64,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              children: const [
+                _SuperpowerPill(
+                  icon: Icons.bolt,
+                  iconColor: Color(0xFF29B6F6),
+                  label: null,
+                  superpowerText: null,
+                ),
+                SizedBox(width: 10),
+                _SuperpowerPill(
+                  icon: Icons.local_fire_department,
+                  iconColor: Color(0xFFD455D0),
+                  label: "Deep focus",
+                  superpowerText: "superpower",
+                ),
+                SizedBox(width: 10),
+                _SuperpowerPill(
+                  icon: Icons.eco,
+                  iconColor: Color(0xFF4CD964),
+                  label: null,
+                  superpowerText: null,
+                ),
+                SizedBox(width: 10),
+                _SuperpowerPill(
+                  icon: Icons.favorite,
+                  iconColor: Color(0xFFFF6FA5),
+                  label: "Extra glowy",
+                  superpowerText: "superpower",
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// A single insight/superpower chip. When [label] is null it renders as a
+// compact circular icon badge; when provided, it expands into a labeled
+// pill card — matching the mixed row of shapes in the reference design.
+class _SuperpowerPill extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final String? label;
+  final String? superpowerText;
+
+  const _SuperpowerPill({
+    required this.icon,
+    required this.iconColor,
+    this.label,
+    this.superpowerText,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final iconBadge = Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: iconColor.withOpacity(0.15),
+      ),
+      child: Icon(icon, color: iconColor, size: 20),
+    );
+
+    if (label == null) {
+      return Container(
+        width: 64,
+        height: 64,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.08),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: iconBadge,
+      );
+    }
+
+    return Container(
+      height: 64,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(32),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.08),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          iconBadge,
+          const SizedBox(width: 10),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (superpowerText != null)
+                Text(
+                  superpowerText!,
+                  style: GoogleFonts.outfit(
+                    fontSize: 10,
+                    color: const Color(0xFFA89B94),
+                  ),
+                ),
+              Text(
+                label!,
+                style: GoogleFonts.outfit(
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF2D1B14),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
+    );
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────
@@ -469,8 +826,8 @@ class _PhaseCardState extends State<_PhaseCard>
     return GestureDetector(
       onTap: widget.onTap,
       child: Container(
-        width: 148,
-        height: 168,
+        width: 158,
+        height: 190,
         margin: const EdgeInsets.only(right: 12),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(24),
@@ -509,7 +866,7 @@ class _PhaseCardState extends State<_PhaseCard>
               // Small floating sparkle dot for a subtle living feel
               Positioned(
                 left: 20,
-                top: 58,
+                top: 78,
                 child: AnimatedBuilder(
                   animation: _ctrl,
                   builder: (context, child) {
@@ -532,7 +889,7 @@ class _PhaseCardState extends State<_PhaseCard>
               ),
               Positioned(
                 left: 34,
-                top: 72,
+                top: 92,
                 child: AnimatedBuilder(
                   animation: _ctrl,
                   builder: (context, child) {
@@ -564,10 +921,12 @@ class _PhaseCardState extends State<_PhaseCard>
                     Row(
                       children: [
                         Container(
-                          padding: const EdgeInsets.all(6),
+                          width: 34,
+                          height: 34,
+                          alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.55),
-                            borderRadius: BorderRadius.circular(12),
+                            color: Colors.white.withOpacity(0.75),
+                            shape: BoxShape.circle,
                           ),
                           child: Text(
                             widget.icon,
@@ -609,12 +968,22 @@ class _PhaseCardState extends State<_PhaseCard>
                           ),
                       ],
                     ),
+                    const SizedBox(height: 10),
+                    // Small decorative progress dot, echoing the reference design.
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.white.withOpacity(0.8),
+                      ),
+                    ),
                     const Spacer(),
                     Text(
                       widget.title,
                       style: GoogleFonts.outfit(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
                         color: widget.accentColor,
                       ),
                     ),
@@ -622,7 +991,7 @@ class _PhaseCardState extends State<_PhaseCard>
                     Text(
                       widget.dateLabel,
                       style: GoogleFonts.outfit(
-                        fontSize: 16,
+                        fontSize: 18,
                         fontWeight: FontWeight.bold,
                         color: const Color(0xFF2D1B14),
                       ),
@@ -631,7 +1000,7 @@ class _PhaseCardState extends State<_PhaseCard>
                     Text(
                       widget.desc,
                       style: GoogleFonts.outfit(
-                        fontSize: 10,
+                        fontSize: 11,
                         color: const Color(0xFF2D1B14).withOpacity(0.6),
                       ),
                     ),
@@ -688,6 +1057,406 @@ class _PetalFlower extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: color.withOpacity(0.65),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────
+// PARTNER PROMO CARD — placeholder UI only, not wired to a real
+// partner-sharing feature yet.
+// ─────────────────────────────────────────────────────────────────
+class _PartnerPromoCard extends StatelessWidget {
+  final VoidCallback onAddPartner;
+  const _PartnerPromoCard({required this.onAddPartner});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFAEE0FF), Color(0xFFDCF0FF)],
+        ),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 20, 12, 20),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "Add your partner to this",
+                  style: GoogleFonts.outfit(
+                    fontSize: 19,
+                    fontWeight: FontWeight.bold,
+                    height: 1.2,
+                    color: const Color(0xFF1D3A4A),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  "they can track and monitor\nyour health, menstrual dates",
+                  style: GoogleFonts.outfit(
+                    fontSize: 12,
+                    color: const Color(0xFF1D3A4A).withOpacity(0.65),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                GestureDetector(
+                  onTap: onAddPartner,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 22,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFFF9AAE), Color(0xFFB98CE0)],
+                      ),
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                    child: Text(
+                      "Add Partner",
+                      style: GoogleFonts.outfit(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          const _PartnerBlobMascot(size: 92),
+        ],
+      ),
+    );
+  }
+}
+
+// A simple plush-toy-style blob mascot built from primitives, echoing the
+// squishy character illustration in the reference design.
+class _PartnerBlobMascot extends StatefulWidget {
+  final double size;
+  const _PartnerBlobMascot({required this.size});
+
+  @override
+  State<_PartnerBlobMascot> createState() => _PartnerBlobMascotState();
+}
+
+class _PartnerBlobMascotState extends State<_PartnerBlobMascot>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2600),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.size;
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (context, child) {
+        final wobble = math.sin(_ctrl.value * math.pi) * 0.03;
+        return Transform.rotate(angle: wobble, child: child);
+      },
+      child: SizedBox(
+        width: s,
+        height: s,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            // Cross/blob body made from overlapping rounded rects.
+            Container(
+              width: s * 0.55,
+              height: s,
+              decoration: BoxDecoration(
+                color: const Color(0xFF4FC3E8),
+                borderRadius: BorderRadius.circular(s * 0.28),
+              ),
+            ),
+            Container(
+              width: s,
+              height: s * 0.55,
+              decoration: BoxDecoration(
+                color: const Color(0xFF4FC3E8),
+                borderRadius: BorderRadius.circular(s * 0.28),
+              ),
+            ),
+            // Eyes
+            Positioned(
+              top: s * 0.38,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _eye(s),
+                  SizedBox(width: s * 0.12),
+                  _eye(s),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _eye(double s) {
+    return Container(
+      width: s * 0.22,
+      height: s * 0.22,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.circle,
+      ),
+      child: Container(
+        width: s * 0.1,
+        height: s * 0.1,
+        decoration: const BoxDecoration(
+          color: Color(0xFF2D1B14),
+          shape: BoxShape.circle,
+        ),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────
+// WORKOUT PLAN CARD — placeholder UI, no real workout data model yet.
+// ─────────────────────────────────────────────────────────────────
+class _WorkoutPlanCard extends StatelessWidget {
+  final VoidCallback onTap;
+  const _WorkoutPlanCard({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFFF6A3D), Color(0xFFFF8A5C)],
+          ),
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    "Workout\nPlan",
+                    style: GoogleFonts.outfit(
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                      height: 1.15,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.25),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.fitness_center,
+                    color: Colors.white,
+                    size: 16,
+                  ),
+                ),
+              ],
+            ),
+            const Spacer(),
+            _checklistPill(
+              icon: Icons.check,
+              iconBg: Colors.white,
+              iconColor: const Color(0xFFFF6A3D),
+              title: "Morning walk",
+              subtitle: "6:30 am",
+            ),
+            const SizedBox(height: 8),
+            _checklistPill(
+              icon: null,
+              iconBg: Colors.transparent,
+              iconColor: Colors.white,
+              title: "Leg Day",
+              subtitle: "12:00 pm",
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _checklistPill({
+    required IconData? icon,
+    required Color iconBg,
+    required Color iconColor,
+    required String title,
+    required String subtitle,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.18),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 22,
+            height: 22,
+            decoration: BoxDecoration(
+              color: iconBg,
+              shape: BoxShape.circle,
+              border: icon == null
+                  ? Border.all(color: Colors.white, width: 1.4)
+                  : null,
+            ),
+            child: icon != null ? Icon(icon, size: 13, color: iconColor) : null,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  style: GoogleFonts.outfit(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
+                ),
+                Text(
+                  subtitle,
+                  style: GoogleFonts.outfit(
+                    fontSize: 9,
+                    color: Colors.white.withOpacity(0.85),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────
+// DAILY CARDIO CARD — placeholder UI, no real workout data model yet.
+// ─────────────────────────────────────────────────────────────────
+class _DailyCardioCard extends StatelessWidget {
+  final VoidCallback onStart;
+  const _DailyCardioCard({required this.onStart});
+
+  @override
+  Widget build(BuildContext context) {
+    final today = DateTime.now();
+    final dateLabel =
+        "${today.day} ${_monthAbbr[today.month - 1]}, ${today.year}";
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF8C9EFF), Color(0xFFB39DDB)],
+        ),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            dateLabel,
+            style: GoogleFonts.outfit(
+              fontSize: 11,
+              color: Colors.white.withOpacity(0.85),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Expanded(
+            child: Text(
+              "Start Your Daily Cardio Exercises",
+              style: GoogleFonts.outfit(
+                fontSize: 17,
+                fontWeight: FontWeight.bold,
+                height: 1.15,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          GestureDetector(
+            onTap: onStart,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(30),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(width: 12),
+                  Text(
+                    "Start",
+                    style: GoogleFonts.outfit(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF2D1B14),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Container(
+                    width: 28,
+                    height: 28,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF2D1B14),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.play_arrow,
+                      color: Colors.white,
+                      size: 16,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
