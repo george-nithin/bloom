@@ -55,7 +55,10 @@ class HomeTab extends StatelessWidget {
 
     // Reflects whatever was picked on the "How are you feeling today?"
     // screen, so the Daily Check-in card always shows today's mood.
-    final String? latestMood = state.getDailyLog(todayDateStr).mood?.toLowerCase();
+    final String? latestMood = state
+        .getDailyLog(todayDateStr)
+        .mood
+        ?.toLowerCase();
     final String? latestMoodLabel = _moodLabels[latestMood];
 
     return Scaffold(
@@ -168,7 +171,8 @@ class HomeTab extends StatelessWidget {
                             context,
                             MaterialPageRoute(
                               builder: (context) => CycleInsightsScreen(
-                                dayNumber: today.difference(cycleStart).inDays + 1,
+                                dayNumber:
+                                    today.difference(cycleStart).inDays + 1,
                                 phase: "Menstruation",
                               ),
                             ),
@@ -191,7 +195,8 @@ class HomeTab extends StatelessWidget {
                             context,
                             MaterialPageRoute(
                               builder: (context) => CycleInsightsScreen(
-                                dayNumber: today.difference(cycleStart).inDays + 1,
+                                dayNumber:
+                                    today.difference(cycleStart).inDays + 1,
                                 phase: "Follicular Phase",
                               ),
                             ),
@@ -214,7 +219,8 @@ class HomeTab extends StatelessWidget {
                             context,
                             MaterialPageRoute(
                               builder: (context) => CycleInsightsScreen(
-                                dayNumber: today.difference(cycleStart).inDays + 1,
+                                dayNumber:
+                                    today.difference(cycleStart).inDays + 1,
                                 phase: "Ovulation",
                               ),
                             ),
@@ -237,7 +243,8 @@ class HomeTab extends StatelessWidget {
                             context,
                             MaterialPageRoute(
                               builder: (context) => CycleInsightsScreen(
-                                dayNumber: today.difference(cycleStart).inDays + 1,
+                                dayNumber:
+                                    today.difference(cycleStart).inDays + 1,
                                 phase: "Luteal Phase",
                               ),
                             ),
@@ -469,168 +476,173 @@ class _PhaseCardState extends State<_PhaseCard>
           borderRadius: BorderRadius.circular(24),
           child: Stack(
             children: [
-            // Background gradient
-            Positioned.fill(
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: widget.gradientColors,
-                  ),
-                ),
-              ),
-            ),
-
-            // Decorative slowly-rotating petal flower, bleeding off the corner
-            Positioned(
-              right: -34,
-              bottom: -34,
-              child: AnimatedBuilder(
-                animation: _ctrl,
-                builder: (context, child) => Transform.rotate(
-                  angle: _ctrl.value * 2 * math.pi,
-                  child: child,
-                ),
-                child: _PetalFlower(
-                  color: Colors.white.withOpacity(0.30),
-                  size: 118,
-                ),
-              ),
-            ),
-
-            // Small floating sparkle dot for a subtle living feel
-            Positioned(
-              left: 20,
-              top: 58,
-              child: AnimatedBuilder(
-                animation: _ctrl,
-                builder: (context, child) {
-                  final dy = math.sin(_ctrl.value * 2 * math.pi) * 4;
-                  final op = 0.4 + 0.3 * math.sin(_ctrl.value * 2 * math.pi);
-                  return Transform.translate(
-                    offset: Offset(0, dy),
-                    child: Opacity(opacity: op, child: child),
-                  );
-                },
+              // Background gradient
+              Positioned.fill(
                 child: Container(
-                  width: 5,
-                  height: 5,
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: widget.gradientColors,
+                    ),
                   ),
                 ),
               ),
-            ),
-            Positioned(
-              left: 34,
-              top: 72,
-              child: AnimatedBuilder(
-                animation: _ctrl,
-                builder: (context, child) {
-                  final t = (_ctrl.value + 0.4) % 1.0;
-                  final dy = math.sin(t * 2 * math.pi) * 3;
-                  final op = 0.3 + 0.25 * math.sin(t * 2 * math.pi);
-                  return Transform.translate(
-                    offset: Offset(0, dy),
-                    child: Opacity(opacity: op, child: child),
-                  );
-                },
-                child: Container(
-                  width: 3.5,
-                  height: 3.5,
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ),
 
-            // Content
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.55),
-                          borderRadius: BorderRadius.circular(12),
+              // Decorative slowly-rotating petal flower, bleeding off the corner
+              Positioned(
+                right: -34,
+                bottom: -34,
+                child: AnimatedBuilder(
+                  animation: _ctrl,
+                  builder: (context, child) => Transform.rotate(
+                    angle: _ctrl.value * 2 * math.pi,
+                    child: child,
+                  ),
+                  child: _PetalFlower(
+                    color: Colors.white.withOpacity(0.30),
+                    size: 118,
+                  ),
+                ),
+              ),
+
+              // Small floating sparkle dot for a subtle living feel
+              Positioned(
+                left: 20,
+                top: 58,
+                child: AnimatedBuilder(
+                  animation: _ctrl,
+                  builder: (context, child) {
+                    final dy = math.sin(_ctrl.value * 2 * math.pi) * 4;
+                    final op = 0.4 + 0.3 * math.sin(_ctrl.value * 2 * math.pi);
+                    return Transform.translate(
+                      offset: Offset(0, dy),
+                      child: Opacity(opacity: op, child: child),
+                    );
+                  },
+                  child: Container(
+                    width: 5,
+                    height: 5,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 34,
+                top: 72,
+                child: AnimatedBuilder(
+                  animation: _ctrl,
+                  builder: (context, child) {
+                    final t = (_ctrl.value + 0.4) % 1.0;
+                    final dy = math.sin(t * 2 * math.pi) * 3;
+                    final op = 0.3 + 0.25 * math.sin(t * 2 * math.pi);
+                    return Transform.translate(
+                      offset: Offset(0, dy),
+                      child: Opacity(opacity: op, child: child),
+                    );
+                  },
+                  child: Container(
+                    width: 3.5,
+                    height: 3.5,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+
+              // Content
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.55),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            widget.icon,
+                            style: const TextStyle(fontSize: 14),
+                          ),
                         ),
-                        child: Text(
-                          widget.icon,
-                          style: const TextStyle(fontSize: 14),
-                        ),
-                      ),
-                      const Spacer(),
-                      if (widget.isActive)
-                        AnimatedBuilder(
-                          animation: _ctrl,
-                          builder: (context, child) {
-                            final pulse =
-                                0.85 +
-                                0.15 * math.sin(_ctrl.value * 2 * math.pi * 3);
-                            return Transform.scale(scale: pulse, child: child);
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.65),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              'Now',
-                              style: GoogleFonts.outfit(
-                                fontSize: 9,
-                                fontWeight: FontWeight.w700,
-                                color: widget.accentColor,
+                        const Spacer(),
+                        if (widget.isActive)
+                          AnimatedBuilder(
+                            animation: _ctrl,
+                            builder: (context, child) {
+                              final pulse =
+                                  0.85 +
+                                  0.15 *
+                                      math.sin(_ctrl.value * 2 * math.pi * 3);
+                              return Transform.scale(
+                                scale: pulse,
+                                child: child,
+                              );
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.65),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                'Now',
+                                style: GoogleFonts.outfit(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w700,
+                                  color: widget.accentColor,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                    ],
-                  ),
-                  const Spacer(),
-                  Text(
-                    widget.title,
-                    style: GoogleFonts.outfit(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: widget.accentColor,
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    widget.dateLabel,
-                    style: GoogleFonts.outfit(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF2D1B14),
+                    const Spacer(),
+                    Text(
+                      widget.title,
+                      style: GoogleFonts.outfit(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: widget.accentColor,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    widget.desc,
-                    style: GoogleFonts.outfit(
-                      fontSize: 10,
-                      color: const Color(0xFF2D1B14).withOpacity(0.6),
+                    const SizedBox(height: 4),
+                    Text(
+                      widget.dateLabel,
+                      style: GoogleFonts.outfit(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: const Color(0xFF2D1B14),
+                      ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 2),
+                    Text(
+                      widget.desc,
+                      style: GoogleFonts.outfit(
+                        fontSize: 10,
+                        color: const Color(0xFF2D1B14).withOpacity(0.6),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
-    ));
+    );
   }
 }
 
