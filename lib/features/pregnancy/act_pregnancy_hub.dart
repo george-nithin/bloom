@@ -54,14 +54,11 @@ class _PregnancyHubScreenState extends State<PregnancyHubScreen> {
     int day = _calculatePregnancyDay();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF0E6),
+      // backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Navigator.pop(context),
-        ),
+        automaticallyImplyLeading: false,
         title: Text(
           "Pregnancy Hub",
           style: GoogleFonts.outfit(
@@ -75,6 +72,30 @@ class _PregnancyHubScreenState extends State<PregnancyHubScreen> {
             value: isPregnant,
             activeColor: const Color(0xFFFF7E98),
             onChanged: (val) async {
+              bool? confirm = await showDialog<bool>(
+                context: context,
+                builder: (BuildContext context) {
+                  return AlertDialog(
+                    title: const Text('Confirm Switch'),
+                    content: Text(val 
+                        ? 'Are you sure you want to switch to Pregnancy Tracker? This will pause your menstrual cycle tracking.'
+                        : 'Are you sure you want to switch back to Menstrual Cycle Tracking? This will turn off the Pregnancy Tracker.'),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(false),
+                        child: const Text('Cancel'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(true),
+                        child: const Text('Yes, switch'),
+                      ),
+                    ],
+                  );
+                },
+              );
+
+              if (confirm != true) return;
+
               if (val) {
                 final DateTime? pickedDate = await showDatePicker(
                   context: context,
@@ -85,11 +106,15 @@ class _PregnancyHubScreenState extends State<PregnancyHubScreen> {
                 );
                 if (pickedDate != null) {
                   await widget.state.updatePregnancyState(true, pickedDate);
+                  setState(() {
+                    _selectedDate = DateTime.now();
+                    _displayedMonth = DateTime(_selectedDate.year, _selectedDate.month);
+                  });
                 }
               } else {
                 await widget.state.updatePregnancyState(false, null);
+                setState(() {});
               }
-              setState(() {});
             },
           ),
         ],
@@ -122,10 +147,7 @@ class _PregnancyHubScreenState extends State<PregnancyHubScreen> {
           const SizedBox(height: 16),
           Text(
             "Pregnancy Tracker is Off",
-            style: GoogleFonts.outfit(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-            ),
+            style: GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 16),
           Text(
@@ -153,20 +175,8 @@ class _PregnancyHubScreenState extends State<PregnancyHubScreen> {
         ? _selectedDate.day
         : 1;
 
-    // Build a window of up to 7 days centered on the selected day, clipped to month bounds.
     final List<DateTime> days = [];
-    int start = centerDay - 3;
-    int end = centerDay + 3;
-    if (start < 1) {
-      end += (1 - start);
-      start = 1;
-    }
-    if (end > daysInMonth) {
-      start -= (end - daysInMonth);
-      end = daysInMonth;
-    }
-    start = start < 1 ? 1 : start;
-    for (int d = start; d <= end; d++) {
+    for (int d = 1; d <= daysInMonth; d++) {
       days.add(DateTime(_displayedMonth.year, _displayedMonth.month, d));
     }
 
@@ -209,88 +219,80 @@ class _PregnancyHubScreenState extends State<PregnancyHubScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 6),
-        // Arc-shaped day strip
+        const SizedBox(height: 16),
+        // Horizontally scrollable day strip
         SizedBox(
-          height: 130,
-          child: Padding(
+          height: 80,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: List.generate(days.length, (index) {
-                final date = days[index];
-                final mid = (days.length - 1) / 2;
-                final t = (index - mid) / (mid == 0 ? 1 : mid); // -1 .. 1
-                final arcOffset =
-                    34.0 * (t * t); // parabola: center sinks lower
-                final isSelected =
-                    date.year == _selectedDate.year &&
-                    date.month == _selectedDate.month &&
-                    date.day == _selectedDate.day;
+            itemCount: days.length,
+            itemBuilder: (context, index) {
+              final date = days[index];
+              final isSelected =
+                  date.year == _selectedDate.year &&
+                  date.month == _selectedDate.month &&
+                  date.day == _selectedDate.day;
 
-                return Transform.translate(
-                  offset: Offset(0, arcOffset),
-                  child: GestureDetector(
-                    onTap: () => setState(() => _selectedDate = date),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      width: isSelected ? 56 : 44,
-                      height: isSelected ? 56 : 44,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: isSelected
-                            ? const Color(0xFFFF9950)
-                            : Colors.white,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(
-                              isSelected ? 0.15 : 0.05,
-                            ),
-                            blurRadius: 8,
-                            offset: const Offset(0, 3),
+              return GestureDetector(
+                onTap: () => setState(() => _selectedDate = date),
+                child: Container(
+                  margin: const EdgeInsets.only(right: 12),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    width: isSelected ? 56 : 44,
+                    height: isSelected ? 56 : 44,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: isSelected
+                          ? const Color(0xFFFF9950)
+                          : Colors.white,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(
+                            isSelected ? 0.15 : 0.05,
                           ),
-                        ],
-                      ),
-                      child: Center(
-                        child: isSelected
-                            ? Text(
-                                "${date.day}",
-                                style: GoogleFonts.outfit(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 20,
-                                ),
-                              )
-                            : Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    DateFormat(
-                                      'E',
-                                    ).format(date).substring(0, 1),
-                                    style: GoogleFonts.outfit(
-                                      color: Colors.grey[400],
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  Text(
-                                    "${date.day}",
-                                    style: GoogleFonts.outfit(
-                                      color: Colors.black87,
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ],
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Center(
+                      child: isSelected
+                          ? Text(
+                              "${date.day}",
+                              style: GoogleFonts.outfit(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 20,
                               ),
-                      ),
+                            )
+                          : Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  DateFormat('E').format(date).substring(0, 1),
+                                  style: GoogleFonts.outfit(
+                                    color: Colors.grey[400],
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                Text(
+                                  "${date.day}",
+                                  style: GoogleFonts.outfit(
+                                    color: Colors.black87,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ],
+                            ),
                     ),
                   ),
-                );
-              }),
-            ),
+                ),
+              );
+            },
           ),
         ),
       ],
@@ -717,8 +719,6 @@ class _PregnancyHubScreenState extends State<PregnancyHubScreen> {
       ),
     );
   }
-
-
 }
 
 /// Card styled after the "Log symptoms" reference: bold flat color block,

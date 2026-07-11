@@ -9,7 +9,9 @@ import '../journal/frag_journal.dart'; // Ensure it's imported for My Diary
 import '../analysis/act_weight_analytics.dart'; // Ensure it's imported for My Diary
 import 'act_my_details.dart';
 import '../squad/act_my_squad.dart';
-
+import '../subscription/act_subscription_plans.dart';
+import '../subscription/act_my_subscription.dart';
+import '../../models/subscription_plan.dart';
 class ProfileScreen extends StatefulWidget {
   final BloomState state;
   final bool isTab;
@@ -43,6 +45,108 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (part.isNotEmpty) res += part[0];
     }
     return res.toUpperCase().substring(0, res.length.clamp(0, 2));
+  }
+
+  Widget _buildSubscriptionCard(BuildContext context) {
+    final tier = widget.state.currentTier;
+    final plan = BloomPlans.fromTier(tier);
+    final isFree = plan.isFree;
+
+    if (isFree) {
+      // Upgrade prompt for free users
+      return GestureDetector(
+        onTap: () => Navigator.push(context,
+            MaterialPageRoute(builder: (_) => SubscriptionPlansScreen(state: widget.state))),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: BloomPlans.premium.gradient,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: BloomPlans.premium.primaryColor.withOpacity(0.25),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.2),
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: const Text('✨', style: TextStyle(fontSize: 22)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Unlock Bloom Premium',
+                        style: const TextStyle(fontFamily: 'Outfit', fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
+                    const SizedBox(height: 2),
+                    Text('AI insights, Groups, unlimited tracking & more',
+                        style: TextStyle(fontFamily: 'Outfit', fontSize: 12, color: Colors.white.withOpacity(0.85))),
+                  ],
+                ),
+              ),
+              const Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 16),
+            ],
+          ),
+        ),
+      );
+    }
+
+    // Subscribed user — show plan badge + manage
+    return GestureDetector(
+      onTap: () => Navigator.push(context,
+          MaterialPageRoute(builder: (_) => MySubscriptionScreen(state: widget.state))),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          gradient: plan.gradient,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: plan.primaryColor.withOpacity(0.2),
+              blurRadius: 14,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Text(plan.emoji, style: const TextStyle(fontSize: 32)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(plan.name,
+                      style: const TextStyle(fontFamily: 'Outfit', fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
+                  Text(plan.tagline,
+                      style: TextStyle(fontFamily: 'Outfit', fontSize: 12, color: Colors.white.withOpacity(0.85))),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.2),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text('Manage',
+                  style: const TextStyle(fontFamily: 'Outfit', fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white)),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildMenuItem({
@@ -179,6 +283,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
             const SizedBox(height: 32),
+
+            // ── Premium / Subscription card ──────────────────────────────
+            _buildSubscriptionCard(context),
+            const SizedBox(height: 24),
 
             // Edit Name
             Container(

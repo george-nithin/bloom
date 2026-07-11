@@ -12,6 +12,7 @@ import '../../widgets/global_gradient_background.dart';
 import '../cycle/act_daily_health_log.dart';
 import '../pregnancy/act_pregnancy_hub.dart';
 import '../postpartum/act_postpartum_hub.dart';
+import '../bestie/act_ai_bestie_chat.dart';
 
 class ShellScreen extends StatefulWidget {
   final BloomState state;
@@ -185,6 +186,23 @@ class _ShellScreenState extends State<ShellScreen> {
         ],
       ),
     ),
+      
+      // Floating Action Button for AI Bestie
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () {
+          Navigator.push(context, MaterialPageRoute(builder: (_) => const AIBestieChatScreen()));
+        },
+        backgroundColor: const Color(0xFF9E8FB2), // Match the AI Bestie color
+        icon: const Icon(Icons.auto_awesome, color: Colors.white),
+        label: const Text(
+          "AI Bestie",
+          style: TextStyle(
+            fontFamily: 'Outfit',
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
+        ),
+      ),
       
       // Bottom Navigation Bar
       bottomNavigationBar: Container(

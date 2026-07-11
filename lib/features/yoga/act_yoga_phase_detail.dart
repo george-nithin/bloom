@@ -1,21 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../models/yoga_models.dart';
-import '../../data/mock_yoga_data.dart';
-import 'act_workout_player.dart';
+import '../../models/yoga_session.dart';
 
 class YogaPhaseDetailScreen extends StatelessWidget {
   final String phaseTitle;
   final Color color;
+  final List<YogaSession> allSessions;
 
-  const YogaPhaseDetailScreen({Key? key, required this.phaseTitle, required this.color}) : super(key: key);
+  const YogaPhaseDetailScreen({Key? key, required this.phaseTitle, required this.color, required this.allSessions}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    final workouts = MockYogaData.workouts.where((w) => w.phase == phaseTitle).toList();
-    if (workouts.isEmpty) {
-      workouts.addAll(MockYogaData.workouts.take(2)); // fallback
-    }
+    // Map phase titles to phase strings in the database
+    String searchPhase = phaseTitle;
+    if (phaseTitle.contains('Menstrual')) searchPhase = 'Menstruation';
+    else if (phaseTitle.contains('Follicular')) searchPhase = 'Follicular';
+    else if (phaseTitle.contains('Ovulation')) searchPhase = 'Ovulation';
+    else if (phaseTitle.contains('Luteal')) searchPhase = 'Luteal';
+
+    final sessions = allSessions.where((s) => s.phases.contains(searchPhase)).toList();
 
     return Scaffold(
       backgroundColor: const Color(0xFFFAF8F5),
@@ -49,9 +52,11 @@ class YogaPhaseDetailScreen extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text("Listen to your body during this phase. Engage in gentle movements that promote circulation without draining energy.", style: GoogleFonts.outfit(color: Colors.black87, height: 1.5)),
                   const SizedBox(height: 24),
-                  Text("Recommended Workouts", style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold)),
+                  Text("Recommended Sessions", style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 16),
-                  ...workouts.map((w) => _buildWorkoutCard(context, w)).toList(),
+                  if (sessions.isEmpty)
+                    Text("No sessions found for this phase.", style: GoogleFonts.outfit(color: Colors.grey)),
+                  ...sessions.map((s) => _buildSessionCard(context, s)).toList(),
                 ],
               ),
             ),
@@ -61,9 +66,11 @@ class YogaPhaseDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildWorkoutCard(BuildContext context, YogaWorkout workout) {
+  Widget _buildSessionCard(BuildContext context, YogaSession session) {
     return GestureDetector(
-      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => WorkoutPlayerScreen(workout: workout))),
+      onTap: () {
+        // Navigate to player (could pass the session here)
+      },
       child: Container(
         margin: const EdgeInsets.only(bottom: 16),
         padding: const EdgeInsets.all(12),
@@ -77,17 +84,25 @@ class YogaPhaseDetailScreen extends StatelessWidget {
             Container(
               width: 80,
               height: 80,
-              decoration: BoxDecoration(color: color.withOpacity(0.5), borderRadius: BorderRadius.circular(16)),
-              child: Center(child: Text(workout.illustration, style: const TextStyle(fontSize: 40))),
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.5), 
+                borderRadius: BorderRadius.circular(16),
+                image: session.mediaUrl != null && session.mediaUrl!.isNotEmpty
+                    ? DecorationImage(image: NetworkImage(session.mediaUrl!), fit: BoxFit.cover)
+                    : null
+              ),
+              child: session.mediaUrl == null || session.mediaUrl!.isEmpty 
+                ? const Center(child: Text('🧘‍♀️', style: TextStyle(fontSize: 40)))
+                : null,
             ),
             const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(workout.title, style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 16)),
+                  Text(session.name, style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 16)),
                   const SizedBox(height: 4),
-                  Text("${workout.durationMinutes} min • ${workout.difficulty}", style: GoogleFonts.outfit(color: Colors.grey, fontSize: 12)),
+                  Text("${session.timer} min", style: GoogleFonts.outfit(color: Colors.grey, fontSize: 12)),
                   const SizedBox(height: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),

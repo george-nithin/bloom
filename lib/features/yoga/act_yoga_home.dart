@@ -171,7 +171,11 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
             final phase = phases[index];
             return GestureDetector(
               onTap: () {
-                Navigator.push(context, MaterialPageRoute(builder: (context) => YogaPhaseDetailScreen(phaseTitle: phase['title'] as String, color: phase['color'] as Color)));
+                Navigator.push(context, MaterialPageRoute(builder: (context) => YogaPhaseDetailScreen(
+                  phaseTitle: phase['title'] as String, 
+                  color: phase['color'] as Color,
+                  allSessions: widget.state.yogaSessions,
+                )));
               },
               child: Container(
                 width: 140,

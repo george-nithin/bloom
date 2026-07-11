@@ -14,6 +14,7 @@ import '../guides/act_article_view.dart';
 import '../guides/act_article_list.dart';
 import '../cycle/act_phase_intro.dart';
 import '../../models/article.dart';
+import '../partner/act_partner_landing.dart';
 
 const List<String> _monthAbbr = [
   'Jan',
@@ -424,7 +425,12 @@ class HomeTab extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: _PartnerPromoCard(
               onAddPartner: () {
-                // Placeholder — no partner feature yet.
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (ctx) => PartnerModeScreen(state: state),
+                  ),
+                );
               },
             ),
           ),
