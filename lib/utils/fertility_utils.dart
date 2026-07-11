@@ -17,6 +17,7 @@ class FertilityPrediction {
   final DateTime? expectedOvulation;
   final int daysUntilNextPeriod;
   final int daysSinceLastPeriod;
+  final int? pregnancyWeek; // Added for pregnancy tracking
 
   FertilityPrediction({
     required this.status,
@@ -25,6 +26,7 @@ class FertilityPrediction {
     this.expectedOvulation,
     required this.daysUntilNextPeriod,
     required this.daysSinceLastPeriod,
+    this.pregnancyWeek,
   });
 }
 
@@ -37,13 +39,20 @@ class FertilityUtils {
     required int averageCycleLength,
     required int averagePeriodLength,
     required bool isLoggedPeriodDay,
+    DateTime? pregnancyStartDate,
   }) {
+    int? pregnancyWeek;
+    if (pregnancyStartDate != null && !date.isBefore(pregnancyStartDate)) {
+      pregnancyWeek = (date.difference(pregnancyStartDate).inDays / 7).floor();
+    }
+
     if (cycles.isEmpty) {
       return FertilityPrediction(
         status: isLoggedPeriodDay ? FertilityStatus.loggedPeriod : FertilityStatus.unknown,
         pregnancyChance: "Unknown",
         daysUntilNextPeriod: -1,
         daysSinceLastPeriod: -1,
+        pregnancyWeek: pregnancyWeek,
       );
     }
 
@@ -67,6 +76,7 @@ class FertilityUtils {
         pregnancyChance: "Unknown",
         daysUntilNextPeriod: -1,
         daysSinceLastPeriod: -1,
+        pregnancyWeek: pregnancyWeek,
       );
     }
 
@@ -134,6 +144,7 @@ class FertilityUtils {
       expectedOvulation: expectedOvulation,
       daysUntilNextPeriod: daysUntilNextPeriod,
       daysSinceLastPeriod: daysSinceLastPeriod,
+      pregnancyWeek: pregnancyWeek,
     );
   }
 }

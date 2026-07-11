@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
-import 'package:bloom/screens/onboarding_screen.dart';
+import 'package:bloom/features/auth/act_onboarding.dart';
 import 'package:bloom/state/bloom_state.dart';
 
 void main() {

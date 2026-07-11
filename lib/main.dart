@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'state/bloom_state.dart';
-import 'screens/shell_screen.dart';
-import 'screens/login_screen.dart';
-import 'screens/onboarding_screen.dart';
+import './features/home/act_shell.dart';
+import './features/auth/act_login.dart';
+import './features/auth/act_onboarding.dart';
 import 'theme/bloom_theme.dart';
 
 void main() async {
@@ -36,8 +36,9 @@ class _BloomAppState extends State<BloomApp> {
     _state = BloomState();
     _state.addListener(_onStateChange);
 
-    // Hold splash screen for 2.2 seconds to let the bloom animation play out
-    Future.delayed(const Duration(milliseconds: 2200), () {
+    // Hold splash screen for 2.8 seconds to let the ribbon-grow animation
+    // play out fully before switching to the next screen.
+    Future.delayed(const Duration(milliseconds: 2800), () {
       if (mounted) {
         setState(() {
           _showSplash = false;
@@ -125,7 +126,6 @@ class _BloomAppState extends State<BloomApp> {
   }
 }
 
-
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -135,17 +135,20 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with TickerProviderStateMixin {
-  // Entrance: flower blooms open with a scale + rotate + fade.
+  // Master entrance timeline: ribbons grow in first, then the logo + text
+  // bloom into view in the middle where the two ribbons meet.
   late final AnimationController _entranceController;
-  late final Animation<double> _bloomScale;
-  late final Animation<double> _bloomRotate;
-  late final Animation<double> _bloomFade;
 
-  // Text reveal, staggered after the bloom.
+  late final Animation<double> _purpleGrow;
+  late final Animation<double> _orangeGrow;
+
+  late final Animation<double> _logoScale;
+  late final Animation<double> _logoFade;
+
   late final Animation<double> _textFade;
   late final Animation<Offset> _textSlide;
 
-  // Continuous ambient motion once settled: slow breathing + halo pulse + ring rotation.
+  // Continuous ambient motion once settled: slow breathing + halo pulse.
   late final AnimationController _loopController;
   late final Animation<double> _breathe;
   late final Animation<double> _haloPulse;
@@ -156,48 +159,42 @@ class _SplashScreenState extends State<SplashScreen>
 
     _entranceController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1100),
+      duration: const Duration(milliseconds: 2000),
     );
 
-    _bloomScale = TweenSequence<double>([
-      TweenSequenceItem(
-        tween: Tween(
-          begin: 0.2,
-          end: 1.12,
-        ).chain(CurveTween(curve: Curves.easeOutBack)),
-        weight: 70,
-      ),
-      TweenSequenceItem(
-        tween: Tween(
-          begin: 1.12,
-          end: 1.0,
-        ).chain(CurveTween(curve: Curves.easeOut)),
-        weight: 30,
-      ),
-    ]).animate(_entranceController);
+    // Purple ribbon draws itself first.
+    _purpleGrow = CurvedAnimation(
+      parent: _entranceController,
+      curve: const Interval(0.0, 0.55, curve: Curves.easeOutCubic),
+    );
 
-    _bloomRotate = Tween<double>(begin: -0.35, end: 0.0).animate(
+    // Orange ribbon follows, slightly overlapping the purple one.
+    _orangeGrow = CurvedAnimation(
+      parent: _entranceController,
+      curve: const Interval(0.25, 0.8, curve: Curves.easeOutCubic),
+    );
+
+    // Logo blooms open once the ribbons have mostly grown in.
+    _logoScale = Tween<double>(begin: 0.3, end: 1.0).animate(
       CurvedAnimation(
         parent: _entranceController,
-        curve: const Interval(0.0, 0.75, curve: Curves.easeOutCubic),
+        curve: const Interval(0.55, 0.9, curve: Curves.easeOutBack),
       ),
     );
-
-    _bloomFade = CurvedAnimation(
+    _logoFade = CurvedAnimation(
       parent: _entranceController,
-      curve: const Interval(0.0, 0.5, curve: Curves.easeOut),
+      curve: const Interval(0.55, 0.85, curve: Curves.easeOut),
     );
 
     _textFade = CurvedAnimation(
       parent: _entranceController,
-      curve: const Interval(0.55, 1.0, curve: Curves.easeOut),
+      curve: const Interval(0.7, 1.0, curve: Curves.easeOut),
     );
-
     _textSlide = Tween<Offset>(begin: const Offset(0, 0.25), end: Offset.zero)
         .animate(
           CurvedAnimation(
             parent: _entranceController,
-            curve: const Interval(0.55, 1.0, curve: Curves.easeOutCubic),
+            curve: const Interval(0.7, 1.0, curve: Curves.easeOutCubic),
           ),
         );
 
@@ -232,143 +229,146 @@ class _SplashScreenState extends State<SplashScreen>
         height: double.infinity,
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: [
-              BloomColors.gradientTop,
-              BloomColors.gradientMid,
-              BloomColors.gradientBottom,
-            ],
-            stops: [0.0, 0.5, 1.0],
+            colors: [Color(0xFFFDFDFF), Color(0xFFF3F6FF), Color(0xFFFDF7FB)],
+            stops: [0.0, 0.55, 1.0],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
           ),
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+        child: Stack(
+          fit: StackFit.expand,
           children: [
-            // Slowly rotating outer ring, purely decorative ambience
-            SizedBox(
-              width: 150,
-              height: 150,
-              child: Stack(
-                alignment: Alignment.center,
+            // Growing ribbon backdrop, drawn behind everything else.
+            AnimatedBuilder(
+              animation: _entranceController,
+              builder: (context, child) {
+                return CustomPaint(
+                  size: Size.infinite,
+                  painter: _RibbonPainter(
+                    purpleProgress: _purpleGrow.value,
+                    orangeProgress: _orangeGrow.value,
+                  ),
+                );
+              },
+            ),
+
+            // Centered logo, wordmark, tagline and loading dots — sitting
+            // right where the two ribbons cross.
+            Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  AnimatedBuilder(
-                    animation: _loopController,
-                    builder: (context, child) {
-                      return Transform.rotate(
-                        angle: _loopController.value * 2 * 3.14159,
-                        child: child,
-                      );
-                    },
-                    child: CustomPaint(
-                      size: const Size(150, 150),
-                      painter: _DashedRingPainter(
-                        color: Colors.white.withOpacity(0.35),
+                  SizedBox(
+                    width: 150,
+                    height: 150,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        // Pulsing glow halo behind the flower
+                        AnimatedBuilder(
+                          animation: Listenable.merge([
+                            _loopController,
+                            _entranceController,
+                          ]),
+                          builder: (context, child) {
+                            return Opacity(
+                              opacity: _logoFade.value,
+                              child: Transform.scale(
+                                scale: _haloPulse.value,
+                                child: Container(
+                                  width: 100,
+                                  height: 100,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: BloomColors.primary.withOpacity(
+                                      0.16,
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: BloomColors.primary.withOpacity(
+                                          0.28,
+                                        ),
+                                        blurRadius: 40,
+                                        spreadRadius: 10,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+
+                        // The blooming flower logo itself
+                        AnimatedBuilder(
+                          animation: Listenable.merge([
+                            _entranceController,
+                            _loopController,
+                          ]),
+                          builder: (context, child) {
+                            final settledScale = _entranceController.isCompleted
+                                ? _breathe.value
+                                : 1.0;
+                            return Opacity(
+                              opacity: _logoFade.value,
+                              child: Transform.scale(
+                                scale: _logoScale.value * settledScale,
+                                child: child,
+                              ),
+                            );
+                          },
+                          child: Image.asset(
+                            'assets/images/logo.png',
+                            width: 72,
+                            height: 72,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  FadeTransition(
+                    opacity: _textFade,
+                    child: SlideTransition(
+                      position: _textSlide,
+                      child: Text(
+                        "Bloom",
+                        style: GoogleFonts.caveat(
+                          fontSize: 58,
+                          fontWeight: FontWeight.bold,
+                          color: BloomColors.primary,
+                          shadows: [
+                            Shadow(
+                              color: BloomColors.primary.withOpacity(0.25),
+                              blurRadius: 20,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-
-                  // Pulsing glow halo behind the flower
-                  AnimatedBuilder(
-                    animation: Listenable.merge([
-                      _loopController,
-                      _entranceController,
-                    ]),
-                    builder: (context, child) {
-                      return Opacity(
-                        opacity: _bloomFade.value,
-                        child: Transform.scale(
-                          scale: _haloPulse.value,
-                          child: Container(
-                            width: 100,
-                            height: 100,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.white.withOpacity(0.18),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.white.withOpacity(0.35),
-                                  blurRadius: 40,
-                                  spreadRadius: 10,
-                                ),
-                              ],
-                            ),
-                          ),
+                  const SizedBox(height: 4),
+                  FadeTransition(
+                    opacity: _textFade,
+                    child: SlideTransition(
+                      position: _textSlide,
+                      child: Text(
+                        "FOR LADIES & LADIES",
+                        style: TextStyle(
+                          fontFamily: 'Outfit',
+                          fontSize: 12,
+                          letterSpacing: 3,
+                          fontWeight: FontWeight.w600,
+                          color: BloomColors.primary.withOpacity(0.65),
                         ),
-                      );
-                    },
-                  ),
-
-                  // The blooming flower logo itself
-                  AnimatedBuilder(
-                    animation: Listenable.merge([
-                      _entranceController,
-                      _loopController,
-                    ]),
-                    builder: (context, child) {
-                      final settledScale = _entranceController.isCompleted
-                          ? _breathe.value
-                          : 1.0;
-                      return Opacity(
-                        opacity: _bloomFade.value,
-                        child: Transform.rotate(
-                          angle: _bloomRotate.value,
-                          child: Transform.scale(
-                            scale: _bloomScale.value * settledScale,
-                            child: child,
-                          ),
-                        ),
-                      );
-                    },
-                    child: Image.asset(
-                      'assets/images/logo.png',
-                      width: 72,
-                      height: 72,
+                      ),
                     ),
                   ),
+                  const SizedBox(height: 34),
+                  FadeTransition(opacity: _textFade, child: const SplashDots()),
                 ],
               ),
             ),
-            const SizedBox(height: 20),
-            FadeTransition(
-              opacity: _textFade,
-              child: SlideTransition(
-                position: _textSlide,
-                child: Text(
-                  "Bloom",
-                  style: GoogleFonts.caveat(
-                    fontSize: 58,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                    shadows: [
-                      Shadow(
-                        color: Colors.white.withOpacity(0.3),
-                        blurRadius: 20,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 4),
-            FadeTransition(
-              opacity: _textFade,
-              child: SlideTransition(
-                position: _textSlide,
-                child: const Text(
-                  "YOUR CYCLE BESTIE",
-                  style: TextStyle(
-                    fontFamily: 'Outfit',
-                    fontSize: 12,
-                    letterSpacing: 3,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white70,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 34),
-            FadeTransition(opacity: _textFade, child: const SplashDots()),
           ],
         ),
       ),
@@ -376,40 +376,274 @@ class _SplashScreenState extends State<SplashScreen>
   }
 }
 
-// Decorative dashed ring drawn behind the flower logo, rotating slowly.
-class _DashedRingPainter extends CustomPainter {
-  final Color color;
-  _DashedRingPainter({required this.color});
+// Simple flat-vector poses used to sprinkle little "girls" along the
+// ribbons, echoing the reference image without needing external art assets.
+enum _FigurePose { yoga, sipping, skate, bike }
 
-  @override
-  void paint(Canvas canvas, Size size) {
+class _RibbonFigure {
+  final double fraction; // 0..1 position along the ribbon's own path
+  final _FigurePose pose;
+  final Color topColor;
+  const _RibbonFigure(this.fraction, this.pose, this.topColor);
+}
+
+// Draws two short winding ribbons anchored at opposite corners of the
+// screen — purple across the top, orange across the bottom — each
+// "growing" outward from its corner along an S-curved path. Both ribbons
+// stay confined to the outer edges so the logo and wordmark in the middle
+// stay clear and fully visible. A few small illustrated figures pop in
+// along each ribbon as it draws past them.
+class _RibbonPainter extends CustomPainter {
+  final double purpleProgress;
+  final double orangeProgress;
+
+  _RibbonPainter({required this.purpleProgress, required this.orangeProgress});
+
+  static const _purpleFigures = [
+    _RibbonFigure(0.2, _FigurePose.yoga, Color(0xFFB98BDE)),
+    _RibbonFigure(0.62, _FigurePose.sipping, Color(0xFFD6BBF7)),
+  ];
+
+  static const _orangeFigures = [
+    _RibbonFigure(0.22, _FigurePose.skate, Color(0xFFFFD59E)),
+    _RibbonFigure(0.65, _FigurePose.bike, Color(0xFFFFC1B0)),
+  ];
+
+  // Horizontal S-curve that sweeps from one side of the screen to the
+  // other, staying within a narrow vertical band (near the top or bottom
+  // edge) rather than crossing through the center of the screen.
+  Path _horizontalRibbonPath({
+    required Size size,
+    required double startXFraction,
+    required double endXFraction,
+    required double centerYFraction,
+    required double amplitudeFraction,
+    required int waves,
+    required bool startsUp,
+  }) {
+    final path = Path();
+    final left = size.width * startXFraction;
+    final right = size.width * endXFraction;
+    final totalWidth = right - left;
+    final segW = totalWidth / waves;
+    final centerY = size.height * centerYFraction;
+    final amplitude = size.height * amplitudeFraction;
+
+    path.moveTo(left, centerY);
+    double currentX = left;
+    for (int i = 0; i < waves; i++) {
+      final dir = (i.isEven == startsUp) ? -1 : 1;
+      final controlY = centerY + dir * amplitude;
+      final nextX = currentX + segW;
+      path.cubicTo(
+        currentX + segW * 0.22,
+        controlY,
+        currentX + segW * 0.78,
+        controlY,
+        nextX,
+        centerY,
+      );
+      currentX = nextX;
+    }
+    return path;
+  }
+
+  void _drawGrowingRibbon(
+    Canvas canvas,
+    Size size,
+    Path fullPath,
+    double progress,
+    List<Color> colors,
+    double strokeWidthFraction,
+    List<_RibbonFigure> figures,
+  ) {
+    if (progress <= 0) return;
+    final metric = fullPath.computeMetrics().first;
+    final total = metric.length;
+
     final paint = Paint()
-      ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round;
+      ..strokeWidth = size.width * strokeWidthFraction
+      ..strokeCap = StrokeCap.round
+      ..shader = LinearGradient(
+        colors: colors,
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
 
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width / 2;
-    const dashCount = 16;
-    const gapFraction = 0.5; // half dash, half gap
+    final drawPath = metric.extractPath(0, total * progress);
+    canvas.drawPath(drawPath, paint);
 
-    for (int i = 0; i < dashCount; i++) {
-      final startAngle = (i / dashCount) * 2 * 3.14159;
-      final sweep = (2 * 3.14159 / dashCount) * gapFraction;
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: radius),
-        startAngle,
-        sweep,
-        false,
-        paint,
+    // Pop in any figures the ribbon has grown past, standing upright on
+    // top of the ribbon surface.
+    final strokeWidth = size.width * strokeWidthFraction;
+    for (final figure in figures) {
+      final figureProgress = ((progress - figure.fraction) / 0.14).clamp(
+        0.0,
+        1.0,
+      );
+      if (figureProgress <= 0) continue;
+      final tangent = metric.getTangentForOffset(total * figure.fraction);
+      if (tangent == null) continue;
+      final base = tangent.position;
+      final standingOn = Offset(base.dx, base.dy - strokeWidth * 0.5);
+      final eased = Curves.easeOutBack.transform(figureProgress);
+      final figureScale = (size.width / 375.0) * eased.clamp(0.0, 1.3);
+      _drawFigure(
+        canvas,
+        standingOn,
+        figure.pose,
+        figureScale,
+        figure.topColor,
       );
     }
   }
 
+  void _drawFigure(
+    Canvas canvas,
+    Offset center,
+    _FigurePose pose,
+    double scale,
+    Color topColor,
+  ) {
+    if (scale <= 0) return;
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.scale(scale);
+
+    const skin = Color(0xFFF0C6A0);
+    const boardColor = Color(0xFF3B3B3B);
+    final topPaint = Paint()..color = topColor;
+    final headPaint = Paint()..color = skin;
+    final limbPaint = Paint()
+      ..color = skin
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.6
+      ..strokeCap = StrokeCap.round;
+    final torso = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(-5, -8, 10, 16),
+      const Radius.circular(4),
+    );
+
+    switch (pose) {
+      case _FigurePose.yoga:
+        canvas.drawLine(const Offset(0, 6), const Offset(-8, 18), limbPaint);
+        canvas.drawLine(const Offset(0, 6), const Offset(7, 20), limbPaint);
+        canvas.drawRRect(torso, topPaint);
+        canvas.drawLine(
+          const Offset(-3, -6),
+          const Offset(-10, -18),
+          limbPaint,
+        );
+        canvas.drawLine(const Offset(3, -6), const Offset(10, -18), limbPaint);
+        canvas.drawCircle(const Offset(0, -14), 5, headPaint);
+        break;
+      case _FigurePose.sipping:
+        canvas.drawLine(const Offset(0, 6), const Offset(9, 10), limbPaint);
+        canvas.drawLine(const Offset(9, 10), const Offset(9, 20), limbPaint);
+        canvas.drawLine(const Offset(0, 6), const Offset(-9, 10), limbPaint);
+        canvas.drawLine(const Offset(-9, 10), const Offset(-9, 20), limbPaint);
+        canvas.drawRRect(torso, topPaint);
+        canvas.drawLine(const Offset(3, -4), const Offset(9, 1), limbPaint);
+        canvas.drawCircle(
+          const Offset(10, -1),
+          2,
+          Paint()..color = Colors.white,
+        );
+        canvas.drawLine(const Offset(-3, -4), const Offset(-8, 4), limbPaint);
+        canvas.drawCircle(const Offset(0, -14), 5, headPaint);
+        break;
+      case _FigurePose.skate:
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(-9, 20, 18, 3),
+            const Radius.circular(2),
+          ),
+          Paint()..color = boardColor,
+        );
+        canvas.drawLine(const Offset(0, 6), const Offset(-6, 19), limbPaint);
+        canvas.drawLine(const Offset(0, 6), const Offset(6, 19), limbPaint);
+        canvas.drawRRect(torso, topPaint);
+        canvas.drawLine(const Offset(-4, -5), const Offset(-13, -8), limbPaint);
+        canvas.drawLine(const Offset(4, -5), const Offset(13, -2), limbPaint);
+        canvas.drawCircle(const Offset(0, -14), 5, headPaint);
+        break;
+      case _FigurePose.bike:
+        final wheelPaint = Paint()
+          ..color = boardColor
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2;
+        canvas.drawCircle(const Offset(-8, 22), 6, wheelPaint);
+        canvas.drawCircle(const Offset(8, 22), 6, wheelPaint);
+        canvas.drawLine(const Offset(0, 4), const Offset(-6, 20), limbPaint);
+        canvas.drawLine(const Offset(0, 4), const Offset(6, 20), limbPaint);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(-5, -6, 10, 14),
+            const Radius.circular(4),
+          ),
+          topPaint,
+        );
+        canvas.drawLine(const Offset(3, -3), const Offset(11, 2), limbPaint);
+        canvas.drawLine(const Offset(-3, -3), const Offset(-5, 3), limbPaint);
+        canvas.drawCircle(const Offset(1, -13), 5, headPaint);
+        break;
+    }
+
+    canvas.restore();
+  }
+
   @override
-  bool shouldRepaint(covariant _DashedRingPainter oldDelegate) =>
-      oldDelegate.color != color;
+  void paint(Canvas canvas, Size size) {
+    // Top ribbon: soft purple, growing in from the top-left corner and
+    // sweeping toward the top-right, staying inside the top ~28% of the
+    // screen so it never touches the center.
+    final purplePath = _horizontalRibbonPath(
+      size: size,
+      startXFraction: -0.08,
+      endXFraction: 1.08,
+      centerYFraction: 0.14,
+      amplitudeFraction: 0.09,
+      waves: 2,
+      startsUp: true,
+    );
+    _drawGrowingRibbon(
+      canvas,
+      size,
+      purplePath,
+      purpleProgress,
+      const [Color(0xFFCBA6F7), Color(0xFF9B7BEE)],
+      0.1,
+      _purpleFigures,
+    );
+
+    // Bottom ribbon: warm orange fading toward coral, growing in from the
+    // bottom-right corner and sweeping toward the bottom-left, staying
+    // inside the bottom ~28% of the screen.
+    final orangePath = _horizontalRibbonPath(
+      size: size,
+      startXFraction: -0.08,
+      endXFraction: 1.08,
+      centerYFraction: 0.86,
+      amplitudeFraction: 0.09,
+      waves: 2,
+      startsUp: false,
+    );
+    _drawGrowingRibbon(
+      canvas,
+      size,
+      orangePath,
+      orangeProgress,
+      const [Color(0xFFFFB870), Color(0xFFFF7E6B)],
+      0.1,
+      _orangeFigures,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _RibbonPainter oldDelegate) =>
+      oldDelegate.purpleProgress != purpleProgress ||
+      oldDelegate.orangeProgress != orangeProgress;
 }
 
 class SplashDots extends StatefulWidget {
@@ -459,7 +693,7 @@ class _SplashDotsState extends State<SplashDots>
               height: 8,
               transform: Matrix4.identity()..scale(scale),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(opacity),
+                color: BloomColors.primary.withOpacity(opacity),
                 shape: BoxShape.circle,
               ),
             );

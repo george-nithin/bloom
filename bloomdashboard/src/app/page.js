@@ -72,6 +72,12 @@ const Icon = {
       <line x1="21" y1="21" x2="16.65" y2="16.65" />
     </svg>
   ),
+  Pregnancy: () => (
+    <svg className="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Z" />
+      <path d="M12 8v4l3 3" />
+    </svg>
+  ),
   External: () => (
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
@@ -102,6 +108,31 @@ export default function BloomDashboard() {
   const [themes, setThemes] = useState([]);
   const [products, setProducts] = useState([]);
   const [reminders, setReminders] = useState([]);
+  const [pregnancySessions, setPregnancySessions] = useState([]);
+  const [weekDetails, setWeekDetails] = useState([]);
+  const [weekDetailForm, setWeekDetailForm] = useState({
+    week_number: '', fruit_size_name: '', fruit_emoji: '', baby_length_cm: '', baby_weight_g: '',
+    overview: '', baby_development: '', mothers_body: '', hormones: '', nutrition: '',
+    exercise: '', sleep: '', mental_health: '', sex_and_intimacy: '', lifestyle: '',
+    medical_care: '', special_conditions: '', partner_tips: '',
+    symptoms: '', checklist: '', shopping: '', red_flags: '', faq: '', myth_vs_fact: '', references: ''
+  });
+  const [weekDetailSaving, setWeekDetailSaving] = useState(false);
+  const [articles, setArticles] = useState([]);
+  const [articleModal, setArticleModal] = useState(false);
+  const [editArticle, setEditArticle] = useState(null);
+  const [articleForm, setArticleForm] = useState({
+    title: '', description: '', content: '', hero_image_url: '',
+    extra_images: '', category: '', is_published: false, order_index: 0,
+    phase_pregnancy: false, phase_period: false, phase_postpartum: false, phase_general: true,
+    products: []
+  });
+  const [articleSaving, setArticleSaving] = useState(false);
+  const [pregnancyChapters, setPregnancyChapters] = useState([]);
+  const [educationalGuides, setEducationalGuides] = useState([]);
+  const [yogaSessions, setYogaSessions] = useState([]);
+  const [yogaForm, setYogaForm] = useState({ name: '', description: '', media_url: '', audio_url: '', timer: 15, phases: [], category: '' });
+  const [yogaSaving, setYogaSaving] = useState(false);
 
   // Simulation logs states
   const [logs, setLogs] = useState([]);
@@ -159,13 +190,39 @@ export default function BloomDashboard() {
       if (remErr) throw remErr;
       setReminders(remData || []);
 
+      const { data: sessData, error: sessErr } = await supabase
+        .from('pregnancy_sessions')
+        .select('*');
+      if (!sessErr) setPregnancySessions(sessData || []);
+
+      const { data: chapData, error: chapErr } = await supabase
+        .from('pregnancy_chapters')
+        .select('*');
+      if (!chapErr) setPregnancyChapters(chapData || []);
+
+      const { data: wdData, error: wdErr } = await supabase.from('pregnancy_week_details').select('*').order('week_number');
+      if (!wdErr) setWeekDetails(wdData || []);
+
+      const { data: artData, error: artErr } = await supabase.from('articles').select('*').order('order_index').order('created_at', { ascending: false });
+      if (!artErr) setArticles(artData || []);
+
+      const { data: guideData, error: guideErr } = await supabase
+        .from('educational_guides')
+        .select('*');
+      if (!guideErr) setEducationalGuides(guideData || []);
+
+      const { data: yogaData, error: yogaErr } = await supabase
+        .from('yoga_sessions')
+        .select('*');
+      if (!yogaErr) setYogaSessions(yogaData || []);
+
       const { data: clientData, error: clientErr } = await supabase
         .from('profiles')
         .select('*');
       if (clientErr) throw clientErr;
       setClients(clientData || []);
 
-      addLog("[SYNC] Database synchronized. 0 errors.");
+      addLog(`[SYNC] Success. Products: ${prodData?.length}, Themes: ${themeData?.length}, Reminders: ${remData?.length}, Sessions: ${sessData?.length}, Guides: ${guideData?.length}`);
     } catch (err) {
       addLog(`[DATABASE ERROR] Failed to fetch: ${err.message || err}`);
     }
@@ -553,7 +610,19 @@ export default function BloomDashboard() {
             <Icon.Theme /> Journal themes
           </li>
           <li className={`nav-item ${activeTab === 'reminders' ? 'active' : ''}`} onClick={() => setActiveTab('reminders')}>
-            <Icon.Reminder /> Daily habits
+            <Icon.Reminder /> Action Habits
+          </li>
+          <li className={`nav-item ${activeTab === 'guides' ? 'active' : ''}`} onClick={() => setActiveTab('guides')}>
+            <Icon.Overview /> Educational Guides
+          </li>
+          <li className={`nav-item ${activeTab === 'weekdetails' ? 'active' : ''}`} onClick={() => setActiveTab('weekdetails')}>
+            <Icon.Pregnancy /> Week Details
+          </li>
+          <li className={`nav-item ${activeTab === 'articles' ? 'active' : ''}`} onClick={() => setActiveTab('articles')}>
+            <Icon.Overview /> Articles
+          </li>
+          <li className={`nav-item ${activeTab === 'yoga' ? 'active' : ''}`} onClick={() => setActiveTab('yoga')}>
+            <Icon.Overview /> Yoga
           </li>
         </ul>
 
@@ -605,8 +674,14 @@ export default function BloomDashboard() {
             )}
             {activeTab === 'reminders' && (
               <>
-                <h1>Daily Habits & Reminders</h1>
-                <p>Configure default habits (Drink Water, Cleanse Face, Steps) pushed to client lists.</p>
+                <h2>Habit Reminders</h2>
+                <p className="subtitle">Manage daily routines and tracking tasks.</p>
+              </>
+            )}
+            {activeTab === 'guides' && (
+              <>
+                <h2>Educational Guides</h2>
+                <p className="subtitle">Manage content like the Body Rhythm guide.</p>
               </>
             )}
           </div>
@@ -647,7 +722,12 @@ export default function BloomDashboard() {
             )}
             {activeTab === 'reminders' && (
               <button className="btn-primary" onClick={() => { setEditItem(null); setActiveModal('reminder'); }}>
-                <Icon.Plus /> Add Habit
+                <Icon.Plus /> New Habit
+              </button>
+            )}
+            {activeTab === 'guides' && (
+              <button className="btn-primary" onClick={() => { setEditItem(null); setActiveModal('guide'); }}>
+                <Icon.Plus /> New Guide
               </button>
             )}
           </div>
@@ -928,6 +1008,351 @@ export default function BloomDashboard() {
           </div>
         )}
 
+        {/* GUIDES TAB */}
+        {activeTab === 'guides' && (
+          <div className="table-card fade-in">
+            <div className="table-responsive">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Title</th>
+                    <th>Category</th>
+                    <th>Created At</th>
+                    <th className="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {educationalGuides.length === 0 ? (
+                    <tr><td colSpan="4" className="text-center" style={{padding: '2rem', color: '#888'}}>No educational guides found</td></tr>
+                  ) : (
+                    educationalGuides.filter(g => g.title?.toLowerCase().includes(searchQuery.toLowerCase())).map(guide => (
+                      <tr key={guide.id}>
+                        <td className="font-medium" style={{fontWeight: 600}}>{guide.title}</td>
+                        <td><span className="badge badge-blue">{guide.category}</span></td>
+                        <td className="text-secondary">{new Date(guide.created_at).toLocaleDateString()}</td>
+                        <td>
+                          <div className="actions-cell">
+                            <button className="action-icon-btn edit" onClick={() => { setEditItem(guide); setActiveModal('guide'); }}>
+                              <Icon.Edit />
+                            </button>
+                            <button className="action-icon-btn delete" onClick={async () => {
+                              if(confirm('Delete this guide?')) {
+                                await supabase.from('educational_guides').delete().eq('id', guide.id);
+                                addLog(`[DB] Deleted guide: ${guide.title}`);
+                                fetchSupabaseData();
+                              }
+                            }}>
+                              <Icon.Delete />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* PREGNANCY WEEK DETAILS TAB */}
+        {activeTab === 'weekdetails' && (
+          <div className="table-card fade-in">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+              <h2 style={{ margin: 0, fontSize: '18px' }}>🍼 Pregnancy Week Details</h2>
+              <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{weekDetails.length} weeks with data</span>
+            </div>
+
+            {/* Week selector + quick status */}
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '24px' }}>
+              {Array.from({ length: 42 }, (_, i) => i + 1).map(w => {
+                const hasData = weekDetails.some(d => d.week_number === w);
+                const isSelected = parseInt(weekDetailForm.week_number) === w;
+                return (
+                  <button key={w} onClick={() => {
+                    const existing = weekDetails.find(d => d.week_number === w);
+                    if (existing) {
+                      setWeekDetailForm({
+                        week_number: String(w),
+                        fruit_size_name: existing.fruit_size_name || '',
+                        fruit_emoji: existing.fruit_emoji || '',
+                        baby_length_cm: String(existing.baby_length_cm || ''),
+                        baby_weight_g: String(existing.baby_weight_g || ''),
+                        overview: existing.overview || '',
+                        baby_development: existing.baby_development || '',
+                        mothers_body: existing.mothers_body || '',
+                        hormones: existing.hormones || '',
+                        nutrition: existing.nutrition || '',
+                        exercise: existing.exercise || '',
+                        sleep: existing.sleep || '',
+                        mental_health: existing.mental_health || '',
+                        sex_and_intimacy: existing.sex_and_intimacy || '',
+                        lifestyle: existing.lifestyle || '',
+                        medical_care: existing.medical_care || '',
+                        special_conditions: existing.special_conditions || '',
+                        partner_tips: existing.partner_tips || '',
+                        symptoms: JSON.stringify(existing.symptoms || [], null, 2),
+                        checklist: JSON.stringify(existing.checklist || [], null, 2),
+                        shopping: JSON.stringify(existing.shopping || [], null, 2),
+                        red_flags: JSON.stringify(existing.red_flags || [], null, 2),
+                        faq: JSON.stringify(existing.faq || [], null, 2),
+                        myth_vs_fact: JSON.stringify(existing.myth_vs_fact || [], null, 2),
+                        references: JSON.stringify(existing.references || [], null, 2),
+                      });
+                    } else {
+                      setWeekDetailForm(prev => ({ ...prev, week_number: String(w), }));
+                    }
+                  }} style={{
+                    padding: '6px 10px', borderRadius: '8px', border: `2px solid ${isSelected ? '#B07FD4' : hasData ? '#6BCB9B' : 'var(--card-border)'}`,
+                    background: isSelected ? '#B07FD4' : hasData ? '#F0FFF6' : 'white',
+                    color: isSelected ? 'white' : hasData ? '#2d7a2d' : 'var(--text-muted)',
+                    cursor: 'pointer', fontSize: '12px', fontWeight: '600'
+                  }}>
+                    W{w}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Form */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '20px' }}>
+              {[
+                { key: 'week_number', label: 'Week Number (1-42)', type: 'number' },
+                { key: 'fruit_size_name', label: 'Fruit Name (e.g. Avocado)' },
+                { key: 'fruit_emoji', label: 'Fruit Emoji (e.g. 🥑)' },
+                { key: 'baby_length_cm', label: 'Baby Length (cm)', type: 'number' },
+                { key: 'baby_weight_g', label: 'Baby Weight (g)', type: 'number' },
+              ].map(({ key, label, type }) => (
+                <div key={key} className="form-group">
+                  <label className="form-label">{label}</label>
+                  <input className="form-input" type={type || 'text'} value={weekDetailForm[key]}
+                    onChange={e => setWeekDetailForm(prev => ({ ...prev, [key]: e.target.value }))} />
+                </div>
+              ))}
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '20px' }}>
+              {[
+                'overview', 'baby_development', 'mothers_body', 'hormones',
+                'nutrition', 'exercise', 'sleep', 'mental_health',
+                'sex_and_intimacy', 'lifestyle', 'medical_care', 'special_conditions', 'partner_tips'
+              ].map(key => (
+                <div key={key} className="form-group">
+                  <label className="form-label" style={{ textTransform: 'capitalize' }}>{key.replace(/_/g, ' ')}</label>
+                  <textarea className="form-input" rows="4" style={{ resize: 'vertical' }}
+                    value={weekDetailForm[key]}
+                    onChange={e => setWeekDetailForm(prev => ({ ...prev, [key]: e.target.value }))} />
+                </div>
+              ))}
+            </div>
+
+            <div style={{ background: '#FFF9F0', borderRadius: '12px', padding: '16px', marginBottom: '20px' }}>
+              <p style={{ margin: '0 0 12px', fontSize: '13px', color: '#B07FD4', fontWeight: '600' }}>
+                📋 JSON Fields — enter as JSON arrays
+              </p>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                {[
+                  { key: 'symptoms', hint: '["Backache", "Heartburn"]' },
+                  { key: 'checklist', hint: '["Schedule scan", "Take vitamins"]' },
+                  { key: 'shopping', hint: '["Maternity pillow", "Nursing bras"]' },
+                  { key: 'red_flags', hint: '["Heavy bleeding", "Severe headache"]' },
+                  { key: 'faq', hint: '[{"q":"Question?","a":"Answer."}]' },
+                  { key: 'myth_vs_fact', hint: '[{"myth":"...","fact":"..."}]' },
+                  { key: 'references', hint: '[{"title":"...","url":"..."}]' },
+                ].map(({ key, hint }) => (
+                  <div key={key} className="form-group">
+                    <label className="form-label" style={{ textTransform: 'capitalize' }}>{key.replace(/_/g, ' ')}</label>
+                    <textarea className="form-input" rows="4" style={{ resize: 'vertical', fontFamily: 'monospace', fontSize: '12px' }}
+                      placeholder={hint}
+                      value={weekDetailForm[key]}
+                      onChange={e => setWeekDetailForm(prev => ({ ...prev, [key]: e.target.value }))} />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <button className="export-btn" style={{ background: '#B07FD4', color: 'white', border: 'none', padding: '12px 32px', borderRadius: '12px', fontSize: '15px', fontWeight: '700', cursor: 'pointer' }}
+              disabled={weekDetailSaving || !weekDetailForm.week_number}
+              onClick={async () => {
+                setWeekDetailSaving(true);
+                const parseJsonSafe = (str, fallback) => { try { return JSON.parse(str || '[]'); } catch { return fallback; } };
+                const payload = {
+                  week_number: parseInt(weekDetailForm.week_number),
+                  fruit_size_name: weekDetailForm.fruit_size_name || null,
+                  fruit_emoji: weekDetailForm.fruit_emoji || null,
+                  baby_length_cm: weekDetailForm.baby_length_cm ? parseFloat(weekDetailForm.baby_length_cm) : null,
+                  baby_weight_g: weekDetailForm.baby_weight_g ? parseFloat(weekDetailForm.baby_weight_g) : null,
+                  overview: weekDetailForm.overview || null,
+                  baby_development: weekDetailForm.baby_development || null,
+                  mothers_body: weekDetailForm.mothers_body || null,
+                  hormones: weekDetailForm.hormones || null,
+                  nutrition: weekDetailForm.nutrition || null,
+                  exercise: weekDetailForm.exercise || null,
+                  sleep: weekDetailForm.sleep || null,
+                  mental_health: weekDetailForm.mental_health || null,
+                  sex_and_intimacy: weekDetailForm.sex_and_intimacy || null,
+                  lifestyle: weekDetailForm.lifestyle || null,
+                  medical_care: weekDetailForm.medical_care || null,
+                  special_conditions: weekDetailForm.special_conditions || null,
+                  partner_tips: weekDetailForm.partner_tips || null,
+                  symptoms: parseJsonSafe(weekDetailForm.symptoms, []),
+                  checklist: parseJsonSafe(weekDetailForm.checklist, []),
+                  shopping: parseJsonSafe(weekDetailForm.shopping, []),
+                  red_flags: parseJsonSafe(weekDetailForm.red_flags, []),
+                  faq: parseJsonSafe(weekDetailForm.faq, []),
+                  myth_vs_fact: parseJsonSafe(weekDetailForm.myth_vs_fact, []),
+                  references: parseJsonSafe(weekDetailForm.references, []),
+                };
+                const { error } = await supabase.from('pregnancy_week_details').upsert(payload, { onConflict: 'week_number' });
+                if (error) {
+                  addLog('[ERROR] Failed to save week detail: ' + error.message);
+                } else {
+                  addLog('[DB] Saved week ' + payload.week_number + ' details');
+                  const { data } = await supabase.from('pregnancy_week_details').select('*').order('week_number');
+                  setWeekDetails(data || []);
+                }
+                setWeekDetailSaving(false);
+              }}>
+              {weekDetailSaving ? 'Saving...' : `💾 Save Week ${weekDetailForm.week_number || '?'} Details`}
+            </button>
+          </div>
+        )}
+
+        {/* ARTICLES TAB */}
+        {/* YOGA SESSIONS TAB */}
+        {activeTab === 'yoga' && (
+          <div className="tab-pane">
+            <div className="header-row">
+              <h2 className="section-title">Yoga Sessions ({yogaSessions.length})</h2>
+              <button className="btn-primary" onClick={() => {
+                setEditItem(null);
+                setYogaForm({
+                  name: '', description: '', media_url: '', audio_url: '', timer: 15,
+                  phases: [], category: ''
+                });
+                setActiveModal('yoga');
+              }}>
+                <Icon.Add /> Add Session
+              </button>
+            </div>
+            <div className="table-responsive">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Category</th>
+                    <th>Timer</th>
+                    <th>Phases</th>
+                    <th style={{ textAlign: 'right' }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {yogaSessions.map(session => (
+                    <tr key={session.id}>
+                      <td><strong>{session.name}</strong></td>
+                      <td>{session.category || '-'}</td>
+                      <td>{session.timer} min</td>
+                      <td>{session.phases?.join(', ') || '-'}</td>
+                      <td style={{ textAlign: 'right' }}>
+                        <button className="btn-icon" onClick={() => {
+                          setEditItem(session);
+                          setYogaForm({
+                            name: session.name || '',
+                            description: session.description || '',
+                            media_url: session.media_url || '',
+                            audio_url: session.audio_url || '',
+                            timer: session.timer || 15,
+                            phases: session.phases || [],
+                            category: session.category || ''
+                          });
+                          setActiveModal('yoga');
+                        }}>Edit</button>
+                        <button className="btn-icon text-danger" onClick={async () => {
+                          if (confirm(`Delete ${session.name}?`)) {
+                            await supabase.from('yoga_sessions').delete().eq('id', session.id);
+                            fetchSupabaseData();
+                          }
+                        }}>Delete</button>
+                      </td>
+                    </tr>
+                  ))}
+                  {yogaSessions.length === 0 && (
+                    <tr><td colSpan="5" style={{ textAlign: 'center', padding: '32px' }}>No yoga sessions found.</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'articles' && (
+          <div className="table-card fade-in">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+              <h2 style={{ margin: 0, fontSize: '18px' }}>📰 Articles & Guides</h2>
+              <button className="btn-primary" onClick={() => {
+                setEditArticle(null);
+                setArticleForm({ title: '', description: '', content: '', hero_image_url: '', extra_images: '', category: '', is_published: false, order_index: 0, phase_pregnancy: false, phase_period: false, phase_postpartum: false, phase_general: true, products: [] });
+                setArticleModal(true);
+              }}>+ New Article</button>
+            </div>
+            <div className="table-responsive">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Title</th>
+                    <th>Category</th>
+                    <th>Phases</th>
+                    <th>Status</th>
+                    <th className="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {articles.length === 0 ? (
+                    <tr><td colSpan="5" className="text-center" style={{padding:'2rem',color:'#888'}}>No articles yet</td></tr>
+                  ) : articles.map(art => (
+                    <tr key={art.id}>
+                      <td className="font-medium">{art.title}</td>
+                      <td><span className="badge badge-blue">{art.category}</span></td>
+                      <td>
+                        {(art.phase || []).map(p => (
+                          <span key={p} className="badge" style={{ marginRight: '4px', background: p==='pregnancy'?'#FFF3E8':p==='period'?'#FFE8EC':p==='postpartum'?'#E8FBF9':'#E8F9EE', color: p==='pregnancy'?'#FF9950':p==='period'?'#E85D75':p==='postpartum'?'#6BBFB5':'#6BCB9B' }}>{p}</span>
+                        ))}
+                      </td>
+                      <td><span className={`badge ${art.is_published ? 'badge-green' : ''}`} style={{background: art.is_published ? '#E8F9EE' : '#f5f5f5', color: art.is_published ? '#6BCB9B' : '#999'}}>{art.is_published ? 'Published' : 'Draft'}</span></td>
+                      <td>
+                        <div className="action-btns">
+                          <button className="action-icon-btn edit" onClick={() => {
+                            const ph = art.phase || [];
+                            setEditArticle(art);
+                            setArticleForm({
+                              title: art.title || '', description: art.description || '', content: art.content || '',
+                              hero_image_url: art.hero_image_url || '',
+                              extra_images: (art.extra_images || []).join('\n'),
+                              category: art.category || '', is_published: art.is_published || false,
+                              order_index: art.order_index || 0,
+                              phase_pregnancy: ph.includes('pregnancy'), phase_period: ph.includes('period'),
+                              phase_postpartum: ph.includes('postpartum'), phase_general: ph.includes('general'),
+                              products: art.products || []
+                            });
+                            setArticleModal(true);
+                          }}><Icon.Edit /></button>
+                          <button className="action-icon-btn delete" onClick={async () => {
+                            if(confirm('Delete this article?')) {
+                              await supabase.from('articles').delete().eq('id', art.id);
+                              setArticles(prev => prev.filter(a => a.id !== art.id));
+                              addLog(`[DB] Deleted article: ${art.title}`);
+                            }
+                          }}><Icon.Delete /></button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
         {/* Sync Simulation Logs Terminal */}
         <section className="console-panel">
           <div className="console-header">
@@ -1112,6 +1537,52 @@ export default function BloomDashboard() {
       )}
 
       {/* Reminder Modal */}
+            {/* Pregnancy Session Modal */}
+      {activeModal === 'pregnancySession' && (
+        <div className="modal-overlay">
+          <div className="modal-content fade-in">
+            <div className="modal-header">
+              <h2>{editItem ? 'Edit Session' : 'New Pregnancy Session'}</h2>
+              <button className="icon-btn" onClick={() => setActiveModal(null)}><Icon.Close /></button>
+            </div>
+            <div className="modal-body form-grid">
+              <div className="form-group">
+                <label>Title</label>
+                <input type="text" id="p_title" defaultValue={editItem?.title || ''} placeholder="e.g. First Trimester" />
+              </div>
+              <div className="form-group">
+                <label>Category</label>
+                <input type="text" id="p_category" defaultValue={editItem?.category || ''} placeholder="e.g. Guide" />
+              </div>
+              <div className="form-group" style={{gridColumn: '1 / -1'}}>
+                <label>Description</label>
+                <textarea id="p_desc" rows="3" defaultValue={editItem?.description || ''}></textarea>
+              </div>
+            </div>
+            <div className="modal-footer">
+              <button className="secondary-btn" onClick={() => setActiveModal(null)}>Cancel</button>
+              <button className="primary-btn" onClick={async () => {
+                const title = document.getElementById('p_title').value;
+                const category = document.getElementById('p_category').value;
+                const description = document.getElementById('p_desc').value;
+                const payload = { title, category, description };
+                
+                if (editItem) {
+                  await supabase.from('pregnancy_sessions').update(payload).eq('id', editItem.id);
+                  addLog(`[DB] Updated pregnancy session: ${title}`);
+                } else {
+                  await supabase.from('pregnancy_sessions').insert(payload);
+                  addLog(`[DB] Added pregnancy session: ${title}`);
+                }
+                setActiveModal(null);
+                fetchSupabaseData();
+              }}>
+                {editItem ? 'Update Session' : 'Save Session'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {activeModal === 'reminder' && (
         <div className="modal-overlay">
           <div className="modal-content">
@@ -1157,6 +1628,173 @@ export default function BloomDashboard() {
           </div>
         </div>
       )}
+      {activeModal === 'guide' && (
+        <div className="modal-overlay">
+          <div className="modal-content fade-in" style={{maxWidth: '800px'}}>
+            <div className="modal-header">
+              <h2>{editItem ? 'Edit Educational Guide' : 'New Educational Guide'}</h2>
+              <button className="icon-btn" onClick={() => setActiveModal(null)}><Icon.Close /></button>
+            </div>
+            <div className="modal-body form-grid">
+              <div className="form-group">
+                <label>Title</label>
+                <input type="text" id="g_title" defaultValue={editItem?.title || ''} placeholder="e.g. Understanding Your Body Rhythm" />
+              </div>
+              <div className="form-group">
+                <label>Category</label>
+                <input type="text" id="g_category" defaultValue={editItem?.category || 'Cycle Health'} placeholder="e.g. Cycle Health" />
+              </div>
+              <div className="form-group" style={{gridColumn: '1 / -1'}}>
+                <label>Markdown Content</label>
+                <textarea id="g_content" rows="15" defaultValue={editItem?.content || ''} style={{fontFamily: 'monospace'}}></textarea>
+              </div>
+            </div>
+            <div className="modal-footer">
+              <button className="secondary-btn" onClick={() => setActiveModal(null)}>Cancel</button>
+              <button className="primary-btn" onClick={async () => {
+                const title = document.getElementById('g_title').value;
+                const category = document.getElementById('g_category').value;
+                const content = document.getElementById('g_content').value;
+                const payload = { title, category, content };
+                
+                if (editItem) {
+                  await supabase.from('educational_guides').update(payload).eq('id', editItem.id);
+                  addLog(`[DB] Updated guide: ${title}`);
+                } else {
+                  await supabase.from('educational_guides').insert(payload);
+                  addLog(`[DB] Added guide: ${title}`);
+                }
+                setActiveModal(null);
+                fetchSupabaseData();
+              }}>
+                {editItem ? 'Update Guide' : 'Save Guide'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Article Modal */}
+      {articleModal && (
+        <div className="modal-overlay">
+          <div className="modal-content" style={{ maxWidth: '760px', maxHeight: '90vh', overflowY: 'auto' }}>
+            <div className="modal-header">
+              <span className="modal-title">{editArticle ? 'Edit Article' : 'New Article'}</span>
+              <button className="modal-close-btn" onClick={() => setArticleModal(false)}><Icon.Close /></button>
+            </div>
+            <form onSubmit={async (e) => {
+              e.preventDefault();
+              setArticleSaving(true);
+              const phases = [];
+              if (articleForm.phase_pregnancy) phases.push('pregnancy');
+              if (articleForm.phase_period) phases.push('period');
+              if (articleForm.phase_postpartum) phases.push('postpartum');
+              if (articleForm.phase_general) phases.push('general');
+              const extraImages = articleForm.extra_images.split('\n').map(s => s.trim()).filter(Boolean);
+              const payload = {
+                title: articleForm.title, description: articleForm.description || null,
+                content: articleForm.content || null, hero_image_url: articleForm.hero_image_url || null,
+                extra_images: extraImages, category: articleForm.category,
+                phase: phases.length ? phases : ['general'],
+                is_published: articleForm.is_published, order_index: parseInt(articleForm.order_index) || 0,
+                products: articleForm.products
+              };
+              let err;
+              if (editArticle) {
+                ({ error: err } = await supabase.from('articles').update(payload).eq('id', editArticle.id));
+              } else {
+                ({ error: err } = await supabase.from('articles').insert(payload));
+              }
+              if (err) { addLog('[ERROR] ' + err.message); }
+              else {
+                addLog(`[DB] ${editArticle ? 'Updated' : 'Created'} article: ${payload.title}`);
+                const { data } = await supabase.from('articles').select('*').order('order_index').order('created_at', { ascending: false });
+                setArticles(data || []);
+                setArticleModal(false);
+              }
+              setArticleSaving(false);
+            }}>
+              <div className="modal-body form-grid">
+                <div className="form-group" style={{ gridColumn: '1/-1' }}>
+                  <label className="form-label">Title *</label>
+                  <input className="form-input" required value={articleForm.title} onChange={e => setArticleForm(p => ({...p, title: e.target.value}))} />
+                </div>
+                <div className="form-group" style={{ gridColumn: '1/-1' }}>
+                  <label className="form-label">Short Description (shown on cards)</label>
+                  <textarea className="form-input" rows="2" value={articleForm.description} onChange={e => setArticleForm(p => ({...p, description: e.target.value}))} />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Category (section heading in app) *</label>
+                  <input className="form-input" required value={articleForm.category} onChange={e => setArticleForm(p => ({...p, category: e.target.value}))} placeholder="e.g. Nutrition, Mental Health" />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Hero Image URL</label>
+                  <input className="form-input" type="url" value={articleForm.hero_image_url} onChange={e => setArticleForm(p => ({...p, hero_image_url: e.target.value}))} placeholder="https://..." />
+                  {articleForm.hero_image_url && <img src={articleForm.hero_image_url} alt="preview" style={{ marginTop: '8px', height: '80px', borderRadius: '8px', objectFit: 'cover' }} onError={e => e.target.style.display='none'} />}
+                </div>
+                <div className="form-group" style={{ gridColumn: '1/-1' }}>
+                  <label className="form-label">Full Content (Markdown supported)</label>
+                  <textarea className="form-input" rows="10" style={{ fontFamily: 'monospace', fontSize: '13px' }} value={articleForm.content} onChange={e => setArticleForm(p => ({...p, content: e.target.value}))} placeholder="## Heading&#10;&#10;Your article content here..." />
+                </div>
+                <div className="form-group" style={{ gridColumn: '1/-1' }}>
+                  <label className="form-label">Extra Image URLs (one per line)</label>
+                  <textarea className="form-input" rows="3" value={articleForm.extra_images} onChange={e => setArticleForm(p => ({...p, extra_images: e.target.value}))} placeholder="https://image1.com&#10;https://image2.com" />
+                </div>
+
+                {/* Phase selector */}
+                <div className="form-group" style={{ gridColumn: '1/-1' }}>
+                  <label className="form-label">Show in Phases</label>
+                  <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', marginTop: '8px' }}>
+                    {[
+                      { key: 'phase_general', label: '💡 General', color: '#6BCB9B' },
+                      { key: 'phase_period', label: '🩸 Period', color: '#E85D75' },
+                      { key: 'phase_pregnancy', label: '🤰 Pregnancy', color: '#FF9950' },
+                      { key: 'phase_postpartum', label: '🍼 Postpartum', color: '#6BBFB5' },
+                    ].map(({key, label, color}) => (
+                      <label key={key} style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+                        <input type="checkbox" checked={articleForm[key]} onChange={e => setArticleForm(p => ({...p, [key]: e.target.checked}))} />
+                        <span style={{ fontWeight: 600, color }}>{label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Products */}
+                <div className="form-group" style={{ gridColumn: '1/-1' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px' }}>
+                    <label className="form-label" style={{ margin: 0 }}>🛍️ Products (optional)</label>
+                    <button type="button" style={{ fontSize: '12px', background: '#F0E8FF', color: '#B07FD4', border: 'none', padding: '4px 12px', borderRadius: '8px', cursor: 'pointer', fontWeight: 600 }}
+                      onClick={() => setArticleForm(p => ({...p, products: [...p.products, { name: '', link: '', image_url: '' }]}))}>
+                      + Add Product
+                    </button>
+                  </div>
+                  {articleForm.products.map((prod, i) => (
+                    <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr auto', gap: '8px', marginBottom: '10px', background: '#FAFAFA', padding: '12px', borderRadius: '10px' }}>
+                      <input className="form-input" placeholder="Product Name" value={prod.name} onChange={e => { const ps = [...articleForm.products]; ps[i] = {...ps[i], name: e.target.value}; setArticleForm(p => ({...p, products: ps})); }} />
+                      <input className="form-input" placeholder="Product Link URL" value={prod.link} onChange={e => { const ps = [...articleForm.products]; ps[i] = {...ps[i], link: e.target.value}; setArticleForm(p => ({...p, products: ps})); }} />
+                      <input className="form-input" placeholder="Product Image URL" value={prod.image_url} onChange={e => { const ps = [...articleForm.products]; ps[i] = {...ps[i], image_url: e.target.value}; setArticleForm(p => ({...p, products: ps})); }} />
+                      <button type="button" style={{ background: '#FFE8EC', color: '#E85D75', border: 'none', borderRadius: '8px', cursor: 'pointer', padding: '0 10px' }} onClick={() => setArticleForm(p => ({...p, products: p.products.filter((_, j) => j !== i)}))}>✕</button>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Order Index</label>
+                  <input className="form-input" type="number" value={articleForm.order_index} onChange={e => setArticleForm(p => ({...p, order_index: e.target.value}))} />
+                </div>
+                <div className="form-group" style={{ display: 'flex', alignItems: 'center', gap: '12px', paddingTop: '28px' }}>
+                  <input type="checkbox" id="art_published" checked={articleForm.is_published} onChange={e => setArticleForm(p => ({...p, is_published: e.target.checked}))} />
+                  <label htmlFor="art_published" style={{ fontWeight: 600, color: '#6BCB9B', cursor: 'pointer' }}>✅ Published (visible in app)</label>
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button type="button" className="btn-secondary" onClick={() => setArticleModal(false)}>Cancel</button>
+                <button type="submit" className="btn-primary" disabled={articleSaving}>{articleSaving ? 'Saving...' : editArticle ? 'Update Article' : 'Publish Article'}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }
