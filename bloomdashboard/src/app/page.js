@@ -310,6 +310,15 @@ export default function BloomDashboard() {
       themes,
       products,
       reminders,
+      weekDetails,
+      articles,
+      pregnancyChapters,
+      educationalGuides,
+      yogaSessions,
+      yogaCategories,
+      yogaDailyPlans,
+      yogaWeeklyChallenges,
+      pregnancyYogaWeeks,
       exportedAt: new Date().toISOString()
     };
     const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: "application/json" });
@@ -332,25 +341,27 @@ export default function BloomDashboard() {
         const data = JSON.parse(event.target.result);
         addLog("[BACKUP] Database payload parsed. Validating tables...");
         
-        if (data.themes && Array.isArray(data.themes)) {
-          addLog(`[BACKUP] Upserting ${data.themes.length} journal themes to Supabase...`);
-          await supabase.from('journal_themes').upsert(data.themes);
-        }
-        
-        if (data.products && Array.isArray(data.products)) {
-          addLog(`[BACKUP] Upserting ${data.products.length} products to Supabase...`);
-          await supabase.from('products').upsert(data.products);
-        }
+        const upsertHelper = async (tableName, tableData, name) => {
+          if (tableData && Array.isArray(tableData) && tableData.length > 0) {
+            addLog(`[BACKUP] Upserting ${tableData.length} ${name} to Supabase...`);
+            const { error } = await supabase.from(tableName).upsert(tableData);
+            if (error) throw new Error(`Error upserting ${name}: ${error.message}`);
+          }
+        };
 
-        if (data.reminders && Array.isArray(data.reminders)) {
-          addLog(`[BACKUP] Upserting ${data.reminders.length} daily habits to Supabase...`);
-          await supabase.from('reminders').upsert(data.reminders);
-        }
-
-        if (data.clients && Array.isArray(data.clients)) {
-          addLog(`[BACKUP] Upserting ${data.clients.length} profiles to Supabase...`);
-          await supabase.from('profiles').upsert(data.clients);
-        }
+        await upsertHelper('journal_themes', data.themes, 'journal themes');
+        await upsertHelper('products', data.products, 'products');
+        await upsertHelper('reminders', data.reminders, 'daily habits');
+        await upsertHelper('profiles', data.clients, 'profiles');
+        await upsertHelper('pregnancy_week_details', data.weekDetails, 'pregnancy weeks');
+        await upsertHelper('articles', data.articles, 'articles');
+        await upsertHelper('pregnancy_chapters', data.pregnancyChapters, 'pregnancy chapters');
+        await upsertHelper('educational_guides', data.educationalGuides, 'educational guides');
+        await upsertHelper('yoga_categories', data.yogaCategories, 'yoga categories');
+        await upsertHelper('yoga_sessions', data.yogaSessions, 'yoga sessions');
+        await upsertHelper('yoga_daily_plans', data.yogaDailyPlans, 'yoga daily plans');
+        await upsertHelper('yoga_weekly_challenges', data.yogaWeeklyChallenges, 'yoga weekly challenges');
+        await upsertHelper('pregnancy_yoga_weeks', data.pregnancyYogaWeeks, 'pregnancy yoga weeks');
 
         addLog("[BACKUP] Backup restore completed. Syncing live state...");
         fetchSupabaseData();
