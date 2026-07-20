@@ -255,28 +255,7 @@ export default function BloomDashboard() {
     }
   }, [logs]);
 
-  // Periodic user simulation loops
-  useEffect(() => {
-    if (!session || !ADMIN_EMAILS.includes(session.user.email)) return;
-
-    const interval = setInterval(() => {
-      const users = ["Mia", "Lily", "Zara", "Aria", "Chloe"];
-      const randUser = users[Math.floor(Math.random() * users.length)];
-      
-      const actions = [
-        `[SYNC] Client '${randUser}' updated their period logs in database.`,
-        `[SYNC] Client '${randUser}' completed 'Drink 2.5L Water' habit reminder.`,
-        `[SYNC] Client '${randUser}' viewed the products grid catalog.`,
-        `[SYNC] Client '${randUser}' created a new diary entry (journal contents hidden/encrypted in backend).`,
-        `[SYNC] Client downloaded updated hardcover themes.`
-      ];
-      
-      const randAction = actions[Math.floor(Math.random() * actions.length)];
-      addLog(randAction);
-    }, 18000);
-
-    return () => clearInterval(interval);
-  }, [session]);
+  // Periodic user simulation loops removed (now using real data)
 
   // Login handler
   const handleGoogleLogin = async () => {
@@ -515,6 +494,39 @@ export default function BloomDashboard() {
       addLog(`[REMINDER] Saved habit checklist details: ${reminderData.name}`);
       fetchSupabaseData();
       setActiveModal(null);
+    }
+  };
+
+  const handleSaveYoga = async (e) => {
+    e.preventDefault();
+    setYogaSaving(true);
+    try {
+      const payload = {
+        name: yogaForm.name,
+        description: yogaForm.description || null,
+        media_url: yogaForm.media_url || null,
+        audio_url: yogaForm.audio_url || null,
+        timer: parseInt(yogaForm.timer) || 15,
+        phases: yogaForm.phases,
+        category: yogaForm.category || 'General'
+      };
+
+      if (editItem) {
+        const { error } = await supabase.from('yoga_sessions').update(payload).eq('id', editItem.id);
+        if (error) throw error;
+        addLog(`[DB] Updated Yoga Session: ${payload.name}`);
+      } else {
+        const { error } = await supabase.from('yoga_sessions').insert(payload);
+        if (error) throw error;
+        addLog(`[DB] Added Yoga Session: ${payload.name}`);
+      }
+      setActiveModal(null);
+      fetchSupabaseData();
+    } catch (err) {
+      addLog(`[DB ERROR] Failed to save yoga session: ${err.message}`);
+      alert(`Failed to save: ${err.message}`);
+    } finally {
+      setYogaSaving(false);
     }
   };
 
@@ -1688,6 +1700,79 @@ export default function BloomDashboard() {
           </div>
         </div>
       )}
+      {activeModal === 'yoga' && (
+        <div className="modal-overlay">
+          <div className="modal-content fade-in" style={{maxWidth: '700px'}}>
+            <div className="modal-header">
+              <h2>{editItem ? 'Edit Yoga Session' : 'New Yoga Session'}</h2>
+              <button className="icon-btn" onClick={() => setActiveModal(null)}><Icon.Close /></button>
+            </div>
+            <form onSubmit={handleSaveYoga}>
+              <div className="modal-body form-grid">
+                <div className="form-group">
+                  <label className="form-label">Name *</label>
+                  <input required className="form-input" value={yogaForm.name} onChange={e => setYogaForm(p => ({...p, name: e.target.value}))} placeholder="e.g. Morning Energy Flow" />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Category</label>
+                  <input className="form-input" value={yogaForm.category} onChange={e => setYogaForm(p => ({...p, category: e.target.value}))} placeholder="e.g. General" />
+                </div>
+                <div className="form-group" style={{gridColumn: '1 / -1'}}>
+                  <label className="form-label">Description</label>
+                  <textarea className="form-input" rows="2" value={yogaForm.description} onChange={e => setYogaForm(p => ({...p, description: e.target.value}))} />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Video (Media) URL</label>
+                  <input className="form-input" type="url" value={yogaForm.media_url} onChange={e => setYogaForm(p => ({...p, media_url: e.target.value}))} placeholder="https://..." />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Audio URL</label>
+                  <input className="form-input" type="url" value={yogaForm.audio_url} onChange={e => setYogaForm(p => ({...p, audio_url: e.target.value}))} placeholder="https://..." />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Timer (Minutes)</label>
+                  <input className="form-input" type="number" required value={yogaForm.timer} onChange={e => setYogaForm(p => ({...p, timer: e.target.value}))} />
+                </div>
+                
+                {/* Phase selector */}
+                <div className="form-group" style={{ gridColumn: '1/-1' }}>
+                  <label className="form-label">Applicable Phases</label>
+                  <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', marginTop: '8px' }}>
+                    {[
+                      { key: 'general', label: '💡 General', color: '#6BCB9B' },
+                      { key: 'period', label: '🩸 Menstrual (Period)', color: '#E85D75' },
+                      { key: 'follicular', label: '🌱 Follicular', color: '#8E94F2' },
+                      { key: 'ovulation', label: '☀️ Ovulation', color: '#FF9950' },
+                      { key: 'luteal', label: '🍂 Luteal', color: '#A071A3' },
+                      { key: 'pregnancy', label: '🤰 Pregnancy', color: '#FF9950' },
+                      { key: 'postpartum', label: '🍼 Postpartum', color: '#6BBFB5' },
+                    ].map(({key, label, color}) => {
+                      const isChecked = yogaForm.phases.includes(key);
+                      return (
+                        <label key={key} style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+                          <input type="checkbox" checked={isChecked} onChange={e => {
+                            if (e.target.checked) {
+                              setYogaForm(p => ({...p, phases: [...p.phases, key]}));
+                            } else {
+                              setYogaForm(p => ({...p, phases: p.phases.filter(ph => ph !== key)}));
+                            }
+                          }} />
+                          <span style={{ fontWeight: 600, color }}>{label}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button type="button" className="btn-secondary" onClick={() => setActiveModal(null)}>Cancel</button>
+                <button type="submit" className="btn-primary" disabled={yogaSaving}>{yogaSaving ? 'Saving...' : editItem ? 'Update Session' : 'Save Session'}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {activeModal === 'guide' && (
         <div className="modal-overlay">
           <div className="modal-content fade-in" style={{maxWidth: '800px'}}>

@@ -584,21 +584,22 @@ DROP POLICY IF EXISTS "Public read access for articles" ON public.articles;
 CREATE POLICY "Public read access for articles" ON public.articles FOR SELECT USING (true);
 
 CREATE TABLE IF NOT EXISTS public.yoga_sessions (
-    id TEXT PRIMARY KEY,
-    title TEXT NOT NULL,
-    category TEXT,
-    duration TEXT,
-    level TEXT,
-    video_url TEXT,
-    image_url TEXT,
+    id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+    name TEXT NOT NULL,
     description TEXT,
+    media_url TEXT,
+    audio_url TEXT,
+    timer INTEGER DEFAULT 15,
+    phases JSONB DEFAULT '[]'::jsonb,
+    category TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
 ALTER TABLE public.yoga_sessions ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Enable read/write for all on yoga_sessions" ON public.yoga_sessions;
 DROP POLICY IF EXISTS "Public read access for yoga_sessions" ON public.yoga_sessions;
-CREATE POLICY "Public read access for yoga_sessions" ON public.yoga_sessions FOR SELECT USING (true);
+CREATE POLICY "Enable read/write for all on yoga_sessions" ON public.yoga_sessions FOR ALL USING (true);
 
 
 -- ----------------------------------------------------------------------------
