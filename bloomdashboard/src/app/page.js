@@ -135,6 +135,20 @@ export default function BloomDashboard() {
   const [yogaForm, setYogaForm] = useState({ name: '', description: '', media_url: '', audio_url: '', timer: 15, phases: [], category: '' });
   const [yogaSaving, setYogaSaving] = useState(false);
 
+  // New Yoga Expanded States
+  const [yogaCategories, setYogaCategories] = useState([]);
+  const [yogaCategoryForm, setYogaCategoryForm] = useState({ title: '', description: '', illustration: '', benefits: '' });
+  const [yogaDailyPlans, setYogaDailyPlans] = useState([]);
+  const [yogaDailyPlanForm, setYogaDailyPlanForm] = useState({ target_date: '', session_id: '' });
+  const [yogaWeeklyChallenges, setYogaWeeklyChallenges] = useState([]);
+  const [yogaWeeklyChallengeForm, setYogaWeeklyChallengeForm] = useState({ week_number: 1, day_number: 1, day_name: '', title: '', session_id: '', duration_minutes: 15, calories: 50, xp: 50 });
+  const [pregnancyYogaWeeks, setPregnancyYogaWeeks] = useState([]);
+  const [pregnancyYogaWeekForm, setPregnancyYogaWeekForm] = useState({ week_number: 1, title: '', baby_development: '', mother_tips: '', safety_notice: '', illustration: '', session_id: '' });
+  
+  // Tab for Yoga section
+  const [activeYogaTab, setActiveYogaTab] = useState('sessions'); // sessions, categories, daily, weekly, pregnancy
+
+
   // Simulation logs states
   const [analyticsEvents, setAnalyticsEvents] = useState([]);
   const [logs, setLogs] = useState([]);
@@ -217,6 +231,18 @@ export default function BloomDashboard() {
         .from('yoga_sessions')
         .select('*');
       if (!yogaErr) setYogaSessions(yogaData || []);
+
+      const { data: yCat, error: yCatErr } = await supabase.from('yoga_categories').select('*');
+      if (!yCatErr) setYogaCategories(yCat || []);
+
+      const { data: yDaily, error: yDailyErr } = await supabase.from('yoga_daily_plans').select('*').order('target_date', { ascending: false });
+      if (!yDailyErr) setYogaDailyPlans(yDaily || []);
+
+      const { data: yWeekly, error: yWeeklyErr } = await supabase.from('yoga_weekly_challenges').select('*').order('week_number').order('day_number');
+      if (!yWeeklyErr) setYogaWeeklyChallenges(yWeekly || []);
+
+      const { data: yPreg, error: yPregErr } = await supabase.from('pregnancy_yoga_weeks').select('*').order('week_number');
+      if (!yPregErr) setPregnancyYogaWeeks(yPreg || []);
 
       const { data: clientData, error: clientErr } = await supabase
         .from('profiles')
@@ -527,6 +553,122 @@ export default function BloomDashboard() {
       alert(`Failed to save: ${err.message}`);
     } finally {
       setYogaSaving(false);
+    }
+  };
+
+  const handleDeleteYoga = async (id, name) => {
+    if (confirm(`Are you sure you want to delete yoga session: ${name}?`)) {
+      const { error } = await supabase.from('yoga_sessions').delete().eq('id', id);
+      if (error) {
+        alert(`Error: ${error.message}`);
+      } else {
+        addLog(`[DB] Deleted Yoga Session: ${name}`);
+        fetchSupabaseData();
+      }
+    }
+  };
+
+  const handleSaveYogaCategory = async (e) => {
+    e.preventDefault();
+    try {
+      if (editItem) {
+        const { error } = await supabase.from('yoga_categories').update(yogaCategoryForm).eq('id', editItem.id);
+        if (error) throw error;
+        addLog(`[DB] Updated Yoga Category: ${yogaCategoryForm.title}`);
+      } else {
+        const { error } = await supabase.from('yoga_categories').insert(yogaCategoryForm);
+        if (error) throw error;
+        addLog(`[DB] Added Yoga Category: ${yogaCategoryForm.title}`);
+      }
+      setActiveModal(null);
+      fetchSupabaseData();
+    } catch (err) {
+      alert(`Failed to save: ${err.message}`);
+    }
+  };
+
+  const handleDeleteYogaCategory = async (id, name) => {
+    if (confirm(`Delete category: ${name}?`)) {
+      const { error } = await supabase.from('yoga_categories').delete().eq('id', id);
+      if (!error) { addLog(`[DB] Deleted Category: ${name}`); fetchSupabaseData(); }
+    }
+  };
+
+  const handleSaveYogaDailyPlan = async (e) => {
+    e.preventDefault();
+    try {
+      if (editItem) {
+        const { error } = await supabase.from('yoga_daily_plans').update(yogaDailyPlanForm).eq('id', editItem.id);
+        if (error) throw error;
+        addLog(`[DB] Updated Daily Plan for: ${yogaDailyPlanForm.target_date}`);
+      } else {
+        const { error } = await supabase.from('yoga_daily_plans').insert(yogaDailyPlanForm);
+        if (error) throw error;
+        addLog(`[DB] Added Daily Plan for: ${yogaDailyPlanForm.target_date}`);
+      }
+      setActiveModal(null);
+      fetchSupabaseData();
+    } catch (err) {
+      alert(`Failed to save: ${err.message}`);
+    }
+  };
+
+  const handleDeleteYogaDailyPlan = async (id, date) => {
+    if (confirm(`Delete daily plan for: ${date}?`)) {
+      const { error } = await supabase.from('yoga_daily_plans').delete().eq('id', id);
+      if (!error) { addLog(`[DB] Deleted Daily Plan: ${date}`); fetchSupabaseData(); }
+    }
+  };
+
+  const handleSaveYogaWeeklyChallenge = async (e) => {
+    e.preventDefault();
+    try {
+      if (editItem) {
+        const { error } = await supabase.from('yoga_weekly_challenges').update(yogaWeeklyChallengeForm).eq('id', editItem.id);
+        if (error) throw error;
+        addLog(`[DB] Updated Weekly Challenge Day: ${yogaWeeklyChallengeForm.day_name}`);
+      } else {
+        const { error } = await supabase.from('yoga_weekly_challenges').insert(yogaWeeklyChallengeForm);
+        if (error) throw error;
+        addLog(`[DB] Added Weekly Challenge Day: ${yogaWeeklyChallengeForm.day_name}`);
+      }
+      setActiveModal(null);
+      fetchSupabaseData();
+    } catch (err) {
+      alert(`Failed to save: ${err.message}`);
+    }
+  };
+
+  const handleDeleteYogaWeeklyChallenge = async (id, title) => {
+    if (confirm(`Delete challenge day: ${title}?`)) {
+      const { error } = await supabase.from('yoga_weekly_challenges').delete().eq('id', id);
+      if (!error) { addLog(`[DB] Deleted Challenge Day: ${title}`); fetchSupabaseData(); }
+    }
+  };
+
+  const handleSavePregnancyYogaWeek = async (e) => {
+    e.preventDefault();
+    try {
+      if (editItem) {
+        const { error } = await supabase.from('pregnancy_yoga_weeks').update(pregnancyYogaWeekForm).eq('week_number', editItem.week_number);
+        if (error) throw error;
+        addLog(`[DB] Updated Pregnancy Week: ${pregnancyYogaWeekForm.week_number}`);
+      } else {
+        const { error } = await supabase.from('pregnancy_yoga_weeks').insert(pregnancyYogaWeekForm);
+        if (error) throw error;
+        addLog(`[DB] Added Pregnancy Week: ${pregnancyYogaWeekForm.week_number}`);
+      }
+      setActiveModal(null);
+      fetchSupabaseData();
+    } catch (err) {
+      alert(`Failed to save: ${err.message}`);
+    }
+  };
+
+  const handleDeletePregnancyYogaWeek = async (weekNum) => {
+    if (confirm(`Delete pregnancy week ${weekNum}?`)) {
+      const { error } = await supabase.from('pregnancy_yoga_weeks').delete().eq('week_number', weekNum);
+      if (!error) { addLog(`[DB] Deleted Pregnancy Week: ${weekNum}`); fetchSupabaseData(); }
     }
   };
 
@@ -1248,66 +1390,172 @@ export default function BloomDashboard() {
         {/* YOGA SESSIONS TAB */}
         {activeTab === 'yoga' && (
           <div className="tab-pane">
-            <div className="header-row">
-              <h2 className="section-title">Yoga Sessions ({yogaSessions.length})</h2>
-              <button className="btn-primary" onClick={() => {
-                setEditItem(null);
-                setYogaForm({
-                  name: '', description: '', media_url: '', audio_url: '', timer: 15,
-                  phases: [], category: ''
-                });
-                setActiveModal('yoga');
-              }}>
-                <Icon.Plus /> Add Session
-              </button>
+            <div style={{ display: 'flex', gap: '8px', marginBottom: '24px', flexWrap: 'wrap' }}>
+              {['sessions', 'categories', 'daily', 'weekly', 'pregnancy'].map(tab => (
+                <button
+                  key={tab}
+                  className={activeYogaTab === tab ? 'btn-primary' : 'btn-secondary'}
+                  onClick={() => setActiveYogaTab(tab)}
+                  style={{ textTransform: 'capitalize' }}
+                >
+                  {tab === 'daily' ? 'Daily Plans' : tab === 'weekly' ? 'Weekly Challenge' : tab}
+                </button>
+              ))}
             </div>
-            <div className="table-responsive">
-              <table className="admin-table">
-                <thead>
-                  <tr>
-                    <th>Name</th>
-                    <th>Category</th>
-                    <th>Timer</th>
-                    <th>Phases</th>
-                    <th style={{ textAlign: 'right' }}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {yogaSessions.map(session => (
-                    <tr key={session.id}>
-                      <td><strong>{session.name}</strong></td>
-                      <td>{session.category || '-'}</td>
-                      <td>{session.timer} min</td>
-                      <td>{session.phases?.join(', ') || '-'}</td>
-                      <td style={{ textAlign: 'right' }}>
-                        <button className="btn-icon" onClick={() => {
-                          setEditItem(session);
-                          setYogaForm({
-                            name: session.name || '',
-                            description: session.description || '',
-                            media_url: session.media_url || '',
-                            audio_url: session.audio_url || '',
-                            timer: session.timer || 15,
-                            phases: session.phases || [],
-                            category: session.category || ''
-                          });
-                          setActiveModal('yoga');
-                        }}>Edit</button>
-                        <button className="btn-icon text-danger" onClick={async () => {
-                          if (confirm(`Delete ${session.name}?`)) {
-                            await supabase.from('yoga_sessions').delete().eq('id', session.id);
-                            fetchSupabaseData();
-                          }
-                        }}>Delete</button>
-                      </td>
-                    </tr>
-                  ))}
-                  {yogaSessions.length === 0 && (
-                    <tr><td colSpan="5" style={{ textAlign: 'center', padding: '32px' }}>No yoga sessions found.</td></tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+
+            {activeYogaTab === 'sessions' && (
+              <>
+                <div className="header-row">
+                  <h2 className="section-title">Yoga Sessions ({yogaSessions.length})</h2>
+                  <button className="btn-primary" onClick={() => {
+                    setEditItem(null);
+                    setYogaForm({ name: '', description: '', media_url: '', audio_url: '', timer: 15, phases: [], category: '' });
+                    setActiveModal('yoga');
+                  }}>
+                    <Icon.Plus /> Add Session
+                  </button>
+                </div>
+                <div className="table-responsive">
+                  <table className="admin-table">
+                    <thead>
+                      <tr><th>Name</th><th>Category</th><th>Timer</th><th>Phases</th><th style={{ textAlign: 'right' }}>Actions</th></tr>
+                    </thead>
+                    <tbody>
+                      {yogaSessions.map(session => (
+                        <tr key={session.id}>
+                          <td><strong>{session.name}</strong></td>
+                          <td>{session.category || '-'}</td>
+                          <td>{session.timer} min</td>
+                          <td>{session.phases?.join(', ') || '-'}</td>
+                          <td style={{ textAlign: 'right' }}>
+                            <button className="btn-icon" onClick={() => {
+                              setEditItem(session);
+                              setYogaForm({ name: session.name || '', description: session.description || '', media_url: session.media_url || '', audio_url: session.audio_url || '', timer: session.timer || 15, phases: session.phases || [], category: session.category || '' });
+                              setActiveModal('yoga');
+                            }}>Edit</button>
+                            <button className="btn-icon text-danger" onClick={() => handleDeleteYoga(session.id, session.name)}>Delete</button>
+                          </td>
+                        </tr>
+                      ))}
+                      {yogaSessions.length === 0 && (<tr><td colSpan="5" style={{ textAlign: 'center', padding: '32px' }}>No yoga sessions found.</td></tr>)}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+
+            {activeYogaTab === 'categories' && (
+              <>
+                <div className="header-row">
+                  <h2 className="section-title">Yoga Categories ({yogaCategories.length})</h2>
+                  <button className="btn-primary" onClick={() => { setEditItem(null); setYogaCategoryForm({ title: '', description: '', illustration: '', benefits: '' }); setActiveModal('yogaCategory'); }}><Icon.Plus /> Add Category</button>
+                </div>
+                <div className="table-responsive">
+                  <table className="admin-table">
+                    <thead><tr><th>Icon</th><th>Title</th><th>Description</th><th style={{ textAlign: 'right' }}>Actions</th></tr></thead>
+                    <tbody>
+                      {yogaCategories.map(cat => (
+                        <tr key={cat.id}>
+                          <td><span style={{ fontSize: '24px' }}>{cat.illustration}</span></td>
+                          <td><strong>{cat.title}</strong></td>
+                          <td>{cat.description}</td>
+                          <td style={{ textAlign: 'right' }}>
+                            <button className="btn-icon" onClick={() => { setEditItem(cat); setYogaCategoryForm({ title: cat.title, description: cat.description, illustration: cat.illustration, benefits: cat.benefits }); setActiveModal('yogaCategory'); }}>Edit</button>
+                            <button className="btn-icon text-danger" onClick={() => handleDeleteYogaCategory(cat.id, cat.title)}>Delete</button>
+                          </td>
+                        </tr>
+                      ))}
+                      {yogaCategories.length === 0 && (<tr><td colSpan="4" style={{ textAlign: 'center', padding: '32px' }}>No categories.</td></tr>)}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+
+            {activeYogaTab === 'daily' && (
+              <>
+                <div className="header-row">
+                  <h2 className="section-title">Daily Plans ({yogaDailyPlans.length})</h2>
+                  <button className="btn-primary" onClick={() => { setEditItem(null); setYogaDailyPlanForm({ target_date: new Date().toISOString().split('T')[0], session_id: yogaSessions[0]?.id || '' }); setActiveModal('yogaDailyPlan'); }}><Icon.Plus /> Add Plan</button>
+                </div>
+                <div className="table-responsive">
+                  <table className="admin-table">
+                    <thead><tr><th>Date</th><th>Session</th><th style={{ textAlign: 'right' }}>Actions</th></tr></thead>
+                    <tbody>
+                      {yogaDailyPlans.map(plan => (
+                        <tr key={plan.id}>
+                          <td><strong>{plan.target_date}</strong></td>
+                          <td>{yogaSessions.find(s => s.id === plan.session_id)?.name || 'Unknown'}</td>
+                          <td style={{ textAlign: 'right' }}>
+                            <button className="btn-icon" onClick={() => { setEditItem(plan); setYogaDailyPlanForm({ target_date: plan.target_date, session_id: plan.session_id }); setActiveModal('yogaDailyPlan'); }}>Edit</button>
+                            <button className="btn-icon text-danger" onClick={() => handleDeleteYogaDailyPlan(plan.id, plan.target_date)}>Delete</button>
+                          </td>
+                        </tr>
+                      ))}
+                      {yogaDailyPlans.length === 0 && (<tr><td colSpan="3" style={{ textAlign: 'center', padding: '32px' }}>No daily plans.</td></tr>)}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+
+            {activeYogaTab === 'weekly' && (
+              <>
+                <div className="header-row">
+                  <h2 className="section-title">Weekly Challenges ({yogaWeeklyChallenges.length})</h2>
+                  <button className="btn-primary" onClick={() => { setEditItem(null); setYogaWeeklyChallengeForm({ week_number: 1, day_number: 1, day_name: 'Monday', title: '', session_id: yogaSessions[0]?.id || '', duration_minutes: 15, calories: 50, xp: 50 }); setActiveModal('yogaWeeklyChallenge'); }}><Icon.Plus /> Add Day</button>
+                </div>
+                <div className="table-responsive">
+                  <table className="admin-table">
+                    <thead><tr><th>Week</th><th>Day</th><th>Title</th><th>Session</th><th>Rewards</th><th style={{ textAlign: 'right' }}>Actions</th></tr></thead>
+                    <tbody>
+                      {yogaWeeklyChallenges.map(wc => (
+                        <tr key={wc.id}>
+                          <td><strong>Wk {wc.week_number}</strong></td>
+                          <td>Day {wc.day_number} ({wc.day_name})</td>
+                          <td>{wc.title}</td>
+                          <td>{yogaSessions.find(s => s.id === wc.session_id)?.name || 'None'}</td>
+                          <td>{wc.xp} XP | {wc.calories} cal</td>
+                          <td style={{ textAlign: 'right' }}>
+                            <button className="btn-icon" onClick={() => { setEditItem(wc); setYogaWeeklyChallengeForm({ week_number: wc.week_number, day_number: wc.day_number, day_name: wc.day_name, title: wc.title, session_id: wc.session_id || '', duration_minutes: wc.duration_minutes, calories: wc.calories, xp: wc.xp }); setActiveModal('yogaWeeklyChallenge'); }}>Edit</button>
+                            <button className="btn-icon text-danger" onClick={() => handleDeleteYogaWeeklyChallenge(wc.id, wc.title)}>Delete</button>
+                          </td>
+                        </tr>
+                      ))}
+                      {yogaWeeklyChallenges.length === 0 && (<tr><td colSpan="6" style={{ textAlign: 'center', padding: '32px' }}>No challenges.</td></tr>)}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+
+            {activeYogaTab === 'pregnancy' && (
+              <>
+                <div className="header-row">
+                  <h2 className="section-title">Pregnancy Weeks ({pregnancyYogaWeeks.length})</h2>
+                  <button className="btn-primary" onClick={() => { setEditItem(null); setPregnancyYogaWeekForm({ week_number: 1, title: '', baby_development: '', mother_tips: '', safety_notice: '', illustration: '👶', session_id: '' }); setActiveModal('pregnancyYogaWeek'); }}><Icon.Plus /> Add Week</button>
+                </div>
+                <div className="table-responsive">
+                  <table className="admin-table">
+                    <thead><tr><th>Week</th><th>Title</th><th>Recommended Session</th><th style={{ textAlign: 'right' }}>Actions</th></tr></thead>
+                    <tbody>
+                      {pregnancyYogaWeeks.map(pw => (
+                        <tr key={pw.week_number}>
+                          <td><strong>Week {pw.week_number}</strong></td>
+                          <td>{pw.illustration} {pw.title}</td>
+                          <td>{yogaSessions.find(s => s.id === pw.session_id)?.name || 'None'}</td>
+                          <td style={{ textAlign: 'right' }}>
+                            <button className="btn-icon" onClick={() => { setEditItem(pw); setPregnancyYogaWeekForm({ week_number: pw.week_number, title: pw.title, baby_development: pw.baby_development, mother_tips: pw.mother_tips, safety_notice: pw.safety_notice, illustration: pw.illustration, session_id: pw.session_id || '' }); setActiveModal('pregnancyYogaWeek'); }}>Edit</button>
+                            <button className="btn-icon text-danger" onClick={() => handleDeletePregnancyYogaWeek(pw.week_number)}>Delete</button>
+                          </td>
+                        </tr>
+                      ))}
+                      {pregnancyYogaWeeks.length === 0 && (<tr><td colSpan="4" style={{ textAlign: 'center', padding: '32px' }}>No pregnancy weeks.</td></tr>)}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
           </div>
         )}
 
@@ -1767,6 +2015,121 @@ export default function BloomDashboard() {
               <div className="modal-footer">
                 <button type="button" className="btn-secondary" onClick={() => setActiveModal(null)}>Cancel</button>
                 <button type="submit" className="btn-primary" disabled={yogaSaving}>{yogaSaving ? 'Saving...' : editItem ? 'Update Session' : 'Save Session'}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {activeModal === 'yogaCategory' && (
+        <div className="modal-overlay">
+          <div className="modal-content fade-in" style={{maxWidth: '500px'}}>
+            <div className="modal-header">
+              <h2>{editItem ? 'Edit Category' : 'New Category'}</h2>
+              <button className="icon-btn" onClick={() => setActiveModal(null)}><Icon.Close /></button>
+            </div>
+            <form onSubmit={handleSaveYogaCategory}>
+              <div className="modal-body form-grid">
+                <div className="form-group"><label className="form-label">Title *</label><input required className="form-input" value={yogaCategoryForm.title} onChange={e => setYogaCategoryForm(p => ({...p, title: e.target.value}))} /></div>
+                <div className="form-group"><label className="form-label">Icon / Emoji</label><input className="form-input" value={yogaCategoryForm.illustration} onChange={e => setYogaCategoryForm(p => ({...p, illustration: e.target.value}))} /></div>
+                <div className="form-group" style={{gridColumn: '1 / -1'}}><label className="form-label">Description</label><textarea className="form-input" value={yogaCategoryForm.description} onChange={e => setYogaCategoryForm(p => ({...p, description: e.target.value}))} /></div>
+                <div className="form-group" style={{gridColumn: '1 / -1'}}><label className="form-label">Benefits</label><textarea className="form-input" value={yogaCategoryForm.benefits} onChange={e => setYogaCategoryForm(p => ({...p, benefits: e.target.value}))} /></div>
+              </div>
+              <div className="modal-footer">
+                <button type="button" className="btn-secondary" onClick={() => setActiveModal(null)}>Cancel</button>
+                <button type="submit" className="btn-primary">Save Category</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {activeModal === 'yogaDailyPlan' && (
+        <div className="modal-overlay">
+          <div className="modal-content fade-in" style={{maxWidth: '400px'}}>
+            <div className="modal-header">
+              <h2>{editItem ? 'Edit Daily Plan' : 'New Daily Plan'}</h2>
+              <button className="icon-btn" onClick={() => setActiveModal(null)}><Icon.Close /></button>
+            </div>
+            <form onSubmit={handleSaveYogaDailyPlan}>
+              <div className="modal-body form-grid">
+                <div className="form-group" style={{gridColumn: '1 / -1'}}><label className="form-label">Target Date *</label><input type="date" required className="form-input" value={yogaDailyPlanForm.target_date} onChange={e => setYogaDailyPlanForm(p => ({...p, target_date: e.target.value}))} /></div>
+                <div className="form-group" style={{gridColumn: '1 / -1'}}>
+                  <label className="form-label">Session *</label>
+                  <select required className="form-input" value={yogaDailyPlanForm.session_id} onChange={e => setYogaDailyPlanForm(p => ({...p, session_id: e.target.value}))}>
+                    <option value="">Select a Session</option>
+                    {yogaSessions.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button type="button" className="btn-secondary" onClick={() => setActiveModal(null)}>Cancel</button>
+                <button type="submit" className="btn-primary">Save Plan</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {activeModal === 'yogaWeeklyChallenge' && (
+        <div className="modal-overlay">
+          <div className="modal-content fade-in" style={{maxWidth: '600px'}}>
+            <div className="modal-header">
+              <h2>{editItem ? 'Edit Challenge Day' : 'New Challenge Day'}</h2>
+              <button className="icon-btn" onClick={() => setActiveModal(null)}><Icon.Close /></button>
+            </div>
+            <form onSubmit={handleSaveYogaWeeklyChallenge}>
+              <div className="modal-body form-grid">
+                <div className="form-group"><label className="form-label">Week Number *</label><input type="number" required className="form-input" value={yogaWeeklyChallengeForm.week_number} onChange={e => setYogaWeeklyChallengeForm(p => ({...p, week_number: e.target.value}))} /></div>
+                <div className="form-group"><label className="form-label">Day Number (1-7) *</label><input type="number" min="1" max="7" required className="form-input" value={yogaWeeklyChallengeForm.day_number} onChange={e => setYogaWeeklyChallengeForm(p => ({...p, day_number: e.target.value}))} /></div>
+                <div className="form-group"><label className="form-label">Day Name *</label><input required className="form-input" placeholder="e.g. Monday" value={yogaWeeklyChallengeForm.day_name} onChange={e => setYogaWeeklyChallengeForm(p => ({...p, day_name: e.target.value}))} /></div>
+                <div className="form-group"><label className="form-label">Title *</label><input required className="form-input" placeholder="e.g. Full Body Stretch" value={yogaWeeklyChallengeForm.title} onChange={e => setYogaWeeklyChallengeForm(p => ({...p, title: e.target.value}))} /></div>
+                <div className="form-group" style={{gridColumn: '1 / -1'}}>
+                  <label className="form-label">Session *</label>
+                  <select required className="form-input" value={yogaWeeklyChallengeForm.session_id} onChange={e => setYogaWeeklyChallengeForm(p => ({...p, session_id: e.target.value}))}>
+                    <option value="">Select a Session</option>
+                    {yogaSessions.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </select>
+                </div>
+                <div className="form-group"><label className="form-label">XP *</label><input type="number" required className="form-input" value={yogaWeeklyChallengeForm.xp} onChange={e => setYogaWeeklyChallengeForm(p => ({...p, xp: e.target.value}))} /></div>
+                <div className="form-group"><label className="form-label">Calories *</label><input type="number" required className="form-input" value={yogaWeeklyChallengeForm.calories} onChange={e => setYogaWeeklyChallengeForm(p => ({...p, calories: e.target.value}))} /></div>
+                <div className="form-group"><label className="form-label">Duration (min) *</label><input type="number" required className="form-input" value={yogaWeeklyChallengeForm.duration_minutes} onChange={e => setYogaWeeklyChallengeForm(p => ({...p, duration_minutes: e.target.value}))} /></div>
+              </div>
+              <div className="modal-footer">
+                <button type="button" className="btn-secondary" onClick={() => setActiveModal(null)}>Cancel</button>
+                <button type="submit" className="btn-primary">Save Challenge Day</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {activeModal === 'pregnancyYogaWeek' && (
+        <div className="modal-overlay">
+          <div className="modal-content fade-in" style={{maxWidth: '700px'}}>
+            <div className="modal-header">
+              <h2>{editItem ? 'Edit Pregnancy Week' : 'New Pregnancy Week'}</h2>
+              <button className="icon-btn" onClick={() => setActiveModal(null)}><Icon.Close /></button>
+            </div>
+            <form onSubmit={handleSavePregnancyYogaWeek}>
+              <div className="modal-body form-grid">
+                <div className="form-group"><label className="form-label">Week Number *</label><input type="number" required className="form-input" value={pregnancyYogaWeekForm.week_number} onChange={e => setPregnancyYogaWeekForm(p => ({...p, week_number: e.target.value}))} /></div>
+                <div className="form-group"><label className="form-label">Illustration / Emoji</label><input className="form-input" value={pregnancyYogaWeekForm.illustration} onChange={e => setPregnancyYogaWeekForm(p => ({...p, illustration: e.target.value}))} /></div>
+                <div className="form-group" style={{gridColumn: '1 / -1'}}><label className="form-label">Title *</label><input required className="form-input" value={pregnancyYogaWeekForm.title} onChange={e => setPregnancyYogaWeekForm(p => ({...p, title: e.target.value}))} /></div>
+                <div className="form-group" style={{gridColumn: '1 / -1'}}>
+                  <label className="form-label">Session</label>
+                  <select className="form-input" value={pregnancyYogaWeekForm.session_id} onChange={e => setPregnancyYogaWeekForm(p => ({...p, session_id: e.target.value}))}>
+                    <option value="">No specific session</option>
+                    {yogaSessions.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </select>
+                </div>
+                <div className="form-group" style={{gridColumn: '1 / -1'}}><label className="form-label">Baby Development</label><textarea className="form-input" rows="2" value={pregnancyYogaWeekForm.baby_development} onChange={e => setPregnancyYogaWeekForm(p => ({...p, baby_development: e.target.value}))} /></div>
+                <div className="form-group" style={{gridColumn: '1 / -1'}}><label className="form-label">Mother Tips</label><textarea className="form-input" rows="2" value={pregnancyYogaWeekForm.mother_tips} onChange={e => setPregnancyYogaWeekForm(p => ({...p, mother_tips: e.target.value}))} /></div>
+                <div className="form-group" style={{gridColumn: '1 / -1'}}><label className="form-label">Safety Notice</label><textarea className="form-input" rows="2" value={pregnancyYogaWeekForm.safety_notice} onChange={e => setPregnancyYogaWeekForm(p => ({...p, safety_notice: e.target.value}))} /></div>
+              </div>
+              <div className="modal-footer">
+                <button type="button" className="btn-secondary" onClick={() => setActiveModal(null)}>Cancel</button>
+                <button type="submit" className="btn-primary">Save Week</button>
               </div>
             </form>
           </div>
