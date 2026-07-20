@@ -91,8 +91,9 @@ const Icon = {
 const ADMIN_EMAILS = [
   'nithinikkara@gmail.com',
   'nancysatish23@gmail.com',
+  'arcadegamer1994@gmail.com',
   'nancysatish1997@gmail.com',
-  'arcadegamer1994@gmail.com'
+  'rupyaapp@gmail.com'
 ];
 
 export default function BloomDashboard() {
