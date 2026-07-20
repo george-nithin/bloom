@@ -135,6 +135,7 @@ export default function BloomDashboard() {
   const [yogaSaving, setYogaSaving] = useState(false);
 
   // Simulation logs states
+  const [analyticsEvents, setAnalyticsEvents] = useState([]);
   const [logs, setLogs] = useState([]);
   const logScrollRef = useRef(null);
 
@@ -222,7 +223,13 @@ export default function BloomDashboard() {
       if (clientErr) throw clientErr;
       setClients(clientData || []);
 
-      addLog(`[SYNC] Success. Products: ${prodData?.length}, Themes: ${themeData?.length}, Reminders: ${remData?.length}, Sessions: ${sessData?.length}, Guides: ${guideData?.length}`);
+      const { data: anData, error: anErr } = await supabase
+        .from('user_analytics')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (!anErr) setAnalyticsEvents(anData || []);
+
+      addLog(`[SYNC] Success. Products: ${prodData?.length}, Themes: ${themeData?.length}, Sessions: ${sessData?.length}, Analytics: ${anData?.length}`);
     } catch (err) {
       addLog(`[DATABASE ERROR] Failed to fetch: ${err.message || err}`);
     }
@@ -619,10 +626,16 @@ export default function BloomDashboard() {
             <Icon.Pregnancy /> Week Details
           </li>
           <li className={`nav-item ${activeTab === 'articles' ? 'active' : ''}`} onClick={() => setActiveTab('articles')}>
-            <Icon.Overview /> Articles
+            <Icon.Product />
+            Articles
           </li>
           <li className={`nav-item ${activeTab === 'yoga' ? 'active' : ''}`} onClick={() => setActiveTab('yoga')}>
-            <Icon.Overview /> Yoga
+            <Icon.Reminder />
+            Yoga Sessions
+          </li>
+          <li className={`nav-item ${activeTab === 'analytics' ? 'active' : ''}`} onClick={() => setActiveTab('analytics')}>
+            <Icon.Client />
+            Analytics
           </li>
         </ul>
 
@@ -1232,7 +1245,7 @@ export default function BloomDashboard() {
                 });
                 setActiveModal('yoga');
               }}>
-                <Icon.Add /> Add Session
+                <Icon.Plus /> Add Session
               </button>
             </div>
             <div className="table-responsive">
@@ -1345,6 +1358,52 @@ export default function BloomDashboard() {
                           }}><Icon.Delete /></button>
                         </div>
                       </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'analytics' && (
+          <div className="table-card fade-in">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+              <h2 style={{ margin: 0, fontSize: '18px' }}>📈 User Analytics & Engagement</h2>
+            </div>
+            
+            <div style={{ display: 'flex', gap: '20px', marginBottom: '20px' }}>
+              <div className="stat-card" style={{ flex: 1, background: '#F1E9FA', padding: '16px', borderRadius: '12px' }}>
+                <h3 style={{ margin: 0, fontSize: '14px', color: '#666' }}>Total Events</h3>
+                <p style={{ margin: '8px 0 0', fontSize: '24px', fontWeight: 'bold' }}>{analyticsEvents.length}</p>
+              </div>
+              <div className="stat-card" style={{ flex: 1, background: '#E8F9EE', padding: '16px', borderRadius: '12px' }}>
+                <h3 style={{ margin: 0, fontSize: '14px', color: '#666' }}>Unique Users</h3>
+                <p style={{ margin: '8px 0 0', fontSize: '24px', fontWeight: 'bold' }}>
+                  {new Set(analyticsEvents.map(e => e.user_id)).size}
+                </p>
+              </div>
+            </div>
+
+            <div className="table-responsive">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Date/Time</th>
+                    <th>User ID</th>
+                    <th>Event Type</th>
+                    <th>Target</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {analyticsEvents.length === 0 ? (
+                    <tr><td colSpan="4" className="text-center" style={{padding:'2rem',color:'#888'}}>No analytics data found.</td></tr>
+                  ) : analyticsEvents.slice(0, 50).map(evt => (
+                    <tr key={evt.id}>
+                      <td style={{ fontSize: '12px' }}>{new Date(evt.created_at).toLocaleString()}</td>
+                      <td style={{ fontSize: '12px', color: '#888' }}>{evt.user_id === 'anonymous' ? 'Anon' : evt.user_id.slice(0, 8) + '...'}</td>
+                      <td><span className="badge badge-blue">{evt.event_type}</span></td>
+                      <td className="font-medium">{evt.target_name || evt.target_id || '-'}</td>
                     </tr>
                   ))}
                 </tbody>

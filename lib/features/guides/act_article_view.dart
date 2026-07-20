@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 
 import '../../models/article.dart';
 import '../../models/guide.dart';
 import '../../theme/bloom_theme.dart';
+import '../../services/analytics_service.dart';
+import '../../main.dart';
+import 'package:audio_service/audio_service.dart';
 
 // Supports both old EducationalGuide and new Article
-class ArticleViewScreen extends StatelessWidget {
+class ArticleViewScreen extends StatefulWidget {
   final Article? article;
   final EducationalGuide? guide;
 
@@ -16,14 +19,72 @@ class ArticleViewScreen extends StatelessWidget {
       : assert(article != null || guide != null, 'Must provide article or guide'),
         super(key: key);
 
-  String get _title => article?.title ?? guide?.title ?? '';
-  String? get _content => article?.content ?? guide?.content;
-  String get _category => article?.category ?? guide?.category ?? '';
-  String? get _heroImageUrl => article?.heroImageUrl;
-  List<String> get _extraImages => article?.extraImages ?? [];
-  List<ArticleProduct> get _products => article?.products ?? [];
-  String? get _description => article?.description;
-  List<String> get _phases => article?.phase ?? [];
+  @override
+  State<ArticleViewScreen> createState() => _ArticleViewScreenState();
+}
+
+class _ArticleViewScreenState extends State<ArticleViewScreen> {
+  bool _isPlaying = false;
+  bool _isPaused = false;
+  String get _title => widget.article?.title ?? widget.guide?.title ?? '';
+  String? get _content => widget.article?.content ?? widget.guide?.content;
+  String get _category => widget.article?.category ?? widget.guide?.category ?? '';
+  String? get _heroImageUrl => widget.article?.heroImageUrl;
+  List<String> get _extraImages => widget.article?.extraImages ?? [];
+  List<ArticleProduct> get _products => widget.article?.products ?? [];
+  String? get _description => widget.article?.description;
+  List<String> get _phases => widget.article?.phase ?? [];
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.article != null) {
+      AnalyticsService.logArticleView(widget.article!.id, widget.article!.title);
+    } else if (widget.guide != null) {
+      AnalyticsService.logGuideView(widget.guide!.id, widget.guide!.title);
+    }
+    
+    // Listen to audioHandler state to update UI
+    audioHandler.playbackState.listen((state) {
+      if (mounted) {
+        setState(() {
+          _isPlaying = state.playing;
+          _isPaused = !state.playing && state.processingState != AudioProcessingState.idle;
+        });
+      }
+    });
+  }
+
+  Future<void> _speak() async {
+    final text = _content ?? '';
+    if (text.isNotEmpty) {
+      final plainText = text.replaceAll(RegExp(r'[*#_`]'), '');
+      
+      // Update the media item so the notification shows the correct title
+      await audioHandler.customAction('setMediaItem', {
+        'id': widget.article?.id ?? widget.guide?.id ?? '1',
+        'title': _title,
+      });
+      
+      await audioHandler.customAction('speak', {'text': plainText});
+    }
+  }
+
+  Future<void> _pause() async {
+    await audioHandler.pause();
+  }
+
+  Future<void> _stop() async {
+    await audioHandler.stop();
+  }
+
+  @override
+  void dispose() {
+    // Intentionally NOT stopping audioHandler here so users can
+    // continue listening while navigating other parts of the app,
+    // just like a premium audio player!
+    super.dispose();
+  }
 
   static const _phaseMap = {
     'pregnancy':  {'label': 'Pregnancy',  'emoji': '🤰', 'color': 0xFFFF9950},
@@ -36,6 +97,7 @@ class ArticleViewScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFFAF8FF),
+      bottomNavigationBar: _content != null ? _buildAudioPlayer() : null,
       body: CustomScrollView(
         slivers: [
           // Collapsing hero
@@ -101,7 +163,7 @@ class ArticleViewScreen extends StatelessWidget {
                 // Title
                 Text(
                   _title,
-                  style: GoogleFonts.outfit(fontSize: 26, fontWeight: FontWeight.bold, color: BloomColors.textDark, height: 1.2),
+                  style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: BloomColors.textDark, height: 1.2),
                 ),
 
                 // Description
@@ -109,7 +171,7 @@ class ArticleViewScreen extends StatelessWidget {
                   const SizedBox(height: 10),
                   Text(
                     _description!,
-                    style: GoogleFonts.outfit(fontSize: 16, color: BloomColors.textMuted, height: 1.6, fontStyle: FontStyle.italic),
+                    style: TextStyle(fontSize: 16, color: BloomColors.textMuted, height: 1.6, fontStyle: FontStyle.italic),
                   ),
                 ],
 
@@ -122,25 +184,25 @@ class ArticleViewScreen extends StatelessWidget {
                   MarkdownBody(
                     data: _content!,
                     styleSheet: MarkdownStyleSheet(
-                      p: GoogleFonts.outfit(fontSize: 16, color: const Color(0xFF4A3F3A), height: 1.7),
-                      h1: GoogleFonts.outfit(fontSize: 24, fontWeight: FontWeight.bold, color: BloomColors.textDark),
-                      h2: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.w700, color: BloomColors.textDark),
-                      h3: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.w600, color: BloomColors.textDark),
+                      p: TextStyle(fontSize: 16, color: const Color(0xFF4A3F3A), height: 1.7),
+                      h1: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: BloomColors.textDark),
+                      h2: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: BloomColors.textDark),
+                      h3: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: BloomColors.textDark),
                       blockquoteDecoration: BoxDecoration(
                         color: BloomColors.primary.withValues(alpha: 0.07),
                         border: Border(left: BorderSide(color: BloomColors.primary, width: 4)),
                         borderRadius: BorderRadius.circular(4),
                       ),
-                      blockquote: GoogleFonts.outfit(fontSize: 15, color: BloomColors.textMuted, fontStyle: FontStyle.italic),
-                      listBullet: GoogleFonts.outfit(fontSize: 16, color: BloomColors.primary),
-                      strong: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: BloomColors.textDark),
+                      blockquote: TextStyle(fontSize: 15, color: BloomColors.textMuted, fontStyle: FontStyle.italic),
+                      listBullet: TextStyle(fontSize: 16, color: BloomColors.primary),
+                      strong: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: BloomColors.textDark),
                     ),
                   ),
 
                 // Extra images gallery
                 if (_extraImages.isNotEmpty) ...[
                   const SizedBox(height: 32),
-                  Text('Gallery', style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: BloomColors.textDark)),
+                  Text('Gallery', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: BloomColors.textDark)),
                   const SizedBox(height: 12),
                   SizedBox(
                     height: 180,
@@ -178,7 +240,7 @@ class ArticleViewScreen extends StatelessWidget {
                       const Icon(Icons.shopping_bag_outlined, color: BloomColors.primary, size: 20),
                       const SizedBox(width: 8),
                       Text('Recommended Products',
-                          style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: BloomColors.textDark)),
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: BloomColors.textDark)),
                     ],
                   ),
                   const SizedBox(height: 14),
@@ -187,6 +249,63 @@ class ArticleViewScreen extends StatelessWidget {
               ]),
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAudioPlayer() {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, -5))],
+      ),
+      padding: EdgeInsets.only(
+        left: 20, right: 20, top: 12,
+        bottom: MediaQuery.of(context).padding.bottom + 12,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 48, height: 48,
+            decoration: BoxDecoration(
+              color: BloomColors.primary.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(Icons.audio_file, color: BloomColors.primary),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text("Listen to Article", style: TextStyle(fontWeight: FontWeight.bold, color: BloomColors.textDark)),
+                Text(_isPlaying ? "Playing..." : (_isPaused ? "Paused" : "Tap play to start"), style: TextStyle(fontSize: 12, color: BloomColors.textMuted)),
+              ],
+            ),
+          ),
+          IconButton(
+            icon: Icon(_isPlaying ? Icons.pause_circle_filled : Icons.play_circle_filled),
+            color: BloomColors.primary,
+            iconSize: 40,
+            onPressed: () {
+              if (_isPlaying) {
+                _pause();
+              } else if (_isPaused) {
+                audioHandler.play();
+              } else {
+                _speak();
+              }
+            },
+          ),
+          if (_isPlaying || _isPaused)
+            IconButton(
+              icon: const Icon(Icons.stop_circle_outlined),
+              color: BloomColors.textMuted,
+              iconSize: 28,
+              onPressed: _stop,
+            ),
         ],
       ),
     );
@@ -230,13 +349,13 @@ class ArticleViewScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(product.name,
-                    style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.bold, color: BloomColors.textDark)),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: BloomColors.textDark)),
                 if (product.link != null) ...[
                   const SizedBox(height: 6),
                   Text(product.link!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.outfit(fontSize: 12, color: BloomColors.textMuted)),
+                      style: TextStyle(fontSize: 12, color: BloomColors.textMuted)),
                 ],
               ],
             ),
@@ -252,7 +371,7 @@ class ArticleViewScreen extends StatelessWidget {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               ),
-              child: Text('Shop', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: BloomColors.primary, fontSize: 13)),
+              child: Text('Shop', style: TextStyle(fontWeight: FontWeight.bold, color: BloomColors.primary, fontSize: 13)),
             ),
         ],
       ),
@@ -309,7 +428,7 @@ class _Chip extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
-      child: Text(label, style: GoogleFonts.outfit(fontSize: 12, fontWeight: FontWeight.w600, color: color)),
+      child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color)),
     );
   }
 }

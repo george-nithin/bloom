@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../models/yoga_models.dart';
 import '../../data/mock_yoga_data.dart';
 import '../../models/yoga_session.dart';
@@ -30,7 +29,7 @@ class YogaCategoryDetailScreen extends StatelessWidget {
             expandedHeight: 250,
             pinned: true,
             flexibleSpace: FlexibleSpaceBar(
-              title: Text(category.title, style: GoogleFonts.outfit(color: Colors.black, fontWeight: FontWeight.bold)),
+              title: Text(category.title, style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
               background: Center(child: Text(category.illustration, style: const TextStyle(fontSize: 80))),
             ),
             leading: IconButton(
@@ -44,15 +43,15 @@ class YogaCategoryDetailScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text("About this category", style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold)),
+                  Text("About this category", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
-                  Text(category.description, style: GoogleFonts.outfit(color: Colors.black87, height: 1.5)),
+                  Text(category.description, style: TextStyle(color: Colors.black87, height: 1.5)),
                   const SizedBox(height: 16),
-                  Text("Benefits", style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFFB07FD4))),
+                  Text("Benefits", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFFB07FD4))),
                   const SizedBox(height: 4),
-                  Text(category.benefits, style: GoogleFonts.outfit(color: Colors.black87)),
+                  Text(category.benefits, style: TextStyle(color: Colors.black87)),
                   const SizedBox(height: 24),
-                  Text("Workouts (${category.workoutCount})", style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold)),
+                  Text("Workouts (${category.workoutCount})", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 16),
                   ...items.map((item) {
                     if (item is YogaSession) {
@@ -94,14 +93,14 @@ class YogaCategoryDetailScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(workout.title, style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 16)),
+                  Text(workout.title, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                   const SizedBox(height: 4),
-                  Text("${workout.durationMinutes} min • ${workout.difficulty}", style: GoogleFonts.outfit(color: Colors.grey, fontSize: 12)),
+                  Text("${workout.durationMinutes} min • ${workout.difficulty}", style: TextStyle(color: Colors.grey, fontSize: 12)),
                   const SizedBox(height: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(color: const Color(0xFFB07FD4), borderRadius: BorderRadius.circular(12)),
-                    child: Text("Start", style: GoogleFonts.outfit(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+                    child: Text("Start", style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
                   )
                 ],
               ),
@@ -153,14 +152,14 @@ class YogaCategoryDetailScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(session.name, style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 16)),
+                  Text(session.name, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                   const SizedBox(height: 4),
-                  Text("${session.timer} min", style: GoogleFonts.outfit(color: Colors.grey, fontSize: 12)),
+                  Text("${session.timer} min", style: TextStyle(color: Colors.grey, fontSize: 12)),
                   const SizedBox(height: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(color: const Color(0xFFB07FD4), borderRadius: BorderRadius.circular(12)),
-                    child: Text("Start", style: GoogleFonts.outfit(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+                    child: Text("Start", style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
                   )
                 ],
               ),

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
 
@@ -30,7 +29,7 @@ class _PostpartumDailyLogScreenState extends State<PostpartumDailyLogScreen> {
         ),
         title: Text(
           "Recovery Log",
-          style: GoogleFonts.outfit(
+          style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.bold,
             color: BloomColors.textDark,
@@ -43,7 +42,7 @@ class _PostpartumDailyLogScreenState extends State<PostpartumDailyLogScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text("Pain Level", style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold)),
+            Text("Pain Level", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             Slider(
               value: _painLevel,
               min: 0,
@@ -54,7 +53,7 @@ class _PostpartumDailyLogScreenState extends State<PostpartumDailyLogScreen> {
               onChanged: (val) => setState(() => _painLevel = val),
             ),
             const SizedBox(height: 24),
-            Text("Bleeding", style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold)),
+            Text("Bleeding", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -69,7 +68,7 @@ class _PostpartumDailyLogScreenState extends State<PostpartumDailyLogScreen> {
               }).toList(),
             ),
             const SizedBox(height: 24),
-            Text("Mood", style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold)),
+            Text("Mood", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
@@ -100,7 +99,7 @@ class _PostpartumDailyLogScreenState extends State<PostpartumDailyLogScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 ),
-                child: Text("Save Log", style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+                child: Text("Save Log", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
               ),
             ),
           ],

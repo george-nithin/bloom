@@ -11,7 +11,6 @@
 library bloom_components;
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../theme/bloom_theme.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -38,7 +37,7 @@ class BloomHeadline extends StatelessWidget {
     return Text(
       text,
       textAlign: textAlign,
-      style: GoogleFonts.outfit(
+      style: TextStyle(
         fontSize: fontSize,
         fontWeight: FontWeight.w700,
         color: color ?? BloomColors.textDark,
@@ -70,7 +69,7 @@ class BloomSectionTitle extends StatelessWidget {
         children: [
           Text(
             title,
-            style: GoogleFonts.outfit(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
               color: BloomColors.textDark,
@@ -107,7 +106,7 @@ class BloomBodyText extends StatelessWidget {
       maxLines: maxLines,
       overflow: maxLines != null ? TextOverflow.ellipsis : null,
       textAlign: textAlign,
-      style: GoogleFonts.outfit(
+      style: TextStyle(
         fontSize: fontSize,
         fontWeight: FontWeight.w400,
         color: color ?? BloomColors.textMuted,
@@ -174,7 +173,7 @@ class BloomPrimaryButton extends StatelessWidget {
                     if (leading != null) ...[leading!, const SizedBox(width: 10)],
                     Text(
                       label,
-                      style: GoogleFonts.outfit(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                         color: Colors.white,
@@ -231,7 +230,7 @@ class BloomBrandButton extends StatelessWidget {
         child: Center(
           child: Text(
             label,
-            style: GoogleFonts.outfit(
+            style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
               color: Colors.white,
@@ -275,7 +274,7 @@ class BloomOutlineButton extends StatelessWidget {
         child: Center(
           child: Text(
             label,
-            style: GoogleFonts.outfit(
+            style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w600,
               color: textColor ?? bColor,
@@ -306,7 +305,7 @@ class BloomTextLink extends StatelessWidget {
       onTap: onPressed,
       child: Text(
         label,
-        style: GoogleFonts.outfit(
+        style: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w600,
           color: color ?? BloomColors.textMuted,
@@ -488,7 +487,7 @@ class BloomQuickActionCard extends StatelessWidget {
           children: [
             Text(
               label,
-              style: GoogleFonts.outfit(
+              style: TextStyle(
                 fontWeight: FontWeight.w600,
                 fontSize: 15,
                 height: 1.25,
@@ -595,7 +594,7 @@ class BloomChip extends StatelessWidget {
             ],
             Text(
               label,
-              style: GoogleFonts.outfit(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: selected ? Colors.white : BloomColors.textMuted,
@@ -757,7 +756,7 @@ class BloomInfoRow extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: GoogleFonts.outfit(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: BloomColors.textDark,
@@ -766,7 +765,7 @@ class BloomInfoRow extends StatelessWidget {
               if (subtitle != null)
                 Text(
                   subtitle!,
-                  style: GoogleFonts.outfit(
+                  style: TextStyle(
                     fontSize: 12,
                     color: BloomColors.textMuted,
                   ),
@@ -785,7 +784,7 @@ class BloomInfoRow extends StatelessWidget {
               ),
               child: Text(
                 actionLabel!,
-                style: GoogleFonts.outfit(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: BloomColors.primary,
@@ -875,10 +874,10 @@ class BloomInputField extends StatelessWidget {
         maxLines: maxLines,
         focusNode: focusNode,
         onChanged: onChanged,
-        style: GoogleFonts.outfit(fontSize: 15, color: BloomColors.textDark),
+        style: TextStyle(fontSize: 15, color: BloomColors.textDark),
         decoration: InputDecoration(
           hintText: hintText,
-          hintStyle: GoogleFonts.outfit(
+          hintStyle: TextStyle(
             color: BloomColors.textMuted,
             fontSize: 15,
           ),
@@ -929,7 +928,7 @@ class BloomBadge extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: GoogleFonts.outfit(
+        style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w700,
           color: gradient ? Colors.white : (textColor ?? BloomColors.primary),
@@ -981,7 +980,7 @@ class BloomEmptyState extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: GoogleFonts.outfit(
+            style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w600,
               color: BloomColors.textDark,
@@ -992,7 +991,7 @@ class BloomEmptyState extends StatelessWidget {
             Text(
               subtitle!,
               textAlign: TextAlign.center,
-              style: GoogleFonts.outfit(
+              style: TextStyle(
                 fontSize: 13,
                 color: BloomColors.textMuted,
                 height: 1.5,
@@ -1051,7 +1050,7 @@ class BloomSheetHeader extends StatelessWidget {
             children: [
               Text(
                 title!,
-                style: GoogleFonts.outfit(
+                style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                   color: BloomColors.textDark,
@@ -1101,7 +1100,7 @@ class BloomLoading extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               message!,
-              style: GoogleFonts.outfit(
+              style: TextStyle(
                 fontSize: 13,
                 color: BloomColors.textMuted,
               ),

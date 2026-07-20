@@ -3,6 +3,7 @@ import '../../theme/bloom_theme.dart';
 import '../../state/bloom_state.dart';
 import '../../widgets/generic_modals.dart';
 import '../../models/reminder.dart';
+import '../../utils/calendar_utils.dart';
 
 class RemindersScreen extends StatefulWidget {
   final BloomState state;
@@ -61,7 +62,6 @@ class _RemindersScreenState extends State<RemindersScreen> {
         title: const Text(
           "Reminders",
           style: TextStyle(
-            fontFamily: 'Outfit',
             fontSize: 20,
             fontWeight: FontWeight.bold,
             color: Color(0xFF2D1B14),
@@ -81,7 +81,6 @@ class _RemindersScreenState extends State<RemindersScreen> {
                 const Text(
                   "Today's Agenda",
                   style: TextStyle(
-                    fontFamily: 'Outfit',
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                     color: Color(0xFF2D1B14),
@@ -122,7 +121,6 @@ class _RemindersScreenState extends State<RemindersScreen> {
                         "All reminders cleared!\nSchedule tasks to sync with your phases.",
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontFamily: 'Outfit',
                           fontSize: 12,
                           height: 1.6,
                           color: Color(0xFFA89B94),
@@ -185,7 +183,6 @@ class _RemindersScreenState extends State<RemindersScreen> {
                                 Text(
                                   r.title,
                                   style: TextStyle(
-                                    fontFamily: 'Outfit',
                                     fontSize: 14,
                                     fontWeight: FontWeight.bold,
                                     decoration: r.completed ? TextDecoration.lineThrough : null,
@@ -199,7 +196,6 @@ class _RemindersScreenState extends State<RemindersScreen> {
                                   Text(
                                     r.description!,
                                     style: TextStyle(
-                                      fontFamily: 'Outfit',
                                       fontSize: 11,
                                       decoration: r.completed ? TextDecoration.lineThrough : null,
                                       color: const Color(0xFFA89B94),
@@ -212,7 +208,6 @@ class _RemindersScreenState extends State<RemindersScreen> {
                                 Text(
                                   "${r.repeat_interval.toUpperCase()}  •  ${r.scheduled_time.substring(0, 5)}",
                                   style: TextStyle(
-                                    fontFamily: 'Outfit',
                                     fontSize: 10,
                                     fontWeight: FontWeight.bold,
                                     color: r.is_active ? BloomColors.primary : Colors.grey,
@@ -225,7 +220,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
                           // Toggle for on/off
                           Switch(
                             value: r.is_active,
-                            activeColor: BloomColors.primary,
+                            activeThumbColor: BloomColors.primary,
                             onChanged: (val) {
                               final updated = Reminder(
                                 id: r.id,
@@ -269,6 +264,42 @@ class _RemindersScreenState extends State<RemindersScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  void _syncReminderToGoogleCalendar(Reminder r) async {
+    final now = DateTime.now();
+    final timeParts = r.scheduled_time.split(':');
+    int hour = 9;
+    int minute = 0;
+    if (timeParts.length >= 2) {
+      hour = int.tryParse(timeParts[0]) ?? 9;
+      minute = int.tryParse(timeParts[1]) ?? 0;
+    }
+    
+    final startDateTime = DateTime(now.year, now.month, now.day, hour, minute);
+    final endDateTime = startDateTime.add(const Duration(minutes: 30));
+    
+    String? recurParam;
+    if (r.repeat_interval == 'daily') {
+      recurParam = 'FREQ=DAILY';
+    } else if (r.repeat_interval == 'weekly') {
+      recurParam = 'FREQ=WEEKLY';
+    } else if (r.repeat_interval == 'monthly') {
+      recurParam = 'FREQ=MONTHLY';
+    } else if (r.repeat_interval == 'yearly') {
+      recurParam = 'FREQ=YEARLY';
+    }
+    
+    final title = "${r.category.toUpperCase()} Reminder: ${r.title}";
+    final description = r.description ?? "Reminder scheduled via Bloom App.";
+    
+    await CalendarUtils.syncEvent(
+      title: title,
+      description: description,
+      startDate: startDateTime,
+      endDate: endDateTime,
+      recurrenceRule: recurParam,
     );
   }
 
@@ -319,7 +350,6 @@ class _RemindersScreenState extends State<RemindersScreen> {
                           Text(
                             r.title,
                             style: const TextStyle(
-                              fontFamily: 'Outfit',
                               fontSize: 20,
                               fontWeight: FontWeight.bold,
                               color: Color(0xFF2D1B14),
@@ -328,7 +358,6 @@ class _RemindersScreenState extends State<RemindersScreen> {
                           Text(
                             r.category.toUpperCase(),
                             style: const TextStyle(
-                              fontFamily: 'Outfit',
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
                               color: BloomColors.primary,
@@ -343,12 +372,12 @@ class _RemindersScreenState extends State<RemindersScreen> {
                 if (r.description != null && r.description!.isNotEmpty) ...[
                   const Text(
                     "Details",
-                    style: TextStyle(fontFamily: 'Outfit', fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF2D1B14)),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF2D1B14)),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     r.description!,
-                    style: const TextStyle(fontFamily: 'Outfit', fontSize: 14, color: Color(0xFFA89B94)),
+                    style: const TextStyle(fontSize: 14, color: Color(0xFFA89B94)),
                   ),
                   const SizedBox(height: 24),
                 ],
@@ -358,26 +387,44 @@ class _RemindersScreenState extends State<RemindersScreen> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text("Time", style: TextStyle(fontFamily: 'Outfit', fontSize: 12, color: Color(0xFFA89B94))),
+                        const Text("Time", style: TextStyle(fontSize: 12, color: Color(0xFFA89B94))),
                         Text(
                           r.scheduled_time.substring(0, 5),
-                          style: const TextStyle(fontFamily: 'Outfit', fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF2D1B14)),
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF2D1B14)),
                         ),
                       ],
                     ),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text("Repeats", style: TextStyle(fontFamily: 'Outfit', fontSize: 12, color: Color(0xFFA89B94))),
+                        const Text("Repeats", style: TextStyle(fontSize: 12, color: Color(0xFFA89B94))),
                         Text(
                           r.repeat_interval.toUpperCase(),
-                          style: const TextStyle(fontFamily: 'Outfit', fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF2D1B14)),
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF2D1B14)),
                         ),
                       ],
                     ),
                   ],
                 ),
                 const SizedBox(height: 32),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      _syncReminderToGoogleCalendar(r);
+                    },
+                    icon: const Icon(Icons.calendar_month),
+                    label: const Text("Sync with Google Calendar", style: TextStyle(fontWeight: FontWeight.bold)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: BloomColors.primary,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(
@@ -390,7 +437,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
                       );
                     },
                     icon: const Icon(Icons.delete_outline),
-                    label: const Text("Delete Reminder", style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.bold)),
+                    label: const Text("Delete Reminder", style: TextStyle(fontWeight: FontWeight.bold)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFFDE8E8),
                       foregroundColor: const Color(0xFFD94F4F),

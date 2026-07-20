@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'dart:async';
 import 'package:uuid/uuid.dart';
@@ -60,11 +59,11 @@ class _FeedingTrackerScreenState extends State<FeedingTrackerScreen> {
         return StatefulBuilder(
           builder: (context, setDialogState) => AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-            title: Text("Log Bottle", style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
+            title: Text("Log Bottle", style: TextStyle(fontWeight: FontWeight.bold)),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text("${amount.toInt()} ml", style: GoogleFonts.outfit(fontSize: 32, fontWeight: FontWeight.bold, color: BloomColors.primary)),
+                Text("${amount.toInt()} ml", style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: BloomColors.primary)),
                 Slider(
                   value: amount,
                   min: 10,
@@ -76,7 +75,7 @@ class _FeedingTrackerScreenState extends State<FeedingTrackerScreen> {
               ],
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(context), child: Text("Cancel", style: GoogleFonts.outfit(color: Colors.grey))),
+              TextButton(onPressed: () => Navigator.pop(context), child: Text("Cancel", style: TextStyle(color: Colors.grey))),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: BloomColors.primary,
@@ -94,7 +93,7 @@ class _FeedingTrackerScreenState extends State<FeedingTrackerScreen> {
                   Navigator.pop(context);
                   setState(() {});
                 },
-                child: Text("Save", style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
+                child: Text("Save", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
               ),
             ],
           ),
@@ -131,7 +130,7 @@ class _FeedingTrackerScreenState extends State<FeedingTrackerScreen> {
         ),
         title: Text(
           "Feeding Tracker",
-          style: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.bold, color: BloomColors.textDark),
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: BloomColors.textDark),
         ),
         centerTitle: true,
       ),
@@ -150,7 +149,7 @@ class _FeedingTrackerScreenState extends State<FeedingTrackerScreen> {
             ),
             child: Column(
               children: [
-                Text("Breastfeeding", style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: BloomColors.textDark)),
+                Text("Breastfeeding", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: BloomColors.textDark)),
                 const SizedBox(height: 16),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -175,7 +174,7 @@ class _FeedingTrackerScreenState extends State<FeedingTrackerScreen> {
                       children: [
                         const Icon(Icons.local_drink, color: BloomColors.primary),
                         const SizedBox(width: 8),
-                        Text("Log Bottle", style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: BloomColors.primary)),
+                        Text("Log Bottle", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: BloomColors.primary)),
                       ],
                     ),
                   ),
@@ -197,11 +196,11 @@ class _FeedingTrackerScreenState extends State<FeedingTrackerScreen> {
                 children: [
                   Padding(
                     padding: const EdgeInsets.all(12),
-                    child: Text("Today's Logs", style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: BloomColors.textDark)),
+                    child: Text("Today's Logs", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: BloomColors.textDark)),
                   ),
                   Expanded(
                     child: todayLogs.isEmpty
-                        ? Center(child: Text("No feedings logged today", style: GoogleFonts.outfit(color: BloomColors.textMuted)))
+                        ? Center(child: Text("No feedings logged today", style: TextStyle(color: BloomColors.textMuted)))
                         : ListView.builder(
                             padding: const EdgeInsets.symmetric(horizontal: 12),
                             itemCount: todayLogs.length,
@@ -234,12 +233,12 @@ class _FeedingTrackerScreenState extends State<FeedingTrackerScreen> {
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          Text(title, style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 16, color: BloomColors.textDark)),
-                                          Text(DateFormat('h:mm a').format(log.timestamp), style: GoogleFonts.outfit(color: BloomColors.textMuted)),
+                                          Text(title, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: BloomColors.textDark)),
+                                          Text(DateFormat('h:mm a').format(log.timestamp), style: TextStyle(color: BloomColors.textMuted)),
                                         ],
                                       ),
                                     ),
-                                    Text("${log.durationMinutes} min", style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: BloomColors.textDark)),
+                                    Text("${log.durationMinutes} min", style: TextStyle(fontWeight: FontWeight.bold, color: BloomColors.textDark)),
                                   ],
                                 ),
                               );
@@ -273,10 +272,10 @@ class _FeedingTrackerScreenState extends State<FeedingTrackerScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(label, style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: isActive ? Colors.white : (isDisabled ? Colors.grey : BloomColors.primary))),
+            Text(label, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isActive ? Colors.white : (isDisabled ? Colors.grey : BloomColors.primary))),
             if (isActive) ...[
               const SizedBox(height: 8),
-              Text(_formatTimer(_elapsedSeconds), style: GoogleFonts.outfit(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white)),
+              Text(_formatTimer(_elapsedSeconds), style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white)),
             ]
           ],
         ),

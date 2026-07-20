@@ -1,0 +1,165 @@
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import '../state/bloom_state.dart';
+import '../widgets/journal_dialog.dart';
+import '../features/cycle/act_cycle_insights.dart';
+
+// Important: Background message handler must be a top-level function
+@pragma('vm:entry-point')
+Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  print('Handling a background message: ${message.messageId}');
+  // Note: Firebase is already initialized here automatically by the SDK
+}
+
+class PushNotificationService {
+  final GlobalKey<NavigatorState> navigatorKey;
+  final BloomState appState;
+  late final FirebaseMessaging _fcm;
+  final FlutterLocalNotificationsPlugin _localNotifications =
+      FlutterLocalNotificationsPlugin();
+
+  PushNotificationService(this.navigatorKey, this.appState);
+
+  Future<void> initialize() async {
+    if (Firebase.apps.isEmpty) {
+      debugPrint('PushNotificationService: Firebase is not initialized, skipping setup.');
+      return;
+    }
+
+    _fcm = FirebaseMessaging.instance;
+
+    // 1. Request permissions for iOS
+    NotificationSettings settings = await _fcm.requestPermission(
+      alert: true,
+      badge: true,
+      sound: true,
+    );
+    print('User granted permission: ${settings.authorizationStatus}');
+
+    // 2. Setup foreground notifications (for Android specifically)
+    await _setupLocalNotifications();
+
+    // 3. Register Background Handler
+    FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+
+    // 4. Handle initial message if app was terminated and opened via push
+    RemoteMessage? initialMessage = await _fcm.getInitialMessage();
+    if (initialMessage != null) {
+      _handleMessage(initialMessage);
+    }
+
+    // 5. Handle message when app is in background and user taps it
+    FirebaseMessaging.onMessageOpenedApp.listen(_handleMessage);
+
+    // 6. Handle foreground messages
+    FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+      print('Got a message whilst in the foreground!');
+      print('Message data: ${message.data}');
+      if (message.notification != null) {
+        _showForegroundNotification(message);
+      }
+    });
+
+    // 7. (Optional) Get device token to save to your DB for targeting users
+    try {
+      String? token = await _fcm.getToken();
+      print('FCM Device Token: $token');
+    } catch(e) {
+      print('Failed to get FCM token (is Firebase configured?): $e');
+    }
+  }
+
+  Future<void> _setupLocalNotifications() async {
+    const AndroidInitializationSettings initSettingsAndroid =
+        AndroidInitializationSettings('@mipmap/ic_launcher');
+    const DarwinInitializationSettings initSettingsIOS =
+        DarwinInitializationSettings();
+    const InitializationSettings initSettings = InitializationSettings(
+      android: initSettingsAndroid,
+      iOS: initSettingsIOS,
+    );
+    await _localNotifications.initialize(
+      settings: initSettings,
+      onDidReceiveNotificationResponse: (NotificationResponse response) {
+        // Handle foreground tap
+        print('Foreground notification tapped: ${response.payload}');
+      },
+    );
+  }
+
+  void _showForegroundNotification(RemoteMessage message) {
+    RemoteNotification? notification = message.notification;
+    AndroidNotification? android = message.notification?.android;
+
+    if (notification != null && android != null) {
+      _localNotifications.show(
+        id: notification.hashCode,
+        title: notification.title,
+        body: notification.body,
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'bloom_high_importance_channel', // id
+            'Bloom Notifications', // title
+            importance: Importance.max,
+            priority: Priority.high,
+          ),
+        ),
+        // Pass payload so foreground tap can be routed
+        payload: message.data.toString(), 
+      );
+    }
+  }
+
+  void _handleMessage(RemoteMessage message) {
+    print("Handling message payload: ${message.data}");
+    
+    // Example: {"page": "journal"} or {"page": "cycle_insights"}
+    if (message.data.containsKey('page')) {
+      final route = message.data['page'];
+      
+      if (navigatorKey.currentState != null) {
+        _navigateBasedOnRoute(route, message.data);
+      } else {
+        Future.delayed(const Duration(milliseconds: 500), () {
+          _navigateBasedOnRoute(route, message.data);
+        });
+      }
+    }
+  }
+
+  void _navigateBasedOnRoute(String route, Map<String, dynamic> data) {
+    final context = navigatorKey.currentState?.context;
+    if (context == null) return;
+
+    if (route == 'journal') {
+      print('Navigating to Journal from push notification');
+      showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (context) => JournalDialog(state: appState),
+      );
+    } else if (route == 'cycle_insights') {
+      print('Navigating to Cycle Insights from push notification');
+      // Usually requires cycleDayNumber, phaseLabel etc.
+      // But we can fallback to defaults if not in data payload
+      final dayNumber = int.tryParse(data['day'] ?? '1') ?? 1;
+      
+      navigatorKey.currentState?.push(
+        MaterialPageRoute(
+          builder: (_) => CycleInsightsScreen(
+            state: appState,
+            dayNumber: dayNumber,
+            phase: 'Menstrual', // Default/placeholder
+            phaseDateRange: 'Unknown',
+            pregnancyChanceLabel: 'Unknown',
+          ),
+        ),
+      );
+    } else {
+      print('Unknown push route: $route');
+    }
+  }
+}

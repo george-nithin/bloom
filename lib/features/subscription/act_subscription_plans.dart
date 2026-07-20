@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../models/subscription_plan.dart';
 import '../../state/bloom_state.dart';
 import 'act_plan_detail.dart';
@@ -29,6 +28,16 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
     BloomPlans.postpartum,
   ];
 
+  IconData _getPlanIcon(BloomPlanTier tier) {
+    switch (tier) {
+      case BloomPlanTier.free: return Icons.eco;
+      case BloomPlanTier.cycle: return Icons.water_drop;
+      case BloomPlanTier.pregnancy: return Icons.pregnant_woman;
+      case BloomPlanTier.postpartum: return Icons.child_care;
+      case BloomPlanTier.premium: return Icons.diamond;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final currentTier = widget.state.currentTier;
@@ -51,7 +60,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
               background: Container(
                 decoration: const BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [Color(0xFFB89FD8), Color(0xFFD97FB0), Color(0xFFF0A898)],
+                    colors: [Color(0xFF1A1A1A), Color(0xFF2D2D2D)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -64,47 +73,50 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          _Sparkle(left: -30, top: -10, size: 16, color: Colors.white54),
-                          _Sparkle(left: -15, top: 5, size: 10, color: Colors.white38),
+                          _Sparkle(left: -30, top: -10, size: 16, color: Color(0xFFD4AF37).withOpacity(0.8)),
+                          _Sparkle(left: -15, top: 5, size: 10, color: Color(0xFFD4AF37).withOpacity(0.5)),
                           Container(
                             width: 72,
                             height: 72,
                             decoration: BoxDecoration(
                               gradient: const LinearGradient(
-                                colors: [Color(0xFFFC5C82), Color(0xFF7C3AED)],
+                                colors: [Color(0xFFD4AF37), Color(0xFFF9F5E8)],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
                               ),
                               borderRadius: BorderRadius.circular(20),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withOpacity(0.2),
-                                  blurRadius: 16,
-                                  offset: const Offset(0, 6),
+                                  color: Color(0xFFD4AF37).withOpacity(0.4),
+                                  blurRadius: 20,
+                                  offset: const Offset(0, 8),
                                 ),
                               ],
                             ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(20),
-                              child: Image.asset('assets/images/logo.png', fit: BoxFit.cover),
+                            child: const Center(
+                              child: Icon(Icons.diamond, color: Color(0xFF1A1A1A), size: 40),
                             ),
                           ),
-                          _Sparkle(left: 15, top: 5, size: 10, color: Colors.white38),
-                          _Sparkle(left: 30, top: -10, size: 16, color: Colors.white54),
+                          _Sparkle(left: 15, top: 5, size: 10, color: Color(0xFFD4AF37).withOpacity(0.5)),
+                          _Sparkle(left: 30, top: -10, size: 16, color: Color(0xFFD4AF37).withOpacity(0.8)),
                         ],
                       ),
                       const SizedBox(height: 16),
                       Text(
                         'Bloom Premium',
-                        style: GoogleFonts.outfit(
+                        style: TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.w900,
-                          color: Colors.white,
+                          color: Color(0xFFD4AF37),
+                          letterSpacing: 1.2,
                         ),
                       ),
                       Text(
-                        'Your complete women\'s health companion',
-                        style: GoogleFonts.outfit(
+                        'Elevate your wellness journey',
+                        style: TextStyle(
                           fontSize: 14,
-                          color: Colors.white.withOpacity(0.85),
+                          color: Colors.white70,
+                          letterSpacing: 0.5,
                         ),
                       ),
                     ],
@@ -136,7 +148,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                           const SizedBox(width: 8),
                           Text(
                             'Current plan: ${BloomPlans.fromTier(currentTier).name}',
-                            style: GoogleFonts.outfit(
+                            style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                               color: const Color(0xFF2D1B14),
@@ -146,7 +158,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                           GestureDetector(
                             onTap: () => Navigator.push(context,
                               MaterialPageRoute(builder: (_) => MySubscriptionScreen(state: widget.state))),
-                            child: Text('Manage', style: GoogleFonts.outfit(
+                            child: Text('Manage', style: TextStyle(
                               color: const Color(0xFF6BCB9B),
                               fontWeight: FontWeight.bold,
                               fontSize: 13,
@@ -158,7 +170,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
 
                   Text(
                     'AVAILABLE PLANS',
-                    style: GoogleFonts.outfit(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
                       color: const Color(0xFFA89B94),
@@ -225,6 +237,16 @@ class _PlanCard extends StatelessWidget {
     required this.onDetail,
   });
 
+  IconData _getPlanIcon(BloomPlanTier tier) {
+    switch (tier) {
+      case BloomPlanTier.free: return Icons.eco;
+      case BloomPlanTier.cycle: return Icons.water_drop;
+      case BloomPlanTier.pregnancy: return Icons.pregnant_woman;
+      case BloomPlanTier.postpartum: return Icons.child_care;
+      case BloomPlanTier.premium: return Icons.diamond;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
@@ -263,8 +285,19 @@ class _PlanCard extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
-                  // Emoji + name
-                  Text(plan.emoji, style: const TextStyle(fontSize: 32)),
+                  // Icon based on plan
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: plan.primaryColor.withOpacity(0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      _getPlanIcon(plan.tier),
+                      color: plan.primaryColor,
+                      size: 24,
+                    ),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -274,7 +307,7 @@ class _PlanCard extends StatelessWidget {
                           children: [
                             Text(
                               plan.name,
-                              style: GoogleFonts.outfit(
+                              style: TextStyle(
                                 fontSize: 17,
                                 fontWeight: FontWeight.w800,
                                 color: const Color(0xFF2D1B14),
@@ -289,7 +322,7 @@ class _PlanCard extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: Text('BEST VALUE',
-                                    style: GoogleFonts.outfit(
+                                    style: TextStyle(
                                         fontSize: 9,
                                         fontWeight: FontWeight.bold,
                                         color: Colors.white)),
@@ -305,7 +338,7 @@ class _PlanCard extends StatelessWidget {
                                   border: Border.all(color: const Color(0xFF6BCB9B)),
                                 ),
                                 child: Text('CURRENT',
-                                    style: GoogleFonts.outfit(
+                                    style: TextStyle(
                                         fontSize: 9,
                                         fontWeight: FontWeight.bold,
                                         color: const Color(0xFF6BCB9B))),
@@ -316,7 +349,7 @@ class _PlanCard extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           plan.tagline,
-                          style: GoogleFonts.outfit(
+                          style: TextStyle(
                             fontSize: 12,
                             color: const Color(0xFFA89B94),
                           ),
@@ -330,14 +363,14 @@ class _PlanCard extends StatelessWidget {
                     children: [
                       Text(
                         '₹${plan.monthlyPriceINR}',
-                        style: GoogleFonts.outfit(
+                        style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w900,
                           color: plan.primaryColor,
                         ),
                       ),
                       Text('/month',
-                          style: GoogleFonts.outfit(fontSize: 11, color: const Color(0xFFA89B94))),
+                          style: TextStyle(fontSize: 11, color: const Color(0xFFA89B94))),
                     ],
                   ),
                 ],
@@ -362,7 +395,7 @@ class _PlanCard extends StatelessWidget {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(f,
-                                    style: GoogleFonts.outfit(
+                                    style: TextStyle(
                                         fontSize: 13, color: const Color(0xFF2D1B14))),
                               ),
                             ],
@@ -372,7 +405,7 @@ class _PlanCard extends StatelessWidget {
                       onTap: onDetail,
                       child: Text(
                         'See all ${plan.features.length} features →',
-                        style: GoogleFonts.outfit(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
                           color: plan.primaryColor,
@@ -396,6 +429,16 @@ class _PlanCard extends StatelessWidget {
 class _FreePlanComparison extends StatelessWidget {
   final BloomPlan highlightedPlan;
   const _FreePlanComparison({required this.highlightedPlan});
+
+  IconData _getPlanIcon(BloomPlanTier tier) {
+    switch (tier) {
+      case BloomPlanTier.free: return Icons.eco;
+      case BloomPlanTier.cycle: return Icons.water_drop;
+      case BloomPlanTier.pregnancy: return Icons.pregnant_woman;
+      case BloomPlanTier.postpartum: return Icons.child_care;
+      case BloomPlanTier.premium: return Icons.diamond;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -422,12 +465,12 @@ class _FreePlanComparison extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
             child: Row(
               children: [
-                Expanded(child: Text('Feature', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 13, color: const Color(0xFFA89B94)))),
-                SizedBox(width: 70, child: Center(child: Text('Free', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 13, color: const Color(0xFFA89B94))))),
+                Expanded(child: Text('Feature', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: const Color(0xFFA89B94)))),
+                SizedBox(width: 70, child: Center(child: Text('Free', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: const Color(0xFFA89B94))))),
                 SizedBox(width: 90, child: Center(child: ShaderMask(
                   shaderCallback: (r) => highlightedPlan.gradient.createShader(r),
                   child: Text(highlightedPlan.name.replaceAll('Bloom ', ''),
-                      style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.white)),
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.white)),
                 ))),
               ],
             ),
@@ -441,7 +484,7 @@ class _FreePlanComparison extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                   child: Row(
                     children: [
-                      Expanded(child: Text(label, style: GoogleFonts.outfit(fontSize: 14, color: const Color(0xFF2D1B14)))),
+                      Expanded(child: Text(label, style: TextStyle(fontSize: 14, color: const Color(0xFF2D1B14)))),
                       SizedBox(width: 70, child: Center(child: Icon(
                         freeHas ? Icons.check_circle_rounded : Icons.cancel_rounded,
                         size: 20,
@@ -471,34 +514,49 @@ class _FreePlanComparison extends StatelessWidget {
 // Social proof banner
 // ─────────────────────────────────────────────────────────────────────────────
 class _StatsBanner extends StatelessWidget {
+  IconData _getPlanIcon(BloomPlanTier tier) {
+    switch (tier) {
+      case BloomPlanTier.free: return Icons.eco;
+      case BloomPlanTier.cycle: return Icons.water_drop;
+      case BloomPlanTier.pregnancy: return Icons.pregnant_woman;
+      case BloomPlanTier.postpartum: return Icons.child_care;
+      case BloomPlanTier.premium: return Icons.diamond;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFFB89FD8), Color(0xFFD97FB0)],
+          colors: [Color(0xFF1A1A1A), Color(0xFF2D2D2D)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFD4AF37).withOpacity(0.3), width: 1),
       ),
       child: Column(
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: Image.asset('assets/images/logo.png', width: 56, height: 56, fit: BoxFit.cover),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFD4AF37).withOpacity(0.1),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.workspace_premium, color: Color(0xFFD4AF37), size: 32),
           ),
           const SizedBox(height: 12),
           Text(
-            '"87% of Bloom users feel more in control of their health"',
+            '"Experience the pinnacle of women\'s wellness tracking."',
             textAlign: TextAlign.center,
-            style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white, height: 1.4),
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: const Color(0xFFD4AF37), height: 1.4),
           ),
           const SizedBox(height: 8),
-          Text('Join thousands of women on their wellness journey',
+          Text('Join thousands of women who have unlocked their full potential.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.outfit(fontSize: 12, color: Colors.white.withOpacity(0.85))),
+              style: TextStyle(fontSize: 12, color: Colors.white70)),
         ],
       ),
     );
@@ -513,6 +571,16 @@ class _StickyCtaBar extends StatelessWidget {
   final BloomState state;
 
   const _StickyCtaBar({required this.plan, required this.state});
+
+  IconData _getPlanIcon(BloomPlanTier tier) {
+    switch (tier) {
+      case BloomPlanTier.free: return Icons.eco;
+      case BloomPlanTier.cycle: return Icons.water_drop;
+      case BloomPlanTier.pregnancy: return Icons.pregnant_woman;
+      case BloomPlanTier.postpartum: return Icons.child_care;
+      case BloomPlanTier.premium: return Icons.diamond;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -529,7 +597,7 @@ class _StickyCtaBar extends StatelessWidget {
         children: [
           Text(
             isCurrent ? 'This is your current plan' : 'Start with ${plan.name} at ₹${plan.monthlyPriceINR}/mo',
-            style: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFFA89B94)),
+            style: TextStyle(fontSize: 13, color: const Color(0xFFA89B94)),
           ),
           const SizedBox(height: 10),
           GestureDetector(
@@ -557,7 +625,7 @@ class _StickyCtaBar extends StatelessWidget {
               alignment: Alignment.center,
               child: Text(
                 isCurrent ? 'Manage Plan' : 'Continue with ${plan.name.replaceAll("Bloom ", "")}',
-                style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
               ),
             ),
           ),
@@ -577,6 +645,16 @@ class _Sparkle extends StatelessWidget {
   final Color color;
 
   const _Sparkle({required this.left, required this.top, required this.size, required this.color});
+
+  IconData _getPlanIcon(BloomPlanTier tier) {
+    switch (tier) {
+      case BloomPlanTier.free: return Icons.eco;
+      case BloomPlanTier.cycle: return Icons.water_drop;
+      case BloomPlanTier.pregnancy: return Icons.pregnant_woman;
+      case BloomPlanTier.postpartum: return Icons.child_care;
+      case BloomPlanTier.premium: return Icons.diamond;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

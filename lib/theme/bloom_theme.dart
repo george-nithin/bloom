@@ -14,8 +14,9 @@ abstract class BloomColors {
   static const Color gradientBottom = Color(0xFFF0A898);
 
   // ── Brand accent ────────────────────────────────────────────────────────
-  static const Color primary = Color(0xFFD070A8);
+  static const Color primary = Color.fromARGB(255, 249, 56, 143);
   static const Color primaryLight = Color(0xFFE4A0C8);
+  static const Color secondary = Color(0xFFD182F7);
 
   // ── Button ──────────────────────────────────────────────────────────────
   /// Dark charcoal used for the CTA button (matches image)
@@ -26,7 +27,7 @@ abstract class BloomColors {
   static const Color textDark = Color(0xFF2D1B14);
   static const Color textMuted = Color(0xFFA89B94);
   static const Color surface = Colors.white;
-  static const Color scaffoldBg = Color(0xFFFDF5FF);
+  static const Color scaffoldBg = Color(0xFFF9F9FB);
 
   // ── Full-screen gradient ─────────────────────────────────────────────────
   static const LinearGradient screenGradient = LinearGradient(
@@ -38,11 +39,7 @@ abstract class BloomColors {
 
   /// Lighter, more translucent version for content screens
   static const LinearGradient softScreenGradient = LinearGradient(
-    colors: [
-      Color(0xFFEADFF5),
-      Color(0xFFF5D0E8),
-      Color(0xFFFDE8E0),
-    ],
+    colors: [Color(0xFFEADFF5), Color(0xFFF5D0E8), Color(0xFFFDE8E0)],
     stops: [0.0, 0.5, 1.0],
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
@@ -124,7 +121,6 @@ class BloomDarkButton extends StatelessWidget {
             Text(
               label,
               style: const TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
                 color: Colors.white,
@@ -181,7 +177,6 @@ class BloomGradientButton extends StatelessWidget {
           child: Text(
             label,
             style: const TextStyle(
-              fontFamily: 'Outfit',
               fontSize: 16,
               fontWeight: FontWeight.w600,
               color: Colors.white,

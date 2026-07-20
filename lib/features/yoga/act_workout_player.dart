@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'dart:async';
 import 'package:audioplayers/audioplayers.dart';
 import '../../models/yoga_models.dart';
@@ -123,7 +122,7 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
           icon: const Icon(Icons.close, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Text("Exercise ${_currentIndex + 1}/${widget.workout.exercises.length}", style: GoogleFonts.outfit(color: Colors.black, fontSize: 16)),
+        title: Text("Exercise ${_currentIndex + 1}/${widget.workout.exercises.length}", style: TextStyle(color: Colors.black, fontSize: 16)),
         centerTitle: true,
       ),
       body: Column(
@@ -148,7 +147,7 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
                     children: [
                       Text(currentEx.illustration, style: const TextStyle(fontSize: 80)),
                       const SizedBox(height: 16),
-                      Text(_formatTime(_timeRemaining), style: GoogleFonts.outfit(fontSize: 40, fontWeight: FontWeight.bold, color: const Color(0xFFB07FD4))),
+                      Text(_formatTime(_timeRemaining), style: TextStyle(fontSize: 40, fontWeight: FontWeight.bold, color: const Color(0xFFB07FD4))),
                     ],
                   )
                 ],
@@ -165,11 +164,11 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Text(currentEx.title, style: GoogleFonts.outfit(fontSize: 24, fontWeight: FontWeight.bold)),
+                Text(currentEx.title, style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 12),
                 Text(
                   currentEx.instructions,
-                  style: GoogleFonts.outfit(fontSize: 16, color: Colors.grey[700], height: 1.5),
+                  style: TextStyle(fontSize: 16, color: Colors.grey[700], height: 1.5),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 32),
@@ -206,7 +205,7 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
                 const SizedBox(height: 16),
                 TextButton(
                   onPressed: _finishWorkout,
-                  child: Text("FINISH WORKOUT", style: GoogleFonts.outfit(color: const Color(0xFFB07FD4), fontWeight: FontWeight.bold)),
+                  child: Text("FINISH WORKOUT", style: TextStyle(color: const Color(0xFFB07FD4), fontWeight: FontWeight.bold)),
                 )
               ],
             ),

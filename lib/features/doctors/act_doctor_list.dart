@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../state/bloom_state.dart';
 import '../../models/pregnancy_models.dart';
+import '../../utils/calendar_utils.dart';
 import 'act_doctor_details.dart';
 
 class DoctorListScreen extends StatefulWidget {
@@ -14,6 +14,21 @@ class DoctorListScreen extends StatefulWidget {
 }
 
 class _DoctorListScreenState extends State<DoctorListScreen> {
+  void _syncToGoogleCalendar(DoctorAppointment appt) async {
+    final title = "Doctor Appointment: ${appt.title}";
+    final description = "Doctor: ${appt.doctorName ?? 'Unknown'}\nHospital: ${appt.hospitalName ?? 'Unknown'}\nNotes: ${appt.notes ?? ''}";
+    final location = appt.hospitalName;
+    final dateTime = appt.date;
+    
+    await CalendarUtils.syncEvent(
+      title: title,
+      description: description,
+      startDate: dateTime,
+      endDate: dateTime.add(const Duration(hours: 1)),
+      location: location,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // Group appointments by doctor
@@ -39,7 +54,7 @@ class _DoctorListScreenState extends State<DoctorListScreen> {
         ),
         title: Text(
           "Doctors & Appointments",
-          style: GoogleFonts.outfit(color: Colors.black, fontWeight: FontWeight.bold),
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
       ),
@@ -50,9 +65,9 @@ class _DoctorListScreenState extends State<DoctorListScreen> {
                 children: [
                   const Icon(Icons.medical_services_outlined, size: 80, color: Color(0xFF6BCB9B)),
                   const SizedBox(height: 16),
-                  Text("No Doctors Added Yet", style: GoogleFonts.outfit(fontSize: 20, color: Colors.grey[700])),
+                  Text("No Doctors Added Yet", style: TextStyle(fontSize: 20, color: Colors.grey[700])),
                   const SizedBox(height: 8),
-                  Text("Tap the + button to add an appointment.", style: GoogleFonts.outfit(fontSize: 16, color: Colors.grey[500])),
+                  Text("Tap the + button to add an appointment.", style: TextStyle(fontSize: 16, color: Colors.grey[500])),
                 ],
               ),
             )
@@ -77,8 +92,8 @@ class _DoctorListScreenState extends State<DoctorListScreen> {
                       backgroundColor: const Color(0xFF6BCB9B).withOpacity(0.2),
                       child: const Icon(Icons.person, color: Color(0xFF6BCB9B)),
                     ),
-                    title: Text(docName, style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 18)),
-                    subtitle: Text(hospitalName, style: GoogleFonts.outfit(color: Colors.grey[600])),
+                    title: Text(docName, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+                    subtitle: Text(hospitalName, style: TextStyle(color: Colors.grey[600])),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () {
                       Navigator.push(
@@ -100,7 +115,7 @@ class _DoctorListScreenState extends State<DoctorListScreen> {
         onPressed: () => _showAddAppointmentDialog(context),
         backgroundColor: const Color(0xFF6BCB9B),
         icon: const Icon(Icons.add, color: Colors.white),
-        label: Text("New Appointment", style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
+        label: Text("New Appointment", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
       ),
     );
   }
@@ -119,7 +134,7 @@ class _DoctorListScreenState extends State<DoctorListScreen> {
           builder: (context, setState) {
             return AlertDialog(
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-              title: Text("Add Appointment", style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
+              title: Text("Add Appointment", style: TextStyle(fontWeight: FontWeight.bold)),
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -178,15 +193,29 @@ class _DoctorListScreenState extends State<DoctorListScreen> {
                   style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF6BCB9B)),
                   onPressed: () async {
                     if (_titleController.text.isNotEmpty && _apptDate != null && _doctorController.text.isNotEmpty) {
+                      final title = _titleController.text;
+                      final doctor = _doctorController.text;
+                      final hospital = _hospitalController.text;
+                      final notes = _notesController.text;
                       await widget.state.addDoctorAppointment(
                         _apptDate!,
-                        _titleController.text,
-                        _doctorController.text,
-                        _hospitalController.text,
-                        _notesController.text,
+                        title,
+                        doctor,
+                        hospital,
+                        notes,
                       );
                       Navigator.pop(context);
-                      this.setState(() {}); // refresh list
+                      setState(() {}); // refresh list
+                      
+                      _syncToGoogleCalendar(DoctorAppointment(
+                        id: DateTime.now().millisecondsSinceEpoch.toString(),
+                        userId: widget.state.currentUser?.id ?? "unknown",
+                        date: _apptDate!,
+                        title: title,
+                        doctorName: doctor,
+                        hospitalName: hospital,
+                        notes: notes,
+                      ));
                     }
                   },
                   child: const Text("SAVE", style: TextStyle(color: Colors.white)),

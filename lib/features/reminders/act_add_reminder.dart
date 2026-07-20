@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../models/reminder.dart';
 import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
+import '../../utils/calendar_utils.dart';
 import 'dart:math';
 
 // ─────────────────────────────────────────────────────────────────
@@ -157,8 +157,46 @@ class _AddReminderScreenState extends State<AddReminderScreen>
 
     widget.state.addReminder(reminder);
 
+    _syncReminderToGoogleCalendar(reminder);
+
     await Future.delayed(const Duration(milliseconds: 500));
     if (mounted) Navigator.pop(context);
+  }
+
+  void _syncReminderToGoogleCalendar(Reminder r) async {
+    final now = DateTime.now();
+    final timeParts = r.scheduled_time.split(':');
+    int hour = 9;
+    int minute = 0;
+    if (timeParts.length >= 2) {
+      hour = int.tryParse(timeParts[0]) ?? 9;
+      minute = int.tryParse(timeParts[1]) ?? 0;
+    }
+    
+    final startDateTime = DateTime(now.year, now.month, now.day, hour, minute);
+    final endDateTime = startDateTime.add(const Duration(minutes: 30));
+    
+    String? recurParam;
+    if (r.repeat_interval == 'daily') {
+      recurParam = 'FREQ=DAILY';
+    } else if (r.repeat_interval == 'weekly') {
+      recurParam = 'FREQ=WEEKLY';
+    } else if (r.repeat_interval == 'monthly') {
+      recurParam = 'FREQ=MONTHLY';
+    } else if (r.repeat_interval == 'yearly') {
+      recurParam = 'FREQ=YEARLY';
+    }
+    
+    final title = "${r.category.toUpperCase()} Reminder: ${r.title}";
+    final description = r.description ?? "Reminder scheduled via Bloom App.";
+    
+    await CalendarUtils.syncEvent(
+      title: title,
+      description: description,
+      startDate: startDateTime,
+      endDate: endDateTime,
+      recurrenceRule: recurParam,
+    );
   }
 
   String _uuid() {
@@ -194,7 +232,7 @@ class _AddReminderScreenState extends State<AddReminderScreen>
                   const Spacer(),
                   Text(
                     _isEdit ? 'Edit Reminder' : 'New Reminder',
-                    style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w700, color: BloomColors.textDark),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: BloomColors.textDark),
                   ),
                   const Spacer(),
                   const SizedBox(width: 48),
@@ -256,7 +294,7 @@ class _AddReminderScreenState extends State<AddReminderScreen>
                                     const SizedBox(height: 6),
                                     Text(
                                       cat.label,
-                                      style: GoogleFonts.outfit(
+                                      style: TextStyle(
                                         fontSize: 10,
                                         fontWeight: FontWeight.w600,
                                         color: sel ? Colors.white : BloomColors.textMuted,
@@ -281,7 +319,7 @@ class _AddReminderScreenState extends State<AddReminderScreen>
                       TextFormField(
                         controller: _titleCtrl,
                         maxLength: 60,
-                        style: GoogleFonts.outfit(fontSize: 14, color: BloomColors.textDark),
+                        style: TextStyle(fontSize: 14, color: BloomColors.textDark),
                         validator: (v) => (v == null || v.trim().isEmpty) ? 'A title is required' : null,
                         decoration: _fieldDecoration('e.g. Drink 500ml of water'),
                       ),
@@ -294,7 +332,7 @@ class _AddReminderScreenState extends State<AddReminderScreen>
                       TextFormField(
                         controller: _descCtrl,
                         maxLines: 3,
-                        style: GoogleFonts.outfit(fontSize: 14, color: BloomColors.textDark),
+                        style: TextStyle(fontSize: 14, color: BloomColors.textDark),
                         decoration: _fieldDecoration('Add extra details…'),
                       ),
 
@@ -325,7 +363,7 @@ class _AddReminderScreenState extends State<AddReminderScreen>
                               const SizedBox(width: 14),
                               Text(
                                 _formatTime(),
-                                style: GoogleFonts.outfit(
+                                style: TextStyle(
                                   fontSize: 26,
                                   fontWeight: FontWeight.w800,
                                   color: BloomColors.textDark,
@@ -333,7 +371,7 @@ class _AddReminderScreenState extends State<AddReminderScreen>
                               ),
                               const Spacer(),
                               Text('Tap to change',
-                                style: GoogleFonts.outfit(fontSize: 12, color: BloomColors.textMuted)),
+                                style: TextStyle(fontSize: 12, color: BloomColors.textMuted)),
                               const SizedBox(width: 4),
                               const Icon(Icons.chevron_right_rounded, color: BloomColors.textMuted, size: 18),
                             ],
@@ -394,12 +432,12 @@ class _AddReminderScreenState extends State<AddReminderScreen>
                                             crossAxisAlignment: CrossAxisAlignment.start,
                                             children: [
                                               Text(rep.label,
-                                                style: GoogleFonts.outfit(
+                                                style: TextStyle(
                                                   fontSize: 14, fontWeight: FontWeight.w700,
                                                   color: sel ? BloomColors.primary : BloomColors.textDark,
                                                 )),
                                               Text(rep.sublabel,
-                                                style: GoogleFonts.outfit(fontSize: 11, color: BloomColors.textMuted)),
+                                                style: TextStyle(fontSize: 11, color: BloomColors.textMuted)),
                                             ],
                                           ),
                                         ),
@@ -450,14 +488,14 @@ class _AddReminderScreenState extends State<AddReminderScreen>
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text('Push Notifications',
-                                    style: GoogleFonts.outfit(
+                                    style: TextStyle(
                                       fontSize: 14, fontWeight: FontWeight.w700, color: BloomColors.textDark,
                                     )),
                                   Text(
                                     _notifEnabled
                                         ? 'You will be notified at the set time'
                                         : 'Silent — no alerts',
-                                    style: GoogleFonts.outfit(fontSize: 11, color: BloomColors.textMuted),
+                                    style: TextStyle(fontSize: 11, color: BloomColors.textMuted),
                                   ),
                                 ],
                               ),
@@ -518,7 +556,7 @@ class _AddReminderScreenState extends State<AddReminderScreen>
                                       const SizedBox(width: 8),
                                       Text(
                                         _isEdit ? 'Save Changes' : 'Create Reminder',
-                                        style: GoogleFonts.outfit(
+                                        style: TextStyle(
                                           fontSize: 16,
                                           fontWeight: FontWeight.w700,
                                           color: Colors.white,
@@ -543,7 +581,7 @@ class _AddReminderScreenState extends State<AddReminderScreen>
 
   Widget _sectionLabel(String text) => Text(
     text,
-    style: GoogleFonts.outfit(
+    style: TextStyle(
       fontSize: 13, fontWeight: FontWeight.w700,
       color: BloomColors.textDark, letterSpacing: 0.3,
     ),
@@ -551,7 +589,7 @@ class _AddReminderScreenState extends State<AddReminderScreen>
 
   InputDecoration _fieldDecoration(String hint) => InputDecoration(
     hintText: hint,
-    hintStyle: GoogleFonts.outfit(fontSize: 14, color: BloomColors.textMuted),
+    hintStyle: TextStyle(fontSize: 14, color: BloomColors.textMuted),
     filled: true,
     fillColor: Colors.white,
     counterText: '',

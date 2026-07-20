@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../state/bloom_state.dart';
-import '../../theme/bloom_theme.dart';
 
 class PregnancyInfoScreen extends StatelessWidget {
   final BloomState state;
@@ -21,7 +19,7 @@ class PregnancyInfoScreen extends StatelessWidget {
         ),
         title: Text(
           "Pregnancy Awareness",
-          style: GoogleFonts.outfit(color: Colors.black, fontWeight: FontWeight.bold),
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
       ),
@@ -89,7 +87,7 @@ class PregnancyInfoScreen extends StatelessWidget {
                 ),
                 child: Text(
                   "I am Pregnant",
-                  style: GoogleFonts.outfit(
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
@@ -133,7 +131,7 @@ class PregnancyInfoScreen extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: GoogleFonts.outfit(
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                     color: Colors.black87,
@@ -145,7 +143,7 @@ class PregnancyInfoScreen extends StatelessWidget {
           const SizedBox(height: 16),
           Text(
             content,
-            style: GoogleFonts.outfit(
+            style: TextStyle(
               fontSize: 15,
               color: Colors.black54,
               height: 1.5,

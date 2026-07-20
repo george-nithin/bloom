@@ -159,7 +159,6 @@ class _SelfCareTabState extends State<SelfCareTab> {
           child: Text(
             label,
             style: TextStyle(
-              fontFamily: 'Outfit',
               fontSize: 11,
               fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
               color: isSelected ? BloomColors.primary : const Color(0xFFA89B94),
@@ -215,7 +214,6 @@ class _SelfCareTabState extends State<SelfCareTab> {
                   const Text(
                     "Self-Care Progress",
                     style: TextStyle(
-                      fontFamily: 'Outfit',
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
                       color: Color(0xFF2D1B14),
@@ -224,7 +222,6 @@ class _SelfCareTabState extends State<SelfCareTab> {
                   Text(
                     "$pct%",
                     style: const TextStyle(
-                      fontFamily: 'Outfit',
                       fontSize: 14,
                       fontWeight: FontWeight.w800,
                       color: BloomColors.primary,
@@ -251,7 +248,6 @@ class _SelfCareTabState extends State<SelfCareTab> {
         const Text(
           "DAILY TRACKERS",
           style: TextStyle(
-            fontFamily: 'Outfit',
             fontSize: 10,
             fontWeight: FontWeight.bold,
             color: Color(0xFFA89B94),
@@ -305,7 +301,6 @@ class _SelfCareTabState extends State<SelfCareTab> {
                         Text(
                           c.name,
                           style: const TextStyle(
-                            fontFamily: 'Outfit',
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
                             color: Color(0xFF2D1B14),
@@ -317,7 +312,6 @@ class _SelfCareTabState extends State<SelfCareTab> {
                             Text(
                               c.freq,
                               style: const TextStyle(
-                                fontFamily: 'Outfit',
                                 fontSize: 10,
                                 color: Color(0xFFA89B94),
                               ),
@@ -329,7 +323,6 @@ class _SelfCareTabState extends State<SelfCareTab> {
                               Text(
                                 "$streak streak",
                                 style: const TextStyle(
-                                  fontFamily: 'Outfit',
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
                                   color: BloomColors.primary,
@@ -388,7 +381,6 @@ class _SelfCareTabState extends State<SelfCareTab> {
             const Text(
               "MY SELF-CARE ROUTINES",
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 10,
                 fontWeight: FontWeight.bold,
                 color: Color(0xFFA89B94),
@@ -430,7 +422,7 @@ class _SelfCareTabState extends State<SelfCareTab> {
                   Text(
                     "No custom routines scheduled yet.\nTap 'Add Routine' to start tracking streak rewards!",
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontFamily: 'Outfit', fontSize: 11, color: Color(0xFFA89B94)),
+                    style: TextStyle(fontSize: 11, color: Color(0xFFA89B94)),
                   ),
                 ],
               ),
@@ -497,12 +489,12 @@ class _SelfCareTabState extends State<SelfCareTab> {
                         children: [
                           Text(
                             log.activityName,
-                            style: const TextStyle(fontFamily: 'Outfit', fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF2D1B14)),
+                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF2D1B14)),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             "Every ${log.frequencyDays} days  •  Next due: ${log.nextDue}",
-                            style: const TextStyle(fontFamily: 'Outfit', fontSize: 10, color: Color(0xFFA89B94)),
+                            style: const TextStyle(fontSize: 10, color: Color(0xFFA89B94)),
                           ),
                         ],
                       ),
@@ -565,7 +557,6 @@ class _SelfCareTabState extends State<SelfCareTab> {
             const Text(
               "Today's Agenda",
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
                 color: Color(0xFF2D1B14),
@@ -606,7 +597,6 @@ class _SelfCareTabState extends State<SelfCareTab> {
                     "All reminders cleared!\nSchedule tasks to sync with your phases.",
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontFamily: 'Outfit',
                       fontSize: 12,
                       height: 1.6,
                       color: Color(0xFFA89B94),
@@ -658,7 +648,6 @@ class _SelfCareTabState extends State<SelfCareTab> {
                           Text(
                             r.title,
                             style: TextStyle(
-                              fontFamily: 'Outfit',
                               fontSize: 13,
                               fontWeight: FontWeight.bold,
                               decoration: r.completed ? TextDecoration.lineThrough : null,
@@ -670,7 +659,6 @@ class _SelfCareTabState extends State<SelfCareTab> {
                             Text(
                               r.description!,
                               style: TextStyle(
-                                fontFamily: 'Outfit',
                                 fontSize: 10,
                                 decoration: r.completed ? TextDecoration.lineThrough : null,
                                 color: const Color(0xFFA89B94),
@@ -681,7 +669,6 @@ class _SelfCareTabState extends State<SelfCareTab> {
                           Text(
                             "${r.repeat_interval.toUpperCase()}  •  ${r.scheduled_time.substring(0, 5)}",
                             style: const TextStyle(
-                              fontFamily: 'Outfit',
                               fontSize: 9,
                               fontWeight: FontWeight.bold,
                               color: BloomColors.primary,
@@ -721,6 +708,27 @@ class _SelfCareTabState extends State<SelfCareTab> {
 
   // ─── Illustrated icon mapper for product categories ───
   Widget _buildProductIllustration(String imagePath, Color accent, Color bg, {double size = 72}) {
+    if (imagePath.startsWith('http') || imagePath.startsWith('https')) {
+      return Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: Image.network(
+            imagePath,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) => _buildFallbackIcon(imagePath, accent, bg, size),
+          ),
+        ),
+      );
+    }
+    return _buildFallbackIcon(imagePath, accent, bg, size);
+  }
+
+  Widget _buildFallbackIcon(String imagePath, Color accent, Color bg, double size) {
     final iconData = _mapIcon(imagePath);
     return Container(
       width: double.infinity,
@@ -782,7 +790,6 @@ class _SelfCareTabState extends State<SelfCareTab> {
                         Text(
                           "Bloom Guide ✨",
                           style: const TextStyle(
-                            fontFamily: 'Outfit',
                             fontSize: 20,
                             fontWeight: FontWeight.w800,
                             color: Colors.white,
@@ -792,7 +799,6 @@ class _SelfCareTabState extends State<SelfCareTab> {
                         Text(
                           "Cycle-synced picks curated for your phase",
                           style: TextStyle(
-                            fontFamily: 'Outfit',
                             fontSize: 12,
                             color: Colors.white.withOpacity(0.88),
                           ),
@@ -821,10 +827,10 @@ class _SelfCareTabState extends State<SelfCareTab> {
                 child: TextField(
                   controller: _searchController,
                   onChanged: (val) => setState(() => _searchQuery = val),
-                  style: const TextStyle(fontFamily: 'Outfit', fontSize: 13, color: Color(0xFF2D1B14)),
+                  style: const TextStyle(fontSize: 13, color: Color(0xFF2D1B14)),
                   decoration: InputDecoration(
                     hintText: "Search products…",
-                    hintStyle: const TextStyle(color: Color(0xFFD0C0C0), fontFamily: 'Outfit', fontSize: 13),
+                    hintStyle: const TextStyle(color: Color(0xFFD0C0C0), fontSize: 13),
                     prefixIcon: const Icon(Icons.search_rounded, size: 18, color: Color(0xFFFC5C82)),
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
@@ -873,14 +879,24 @@ class _SelfCareTabState extends State<SelfCareTab> {
                     ] : [],
                   ),
                   alignment: Alignment.center,
-                  child: Text(
-                    cat['label'] as String,
-                    style: TextStyle(
-                      fontFamily: 'Outfit',
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: sel ? Colors.white : const Color(0xFF2D1B14),
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        cat['icon'] as IconData,
+                        size: 16,
+                        color: sel ? Colors.white : const Color(0xFF2D1B14),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        cat['label'] as String,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: sel ? Colors.white : const Color(0xFF2D1B14),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               );
@@ -907,12 +923,12 @@ class _SelfCareTabState extends State<SelfCareTab> {
                   const SizedBox(height: 14),
                   const Text(
                     "No products found",
-                    style: TextStyle(fontFamily: 'Outfit', fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF2D1B14)),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF2D1B14)),
                   ),
                   const SizedBox(height: 4),
                   const Text(
                     "Try a different category or search term",
-                    style: TextStyle(fontFamily: 'Outfit', fontSize: 12, color: Color(0xFFA89B94)),
+                    style: TextStyle(fontSize: 12, color: Color(0xFFA89B94)),
                   ),
                 ],
               ),
@@ -983,7 +999,6 @@ class _SelfCareTabState extends State<SelfCareTab> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontFamily: 'Outfit',
                                 fontSize: 9,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 0.8,
@@ -997,7 +1012,6 @@ class _SelfCareTabState extends State<SelfCareTab> {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontFamily: 'Outfit',
                                 fontSize: 13,
                                 fontWeight: FontWeight.w800,
                                 color: Color(0xFF2D1B14),
@@ -1012,7 +1026,6 @@ class _SelfCareTabState extends State<SelfCareTab> {
                                 Text(
                                   p.price,
                                   style: TextStyle(
-                                    fontFamily: 'Outfit',
                                     fontSize: 14,
                                     fontWeight: FontWeight.w900,
                                     color: accent,

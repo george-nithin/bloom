@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import '../models/bestie.dart';
 import '../models/journal_entry.dart';
 import '../models/cycle.dart';
@@ -19,6 +20,10 @@ import '../models/baby_models.dart';
 import '../models/yoga_session.dart';
 import '../models/subscription_plan.dart';
 import '../models/partner_model.dart';
+import '../features/assessments/models/assessment_result.dart';
+import '../features/hydration/services/hydration_state.dart';
+import '../features/hydration/services/hydration_repository.dart';
+
 
 class CareHabit {
   final String id;
@@ -362,6 +367,41 @@ class BloomState extends ChangeNotifier {
   List<MoodLog> _moods = [];
   List<SelfCareLog> _selfCareLogs = [];
   Map<String, List<String>> _sc = {};
+
+  // Achievements
+  int _totalXp = 4820; // Simulated
+  Set<String> _unlockedAchievements = {
+    'daily_welcome', 'daily_first', 'daily_week', 'daily_14', 'daily_30',
+    'period_first', 'period_explorer', 'period_monthly',
+    'yoga_first', 'yoga_morning', 'yoga_10', 'yoga_25',
+    'work_first', 'work_7', 'preg_start', 'preg_week1'
+  };
+  Map<String, int> _achievementProgress = {
+    'daily_60': 42,
+    'period_predictor': 1,
+    'yoga_50': 42,
+    'work_25': 18,
+    'sec_nightowl': 7,
+    'sec_early': 12,
+  };
+
+  int get totalXp => _totalXp;
+  Set<String> get unlockedAchievements => _unlockedAchievements;
+  Map<String, int> get achievementProgress => _achievementProgress;
+
+  void grantAchievementXp(int amount) {
+    _totalXp += amount;
+    notifyListeners();
+  }
+
+  void updateAchievementProgress(String id, int current, int target) {
+    if (_unlockedAchievements.contains(id)) return;
+    _achievementProgress[id] = current;
+    if (current >= target) {
+      _unlockedAchievements.add(id);
+    }
+    notifyListeners();
+  }
   int _cyLen = 28;
   int _pLen = 5;
   int _calM = DateTime.now().month - 1; // 0-indexed month
@@ -370,6 +410,7 @@ class BloomState extends ChangeNotifier {
   int _calY = DateTime.now().year;
   String _journalThemeId = 'coquette';
   String? _journalBgImage;
+  String? _dob;
   bool _notificationsEnabled = true;
 
   // Pregnancy features state
@@ -395,6 +436,7 @@ class BloomState extends ChangeNotifier {
   int _level = 1;
   int _stressLevel = 2;
   bool _isPregnant = false;
+  bool _tryingToConceive = true;
   DateTime? _pregnancyStartDate;
   
   bool _isPostpartum = false;
@@ -414,8 +456,14 @@ class BloomState extends ChangeNotifier {
   List<String> _savedProductIds = [];
   List<JournalTheme> _themesDb = [];
 
+  Map<String, List<AssessmentResult>> _assessmentHistory = {};
+
   bool _initialized = false;
   bool _hasCompletedOnboarding = false;
+  bool _hasCompletedOnboardingDevice = false;
+
+  HydrationState? _hydrationState;
+  HydrationState? get hydrationState => _hydrationState;
 
   BloomState() {
     _initDefaults();
@@ -447,6 +495,29 @@ class BloomState extends ChangeNotifier {
   List<Map<String, dynamic>> get squadMembers => _squadMembers;
   String get journalThemeId => _journalThemeId;
   String? get journalBgImage => _journalBgImage;
+  String? get dob => _dob;
+
+  int? get age {
+    if (_dob == null) return null;
+    try {
+      final birthDate = DateTime.parse(_dob!);
+      final today = DateTime.now();
+      int currentAge = today.year - birthDate.year;
+      if (today.month < birthDate.month || (today.month == birthDate.month && today.day < birthDate.day)) {
+        currentAge--;
+      }
+      return currentAge;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  bool get isAdult {
+    final userAge = age;
+    if (userAge == null) return false;
+    return userAge >= 18;
+  }
+  Map<String, List<AssessmentResult>> get assessmentHistory => _assessmentHistory;
   Map<String, List<String>> get sc => _sc;
   int get cyLen {
     if (_cycles.length >= 2) {
@@ -489,7 +560,10 @@ class BloomState extends ChangeNotifier {
   List<PregnancySymptom> get pregnancySymptoms => _pregnancySymptoms;
   List<DoctorAppointment> get doctorAppointments => _doctorAppointments;
   List<EducationalGuide> get educationalGuides => _educationalGuides;
-  List<Article> get articles => _articles;
+  List<Article> get articles {
+    if (isAdult) return _articles;
+    return _articles.where((a) => a.category.toLowerCase() != 'sex').toList();
+  }
   List<YogaSession> get yogaSessions => _yogaSessions;
   UserSubscription? get activeSubscription => _activeSubscription;
   BloomPlanTier get currentTier => _activeSubscription?.tier ?? BloomPlanTier.free;
@@ -504,7 +578,7 @@ class BloomState extends ChangeNotifier {
   bool get hasPartner => _partner.status == PartnerStatus.connected;
 
   List<Article> articlesForPhase(String phase) =>
-      _articles.where((a) => a.isPublished && a.matchesPhase(phase)).toList();
+      articles.where((a) => a.isPublished && a.matchesPhase(phase)).toList();
   Map<String, List<Article>> articlesGroupedByCategory(String phase) {
     final filtered = articlesForPhase(phase);
     final Map<String, List<Article>> grouped = {};
@@ -514,7 +588,36 @@ class BloomState extends ChangeNotifier {
     return grouped;
   }
   bool get isPregnant => _isPregnant;
+  bool get tryingToConceive => _tryingToConceive;
   DateTime? get pregnancyStartDate => _pregnancyStartDate;
+
+  void setTryingToConceive(bool val) {
+    _tryingToConceive = val;
+    _saveState();
+    notifyListeners();
+  }
+
+  /// Returns the next predicted period start date, or null if no cycles.
+  DateTime? getNextPredictedPeriodDate() {
+    if (_cycles.isEmpty) return null;
+    final sorted = List.from(_cycles)..sort((a, b) => b.startDate.compareTo(a.startDate));
+    final lastStart = DateTime.parse(sorted.first.startDate);
+    final avgLen = cyLen > 0 ? cyLen : 28;
+    final daysSince = DateTime.now().difference(lastStart).inDays;
+    DateTime projectedStart = lastStart;
+    if (daysSince >= avgLen) {
+      final cyclesBetween = daysSince ~/ avgLen;
+      projectedStart = lastStart.add(Duration(days: cyclesBetween * avgLen));
+    }
+    return projectedStart.add(Duration(days: avgLen));
+  }
+
+  /// Returns the next predicted ovulation date (14 days before next period).
+  DateTime? getNextOvulationDate() {
+    final nextPeriod = getNextPredictedPeriodDate();
+    if (nextPeriod == null) return null;
+    return nextPeriod.subtract(const Duration(days: 14));
+  }
 
   bool get shouldShowPhaseIntro {
     if (_lastPhaseIntroShown == null) return true;
@@ -531,13 +634,19 @@ class BloomState extends ChangeNotifier {
   DateTime? get postpartumStartDate => _postpartumStartDate;
   bool get initialized => _initialized;
   bool get notificationsEnabled => _notificationsEnabled;
-  bool get hasCompletedOnboarding => _hasCompletedOnboarding;
+  bool get hasCompletedOnboarding => _hasCompletedOnboarding || _hasCompletedOnboardingDevice;
 
   // Supabase dynamic catalog getters (fall back to local defaults if empty)
   List<CuratedProduct> get productsDb => _productsDb.isEmpty ? CURATED_PRODUCTS : _productsDb;
   List<JournalTheme> get themesDb => _themesDb.isEmpty ? JOURNAL_THEMES : _themesDb;
 
-  User? get currentUser => Supabase.instance.client.auth.currentUser;
+  User? get currentUser {
+    try {
+      return Supabase.instance.client.auth.currentUser;
+    } catch (_) {
+      return null;
+    }
+  }
 
   void _initDefaults() {
     _name = "You";
@@ -669,8 +778,14 @@ class BloomState extends ChangeNotifier {
 
   // Load from Shared Preferences
   Future<void> _loadState() async {
+    final prefs = await SharedPreferences.getInstance();
+    
+    // Initialize HydrationState
+    _hydrationState = HydrationState(HydrationRepository(prefs));
+    _hydrationState!.addListener(notifyListeners);
+
     try {
-      final prefs = await SharedPreferences.getInstance();
+      _hasCompletedOnboardingDevice = prefs.getBool("onboarding_completed_device") ?? false;
       final raw = prefs.getString("bloom_v2");
       if (raw != null) {
         final decoded = json.decode(raw) as Map<String, dynamic>;
@@ -799,11 +914,13 @@ class BloomState extends ChangeNotifier {
         }
         if (decoded.containsKey('journalThemeId')) _journalThemeId = decoded['journalThemeId'];
         if (decoded.containsKey('journalBgImage')) _journalBgImage = decoded['journalBgImage'];
+        if (decoded.containsKey('dob')) _dob = decoded['dob'];
         if (decoded.containsKey('height')) _height = (decoded['height'] as num).toDouble();
         if (decoded.containsKey('weight')) _weight = (decoded['weight'] as num).toDouble();
         if (decoded.containsKey('notificationsEnabled')) _notificationsEnabled = decoded['notificationsEnabled'];
         if (decoded.containsKey('hasCompletedOnboarding')) _hasCompletedOnboarding = decoded['hasCompletedOnboarding'];
         if (decoded.containsKey('isPregnant')) _isPregnant = decoded['isPregnant'];
+        if (decoded.containsKey('tryingToConceive')) _tryingToConceive = decoded['tryingToConceive'];
         if (decoded.containsKey('pregnancyStartDate') && decoded['pregnancyStartDate'] != null) {
           _pregnancyStartDate = DateTime.tryParse(decoded['pregnancyStartDate']);
         }
@@ -831,15 +948,45 @@ class BloomState extends ChangeNotifier {
     } catch (e) {
       // Failed to load, fall back to defaults
     } finally {
-      fetchProductsFromSupabase();
-      fetchThemesFromSupabase();
-      fetchUserDataFromSupabase();
-      fetchEducationalGuidesFromSupabase();
-      fetchArticlesFromSupabase();
-      fetchYogaSessionsFromSupabase();
+      try {
+        fetchProductsFromSupabase();
+        fetchThemesFromSupabase();
+        fetchUserDataFromSupabase();
+        fetchEducationalGuidesFromSupabase();
+        fetchArticlesFromSupabase();
+        fetchYogaSessionsFromSupabase();
+      } catch (e) {
+        debugPrint('Error during post-load fetch: $e');
+      }
+      if (prefs.containsKey('assessmentHistory')) {
+        final Map<String, dynamic> raw = jsonDecode(prefs.getString('assessmentHistory')!);
+        _assessmentHistory = raw.map((k, v) {
+          final list = (v as List).map((r) => AssessmentResult.fromJson(r as Map<String, dynamic>)).toList();
+          return MapEntry(k, list);
+        });
+      }
+
       _initialized = true;
+      _updateHydrationContext();
       notifyListeners();
     }
+  }
+
+  void _updateHydrationContext() {
+    if (_hydrationState != null) {
+      String? phase; // Can add phase logic here if needed
+      _hydrationState!.updateContext(
+        phase: phase,
+        isPregnant: _isPregnant,
+        pregnancyWeek: _isPregnant ? _getCurrentPregnancyWeek() : 0,
+        exerciseMinutes: 0,
+      );
+    }
+  }
+
+  int _getCurrentPregnancyWeek() {
+    if (_pregnancyStartDate == null) return 0;
+    return (DateTime.now().difference(_pregnancyStartDate!).inDays / 7).floor() + 1;
   }
 
   // Save to Shared Preferences
@@ -870,16 +1017,19 @@ class BloomState extends ChangeNotifier {
         'stressLevel': _stressLevel,
         'journalThemeId': _journalThemeId,
         'journalBgImage': _journalBgImage,
+        'dob': _dob,
         'notificationsEnabled': _notificationsEnabled,
         'hasCompletedOnboarding': _hasCompletedOnboarding,
         'height': _height,
         'weight': _weight,
         'isPregnant': _isPregnant,
+        'tryingToConceive': _tryingToConceive,
         'pregnancyStartDate': _pregnancyStartDate?.toIso8601String(),
         'isPostpartum': _isPostpartum,
         'postpartumStartDate': _postpartumStartDate?.toIso8601String(),
         'sc': _sc,
         'savedProductIds': _savedProductIds,
+        'assessmentHistory': _assessmentHistory.map((k, v) => MapEntry(k, v.map((r) => r.toJson()).toList())),
         'lastPhaseIntroShown': _lastPhaseIntroShown?.toIso8601String(),
         'activeSubscription': _activeSubscription?.toJson(),
         'partner': _partner.toJson(),
@@ -903,7 +1053,11 @@ class BloomState extends ChangeNotifier {
 
   void completeOnboarding() {
     _hasCompletedOnboarding = true;
+    _hasCompletedOnboardingDevice = true;
     _saveState();
+    SharedPreferences.getInstance().then((prefs) {
+      prefs.setBool("onboarding_completed_device", true);
+    });
     notifyListeners();
   }
 
@@ -935,12 +1089,32 @@ class BloomState extends ChangeNotifier {
 
   /// Generate a new 6-char alphanumeric pairing code valid for 7 days.
   Future<String> generatePartnerCode() async {
+    final user = currentUser;
+    if (user != null) {
+      // Check if user is already paired
+      final existing = await Supabase.instance.client
+          .from('partner_pairings')
+          .select()
+          .or('creator_id.eq.${user.id},receiver_id.eq.${user.id}')
+          .eq('status', 'connected')
+          .maybeSingle();
+      if (existing != null) {
+        throw Exception("You are already connected to a partner. Disconnect first before generating a new code.");
+      }
+      
+      // Delete any previous 'waiting' codes generated by this user to avoid dangling codes
+      await Supabase.instance.client
+          .from('partner_pairings')
+          .delete()
+          .eq('creator_id', user.id)
+          .eq('status', 'waiting');
+    }
+
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     final rng = DateTime.now().millisecondsSinceEpoch;
     final code = List.generate(6, (i) => chars[(rng + i * 7) % chars.length]).join();
     final expiresAt = DateTime.now().add(const Duration(days: 7));
     
-    final user = currentUser;
     if (user != null) {
       try {
         await Supabase.instance.client.from('partner_pairings').insert({
@@ -989,26 +1163,65 @@ class BloomState extends ChangeNotifier {
     if (user == null) return false;
     
     try {
+      // Check if current user is already paired
+      final myExisting = await Supabase.instance.client
+          .from('partner_pairings')
+          .select()
+          .or('creator_id.eq.${user.id},receiver_id.eq.${user.id}')
+          .eq('status', 'connected')
+          .maybeSingle();
+      if (myExisting != null) {
+        throw Exception("You are already connected to a partner.");
+      }
+
       final res = await Supabase.instance.client
           .from('partner_pairings')
           .select()
           .eq('pairing_code', code)
           .eq('status', 'waiting')
-          .gte('expires_at', DateTime.now().toIso8601String())
+          .gte('expires_at', DateTime.now().toUtc().toIso8601String())
           .maybeSingle();
           
-      if (res == null) return false;
+      if (res == null) {
+        // Check why it failed to give a better error message
+        final checkRes = await Supabase.instance.client.from('partner_pairings').select().eq('pairing_code', code).maybeSingle();
+        if (checkRes == null) throw Exception("Invalid code.");
+        if (checkRes['status'] != 'waiting') throw Exception("This code has already been used.");
+        throw Exception("This code has expired.");
+      }
       
       final pairingId = res['id'];
       final creatorId = res['creator_id'] as String;
       
-      if (creatorId == user.id) return false; // Can't pair with yourself
+      if (creatorId == user.id) {
+        throw Exception("You can't pair with yourself. Please have your partner enter this code on their device.");
+      }
+      
+      // Check if the creator already has a partner!
+      final creatorExisting = await Supabase.instance.client
+          .from('partner_pairings')
+          .select()
+          .or('creator_id.eq.$creatorId,receiver_id.eq.$creatorId')
+          .eq('status', 'connected')
+          .maybeSingle();
+      if (creatorExisting != null) {
+         // The creator already paired with someone else. We should delete this stale code.
+         await Supabase.instance.client.from('partner_pairings').delete().eq('id', pairingId);
+         throw Exception("This partner is already connected to someone else.");
+      }
       
       // Update pairing to connected
       await Supabase.instance.client.from('partner_pairings').update({
         'receiver_id': user.id,
         'status': 'connected',
       }).eq('id', pairingId);
+
+      // Clean up any other 'waiting' pairings involving this user
+      await Supabase.instance.client
+          .from('partner_pairings')
+          .delete()
+          .or('creator_id.eq.${user.id},receiver_id.eq.${user.id}')
+          .eq('status', 'waiting');
 
       _partner = _partner.copyWith(
         partnerCode: code,
@@ -1021,6 +1234,13 @@ class BloomState extends ChangeNotifier {
       await fetchPartnerData(creatorId);
       return true;
     } catch (e) {
+      if (e is Exception && e.toString().contains("already connected") ||
+          e is Exception && e.toString().contains("You can't pair") || 
+          e is Exception && e.toString().contains("Invalid code") || 
+          e is Exception && e.toString().contains("already been used") || 
+          e is Exception && e.toString().contains("expired")) {
+        rethrow;
+      }
       debugPrint('Error entering partner code: $e');
       return false;
     }
@@ -1094,6 +1314,11 @@ class BloomState extends ChangeNotifier {
     } catch (e) {
       debugPrint('Error fetching partner data: $e');
     }
+  }
+
+  /// Fetch fresh partner data manually (e.g. pull to refresh)
+  Future<void> refreshPartnerData() async {
+    await _syncPartnerConnection();
   }
 
   /// Simulate partner accepting the code I sent → status becomes connected.
@@ -1222,6 +1447,26 @@ class BloomState extends ChangeNotifier {
     }
   }
 
+  void setSquadGroup(String groupId, String groupName, String inviteCode) {
+    _squadGroupId = groupId;
+    _squadGroupName = groupName;
+    _squadInviteCode = inviteCode;
+    _squadMembers = [
+      {'user_id': currentUser?.id ?? "You", 'role': 'owner', 'name': _name, 'email': currentUser?.email ?? ''}
+    ];
+    _saveState();
+    notifyListeners();
+  }
+
+  void clearSquadGroup() {
+    _squadGroupId = null;
+    _squadGroupName = null;
+    _squadInviteCode = null;
+    _squadMembers.clear();
+    _saveState();
+    notifyListeners();
+  }
+
   Future<void> addSharedEvent(SharedEvent event) async {
     _events.add(event);
     _saveState();
@@ -1333,11 +1578,40 @@ class BloomState extends ChangeNotifier {
     );
   }
 
-  void addOrUpdateDailyLog(DailyLog log) {
+  Future<void> addOrUpdateDailyLog(DailyLog log) async {
     _dailyLogs[log.date] = log;
     _saveState();
     syncProfileToSupabase();
     notifyListeners();
+
+    final user = currentUser;
+    if (user != null) {
+      try {
+        await Supabase.instance.client.from('daily_logs').upsert({
+          'id': '${user.id}_${log.date}',
+          'user_id': user.id,
+          'date': log.date,
+          'cycle_id': log.cycleId,
+          'is_period_day': log.isPeriodDay,
+          'period_day_number': log.periodDayNumber,
+          'flow': log.flow,
+          'clots': log.clots,
+          'pain_level': log.painLevel,
+          'symptoms': log.symptoms,
+          'medicines': log.medicines,
+          'weight': log.weight,
+          'temperature': log.temperature,
+          'mood': log.mood,
+          'water_intake': log.waterIntake,
+          'sleep': log.sleep,
+          'activity': log.activity,
+          'notes': log.notes.map((n) => n.toJson()).toList(),
+          'updated_at': DateTime.now().toIso8601String(),
+        }, onConflict: 'user_id, date');
+      } catch (e) {
+        debugPrint("DailyLog Supabase Sync Error: $e");
+      }
+    }
   }
   
   void addOrUpdateCycle(Cycle cycle) {
@@ -1471,9 +1745,11 @@ class BloomState extends ChangeNotifier {
     notifyListeners();
   }
 
-  
-
-  
+  void updateDob(String newDob) {
+    _dob = newDob;
+    _saveState();
+    notifyListeners();
+  }
 
   void addJournalEntry(JournalEntry entry) {
     _journal.add(entry);
@@ -1490,13 +1766,50 @@ class BloomState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void addSelfCareLog(SelfCareLog log) {
+    _selfCareLogs.add(log);
+    _saveState();
+    notifyListeners();
+  }
+
+  Future<void> saveAssessmentResult(AssessmentResult result) async {
+    if (!_assessmentHistory.containsKey(result.assessmentId)) {
+      _assessmentHistory[result.assessmentId] = [];
+    }
+    _assessmentHistory[result.assessmentId]!.insert(0, result);
+    _saveState();
+    notifyListeners();
+
+    final user = currentUser;
+    if (user != null) {
+      try {
+        await Supabase.instance.client.from('assessment_results').upsert({
+          'id': result.id,
+          'user_id': user.id,
+          'assessment_id': result.assessmentId,
+          'total_score': result.totalScore,
+          'max_score': result.maxScore,
+          'normalized_score': result.normalizedScore,
+          'result_level': result.resultLevel,
+          'summary': result.summary,
+          'doctor_recommendation': result.doctorRecommendation,
+          'disclaimer': result.disclaimer,
+          'answers': result.answers.map((a) => a.toJson()).toList(),
+          'timestamp': result.completedAt.toIso8601String(),
+        });
+      } catch (e) {
+        debugPrint("AssessmentResult Supabase Sync Error: $e");
+      }
+    }
+  }
+
   void addBestie(Bestie bestie) {
     _friends.add(bestie);
     _saveState();
     notifyListeners();
   }
 
-  void toggleSavedProduct(String productId) {
+  Future<void> toggleSavedProduct(String productId) async {
     if (_savedProductIds.contains(productId)) {
       _savedProductIds.remove(productId);
     } else {
@@ -1504,9 +1817,29 @@ class BloomState extends ChangeNotifier {
     }
     _saveState();
     notifyListeners();
+
+    final user = currentUser;
+    if (user != null) {
+      try {
+        if (_savedProductIds.contains(productId)) {
+          await Supabase.instance.client.from('saved_products').upsert({
+            'user_id': user.id,
+            'product_id': productId,
+            'created_at': DateTime.now().toIso8601String(),
+          }, onConflict: 'user_id, product_id');
+        } else {
+          await Supabase.instance.client.from('saved_products')
+              .delete()
+              .eq('user_id', user.id)
+              .eq('product_id', productId);
+        }
+      } catch (e) {
+        debugPrint("SavedProduct Supabase Sync Error: $e");
+      }
+    }
   }
 
-  void toggleHabit(String id) {
+  Future<void> toggleHabit(String id) async {
     final todayStr = DateTime.now().toIso8601String().split('T')[0];
     _sc[id] ??= [];
     if (_sc[id]!.contains(todayStr)) {
@@ -1516,6 +1849,21 @@ class BloomState extends ChangeNotifier {
     }
     _saveState();
     notifyListeners();
+
+    final user = currentUser;
+    if (user != null) {
+      try {
+        await Supabase.instance.client.from('care_habits_logs').upsert({
+          'id': '${user.id}_$id',
+          'user_id': user.id,
+          'habit_id': id,
+          'completed_dates': _sc[id],
+          'updated_at': DateTime.now().toIso8601String(),
+        }, onConflict: 'user_id, habit_id');
+      } catch (e) {
+        debugPrint("Habit Supabase Sync Error: $e");
+      }
+    }
   }
 
   int getHabitStreak(String id) {
@@ -1552,25 +1900,70 @@ class BloomState extends ChangeNotifier {
     return streak;
   }
 
-  void addFeedingLog(FeedingLog log) {
+  Future<void> addFeedingLog(FeedingLog log) async {
     _feedingLogs.add(log);
     _feedingLogs.sort((a, b) => b.timestamp.compareTo(a.timestamp));
     _saveState();
     notifyListeners();
+
+    final user = currentUser;
+    if (user != null) {
+      try {
+        await Supabase.instance.client.from('baby_feeding_logs').upsert({
+          'id': log.id,
+          'user_id': user.id,
+          'timestamp': log.timestamp.toIso8601String(),
+          'type': log.type.name,
+          'duration_minutes': log.durationMinutes,
+          'amount_ml': log.amountMl,
+          'notes': log.notes,
+        });
+      } catch (e) {
+        debugPrint("Baby Feeding Supabase Sync Error: $e");
+      }
+    }
   }
 
-  void addDiaperLog(DiaperLog log) {
+  Future<void> addDiaperLog(DiaperLog log) async {
     _diaperLogs.add(log);
     _diaperLogs.sort((a, b) => b.timestamp.compareTo(a.timestamp));
     _saveState();
     notifyListeners();
+
+    final user = currentUser;
+    if (user != null) {
+      try {
+        await Supabase.instance.client.from('baby_diaper_logs').upsert({
+          'id': log.id,
+          'user_id': user.id,
+          'timestamp': log.timestamp.toIso8601String(),
+          'type': log.type.name,
+        });
+      } catch (e) {
+        debugPrint("Baby Diaper Supabase Sync Error: $e");
+      }
+    }
   }
 
-  void addBabySleepLog(BabySleepLog log) {
+  Future<void> addBabySleepLog(BabySleepLog log) async {
     _babySleepLogs.add(log);
     _babySleepLogs.sort((a, b) => b.startTime.compareTo(a.startTime));
     _saveState();
     notifyListeners();
+
+    final user = currentUser;
+    if (user != null) {
+      try {
+        await Supabase.instance.client.from('baby_sleep_logs').upsert({
+          'id': log.id,
+          'user_id': user.id,
+          'start_time': log.startTime.toIso8601String(),
+          'end_time': log.endTime?.toIso8601String(),
+        });
+      } catch (e) {
+        debugPrint("Baby Sleep Supabase Sync Error: $e");
+      }
+    }
   }
 
   void addReminder(Reminder reminder) {
@@ -1947,24 +2340,28 @@ class BloomState extends ChangeNotifier {
   }
 
   void _initSupabaseListeners() {
-    Supabase.instance.client.auth.onAuthStateChange.listen((data) {
-      final session = data.session;
-      if (session != null) {
-        _name = session.user.userMetadata?['full_name'] ?? _name;
-        syncProfileToSupabase();
-        fetchUserDataFromSupabase();
-        _listenToPartnerChanges();
-      } else {
-        // Clear local state variables
-        _hasCompletedOnboarding = false;
-        _cycles.clear();
-        _dailyLogs.clear();
-        _partnerChannel?.unsubscribe();
-        _partnerChannel = null;
-        _saveState();
-      }
-      notifyListeners();
-    });
+    try {
+      Supabase.instance.client.auth.onAuthStateChange.listen((data) {
+        final session = data.session;
+        if (session != null) {
+          _name = session.user.userMetadata?['full_name'] ?? _name;
+          syncProfileToSupabase();
+          fetchUserDataFromSupabase();
+          _listenToPartnerChanges();
+        } else {
+          // Clear local state variables
+          _hasCompletedOnboarding = false;
+          _cycles.clear();
+          _dailyLogs.clear();
+          _partnerChannel?.unsubscribe();
+          _partnerChannel = null;
+          _saveState();
+        }
+        notifyListeners();
+      });
+    } catch (e) {
+      debugPrint('Supabase listeners initialization failed: $e');
+    }
   }
 
   void _listenToPartnerChanges() {
@@ -2108,15 +2505,35 @@ class BloomState extends ChangeNotifier {
           'id': user.id,
           'name': _name,
           'email': user.email ?? '',
+          'dob': _dob,
+          'height': _height,
+          'weight': _weight,
+          'cy_len': _cyLen,
+          'p_len': _pLen,
           'cycle_phase': cycInfo().phase,
           'journal_count': _journal.length,
           'reminders_completed': '$completedCount/$totalCount',
           'joined_date': _formatDate(DateTime.now()),
-          'height': _height,
-          'weight': _weight,
+          'is_pregnant': _isPregnant,
+          'pregnancy_start_date': _pregnancyStartDate?.toIso8601String(),
+          'is_postpartum': _isPostpartum,
+          'postpartum_start_date': _postpartumStartDate?.toIso8601String(),
+          'trying_to_conceive': _tryingToConceive,
+          'stress_level': _stressLevel,
+          'xp': _xp,
+          'level': _level,
+          'total_xp': _totalXp,
+          'unlocked_achievements': _unlockedAchievements.toList(),
+          'achievement_progress': _achievementProgress,
+          'journal_theme_id': _journalThemeId,
+          'journal_bg_image': _journalBgImage,
+          'notifications_enabled': _notificationsEnabled,
+          'updated_at': DateTime.now().toIso8601String(),
         });
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint("syncProfileToSupabase Error: $e");
+    }
   }
 
   Future<bool> signInWithGoogle() async {
@@ -2128,21 +2545,43 @@ class BloomState extends ChangeNotifier {
       return true;
     }
 
-    // ── Mobile (Android + iOS): Chrome Custom Tab / SFSafariViewController ──
-    // Uses Supabase's built-in OAuth flow with an in-app browser tab.
-    // This does NOT require SHA-1 registration in Google Cloud Console.
-    // The AndroidManifest deep-link (io.supabase.bloom://login-callback/) 
-    // routes the session back into the app automatically.
     try {
-      final res = await Supabase.instance.client.auth.signInWithOAuth(
-        OAuthProvider.google,
-        redirectTo: 'io.supabase.bloom://login-callback/',
-        authScreenLaunchMode: LaunchMode.inAppBrowserView,
+      // Attempt Native Google Sign-In (hides the Supabase URL browser)
+      final googleSignIn = GoogleSignIn(
+        // serverClientId is auto-resolved from google-services.json on Android
+        // and Info.plist on iOS if configured correctly.
       );
-      return res;
+      final googleUser = await googleSignIn.signIn();
+      if (googleUser == null) return false;
+
+      final googleAuth = await googleUser.authentication;
+      final idToken = googleAuth.idToken;
+      final accessToken = googleAuth.accessToken;
+
+      if (idToken == null) {
+        throw 'No ID Token found from Native Google Sign-In.';
+      }
+
+      await Supabase.instance.client.auth.signInWithIdToken(
+        provider: OAuthProvider.google,
+        idToken: idToken,
+        accessToken: accessToken,
+      );
+      return true;
     } catch (e) {
-      debugPrint('[Bloom] Google OAuth error: $e');
-      rethrow;
+      debugPrint('[Bloom] Native Google Sign-In failed, falling back to OAuth: $e');
+      // Fallback to In-App Browser OAuth
+      try {
+        final res = await Supabase.instance.client.auth.signInWithOAuth(
+          OAuthProvider.google,
+          redirectTo: 'io.supabase.bloom://login-callback/',
+          authScreenLaunchMode: LaunchMode.inAppBrowserView,
+        );
+        return res;
+      } catch (e2) {
+        debugPrint('[Bloom] Google OAuth error: $e2');
+        rethrow;
+      }
     }
   }
 
@@ -2154,6 +2593,47 @@ class BloomState extends ChangeNotifier {
     if (user == null) return;
 
     try {
+      // 1. Fetch Profile Data
+      final profileRes = await Supabase.instance.client
+          .from('profiles')
+          .select()
+          .eq('id', user.id)
+          .maybeSingle();
+
+      if (profileRes != null) {
+        if (profileRes['name'] != null && (profileRes['name'] as String).isNotEmpty) {
+          _name = profileRes['name'];
+        }
+        if (profileRes['dob'] != null) _dob = profileRes['dob'];
+        if (profileRes['height'] != null) _height = (profileRes['height'] as num).toDouble();
+        if (profileRes['weight'] != null) _weight = (profileRes['weight'] as num).toDouble();
+        if (profileRes['cy_len'] != null) _cyLen = profileRes['cy_len'];
+        if (profileRes['p_len'] != null) _pLen = profileRes['p_len'];
+        if (profileRes['is_pregnant'] != null) _isPregnant = profileRes['is_pregnant'];
+        if (profileRes['pregnancy_start_date'] != null) {
+          _pregnancyStartDate = DateTime.tryParse(profileRes['pregnancy_start_date']);
+        }
+        if (profileRes['is_postpartum'] != null) _isPostpartum = profileRes['is_postpartum'];
+        if (profileRes['postpartum_start_date'] != null) {
+          _postpartumStartDate = DateTime.tryParse(profileRes['postpartum_start_date']);
+        }
+        if (profileRes['trying_to_conceive'] != null) _tryingToConceive = profileRes['trying_to_conceive'];
+        if (profileRes['stress_level'] != null) _stressLevel = profileRes['stress_level'];
+        if (profileRes['xp'] != null) _xp = profileRes['xp'];
+        if (profileRes['level'] != null) _level = profileRes['level'];
+        if (profileRes['total_xp'] != null) _totalXp = profileRes['total_xp'];
+        if (profileRes['unlocked_achievements'] != null) {
+          _unlockedAchievements = Set<String>.from(profileRes['unlocked_achievements']);
+        }
+        if (profileRes['achievement_progress'] != null) {
+          _achievementProgress = Map<String, int>.from(profileRes['achievement_progress']);
+        }
+        if (profileRes['journal_theme_id'] != null) _journalThemeId = profileRes['journal_theme_id'];
+        if (profileRes['journal_bg_image'] != null) _journalBgImage = profileRes['journal_bg_image'];
+        if (profileRes['notifications_enabled'] != null) _notificationsEnabled = profileRes['notifications_enabled'];
+      }
+
+      // 2. Fetch Moods
       final moodsResponse = await Supabase.instance.client
           .from('mood_logs')
           .select()
@@ -2161,6 +2641,7 @@ class BloomState extends ChangeNotifier {
       _moods = (moodsResponse as List).map((json) => MoodLog.fromJson(json)).toList();
       _moods.sort((a, b) => b.date.compareTo(a.date));
 
+      // 3. Fetch Period Cycles
       final periodsResponse = await Supabase.instance.client
           .from('period_logs')
           .select()
@@ -2168,14 +2649,45 @@ class BloomState extends ChangeNotifier {
       _cycles = (periodsResponse as List).map((json) => Cycle.fromJson(json)).toList();
       _cycles.sort((a, b) => b.startDate.compareTo(a.startDate));
 
-      // Sync onboarding state with user data
       if (_cycles.isNotEmpty) {
         _hasCompletedOnboarding = true;
       }
-      // Do not reset _hasCompletedOnboarding to false if _cycles is empty, 
-      // as they might have just completed onboarding but not synced cycles yet.
-      _saveState();
 
+      // 4. Fetch Daily Logs
+      try {
+        final dailyLogsResponse = await Supabase.instance.client
+            .from('daily_logs')
+            .select()
+            .eq('user_id', user.id);
+        final List dailyLogsList = dailyLogsResponse as List;
+        for (var item in dailyLogsList) {
+          final Map<String, dynamic> jsonMap = {
+            'date': item['date'],
+            'cycleId': item['cycle_id'],
+            'isPeriodDay': item['is_period_day'] ?? false,
+            'periodDayNumber': item['period_day_number'],
+            'flow': item['flow'],
+            'clots': item['clots'],
+            'painLevel': item['pain_level'],
+            'symptoms': item['symptoms'] != null ? List<String>.from(item['symptoms']) : [],
+            'medicines': item['medicines'] != null ? List<String>.from(item['medicines']) : [],
+            'weight': item['weight']?.toDouble(),
+            'temperature': item['temperature']?.toDouble(),
+            'mood': item['mood'],
+            'waterIntake': item['water_intake'],
+            'sleep': item['sleep']?.toDouble(),
+            'activity': item['activity'],
+            'notes': item['notes'],
+            'createdAt': item['created_at'] ?? DateTime.now().toIso8601String(),
+            'updatedAt': item['updated_at'] ?? DateTime.now().toIso8601String(),
+          };
+          _dailyLogs[item['date']] = DailyLog.fromJson(jsonMap);
+        }
+      } catch (e) {
+        debugPrint("Fetch Daily Logs Error: $e");
+      }
+
+      // 5. Fetch Journals
       final journalsResponse = await Supabase.instance.client
           .from('journals')
           .select()
@@ -2183,18 +2695,95 @@ class BloomState extends ChangeNotifier {
       _journal = (journalsResponse as List).map((json) => JournalEntry.fromJson(json)).toList();
       _journal.sort((a, b) => b.date.compareTo(a.date));
 
+      // 6. Fetch Reminders
       final remindersResponse = await Supabase.instance.client
           .from('reminders_v2')
           .select()
           .eq('user_id', user.id);
       _reminders = (remindersResponse as List).map((json) => Reminder.fromJson(json)).toList();
 
+      // 7. Fetch Self Care Logs
       final selfCareResponse = await Supabase.instance.client
           .from('self_care_logs')
           .select()
           .eq('user_id', user.id);
       _selfCareLogs = (selfCareResponse as List).map((json) => SelfCareLog.fromJson(json)).toList();
 
+      // 8. Fetch Care Habits
+      try {
+        final habitsResponse = await Supabase.instance.client
+            .from('care_habits_logs')
+            .select()
+            .eq('user_id', user.id);
+        final List habitsList = habitsResponse as List;
+        for (var item in habitsList) {
+          final habitId = item['habit_id'] as String;
+          final dates = item['completed_dates'] != null ? List<String>.from(item['completed_dates']) : <String>[];
+          _sc[habitId] = dates;
+        }
+      } catch (e) {
+        debugPrint("Fetch Care Habits Error: $e");
+      }
+
+      // 9. Fetch Saved Products
+      try {
+        final savedProductsResponse = await Supabase.instance.client
+            .from('saved_products')
+            .select('product_id')
+            .eq('user_id', user.id);
+        final List savedList = savedProductsResponse as List;
+        _savedProductIds = savedList.map((e) => e['product_id'] as String).toList();
+      } catch (e) {
+        debugPrint("Fetch Saved Products Error: $e");
+      }
+
+      // 10. Fetch Assessment History
+      try {
+        final assessmentsResponse = await Supabase.instance.client
+            .from('assessment_results')
+            .select()
+            .eq('user_id', user.id)
+            .order('timestamp', ascending: false);
+        final List assessmentsList = assessmentsResponse as List;
+        _assessmentHistory.clear();
+        for (var item in assessmentsList) {
+          final result = AssessmentResult.fromJson(Map<String, dynamic>.from(item));
+          if (!_assessmentHistory.containsKey(result.assessmentId)) {
+            _assessmentHistory[result.assessmentId] = [];
+          }
+          _assessmentHistory[result.assessmentId]!.add(result);
+        }
+      } catch (e) {
+        debugPrint("Fetch Assessment Results Error: $e");
+      }
+
+      // 11. Fetch Baby Tracking Logs
+      try {
+        final feedingResponse = await Supabase.instance.client
+            .from('baby_feeding_logs')
+            .select()
+            .eq('user_id', user.id)
+            .order('timestamp', ascending: false);
+        _feedingLogs = (feedingResponse as List).map((json) => FeedingLog.fromMap(Map<String, dynamic>.from(json))).toList();
+
+        final diaperResponse = await Supabase.instance.client
+            .from('baby_diaper_logs')
+            .select()
+            .eq('user_id', user.id)
+            .order('timestamp', ascending: false);
+        _diaperLogs = (diaperResponse as List).map((json) => DiaperLog.fromMap(Map<String, dynamic>.from(json))).toList();
+
+        final babySleepResponse = await Supabase.instance.client
+            .from('baby_sleep_logs')
+            .select()
+            .eq('user_id', user.id)
+            .order('start_time', ascending: false);
+        _babySleepLogs = (babySleepResponse as List).map((json) => BabySleepLog.fromMap(Map<String, dynamic>.from(json))).toList();
+      } catch (e) {
+        debugPrint("Fetch Baby Logs Error: $e");
+      }
+
+      // 12. Fetch Squad / Group Info
       final memberGroupsResponse = await Supabase.instance.client
           .from('group_members')
           .select('group_id')

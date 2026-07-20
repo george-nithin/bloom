@@ -10,7 +10,7 @@ class GlobalGradientBackground extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
-        gradient: BloomColors.softScreenGradient,
+        color: BloomColors.scaffoldBg,
       ),
       child: child,
     );

@@ -133,7 +133,6 @@ class _JournalDialogState extends State<JournalDialog> {
             const Text(
               "Spill Your Diary Vibe",
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
                 color: Color(0xFF2D1B14),
@@ -145,7 +144,6 @@ class _JournalDialogState extends State<JournalDialog> {
             const Text(
               "DATE",
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
                 color: Color(0xFFA89B94),
@@ -168,7 +166,6 @@ class _JournalDialogState extends State<JournalDialog> {
                     Text(
                       dateStr,
                       style: const TextStyle(
-                        fontFamily: 'Outfit',
                         fontSize: 14,
                         color: Color(0xFF2D1B14),
                       ),
@@ -184,7 +181,6 @@ class _JournalDialogState extends State<JournalDialog> {
             const Text(
               "VIBE CHECK",
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
                 color: Color(0xFFA89B94),
@@ -238,7 +234,6 @@ class _JournalDialogState extends State<JournalDialog> {
                           Text(
                             em['label']!,
                             style: TextStyle(
-                              fontFamily: 'Outfit',
                               fontSize: 8,
                               fontWeight: FontWeight.w600,
                               color: isSelected ? const Color(0xFF2D1B14) : const Color(0xFFA89B94),
@@ -263,7 +258,6 @@ class _JournalDialogState extends State<JournalDialog> {
                       const Text(
                         "WEATHER",
                         style: TextStyle(
-                          fontFamily: 'Outfit',
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
                           color: Color(0xFFA89B94),
@@ -291,7 +285,7 @@ class _JournalDialogState extends State<JournalDialog> {
                             items: _weatherOptions.map((w) {
                               return DropdownMenuItem(
                                 value: w['id'],
-                                child: Text("${w['emoji']} ${w['id']}", style: const TextStyle(fontFamily: 'Outfit', fontSize: 13)),
+                                child: Text("${w['emoji']} ${w['id']}", style: const TextStyle(fontSize: 13)),
                               );
                             }).toList(),
                           ),
@@ -308,7 +302,6 @@ class _JournalDialogState extends State<JournalDialog> {
                       const Text(
                         "LOCATION",
                         style: TextStyle(
-                          fontFamily: 'Outfit',
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
                           color: Color(0xFFA89B94),
@@ -317,7 +310,7 @@ class _JournalDialogState extends State<JournalDialog> {
                       const SizedBox(height: 6),
                       TextField(
                         controller: _locationController,
-                        style: const TextStyle(fontFamily: 'Outfit', fontSize: 13, color: Color(0xFF2D1B14)),
+                        style: const TextStyle(fontSize: 13, color: Color(0xFF2D1B14)),
                         decoration: InputDecoration(
                           filled: true,
                           fillColor: Colors.white,
@@ -345,7 +338,6 @@ class _JournalDialogState extends State<JournalDialog> {
             const Text(
               "TAGS (COMMA SEPARATED)",
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
                 color: Color(0xFFA89B94),
@@ -354,7 +346,7 @@ class _JournalDialogState extends State<JournalDialog> {
             const SizedBox(height: 6),
             TextField(
               controller: _tagsController,
-              style: const TextStyle(fontFamily: 'Outfit', fontSize: 13, color: Color(0xFF2D1B14)),
+              style: const TextStyle(fontSize: 13, color: Color(0xFF2D1B14)),
               decoration: InputDecoration(
                 filled: true,
                 fillColor: Colors.white,
@@ -377,7 +369,6 @@ class _JournalDialogState extends State<JournalDialog> {
             const Text(
               "TITLE",
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
                 color: Color(0xFFA89B94),
@@ -387,7 +378,6 @@ class _JournalDialogState extends State<JournalDialog> {
             TextField(
               controller: _titleController,
               style: const TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 14,
                 color: Color(0xFF2D1B14),
               ),
@@ -413,7 +403,6 @@ class _JournalDialogState extends State<JournalDialog> {
             const Text(
               "SPILL IT",
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
                 color: Color(0xFFA89B94),
@@ -424,7 +413,6 @@ class _JournalDialogState extends State<JournalDialog> {
               controller: _descController,
               maxLines: 4,
               style: const TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 14,
                 color: Color(0xFF2D1B14),
               ),
@@ -493,7 +481,7 @@ class _JournalDialogState extends State<JournalDialog> {
               ),
               child: const Text(
                 "Save to My Diary",
-                style: TextStyle(fontFamily: 'Outfit', fontSize: 14, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
               ),
             ),
             const SizedBox(height: 8),
@@ -507,7 +495,7 @@ class _JournalDialogState extends State<JournalDialog> {
               ),
               child: const Text(
                 "Cancel",
-                style: TextStyle(fontFamily: 'Outfit', fontSize: 14, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
               ),
             ),
           ],

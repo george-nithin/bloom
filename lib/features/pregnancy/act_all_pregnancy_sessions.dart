@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../state/bloom_state.dart';
 import '../../models/pregnancy_models.dart';
 import 'act_pregnancy_session_details.dart';
@@ -54,7 +53,7 @@ class _AllPregnancySessionsScreenState extends State<AllPregnancySessionsScreen>
         ),
         title: Text(
           "Pregnancy Knowledge",
-          style: GoogleFonts.outfit(color: Colors.black, fontWeight: FontWeight.bold),
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
       ),
@@ -115,7 +114,7 @@ class _AllPregnancySessionsScreenState extends State<AllPregnancySessionsScreen>
                 ? Center(
                     child: Text(
                       "No topics found.",
-                      style: GoogleFonts.outfit(color: Colors.grey, fontSize: 16),
+                      style: TextStyle(color: Colors.grey, fontSize: 16),
                     ),
                   )
                 : ListView.builder(
@@ -137,10 +136,10 @@ class _AllPregnancySessionsScreenState extends State<AllPregnancySessionsScreen>
                           ),
                           title: Text(
                             session.title, 
-                            style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 16)
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)
                           ),
                           subtitle: session.category != null 
-                              ? Text(session.category!, style: GoogleFonts.outfit(color: Colors.grey[600]))
+                              ? Text(session.category!, style: TextStyle(color: Colors.grey[600]))
                               : null,
                           trailing: IconButton(
                             icon: Icon(

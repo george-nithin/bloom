@@ -74,7 +74,6 @@ class _CreateJoinSquadDialogState extends State<CreateJoinSquadDialog> {
                       child: Text(
                         "Create Squad",
                         style: TextStyle(
-                          fontFamily: 'Outfit',
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
                           color: !_isJoinMode ? BloomColors.primary : const Color(0xFFA89B94),
@@ -100,7 +99,6 @@ class _CreateJoinSquadDialogState extends State<CreateJoinSquadDialog> {
                       child: Text(
                         "Join Squad",
                         style: TextStyle(
-                          fontFamily: 'Outfit',
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
                           color: _isJoinMode ? BloomColors.primary : const Color(0xFFA89B94),
@@ -117,7 +115,6 @@ class _CreateJoinSquadDialogState extends State<CreateJoinSquadDialog> {
               const Text(
                 "SQUAD NAME",
                 style: TextStyle(
-                  fontFamily: 'Outfit',
                   fontSize: 10,
                   fontWeight: FontWeight.w600,
                   color: Color(0xFFA89B94),
@@ -126,7 +123,7 @@ class _CreateJoinSquadDialogState extends State<CreateJoinSquadDialog> {
               const SizedBox(height: 6),
               TextField(
                 controller: _nameController,
-                style: const TextStyle(fontFamily: 'Outfit', fontSize: 14, color: Color(0xFF2D1B14)),
+                style: const TextStyle(fontSize: 14, color: Color(0xFF2D1B14)),
                 decoration: InputDecoration(
                   filled: true,
                   fillColor: Colors.white,
@@ -166,13 +163,12 @@ class _CreateJoinSquadDialogState extends State<CreateJoinSquadDialog> {
                 ),
                 child: _loading 
                   ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                  : const Text("Create Squad", style: TextStyle(fontFamily: 'Outfit', fontSize: 14, fontWeight: FontWeight.bold)),
+                  : const Text("Create Squad", style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
               ),
             ] else ...[
               const Text(
                 "SQUAD INVITE CODE",
                 style: TextStyle(
-                  fontFamily: 'Outfit',
                   fontSize: 10,
                   fontWeight: FontWeight.w600,
                   color: Color(0xFFA89B94),
@@ -183,7 +179,7 @@ class _CreateJoinSquadDialogState extends State<CreateJoinSquadDialog> {
                 controller: _codeController,
                 autocorrect: false,
                 textCapitalization: TextCapitalization.characters,
-                style: const TextStyle(fontFamily: 'Outfit', fontSize: 14, color: Color(0xFF2D1B14)),
+                style: const TextStyle(fontSize: 14, color: Color(0xFF2D1B14)),
                 decoration: InputDecoration(
                   filled: true,
                   fillColor: Colors.white,
@@ -232,7 +228,7 @@ class _CreateJoinSquadDialogState extends State<CreateJoinSquadDialog> {
                 ),
                 child: _loading 
                   ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                  : const Text("Join Squad", style: TextStyle(fontFamily: 'Outfit', fontSize: 14, fontWeight: FontWeight.bold)),
+                  : const Text("Join Squad", style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
               ),
             ],
             const SizedBox(height: 8),
@@ -246,7 +242,7 @@ class _CreateJoinSquadDialogState extends State<CreateJoinSquadDialog> {
               ),
               child: const Text(
                 "Cancel",
-                style: TextStyle(fontFamily: 'Outfit', fontSize: 14, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
               ),
             ),
           ],

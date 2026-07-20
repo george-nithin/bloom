@@ -5,6 +5,7 @@ import '../models/bestie.dart';
 import '../models/shared_event.dart';
 import '../models/reminder.dart';
 import '../state/bloom_state.dart';
+import '../utils/currency_util.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class EditNameDialog extends StatefulWidget {
@@ -99,7 +100,6 @@ class _EditNameDialogState extends State<EditNameDialog> {
                   child: Text(
                     _getInitials(widget.state.name),
                     style: const TextStyle(
-                      fontFamily: 'Outfit',
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
@@ -110,7 +110,6 @@ class _EditNameDialogState extends State<EditNameDialog> {
                 Text(
                   widget.state.name.isNotEmpty ? widget.state.name : "Bestie",
                   style: const TextStyle(
-                    fontFamily: 'Outfit',
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                     color: Color(0xFF2D1B14),
@@ -119,7 +118,6 @@ class _EditNameDialogState extends State<EditNameDialog> {
                 Text(
                   user != null ? "Google Connected" : "Guest Account",
                   style: TextStyle(
-                    fontFamily: 'Outfit',
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: user != null ? const Color(0xFF6BCB9B) : const Color(0xFFA89B94),
@@ -159,7 +157,6 @@ class _EditNameDialogState extends State<EditNameDialog> {
                     Text(
                       "LEVEL ${widget.state.level}",
                       style: const TextStyle(
-                        fontFamily: 'Outfit',
                         fontSize: 14,
                         fontWeight: FontWeight.w900,
                         color: Colors.white,
@@ -186,7 +183,6 @@ class _EditNameDialogState extends State<EditNameDialog> {
                     Text(
                       "${widget.state.xp % 100} / 100 XP to next level",
                       style: TextStyle(
-                        fontFamily: 'Outfit',
                         fontSize: 10,
                         color: Colors.white.withOpacity(0.9),
                         fontWeight: FontWeight.w600,
@@ -195,7 +191,6 @@ class _EditNameDialogState extends State<EditNameDialog> {
                     Text(
                       "Level up rewards unlocked! 🌸",
                       style: TextStyle(
-                        fontFamily: 'Outfit',
                         fontSize: 9,
                         color: Colors.white.withOpacity(0.8),
                         fontStyle: FontStyle.italic,
@@ -227,7 +222,6 @@ class _EditNameDialogState extends State<EditNameDialog> {
                 const Text(
                   "YOUR DISPLAY NAME",
                   style: TextStyle(
-                    fontFamily: 'Outfit',
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
                     color: Color(0xFFA89B94),
@@ -238,7 +232,6 @@ class _EditNameDialogState extends State<EditNameDialog> {
                 TextField(
                   controller: _nameController,
                   style: const TextStyle(
-                    fontFamily: 'Outfit',
                     fontSize: 14,
                     color: Color(0xFF2D1B14),
                     fontWeight: FontWeight.w600,
@@ -283,7 +276,7 @@ class _EditNameDialogState extends State<EditNameDialog> {
                   ),
                   child: const Text(
                     "Save Name",
-                    style: TextStyle(fontFamily: 'Outfit', fontSize: 13, fontWeight: FontWeight.bold),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                   ),
                 ),
               ],
@@ -309,7 +302,6 @@ class _EditNameDialogState extends State<EditNameDialog> {
               title: const Text(
                 "Push Notifications",
                 style: TextStyle(
-                  fontFamily: 'Outfit',
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: Color(0xFF2D1B14),
@@ -318,13 +310,12 @@ class _EditNameDialogState extends State<EditNameDialog> {
               subtitle: const Text(
                 "Receive reminders and squad updates",
                 style: TextStyle(
-                  fontFamily: 'Outfit',
                   fontSize: 11,
                   color: Color(0xFFA89B94),
                 ),
               ),
               value: widget.state.notificationsEnabled,
-              activeColor: BloomColors.primary,
+              activeThumbColor: BloomColors.primary,
               contentPadding: EdgeInsets.zero,
               onChanged: (bool value) {
                 widget.state.updateNotificationsEnabled(value);
@@ -356,7 +347,6 @@ class _EditNameDialogState extends State<EditNameDialog> {
                 const Text(
                   "GOOGLE SYNC STATUS",
                   style: TextStyle(
-                    fontFamily: 'Outfit',
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
                     color: Color(0xFFA89B94),
@@ -383,7 +373,6 @@ class _EditNameDialogState extends State<EditNameDialog> {
                             Text(
                               user.email ?? "Connected",
                               style: const TextStyle(
-                                fontFamily: 'Outfit',
                                 fontSize: 13,
                                 color: Color(0xFF2D1B14),
                                 fontWeight: FontWeight.bold,
@@ -393,7 +382,6 @@ class _EditNameDialogState extends State<EditNameDialog> {
                             const Text(
                               "Backing up logs dynamically",
                               style: TextStyle(
-                                fontFamily: 'Outfit',
                                 fontSize: 11,
                                 color: Color(0xFFA89B94),
                               ),
@@ -415,7 +403,7 @@ class _EditNameDialogState extends State<EditNameDialog> {
                     icon: const Icon(Icons.logout, size: 16),
                     label: const Text(
                       "Sign Out of Google",
-                      style: TextStyle(fontFamily: 'Outfit', fontSize: 13, fontWeight: FontWeight.bold),
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFFFF0F3),
@@ -429,7 +417,6 @@ class _EditNameDialogState extends State<EditNameDialog> {
                   const Text(
                     "Sign in with Google to sync your journals, custom hardcover themes, and period history.",
                     style: TextStyle(
-                      fontFamily: 'Outfit',
                       fontSize: 12,
                       color: Color(0xFFA89B94),
                       height: 1.4,
@@ -444,7 +431,7 @@ class _EditNameDialogState extends State<EditNameDialog> {
                     icon: const Icon(Icons.login, size: 16),
                     label: const Text(
                       "Sign In with Google",
-                      style: TextStyle(fontFamily: 'Outfit', fontSize: 13, fontWeight: FontWeight.bold),
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFFFF0F3),
@@ -502,7 +489,6 @@ class ShareSquadDialog extends StatelessWidget {
           const Text(
             "Share the Vibe",
             style: TextStyle(
-              fontFamily: 'Outfit',
               fontSize: 18,
               fontWeight: FontWeight.w800,
               color: Color(0xFF2D1B14),
@@ -512,7 +498,6 @@ class ShareSquadDialog extends StatelessWidget {
           const Text(
             "Send this to your besties so they can join the squad",
             style: TextStyle(
-              fontFamily: 'Outfit',
               fontSize: 12,
               color: Color(0xFFA89B94),
             ),
@@ -534,7 +519,6 @@ class ShareSquadDialog extends StatelessWidget {
           const Text(
             "OR COPY THE LINK",
             style: TextStyle(
-              fontFamily: 'Outfit',
               fontSize: 10,
               fontWeight: FontWeight.w600,
               color: Color(0xFFA89B94),
@@ -559,7 +543,6 @@ class ShareSquadDialog extends StatelessWidget {
                       link,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontFamily: 'Outfit',
                         fontSize: 12,
                         color: Color(0xFF2D1B14),
                       ),
@@ -582,7 +565,7 @@ class ShareSquadDialog extends StatelessWidget {
                   ),
                   child: const Text(
                     "Copy",
-                    style: TextStyle(fontFamily: 'Outfit', fontSize: 11, fontWeight: FontWeight.bold),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
                   ),
                 ),
               ],
@@ -600,7 +583,7 @@ class ShareSquadDialog extends StatelessWidget {
             ),
             child: const Text(
               "Done",
-              style: TextStyle(fontFamily: 'Outfit', fontSize: 14, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
             ),
           ),
         ],
@@ -626,7 +609,6 @@ class ShareSquadDialog extends StatelessWidget {
             Text(
               name,
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 9,
                 fontWeight: FontWeight.w600,
                 color: labelColor ?? const Color(0xFFA89B94),
@@ -679,7 +661,7 @@ class EventDetailsDialog extends StatelessWidget {
       rsvpWidgets.add(
         const Text(
           "No other members in the squad yet.",
-          style: TextStyle(fontFamily: 'Outfit', fontSize: 11, color: Color(0xFFA89B94)),
+          style: TextStyle(fontSize: 11, color: Color(0xFFA89B94)),
         ),
       );
     } else {
@@ -707,13 +689,13 @@ class EventDetailsDialog extends StatelessWidget {
               children: [
                 Text(
                   f.name,
-                  style: const TextStyle(fontFamily: 'Outfit', fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF2D1B14)),
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF2D1B14)),
                 ),
                 Row(
                   children: [
                     Text(
                       status.toUpperCase(),
-                      style: TextStyle(fontFamily: 'Outfit', fontSize: 10, fontWeight: FontWeight.bold, color: statusColor),
+                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: statusColor),
                     ),
                     const SizedBox(width: 4),
                     Icon(statusIcon, size: 14, color: statusColor),
@@ -752,7 +734,6 @@ class EventDetailsDialog extends StatelessWidget {
             Text(
               event.title,
               style: const TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
                 color: Color(0xFF2D1B14),
@@ -783,12 +764,12 @@ class EventDetailsDialog extends StatelessWidget {
                       children: [
                         Text(
                           event.date,
-                          style: const TextStyle(fontFamily: 'Outfit', fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF2D1B14)),
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF2D1B14)),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           "Time: ${event.event_time.substring(0, 5)}",
-                          style: const TextStyle(fontFamily: 'Outfit', fontSize: 11, color: Color(0xFFA89B94)),
+                          style: const TextStyle(fontSize: 11, color: Color(0xFFA89B94)),
                         ),
                       ],
                     ),
@@ -801,12 +782,12 @@ class EventDetailsDialog extends StatelessWidget {
             if (event.location != null && event.location!.isNotEmpty) ...[
               const Text(
                 "LOCATION",
-                style: TextStyle(fontFamily: 'Outfit', fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFFA89B94)),
+                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFFA89B94)),
               ),
               const SizedBox(height: 4),
               Text(
                 event.location!,
-                style: const TextStyle(fontFamily: 'Outfit', fontSize: 13, color: Color(0xFF2D1B14)),
+                style: const TextStyle(fontSize: 13, color: Color(0xFF2D1B14)),
               ),
               const SizedBox(height: 12),
             ],
@@ -814,19 +795,19 @@ class EventDetailsDialog extends StatelessWidget {
             if (event.notes != null && event.notes!.isNotEmpty) ...[
               const Text(
                 "NOTES",
-                style: TextStyle(fontFamily: 'Outfit', fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFFA89B94)),
+                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFFA89B94)),
               ),
               const SizedBox(height: 4),
               Text(
                 event.notes!,
-                style: const TextStyle(fontFamily: 'Outfit', fontSize: 12, color: Color(0xFF2D1B14), height: 1.4),
+                style: const TextStyle(fontSize: 12, color: Color(0xFF2D1B14), height: 1.4),
               ),
               const SizedBox(height: 12),
             ],
 
             const Text(
               "SQUAD RSVPS",
-              style: TextStyle(fontFamily: 'Outfit', fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFFA89B94)),
+              style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFFA89B94)),
             ),
             const SizedBox(height: 6),
             ...rsvpWidgets,
@@ -834,7 +815,7 @@ class EventDetailsDialog extends StatelessWidget {
 
             const Text(
               "YOUR RSVP",
-              style: TextStyle(fontFamily: 'Outfit', fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFFA89B94)),
+              style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFFA89B94)),
             ),
             const SizedBox(height: 8),
             Row(
@@ -846,7 +827,7 @@ class EventDetailsDialog extends StatelessWidget {
                       Navigator.pop(context);
                     },
                     icon: Icon(Icons.check, size: 14, color: myResponse == 'going' ? Colors.white : const Color(0xFF6BCB9B)),
-                    label: const Text("Going", style: TextStyle(fontFamily: 'Outfit', fontSize: 11, fontWeight: FontWeight.bold)),
+                    label: const Text("Going", style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: myResponse == 'going' ? const Color(0xFF6BCB9B) : Colors.white,
                       foregroundColor: myResponse == 'going' ? Colors.white : const Color(0xFF6BCB9B),
@@ -864,7 +845,7 @@ class EventDetailsDialog extends StatelessWidget {
                       Navigator.pop(context);
                     },
                     icon: Icon(Icons.help_outline, size: 14, color: myResponse == 'maybe' ? Colors.white : BloomColors.gradientBottom),
-                    label: const Text("Maybe", style: TextStyle(fontFamily: 'Outfit', fontSize: 11, fontWeight: FontWeight.bold)),
+                    label: const Text("Maybe", style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: myResponse == 'maybe' ? BloomColors.gradientBottom : Colors.white,
                       foregroundColor: myResponse == 'maybe' ? Colors.white : BloomColors.gradientBottom,
@@ -882,7 +863,7 @@ class EventDetailsDialog extends StatelessWidget {
                       Navigator.pop(context);
                     },
                     icon: Icon(Icons.close, size: 14, color: myResponse == 'declined' ? Colors.white : const Color(0xFFD94F4F)),
-                    label: const Text("No", style: TextStyle(fontFamily: 'Outfit', fontSize: 11, fontWeight: FontWeight.bold)),
+                    label: const Text("No", style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: myResponse == 'declined' ? const Color(0xFFD94F4F) : Colors.white,
                       foregroundColor: myResponse == 'declined' ? Colors.white : const Color(0xFFD94F4F),
@@ -950,7 +931,6 @@ class _AddFriendDialogState extends State<AddFriendDialog> {
           const Text(
             "Add a Bestie",
             style: TextStyle(
-              fontFamily: 'Outfit',
               fontSize: 18,
               fontWeight: FontWeight.w800,
               color: Color(0xFF2D1B14),
@@ -960,7 +940,6 @@ class _AddFriendDialogState extends State<AddFriendDialog> {
           const Text(
             "THEIR NAME",
             style: TextStyle(
-              fontFamily: 'Outfit',
               fontSize: 10,
               fontWeight: FontWeight.w600,
               color: Color(0xFFA89B94),
@@ -970,7 +949,6 @@ class _AddFriendDialogState extends State<AddFriendDialog> {
           TextField(
             controller: _friendController,
             style: const TextStyle(
-              fontFamily: 'Outfit',
               fontSize: 14,
               color: Color(0xFF2D1B14),
             ),
@@ -1040,7 +1018,7 @@ class _AddFriendDialogState extends State<AddFriendDialog> {
             ),
             child: const Text(
               "Send Squad Invite",
-              style: TextStyle(fontFamily: 'Outfit', fontSize: 14, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
             ),
           ),
           const SizedBox(height: 8),
@@ -1054,7 +1032,7 @@ class _AddFriendDialogState extends State<AddFriendDialog> {
             ),
             child: const Text(
               "Maybe Later",
-              style: TextStyle(fontFamily: 'Outfit', fontSize: 14, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
             ),
           ),
         ],
@@ -1140,7 +1118,6 @@ class _AddReminderDialogState extends State<AddReminderDialog> {
             const Text(
               "Schedule a Reminder",
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
                 color: Color(0xFF2D1B14),
@@ -1152,7 +1129,6 @@ class _AddReminderDialogState extends State<AddReminderDialog> {
             const Text(
               "CATEGORY",
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
                 color: Color(0xFFA89B94),
@@ -1190,7 +1166,6 @@ class _AddReminderDialogState extends State<AddReminderDialog> {
                           Text(
                             cat['label'],
                             style: TextStyle(
-                              fontFamily: 'Outfit',
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
                               color: isSelected ? itemColor : const Color(0xFFA89B94),
@@ -1215,7 +1190,6 @@ class _AddReminderDialogState extends State<AddReminderDialog> {
                       const Text(
                         "REPEAT INTERVAL",
                         style: TextStyle(
-                          fontFamily: 'Outfit',
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
                           color: Color(0xFFA89B94),
@@ -1241,11 +1215,11 @@ class _AddReminderDialogState extends State<AddReminderDialog> {
                               }
                             },
                             items: const [
-                              DropdownMenuItem(value: 'once', child: Text("Once", style: TextStyle(fontFamily: 'Outfit', fontSize: 13))),
-                              DropdownMenuItem(value: 'daily', child: Text("Daily", style: TextStyle(fontFamily: 'Outfit', fontSize: 13))),
-                              DropdownMenuItem(value: 'weekly', child: Text("Weekly", style: TextStyle(fontFamily: 'Outfit', fontSize: 13))),
-                              DropdownMenuItem(value: 'monthly', child: Text("Monthly", style: TextStyle(fontFamily: 'Outfit', fontSize: 13))),
-                              DropdownMenuItem(value: 'yearly', child: Text("Yearly", style: TextStyle(fontFamily: 'Outfit', fontSize: 13))),
+                              DropdownMenuItem(value: 'once', child: Text("Once", style: TextStyle(fontSize: 13))),
+                              DropdownMenuItem(value: 'daily', child: Text("Daily", style: TextStyle(fontSize: 13))),
+                              DropdownMenuItem(value: 'weekly', child: Text("Weekly", style: TextStyle(fontSize: 13))),
+                              DropdownMenuItem(value: 'monthly', child: Text("Monthly", style: TextStyle(fontSize: 13))),
+                              DropdownMenuItem(value: 'yearly', child: Text("Yearly", style: TextStyle(fontSize: 13))),
                             ],
                           ),
                         ),
@@ -1261,7 +1235,6 @@ class _AddReminderDialogState extends State<AddReminderDialog> {
                       const Text(
                         "TIME",
                         style: TextStyle(
-                          fontFamily: 'Outfit',
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
                           color: Color(0xFFA89B94),
@@ -1283,7 +1256,7 @@ class _AddReminderDialogState extends State<AddReminderDialog> {
                             children: [
                               Text(
                                 _selectedTime.format(context),
-                                style: const TextStyle(fontFamily: 'Outfit', fontSize: 13, color: Color(0xFF2D1B14)),
+                                style: const TextStyle(fontSize: 13, color: Color(0xFF2D1B14)),
                               ),
                               const Icon(Icons.access_time, size: 16, color: BloomColors.primary),
                             ],
@@ -1300,7 +1273,6 @@ class _AddReminderDialogState extends State<AddReminderDialog> {
             const Text(
               "TITLE",
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
                 color: Color(0xFFA89B94),
@@ -1310,7 +1282,6 @@ class _AddReminderDialogState extends State<AddReminderDialog> {
             TextField(
               controller: _titleController,
               style: const TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 14,
                 color: Color(0xFF2D1B14),
               ),
@@ -1335,7 +1306,6 @@ class _AddReminderDialogState extends State<AddReminderDialog> {
             const Text(
               "DESCRIPTION",
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
                 color: Color(0xFFA89B94),
@@ -1345,7 +1315,6 @@ class _AddReminderDialogState extends State<AddReminderDialog> {
             TextField(
               controller: _descController,
               style: const TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 13,
                 color: Color(0xFF2D1B14),
               ),
@@ -1403,7 +1372,7 @@ class _AddReminderDialogState extends State<AddReminderDialog> {
               ),
               child: const Text(
                 "Save Reminder",
-                style: TextStyle(fontFamily: 'Outfit', fontSize: 14, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
               ),
             ),
             const SizedBox(height: 8),
@@ -1417,7 +1386,7 @@ class _AddReminderDialogState extends State<AddReminderDialog> {
               ),
               child: const Text(
                 "Cancel",
-                style: TextStyle(fontFamily: 'Outfit', fontSize: 14, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
               ),
             ),
           ],
@@ -1490,7 +1459,6 @@ class _JournalThemeDialogState extends State<JournalThemeDialog> {
             const Text(
               "Diary Theme & Cover",
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
                 color: Color(0xFF2D1B14),
@@ -1500,7 +1468,6 @@ class _JournalThemeDialogState extends State<JournalThemeDialog> {
             const Text(
               "choose a hardcover notebook design or add a custom background",
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 12,
                 color: Color(0xFFA89B94),
               ),
@@ -1511,7 +1478,6 @@ class _JournalThemeDialogState extends State<JournalThemeDialog> {
             const Text(
               "PRESETS",
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
                 color: Color(0xFFA89B94),
@@ -1575,7 +1541,6 @@ class _JournalThemeDialogState extends State<JournalThemeDialog> {
                           Text(
                             th.name,
                             style: TextStyle(
-                              fontFamily: 'Outfit',
                               fontSize: 9,
                               fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
                               color: isSelected ? const Color(0xFF2D1B14) : const Color(0xFFA89B94),
@@ -1594,7 +1559,6 @@ class _JournalThemeDialogState extends State<JournalThemeDialog> {
             const Text(
               "CUSTOM BACKGROUND IMAGE URL",
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
                 color: Color(0xFFA89B94),
@@ -1604,7 +1568,6 @@ class _JournalThemeDialogState extends State<JournalThemeDialog> {
             TextField(
               controller: _bgImageController,
               style: const TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 13,
                 color: Color(0xFF2D1B14),
               ),
@@ -1648,7 +1611,7 @@ class _JournalThemeDialogState extends State<JournalThemeDialog> {
               ),
               child: const Text(
                 "Save Design Preferences",
-                style: TextStyle(fontFamily: 'Outfit', fontSize: 14, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
               ),
             ),
             const SizedBox(height: 8),
@@ -1662,7 +1625,7 @@ class _JournalThemeDialogState extends State<JournalThemeDialog> {
               ),
               child: const Text(
                 "Cancel",
-                style: TextStyle(fontFamily: 'Outfit', fontSize: 14, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
               ),
             ),
           ],
@@ -1818,7 +1781,7 @@ class _ProductDetailsDialogState extends State<ProductDetailsDialog> {
                             _currentProduct.suitability.contains(':')
                                 ? _currentProduct.suitability.split(':').last.trim()
                                 : _currentProduct.suitability,
-                            style: TextStyle(fontFamily: 'Outfit', fontSize: 10, fontWeight: FontWeight.w700, color: accent),
+                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: accent),
                           ),
                         ),
                         GestureDetector(
@@ -1869,21 +1832,21 @@ class _ProductDetailsDialogState extends State<ProductDetailsDialog> {
                     // Brand
                     Text(
                       _currentProduct.brand.toUpperCase(),
-                      style: const TextStyle(fontFamily: 'Outfit', fontSize: 10, fontWeight: FontWeight.w700,
+                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
                         letterSpacing: 1.4, color: Color(0xFFA89B94)),
                     ),
                     const SizedBox(height: 4),
                     // Name
                     Text(
                       _currentProduct.name,
-                      style: const TextStyle(fontFamily: 'Outfit', fontSize: 22, fontWeight: FontWeight.w800,
+                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800,
                         color: Color(0xFF2D1B14), height: 1.2),
                     ),
                     const SizedBox(height: 10),
                     // Description
                     Text(
                       _currentProduct.description,
-                      style: const TextStyle(fontFamily: 'Outfit', fontSize: 13, color: Color(0xFF8A7A74), height: 1.55),
+                      style: const TextStyle(fontSize: 13, color: Color(0xFF8A7A74), height: 1.55),
                     ),
                     const SizedBox(height: 16),
 
@@ -1892,14 +1855,14 @@ class _ProductDetailsDialogState extends State<ProductDetailsDialog> {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text(
-                          _currentProduct.price,
-                          style: TextStyle(fontFamily: 'Outfit', fontSize: 28, fontWeight: FontWeight.w900, color: accent),
+                          CurrencyUtil.localizePrice(context, _currentProduct.price),
+                          style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: accent),
                         ),
                         const SizedBox(width: 6),
                         Padding(
                           padding: const EdgeInsets.only(bottom: 5),
                           child: Text('only',
-                            style: TextStyle(fontFamily: 'Outfit', fontSize: 13, fontWeight: FontWeight.w500, color: accent.withOpacity(0.8))),
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: accent.withOpacity(0.8))),
                         ),
                       ],
                     ),
@@ -1913,7 +1876,7 @@ class _ProductDetailsDialogState extends State<ProductDetailsDialog> {
                           color: const Color(0xFFFFC107), size: 18,
                         )),
                         const SizedBox(width: 6),
-                        const Text('(28)', style: TextStyle(fontFamily: 'Outfit', fontSize: 12, color: Color(0xFFA89B94))),
+                        const Text('(28)', style: TextStyle(fontSize: 12, color: Color(0xFFA89B94))),
                         const Spacer(),
                         SizedBox(
                           width: 76, height: 28,
@@ -1928,7 +1891,7 @@ class _ProductDetailsDialogState extends State<ProductDetailsDialog> {
                                   color: [const Color(0xFFFC5C82), const Color(0xFF9D4EDD), const Color(0xFFF4A261)][i],
                                 ),
                                 child: Center(child: Text(['A','S','M'][i],
-                                  style: const TextStyle(fontFamily: 'Outfit', fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white))),
+                                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white))),
                               ),
                             )),
                           ),
@@ -1950,7 +1913,7 @@ class _ProductDetailsDialogState extends State<ProductDetailsDialog> {
 
                     // Similar picks
                     if (similar.isNotEmpty) ...[
-                      const Text('SIMILAR PICKS', style: TextStyle(fontFamily: 'Outfit', fontSize: 10, fontWeight: FontWeight.w800,
+                      const Text('SIMILAR PICKS', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800,
                         letterSpacing: 1.2, color: Color(0xFFA89B94))),
                       const SizedBox(height: 10),
                       SizedBox(
@@ -1975,9 +1938,9 @@ class _ProductDetailsDialogState extends State<ProductDetailsDialog> {
                                   Icon(_mapIcon(item.imagePath), color: sa, size: 26),
                                   const SizedBox(width: 8),
                                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                                    Text(item.brand, style: TextStyle(fontFamily: 'Outfit', fontSize: 9, color: sa, fontWeight: FontWeight.w700)),
+                                    Text(item.brand, style: TextStyle(fontSize: 9, color: sa, fontWeight: FontWeight.w700)),
                                     Text(item.name, maxLines: 2, overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontFamily: 'Outfit', fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF2D1B14), height: 1.2)),
+                                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF2D1B14), height: 1.2)),
                                   ])),
                                 ]),
                               ),
@@ -2003,7 +1966,7 @@ class _ProductDetailsDialogState extends State<ProductDetailsDialog> {
                           children: const [
                             Icon(Icons.shopping_bag_rounded, color: Colors.white, size: 22),
                             SizedBox(width: 10),
-                            Text('Add to bag', style: TextStyle(fontFamily: 'Outfit', fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
+                            Text('Add to bag', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
                           ],
                         ),
                       ),
@@ -2040,7 +2003,7 @@ class _PillChip extends StatelessWidget {
         children: [
           Icon(icon, size: 13, color: accent),
           const SizedBox(width: 5),
-          Flexible(child: Text(label, style: const TextStyle(fontFamily: 'Outfit', fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF2D1B14)))),
+          Flexible(child: Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF2D1B14)))),
         ],
       ),
     );
@@ -2266,7 +2229,6 @@ class _DailySuggestionsDialogState extends State<DailySuggestionsDialog> {
                       const Text(
                         "Bestie's Suggestions",
                         style: TextStyle(
-                          fontFamily: 'Outfit',
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
                           color: Color(0xFF2D1B14),
@@ -2275,7 +2237,6 @@ class _DailySuggestionsDialogState extends State<DailySuggestionsDialog> {
                       Text(
                         "Today's picks synced for your: ${rawPhase.toLowerCase()}",
                         style: const TextStyle(
-                          fontFamily: 'Outfit',
                           fontSize: 11,
                           color: Color(0xFFA89B94),
                         ),
@@ -2291,7 +2252,6 @@ class _DailySuggestionsDialogState extends State<DailySuggestionsDialog> {
             const Text(
               "TODAY'S MOOD TRACK",
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 10,
                 fontWeight: FontWeight.w800,
                 color: Color(0xFFA89B94),
@@ -2325,7 +2285,6 @@ class _DailySuggestionsDialogState extends State<DailySuggestionsDialog> {
                         Text(
                           suggestions.songTitle,
                           style: const TextStyle(
-                            fontFamily: 'Outfit',
                             fontSize: 13.5,
                             fontWeight: FontWeight.bold,
                             color: Color(0xFF2D1B14),
@@ -2335,7 +2294,6 @@ class _DailySuggestionsDialogState extends State<DailySuggestionsDialog> {
                         Text(
                           suggestions.songArtist,
                           style: const TextStyle(
-                            fontFamily: 'Outfit',
                             fontSize: 10.5,
                             color: Color(0xFFA89B94),
                           ),
@@ -2356,7 +2314,6 @@ class _DailySuggestionsDialogState extends State<DailySuggestionsDialog> {
             const Text(
               "CYCLE MATCH PRODUCT",
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 10,
                 fontWeight: FontWeight.w800,
                 color: Color(0xFFA89B94),
@@ -2395,7 +2352,6 @@ class _DailySuggestionsDialogState extends State<DailySuggestionsDialog> {
                         Text(
                           suggestions.bestProduct.brand.toUpperCase(),
                           style: const TextStyle(
-                            fontFamily: 'Outfit',
                             fontSize: 8.5,
                             fontWeight: FontWeight.bold,
                             color: Color(0xFFA89B94),
@@ -2404,7 +2360,6 @@ class _DailySuggestionsDialogState extends State<DailySuggestionsDialog> {
                         Text(
                           suggestions.bestProduct.name,
                           style: const TextStyle(
-                            fontFamily: 'Outfit',
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
                             color: Color(0xFF2D1B14),
@@ -2444,7 +2399,6 @@ class _DailySuggestionsDialogState extends State<DailySuggestionsDialog> {
             const Text(
               "NEW PRODUCT IN TOWN",
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 10,
                 fontWeight: FontWeight.w800,
                 color: Color(0xFFA89B94),
@@ -2473,7 +2427,6 @@ class _DailySuggestionsDialogState extends State<DailySuggestionsDialog> {
                         child: const Text(
                           "TRENDING",
                           style: TextStyle(
-                            fontFamily: 'Outfit',
                             fontSize: 8,
                             fontWeight: FontWeight.bold,
                             color: BloomColors.primary,
@@ -2486,7 +2439,6 @@ class _DailySuggestionsDialogState extends State<DailySuggestionsDialog> {
                   Text(
                     suggestions.newProductBrand.toUpperCase(),
                     style: const TextStyle(
-                      fontFamily: 'Outfit',
                       fontSize: 8.5,
                       fontWeight: FontWeight.bold,
                       color: Color(0xFFA89B94),
@@ -2495,7 +2447,6 @@ class _DailySuggestionsDialogState extends State<DailySuggestionsDialog> {
                   Text(
                     suggestions.newProductTitle,
                     style: const TextStyle(
-                      fontFamily: 'Outfit',
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
                       color: Color(0xFF2D1B14),
@@ -2505,7 +2456,6 @@ class _DailySuggestionsDialogState extends State<DailySuggestionsDialog> {
                   Text(
                     suggestions.newProductDesc,
                     style: const TextStyle(
-                      fontFamily: 'Outfit',
                       fontSize: 11,
                       height: 1.4,
                       color: Color(0xFFA89B94),
@@ -2516,9 +2466,8 @@ class _DailySuggestionsDialogState extends State<DailySuggestionsDialog> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        suggestions.newProductPrice,
+                        CurrencyUtil.localizePrice(context, suggestions.newProductPrice),
                         style: const TextStyle(
-                          fontFamily: 'Outfit',
                           fontSize: 14,
                           fontWeight: FontWeight.w900,
                           color: Color(0xFF2D1B14),
@@ -2546,7 +2495,6 @@ class _DailySuggestionsDialogState extends State<DailySuggestionsDialog> {
             const Text(
               "NEW PRODUCT REVIEW",
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 10,
                 fontWeight: FontWeight.w800,
                 color: Color(0xFFA89B94),
@@ -2585,7 +2533,6 @@ class _DailySuggestionsDialogState extends State<DailySuggestionsDialog> {
                       Text(
                         "${suggestions.reviewerName} (Your Squad Bestie)",
                         style: const TextStyle(
-                          fontFamily: 'Outfit',
                           fontSize: 10.5,
                           fontWeight: FontWeight.bold,
                           color: Color(0xFF2D1B14),
@@ -2597,7 +2544,6 @@ class _DailySuggestionsDialogState extends State<DailySuggestionsDialog> {
                   Text(
                     "“${suggestions.reviewText}”",
                     style: const TextStyle(
-                      fontFamily: 'Outfit',
                       fontSize: 12,
                       fontStyle: FontStyle.italic,
                       height: 1.4,
@@ -2619,7 +2565,7 @@ class _DailySuggestionsDialogState extends State<DailySuggestionsDialog> {
               ),
               child: const Text(
                 "Got it, Bestie!",
-                style: TextStyle(fontFamily: 'Outfit', fontSize: 14, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
               ),
             ),
           ],

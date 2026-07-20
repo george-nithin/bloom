@@ -102,7 +102,6 @@ class _AddEventDialogState extends State<AddEventDialog> {
             const Text(
               "Plan a Squad Outing",
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
                 color: Color(0xFF2D1B14),
@@ -114,7 +113,6 @@ class _AddEventDialogState extends State<AddEventDialog> {
             const Text(
               "EVENT CATEGORY",
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
                 color: Color(0xFFA89B94),
@@ -152,7 +150,6 @@ class _AddEventDialogState extends State<AddEventDialog> {
                           Text(
                             cat['label'],
                             style: TextStyle(
-                              fontFamily: 'Outfit',
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
                               color: isSelected ? itemColor : const Color(0xFFA89B94),
@@ -171,7 +168,6 @@ class _AddEventDialogState extends State<AddEventDialog> {
             const Text(
               "OUTING TITLE",
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
                 color: Color(0xFFA89B94),
@@ -181,7 +177,6 @@ class _AddEventDialogState extends State<AddEventDialog> {
             TextField(
               controller: _titleController,
               style: const TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 14,
                 color: Color(0xFF2D1B14),
               ),
@@ -213,7 +208,6 @@ class _AddEventDialogState extends State<AddEventDialog> {
                       const Text(
                         "DATE",
                         style: TextStyle(
-                          fontFamily: 'Outfit',
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
                           color: Color(0xFFA89B94),
@@ -235,7 +229,7 @@ class _AddEventDialogState extends State<AddEventDialog> {
                             children: [
                               Text(
                                 dateStr,
-                                style: const TextStyle(fontFamily: 'Outfit', fontSize: 13, color: Color(0xFF2D1B14)),
+                                style: const TextStyle(fontSize: 13, color: Color(0xFF2D1B14)),
                               ),
                               const Icon(Icons.calendar_today, size: 16, color: BloomColors.primary),
                             ],
@@ -253,7 +247,6 @@ class _AddEventDialogState extends State<AddEventDialog> {
                       const Text(
                         "TIME",
                         style: TextStyle(
-                          fontFamily: 'Outfit',
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
                           color: Color(0xFFA89B94),
@@ -275,7 +268,7 @@ class _AddEventDialogState extends State<AddEventDialog> {
                             children: [
                               Text(
                                 _selectedTime.format(context),
-                                style: const TextStyle(fontFamily: 'Outfit', fontSize: 13, color: Color(0xFF2D1B14)),
+                                style: const TextStyle(fontSize: 13, color: Color(0xFF2D1B14)),
                               ),
                               const Icon(Icons.access_time, size: 16, color: BloomColors.primary),
                             ],
@@ -293,7 +286,6 @@ class _AddEventDialogState extends State<AddEventDialog> {
             const Text(
               "LOCATION (OPTIONAL)",
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
                 color: Color(0xFFA89B94),
@@ -303,7 +295,6 @@ class _AddEventDialogState extends State<AddEventDialog> {
             TextField(
               controller: _locController,
               style: const TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 13,
                 color: Color(0xFF2D1B14),
               ),
@@ -329,7 +320,6 @@ class _AddEventDialogState extends State<AddEventDialog> {
             const Text(
               "OUTING DETAILS / NOTES (OPTIONAL)",
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
                 color: Color(0xFFA89B94),
@@ -340,7 +330,6 @@ class _AddEventDialogState extends State<AddEventDialog> {
               controller: _notesController,
               maxLines: 2,
               style: const TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 13,
                 color: Color(0xFF2D1B14),
               ),
@@ -398,7 +387,7 @@ class _AddEventDialogState extends State<AddEventDialog> {
               ),
               child: const Text(
                 "Post to Squad",
-                style: TextStyle(fontFamily: 'Outfit', fontSize: 14, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
               ),
             ),
             const SizedBox(height: 8),
@@ -412,7 +401,7 @@ class _AddEventDialogState extends State<AddEventDialog> {
               ),
               child: const Text(
                 "Cancel",
-                style: TextStyle(fontFamily: 'Outfit', fontSize: 14, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
               ),
             ),
           ],

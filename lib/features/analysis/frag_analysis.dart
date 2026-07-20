@@ -1,6 +1,5 @@
 import '../../theme/bloom_theme.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../state/bloom_state.dart';
 import '../../widgets/notification_promo_dialog.dart';
 import '../../widgets/weight_modal.dart';
@@ -37,7 +36,7 @@ class AnalysisTab extends StatelessWidget {
                 ),
                 Text(
                   "Analysis",
-                  style: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14)),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14)),
                 ),
                 IconButton(
                   icon: const Icon(Icons.notifications_none_outlined, size: 28, color: Color(0xFF2D1B14)),
@@ -73,7 +72,7 @@ class AnalysisTab extends StatelessWidget {
                   children: [
                     Text(
                       "Today - Cycle Day $cycleDay",
-                      style: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14)),
+                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14)),
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -83,7 +82,7 @@ class AnalysisTab extends StatelessWidget {
                       ),
                       child: Text(
                         "Demo Data",
-                        style: GoogleFonts.outfit(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white),
+                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white),
                       ),
                     ),
                   ],
@@ -91,7 +90,7 @@ class AnalysisTab extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   "$pregnancyChance - Chance of getting pregnant",
-                  style: GoogleFonts.outfit(fontSize: 14, color: Colors.grey),
+                  style: TextStyle(fontSize: 14, color: Colors.grey),
                 ),
                 const SizedBox(height: 32),
                 
@@ -143,7 +142,7 @@ class AnalysisTab extends StatelessWidget {
                               border: Border.all(color: const Color(0xFF1B0B4B), width: 2),
                               shape: BoxShape.circle,
                             ),
-                            child: Text("Today", style: GoogleFonts.outfit(fontSize: 10, fontWeight: FontWeight.bold, color: const Color(0xFF1B0B4B))),
+                            child: Text("Today", style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: const Color(0xFF1B0B4B))),
                           ),
                         ],
                       ),
@@ -162,7 +161,7 @@ class AnalysisTab extends StatelessWidget {
             children: [
               Text(
                 "Cycle analysis",
-                style: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14)),
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14)),
               ),
               const Icon(Icons.chevron_right, color: Color(0xFF2D1B14)),
             ],
@@ -170,7 +169,7 @@ class AnalysisTab extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             "Based on last 6 cycles",
-            style: GoogleFonts.outfit(fontSize: 14, color: Colors.grey),
+            style: TextStyle(fontSize: 14, color: Colors.grey),
           ),
           const SizedBox(height: 16),
           
@@ -191,8 +190,8 @@ class AnalysisTab extends StatelessWidget {
                         child: Icon(Icons.water_drop, color: Color(0xFFFC5C82), size: 28),
                       ),
                       const SizedBox(height: 16),
-                      Text("$avgPeriod Days", style: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.bold, color: const Color(0xFFFC5C82))),
-                      Text("Average period", style: GoogleFonts.outfit(fontSize: 14, color: const Color(0xFFFC5C82))),
+                      Text("$avgPeriod Days", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: const Color(0xFFFC5C82))),
+                      Text("Average period", style: TextStyle(fontSize: 14, color: const Color(0xFFFC5C82))),
                     ],
                   ),
                 ),
@@ -213,8 +212,8 @@ class AnalysisTab extends StatelessWidget {
                         child: Icon(Icons.data_usage, color: BloomColors.gradientBottom, size: 28),
                       ),
                       const SizedBox(height: 16),
-                      Text("$avgCycle Days", style: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.bold, color: const Color(0xFF9E6535))),
-                      Text("Average cycle", style: GoogleFonts.outfit(fontSize: 14, color: const Color(0xFF9E6535))),
+                      Text("$avgCycle Days", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: const Color(0xFF9E6535))),
+                      Text("Average cycle", style: TextStyle(fontSize: 14, color: const Color(0xFF9E6535))),
                     ],
                   ),
                 ),
@@ -277,7 +276,7 @@ class AnalysisTab extends StatelessWidget {
                   child: const Icon(Icons.history, color: Colors.white, size: 20),
                 ),
                 const SizedBox(width: 16),
-                Text("Timeline", style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
+                Text("Timeline", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
                 const Spacer(),
                 const Icon(Icons.chevron_right, color: Color(0xFF2D1B14)),
               ],
@@ -321,13 +320,13 @@ class AnalysisTab extends StatelessWidget {
                 child: Icon(icon, color: Colors.white, size: 20),
               ),
               const SizedBox(width: 12),
-              Text(title, style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
+              Text(title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
               const Spacer(),
               const Icon(Icons.chevron_right, color: Color(0xFF2D1B14)),
             ],
           ),
           const SizedBox(height: 12),
-          Text(value, style: GoogleFonts.outfit(fontSize: 24, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
+          Text(value, style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
           const SizedBox(height: 20),
           SizedBox(
             width: double.infinity,
@@ -340,7 +339,7 @@ class AnalysisTab extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               ),
-              child: Text(buttonText, style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold)),
+              child: Text(buttonText, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             ),
           ),
         ],

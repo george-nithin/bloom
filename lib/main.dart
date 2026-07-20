@@ -1,19 +1,46 @@
 import 'package:flutter/material.dart';
 
-import 'package:google_fonts/google_fonts.dart';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'state/bloom_state.dart';
 import './features/home/act_shell.dart';
 import './features/auth/act_login.dart';
 import './features/auth/act_onboarding.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
+import 'services/push_notification_service.dart';
 import 'theme/bloom_theme.dart';
+import 'package:audio_service/audio_service.dart';
+import 'services/tts_audio_handler.dart';
+
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+late AudioHandler audioHandler;
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  audioHandler = await AudioService.init(
+    builder: () => TtsAudioHandler(),
+    config: const AudioServiceConfig(
+      androidNotificationChannelId: 'com.bloom.audio',
+      androidNotificationChannelName: 'Bloom Audio Playback',
+      androidNotificationOngoing: true,
+    ),
+  );
+
   await Supabase.initialize(
     url: 'https://mzlrqjlcoyczztpkqikb.supabase.co',
     anonKey: 'sb_publishable_nS7kHLRfO3uhncsx1jyq4g_RGD__G4I',
   );
+
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+  } catch (e) {
+    debugPrint('Firebase initialization failed: $e');
+  }
+
   runApp(const BloomApp());
 }
 
@@ -35,6 +62,9 @@ class _BloomAppState extends State<BloomApp> {
     super.initState();
     _state = BloomState();
     _state.addListener(_onStateChange);
+
+    // Initialize Push Notifications
+    PushNotificationService(navigatorKey, _state).initialize();
 
     // Hold splash screen for 2.8 seconds to let the ribbon-grow animation
     // play out fully before switching to the next screen.
@@ -66,6 +96,7 @@ class _BloomAppState extends State<BloomApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: navigatorKey,
       title: 'Bloom — Your Cycle Bestie',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
@@ -77,7 +108,7 @@ class _BloomAppState extends State<BloomApp> {
           secondary: BloomColors.gradientBottom,
           surface: Colors.white,
         ),
-        textTheme: GoogleFonts.outfitTextTheme(Theme.of(context).textTheme),
+        fontFamily: '.SF UI Text',
       ),
       home: AnimatedBuilder(
         animation: _state,
@@ -333,7 +364,7 @@ class _SplashScreenState extends State<SplashScreen>
                       position: _textSlide,
                       child: Text(
                         "Bloom",
-                        style: GoogleFonts.caveat(
+                        style: TextStyle(fontFamily: 'Caveat', 
                           fontSize: 58,
                           fontWeight: FontWeight.bold,
                           color: BloomColors.primary,
@@ -355,7 +386,6 @@ class _SplashScreenState extends State<SplashScreen>
                       child: Text(
                         "FOR LADIES & LADIES",
                         style: TextStyle(
-                          fontFamily: 'Outfit',
                           fontSize: 12,
                           letterSpacing: 3,
                           fontWeight: FontWeight.w600,

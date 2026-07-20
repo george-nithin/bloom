@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
 
@@ -36,7 +35,7 @@ class _PostpartumMoodScreenState extends State<PostpartumMoodScreen> {
         ),
         title: Text(
           "Mental Health Check-in",
-          style: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.bold, color: BloomColors.textDark),
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: BloomColors.textDark),
         ),
         centerTitle: true,
       ),
@@ -47,12 +46,12 @@ class _PostpartumMoodScreenState extends State<PostpartumMoodScreen> {
           children: [
             Text(
               "How are you feeling today?",
-              style: GoogleFonts.outfit(fontSize: 24, fontWeight: FontWeight.bold, color: BloomColors.textDark),
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: BloomColors.textDark),
             ),
             const SizedBox(height: 8),
             Text(
               "The postpartum period brings a wave of new emotions. It's okay not to be okay.",
-              style: GoogleFonts.outfit(fontSize: 16, color: BloomColors.textMuted),
+              style: TextStyle(fontSize: 16, color: BloomColors.textMuted),
             ),
             const SizedBox(height: 32),
             GridView.builder(
@@ -91,7 +90,7 @@ class _PostpartumMoodScreenState extends State<PostpartumMoodScreen> {
                         const SizedBox(height: 12),
                         Text(
                           mood["label"]!,
-                          style: GoogleFonts.outfit(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                             color: isSelected ? Colors.white : BloomColors.textDark,
@@ -116,14 +115,14 @@ class _PostpartumMoodScreenState extends State<PostpartumMoodScreen> {
                   ),
                   onPressed: () {
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                      content: Text("Mood logged successfully. Take care of yourself ❤️", style: GoogleFonts.outfit()),
+                      content: Text("Mood logged successfully. Take care of yourself ❤️", style: TextStyle()),
                       backgroundColor: BloomColors.primary,
                       behavior: SnackBarBehavior.floating,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                     ));
                     Navigator.pop(context);
                   },
-                  child: Text("Save Check-in", style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
+                  child: Text("Save Check-in", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
                 ),
               ),
           ],

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../models/yoga_models.dart';
 import '../../data/mock_yoga_data.dart';
 import 'act_workout_player.dart';
@@ -23,7 +22,7 @@ class PregnancyYogaWeekScreen extends StatelessWidget {
           icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Text(weekData.title, style: GoogleFonts.outfit(color: Colors.black, fontWeight: FontWeight.bold)),
+        title: Text(weekData.title, style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
         centerTitle: true,
       ),
       body: SingleChildScrollView(
@@ -39,7 +38,7 @@ class PregnancyYogaWeekScreen extends StatelessWidget {
             const SizedBox(height: 16),
             _buildInfoCard("Safety Notice", weekData.safetyNotice, Icons.warning_amber, const Color(0xFFFFE0B2)),
             const SizedBox(height: 32),
-            Text("Week ${weekData.week} Workouts", style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold)),
+            Text("Week ${weekData.week} Workouts", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 16),
             ...workouts.map((w) => _buildWorkoutCard(context, w)).toList(),
           ],
@@ -63,11 +62,11 @@ class PregnancyYogaWeekScreen extends StatelessWidget {
             children: [
               Icon(icon, color: Colors.black87, size: 20),
               const SizedBox(width: 8),
-              Text(title, style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 16)),
+              Text(title, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             ],
           ),
           const SizedBox(height: 8),
-          Text(content, style: GoogleFonts.outfit(color: Colors.black87, height: 1.4)),
+          Text(content, style: TextStyle(color: Colors.black87, height: 1.4)),
         ],
       ),
     );
@@ -97,14 +96,14 @@ class PregnancyYogaWeekScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(workout.title, style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 16)),
+                  Text(workout.title, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                   const SizedBox(height: 4),
-                  Text("${workout.durationMinutes} min • Safe", style: GoogleFonts.outfit(color: Colors.green, fontSize: 12, fontWeight: FontWeight.bold)),
+                  Text("${workout.durationMinutes} min • Safe", style: TextStyle(color: Colors.green, fontSize: 12, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(color: const Color(0xFFB07FD4), borderRadius: BorderRadius.circular(12)),
-                    child: Text("Start", style: GoogleFonts.outfit(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+                    child: Text("Start", style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
                   )
                 ],
               ),

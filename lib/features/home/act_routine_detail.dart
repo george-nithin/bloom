@@ -1,7 +1,6 @@
 import '../../theme/bloom_theme.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class RoutineDetailScreen extends StatefulWidget {
@@ -81,7 +80,7 @@ class _RoutineDetailScreenState extends State<RoutineDetailScreen> {
             flexibleSpace: FlexibleSpaceBar(
               title: Text(
                 widget.routineTitle,
-                style: GoogleFonts.outfit(
+                style: TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
                   shadows: [Shadow(color: Colors.black45, blurRadius: 10)],
@@ -111,7 +110,7 @@ class _RoutineDetailScreenState extends State<RoutineDetailScreen> {
                       const SizedBox(width: 8),
                       Text(
                         "${_routine!['duration_minutes'] ?? 0} mins",
-                        style: GoogleFonts.outfit(fontSize: 16, color: const Color(0xFFA89B94)),
+                        style: TextStyle(fontSize: 16, color: const Color(0xFFA89B94)),
                       ),
                       const Spacer(),
                       ElevatedButton.icon(
@@ -129,17 +128,17 @@ class _RoutineDetailScreenState extends State<RoutineDetailScreen> {
                   const SizedBox(height: 24),
                   Text(
                     "About this routine",
-                    style: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.bold),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     _routine!['description'] ?? "",
-                    style: GoogleFonts.outfit(fontSize: 16, color: Colors.grey[700], height: 1.5),
+                    style: TextStyle(fontSize: 16, color: Colors.grey[700], height: 1.5),
                   ),
                   const SizedBox(height: 32),
                   Text(
                     "Poses & Exercises",
-                    style: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.bold),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 16),
                 ],
@@ -170,16 +169,16 @@ class _RoutineDetailScreenState extends State<RoutineDetailScreen> {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Center(
-                            child: Text("${index + 1}", style: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.bold, color: BloomColors.primary)),
+                            child: Text("${index + 1}", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: BloomColors.primary)),
                           ),
                         ),
                   title: Text(
                     step['title'],
-                    style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                   subtitle: Text(
                     durationStr,
-                    style: GoogleFonts.outfit(fontSize: 14, color: BloomColors.primary, fontWeight: FontWeight.w600),
+                    style: TextStyle(fontSize: 14, color: BloomColors.primary, fontWeight: FontWeight.w600),
                   ),
                 );
               },
@@ -291,7 +290,7 @@ class _RoutinePlayerScreenState extends State<RoutinePlayerScreen> {
         ),
         title: Text(
           widget.routineTitle,
-          style: GoogleFonts.outfit(color: Colors.white, fontSize: 16),
+          style: TextStyle(color: Colors.white, fontSize: 16),
         ),
         centerTitle: true,
       ),
@@ -330,13 +329,13 @@ class _RoutinePlayerScreenState extends State<RoutinePlayerScreen> {
                   children: [
                     Text(
                       step['title'],
-                      style: GoogleFonts.outfit(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white),
+                      style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 16),
                     Text(
                       step['description'] ?? "",
-                      style: GoogleFonts.outfit(fontSize: 16, color: Colors.grey[400], height: 1.5),
+                      style: TextStyle(fontSize: 16, color: Colors.grey[400], height: 1.5),
                       textAlign: TextAlign.center,
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
@@ -355,7 +354,7 @@ class _RoutinePlayerScreenState extends State<RoutinePlayerScreen> {
                   children: [
                   Text(
                     _formatTime(_remainingSeconds),
-                    style: GoogleFonts.outfit(fontSize: 56, fontWeight: FontWeight.bold, color: Colors.white),
+                    style: TextStyle(fontSize: 56, fontWeight: FontWeight.bold, color: Colors.white),
                   ),
                   const SizedBox(height: 16),
                   

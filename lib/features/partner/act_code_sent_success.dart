@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../state/bloom_state.dart';
 
 /// Shown after user taps "Send my code" — waiting for partner to accept
@@ -54,7 +53,7 @@ class CodeSentSuccessScreen extends StatelessWidget {
                       const SizedBox(height: 40),
 
                       Text("You're all set!",
-                          style: GoogleFonts.outfit(
+                          style: TextStyle(
                               fontSize: 30,
                               fontWeight: FontWeight.w900,
                               color: const Color(0xFF2D1B14))),
@@ -63,7 +62,7 @@ class CodeSentSuccessScreen extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 32),
                         child: Text(
                           "Once your partner enters the code and sets up the account, you'll both stay effortlessly connected.",
-                          style: GoogleFonts.outfit(
+                          style: TextStyle(
                               fontSize: 16,
                               color: const Color(0xFF6B5B5B),
                               height: 1.5),
@@ -99,7 +98,7 @@ class CodeSentSuccessScreen extends StatelessWidget {
                           ),
                           alignment: Alignment.center,
                           child: Text('Done',
-                              style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
                         ),
                       ),
                     ],

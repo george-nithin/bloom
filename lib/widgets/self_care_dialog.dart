@@ -66,7 +66,6 @@ class _AddSelfCareDialogState extends State<AddSelfCareDialog> {
             const Text(
               "Schedule a Self-Care Routine",
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
                 color: Color(0xFF2D1B14),
@@ -78,7 +77,6 @@ class _AddSelfCareDialogState extends State<AddSelfCareDialog> {
             const Text(
               "CATEGORY",
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
                 color: Color(0xFFA89B94),
@@ -116,7 +114,6 @@ class _AddSelfCareDialogState extends State<AddSelfCareDialog> {
                           Text(
                             cat['label'],
                             style: TextStyle(
-                              fontFamily: 'Outfit',
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
                               color: isSelected ? itemColor : const Color(0xFFA89B94),
@@ -135,7 +132,6 @@ class _AddSelfCareDialogState extends State<AddSelfCareDialog> {
             const Text(
               "ROUTINE NAME",
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
                 color: Color(0xFFA89B94),
@@ -145,7 +141,6 @@ class _AddSelfCareDialogState extends State<AddSelfCareDialog> {
             TextField(
               controller: _nameController,
               style: const TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 14,
                 color: Color(0xFF2D1B14),
               ),
@@ -174,7 +169,6 @@ class _AddSelfCareDialogState extends State<AddSelfCareDialog> {
                 const Text(
                   "REPEAT FREQUENCY (DAYS)",
                   style: TextStyle(
-                    fontFamily: 'Outfit',
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
                     color: Color(0xFFA89B94),
@@ -183,7 +177,6 @@ class _AddSelfCareDialogState extends State<AddSelfCareDialog> {
                 Text(
                   "Every ${_frequencyDays.round()} days",
                   style: const TextStyle(
-                    fontFamily: 'Outfit',
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
                     color: BloomColors.primary,
@@ -216,7 +209,6 @@ class _AddSelfCareDialogState extends State<AddSelfCareDialog> {
             const Text(
               "ROUTINE NOTES",
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
                 color: Color(0xFFA89B94),
@@ -226,7 +218,6 @@ class _AddSelfCareDialogState extends State<AddSelfCareDialog> {
             TextField(
               controller: _notesController,
               style: const TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 13,
                 color: Color(0xFF2D1B14),
               ),
@@ -284,7 +275,7 @@ class _AddSelfCareDialogState extends State<AddSelfCareDialog> {
               ),
               child: const Text(
                 "Save Routine",
-                style: TextStyle(fontFamily: 'Outfit', fontSize: 14, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
               ),
             ),
             const SizedBox(height: 8),
@@ -298,7 +289,7 @@ class _AddSelfCareDialogState extends State<AddSelfCareDialog> {
               ),
               child: const Text(
                 "Cancel",
-                style: TextStyle(fontFamily: 'Outfit', fontSize: 14, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
               ),
             ),
           ],

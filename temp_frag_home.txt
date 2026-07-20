@@ -1,0 +1,291 @@
+
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: ListView(
+        padding: const EdgeInsets.only(top: 0, bottom: 24),
+        children: [
+          // ── Header + hero "Period in N days" card ──
+          _HeroHeader(
+            userInitials: _initialsFor(state),
+            phaseLabel: phaseLabel,
+            daysUntilPeriod: daysUntilPeriod,
+            cycleDayNumber: cycleDayNumber,
+            pregnancyChanceLabel: pregnancyChanceLabel,
+            onPhaseTap: () {
+              _navigateWithIntro(
+                CycleInsightsScreen(
+                  state: state,
+                  dayNumber: cycleDayNumber,
+                  phase: phaseLabel,
+                  phaseDateRange: phaseDateRange,
+                  pregnancyChanceLabel: pregnancyChanceLabel,
+                ),
+                phaseLabel,
+                daysUntilPeriod == 0 ? "Period Today" : "$daysUntilPeriod Days Left",
+              );
+            },
+          ),
+          const SizedBox(height: 44),
+
+          // Cycle Phases section
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text(
+              "Your Cycle Phases",
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: const Color(0xFF2D1B14),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          // Horizontal Phase Cards
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
+              children: [
+                _PhaseCard(
+                  title: "Menstruation",
+                  icon: "🩸",
+                  dateLabel: _fmtDate(menstruationStart),
+                  desc: menstruationActive
+                      ? "Day ${today.difference(menstruationStart).inDays + 1} of ${state.pLen}"
+                      : "${state.pLen} days",
+                  gradientColors: const [Color(0xFFFFD7D2), Color(0xFFFFF1EE)],
+                  accentColor: const Color(0xFFE85D75),
+                  isActive: menstruationActive,
+                  onTap: () {
+                    _navigateWithIntro(
+                      CycleInsightsScreen(
+                        state: state,
+                        dayNumber: today.difference(cycleStart).inDays + 1,
+                        phase: "Menstruation",
+                      ),
+                      "Menstruation",
+                      menstruationActive 
+                          ? "${state.pLen - (today.difference(menstruationStart).inDays + 1) + 1} Days Left"
+                          : "${state.pLen} days",
+                    );
+                  },
+                ),
+                _PhaseCard(
+                  title: "Follicular Phase",
+                  icon: "🌱",
+                  dateLabel: _fmtDate(follicularStart),
+                  desc: "Energy rising",
+                  gradientColors: const [Color(0xFFDCEFD3), Color(0xFFF1F8EC)],
+                  accentColor: const Color(0xFF6BAA5C),
+                  isActive: follicularActive,
+                  onTap: () {
+                    _navigateWithIntro(
+                      CycleInsightsScreen(
+                        state: state,
+                        dayNumber: today.difference(cycleStart).inDays + 1,
+                        phase: "Follicular Phase",
+                      ),
+                      "Follicular Phase",
+                      follicularActive
+                          ? "${ovulationStart.difference(today).inDays} Days to Ovulation"
+                          : "Energy rising",
+                    );
+                  },
+                ),
+                _PhaseCard(
+                  title: "Ovulation",
+                  icon: "✨",
+                  dateLabel: _fmtDate(ovulationStart),
+                  desc: "Peak fertility",
+                  gradientColors: const [Color(0xFFD9C7F0), Color(0xFFF1E9FA)],
+                  accentColor: const Color(0xFF7B5EA7),
+                  isActive: ovulationActive,
+                  onTap: () {
+                    _navigateWithIntro(
+                      CycleInsightsScreen(
+                        state: state,
+                        dayNumber: today.difference(cycleStart).inDays + 1,
+                        phase: "Ovulation",
+                      ),
+                      "Ovulation",
+                      ovulationActive
+                          ? "${lutealStart.difference(today).inDays} Days Left"
+                          : "Peak fertility",
+                    );
+                  },
+                ),
+                _PhaseCard(
+                  title: "Luteal Phase",
+                  icon: "🌙",
+                  dateLabel: _fmtDate(lutealStart),
+                  desc: "Winding down",
+                  gradientColors: const [Color(0xFFCFE3E6), Color(0xFFEFF6F7)],
+                  accentColor: const Color(0xFF4E8B93),
+                  isActive: lutealActive,
+                  onTap: () {
+                    _navigateWithIntro(
+                      CycleInsightsScreen(
+                        state: state,
+                        dayNumber: today.difference(cycleStart).inDays + 1,
+                        phase: "Luteal Phase",
+                      ),
+                      "Luteal Phase",
+                      lutealActive
+                          ? "$daysUntilPeriod Days to Next Period"
+                          : "Winding down",
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 30),
+
+          // Daily Check-in
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: GestureDetector(
+              onTap: () {
+                AnalyticsService.logEvent(eventType: 'open_daily_checkin');
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => MoodCheckinScreen(state: state),
+                  ),
+                );
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 14,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  border: Border.all(color: const Color(0xFFF0E0DA)),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  children: [
+                    _MoodBlobIcon(mood: latestMood, size: 44),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            "Daily Check-in",
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: const Color(0xFF2D1B14),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            latestMoodLabel != null
+                                ? "You're feeling $latestMoodLabel today"
+                                : "How are you feeling today, bestie?",
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: const Color(0xFFA89B94),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right, color: Color(0xFFA89B94)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 20),
+
+          // Action Grid
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+              childAspectRatio: 1.15,
+              children: [
+
+                if (!state.isPregnant && !state.isPostpartum)
+                  _ActionCard(
+                  title: "Log Period",
+                  icon: "🩸",
+                  color: const Color(0xFFFFF0F0),
+                  onTap: () {
+                    onTabSelect(1); // Navigate to Cycle Tab
+                  },
+                ),
+                _ActionCard(
+                  title: "Journal",
+                  icon: "📝",
+                  color: const Color(0xFFF0E6FF),
+                  onTap: () {
+                    showModalBottomSheet(
+                      context: context,
+                      isScrollControlled: true,
+                      backgroundColor: Colors.transparent,
+                      builder: (context) => JournalDialog(state: state),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
+          // Add Partner promo — placeholder, not wired up to any real
+          // partner-sharing feature yet.
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: _PartnerPromoCard(
+              onAddPartner: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (ctx) => PartnerModeScreen(state: state),
+                  ),
+                );
+              },
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
+          // Today's Session
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: SizedBox(
+              height: 120, // Reduced height since there's no extra heading/images
+              child: Builder(
+                builder: (context) {
+                  if (state.isPregnant) {
+                    return _PregnancySessionCard(
+                      startDate: state.pregnancyStartDate,
+                      onTap: () {
+                        AnalyticsService.logEvent(eventType: 'open_pregnancy_hub');
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (context) => PregnancyHubScreen(state: state)),
+                        );
+                      },
+                    );
+                  } else if (state.isPostpartum) {
+                    return _PostpartumSessionCard(
+                      onTap: () {
+                        AnalyticsService.logEvent(eventType: 'open_postpartum_hub');
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (context) => PostpartumHubScreen(state: state, onTabSelect: onTabSelect)),
+                        );

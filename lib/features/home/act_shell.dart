@@ -2,17 +2,15 @@ import '../../theme/bloom_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../state/bloom_state.dart';
-import '../../widgets/generic_modals.dart';
 import 'frag_home.dart';
 import '../cycle/frag_cycle.dart';
 import '../shop/frag_shop.dart';
 import '../profile/act_profile.dart';
-import '../../widgets/medicine_reminder_dialogs.dart';
 import '../../widgets/global_gradient_background.dart';
-import '../cycle/act_daily_health_log.dart';
 import '../pregnancy/act_pregnancy_hub.dart';
 import '../postpartum/act_postpartum_hub.dart';
 import '../bestie/act_ai_bestie_chat.dart';
+import '../insights/frag_insights.dart';
 
 class ShellScreen extends StatefulWidget {
   final BloomState state;
@@ -26,7 +24,7 @@ class ShellScreen extends StatefulWidget {
 class _ShellScreenState extends State<ShellScreen> {
   int _currentIndex = 0;
 
-  final List<String> _titles = ["Today", "Calendar", "Shop", "Profile"];
+  final List<String> _titles = ["Today", "Calendar", "Insights", "Shop", "Profile"];
 
   void _onTabSelect(int idx) {
     setState(() {
@@ -46,71 +44,53 @@ class _ShellScreenState extends State<ShellScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = widget.state;
     
-    // Page switcher
-    Widget bodyContent;
-    switch (_currentIndex) {
-      case 0:
-        if (state.isPregnant) {
-          bodyContent = PregnancyHubScreen(state: state);
-        } else if (state.isPostpartum) {
-          bodyContent = PostpartumHubScreen(state: state, onTabSelect: _onTabSelect);
-        } else {
-          bodyContent = HomeTab(state: state, onTabSelect: _onTabSelect);
-        }
-        break;
-      case 1:
-        bodyContent = CycleTab(state: state);
-        break;
-      case 2:
-        bodyContent = ShopTab(state: state);
-        break;
-      case 3:
-        bodyContent = ProfileScreen(state: state, isTab: true);
-        break;
-      default:
-        bodyContent = HomeTab(state: state, onTabSelect: _onTabSelect);
-    }
 
-    return Scaffold(
+
+    return ListenableBuilder(
+      listenable: widget.state,
+      builder: (context, _) {
+        final state = widget.state;
+        
+        // Page switcher
+        Widget bodyContent;
+        switch (_currentIndex) {
+          case 0:
+            if (state.isPregnant) {
+              bodyContent = PregnancyHubScreen(state: state);
+            } else if (state.isPostpartum) {
+              bodyContent = PostpartumHubScreen(state: state, onTabSelect: _onTabSelect);
+            } else {
+              bodyContent = HomeTab(state: state, onTabSelect: _onTabSelect);
+            }
+            break;
+          case 1:
+            bodyContent = CycleTab(state: state);
+            break;
+          case 2:
+            bodyContent = InsightsTab(state: state);
+            break;
+          case 3:
+            bodyContent = ShopTab(state: state);
+            break;
+          case 4:
+            bodyContent = ProfileScreen(state: state, isTab: true);
+            break;
+          default:
+            bodyContent = HomeTab(state: state, onTabSelect: _onTabSelect);
+        }
+
+        return Scaffold(
       backgroundColor: Colors.transparent, // Let gradient show through
       body: GlobalGradientBackground(
         child: Stack(
           children: [
-            // Background Blob 1
-            Positioned(
-              top: -60,
-              right: -60,
-              child: Container(
-                width: 200,
-                height: 200,
-                decoration: BoxDecoration(
-                  color: BloomColors.primary.withOpacity(0.08),
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-            // Background Blob 2
-            Positioned(
-              bottom: 100,
-              left: -40,
-              child: Container(
-                width: 160,
-                height: 160,
-                decoration: BoxDecoration(
-                  color: BloomColors.gradientBottom.withOpacity(0.08),
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-
             // Main app content
           SafeArea(
             child: Column(
               children: [
                 // App Bar
-                if (_currentIndex != 3) // hide shell header for profile to avoid duplication
+                if (_currentIndex != 4) // hide shell header for profile to avoid duplication
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     child: Row(
@@ -128,21 +108,23 @@ class _ShellScreenState extends State<ShellScreen> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             IconButton(
-                              icon: const Icon(Icons.auto_awesome, color: BloomColors.primary, size: 22),
-                              tooltip: "Daily Suggestions",
+                              icon: const Icon(Icons.notifications_none, color: BloomColors.primary, size: 24),
+                              tooltip: "Notifications",
                               onPressed: () {
-                                showModalBottomSheet(
-                                  context: context,
-                                  isScrollControlled: true,
-                                  backgroundColor: Colors.transparent,
-                                  builder: (context) => DailySuggestionsDialog(state: state),
-                                );
+                                // TODO: Notification screen
+                              },
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.auto_awesome, color: BloomColors.primary, size: 24),
+                              tooltip: "AI Bestie",
+                              onPressed: () {
+                                Navigator.push(context, MaterialPageRoute(builder: (_) => const AIBestieChatScreen()));
                               },
                             ),
                             const SizedBox(width: 8),
                             GestureDetector(
                               onTap: () {
-                                _onTabSelect(3); // switch to profile tab
+                                _onTabSelect(4); // switch to profile tab
                               },
                               child: Container(
                                 width: 36,
@@ -186,24 +168,7 @@ class _ShellScreenState extends State<ShellScreen> {
         ],
       ),
     ),
-      
-      // Floating Action Button for AI Bestie
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          Navigator.push(context, MaterialPageRoute(builder: (_) => const AIBestieChatScreen()));
-        },
-        backgroundColor: const Color(0xFF9E8FB2), // Match the AI Bestie color
-        icon: const Icon(Icons.auto_awesome, color: Colors.white),
-        label: const Text(
-          "AI Bestie",
-          style: TextStyle(
-            fontFamily: 'Outfit',
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-          ),
-        ),
-      ),
-      
+
       // Bottom Navigation Bar
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
@@ -220,103 +185,96 @@ class _ShellScreenState extends State<ShellScreen> {
               children: [
                 _buildNavItem(0, Icons.home_outlined, Icons.home, "Today"),
                 _buildNavItem(1, Icons.calendar_month_outlined, Icons.calendar_month, "Calendar"),
-                _buildCenterActionButton(),
-                _buildNavItem(2, Icons.shopping_bag_outlined, Icons.shopping_bag, "Shop"),
-                _buildNavItem(3, Icons.person_outline, Icons.person, "Profile"),
+                _buildNavItem(2, Icons.lightbulb_outline, Icons.lightbulb, "Insights"),
+                _buildNavItem(3, Icons.shopping_bag_outlined, Icons.shopping_bag, "Shop"),
+                _buildNavItem(4, Icons.person_outline, Icons.person, "Profile"),
               ],
             ),
           ),
         ),
       ),
+    );
+      },
     );
   }
 
   Widget _buildNavItem(int index, IconData outlineIcon, IconData filledIcon, String label) {
     final isSelected = _currentIndex == index;
-    final color = isSelected ? BloomColors.primary : const Color(0xFFA89B94);
     
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => _onTabSelect(index),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 10),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AnimatedScale(
-              scale: isSelected ? 1.1 : 1.0,
-              duration: const Duration(milliseconds: 150),
-              child: Icon(
-                isSelected ? filledIcon : outlineIcon,
-                color: color,
-                size: 20,
+    return Expanded(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _onTabSelect(index),
+        child: SizedBox(
+          height: 60,
+          child: Center(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeInOut,
+              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (isSelected)
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFFF9CB2), Color(0xFFFF406C)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        border: Border.all(color: Colors.white, width: 2),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFFFF406C).withOpacity(0.35),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                          BoxShadow(
+                            color: Colors.white.withOpacity(0.4),
+                            blurRadius: 4,
+                            offset: const Offset(-2, -2),
+                          ),
+                        ],
+                      ),
+                      child: Center(
+                        child: Icon(
+                          outlineIcon,
+                          color: Colors.white,
+                          size: 22,
+                        ),
+                      ),
+                    )
+                  else
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          outlineIcon,
+                          color: const Color(0xFFA89B94),
+                          size: 22,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          label,
+                          style: const TextStyle(
+                            fontFamily: 'Outfit',
+                            fontSize: 9,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFFA89B94),
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
               ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: TextStyle(
-                fontFamily: 'Outfit',
-                fontSize: 9,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                color: color,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCenterActionButton() {
-    return GestureDetector(
-      onTap: () {
-        showModalBottomSheet(
-          context: context,
-          backgroundColor: Colors.transparent,
-          builder: (context) => Container(
-            padding: const EdgeInsets.all(12),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.monitor_weight_outlined, color: Color(0xFFFC5C82)),
-                  title: const Text("Log Daily Health", style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.bold)),
-                  onTap: () {
-                    Navigator.pop(context);
-                    Navigator.push(context, MaterialPageRoute(builder: (_) => DailyHealthLogScreen(state: widget.state)));
-                  },
-                ),
-                ListTile(
-                  leading: const Icon(Icons.medication_outlined, color: Color(0xFF6B9BFA)),
-                  title: const Text("Add Medicine Reminder", style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.bold)),
-                  onTap: () {
-                    Navigator.pop(context);
-                    showModalBottomSheet(
-                      context: context,
-                      isScrollControlled: true,
-                      backgroundColor: Colors.transparent,
-                      builder: (context) => const ChooseMedicineDialog(),
-                    );
-                  },
-                ),
-              ],
             ),
           ),
-        );
-      },
-      child: Container(
-        margin: const EdgeInsets.only(top: 4),
-        padding: const EdgeInsets.all(12),
-        decoration: const BoxDecoration(
-          color: Color(0xFFFC5C82),
-          shape: BoxShape.circle,
         ),
-        child: const Icon(Icons.add, color: Colors.white, size: 28),
       ),
     );
   }

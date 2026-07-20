@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../models/reminder.dart';
 import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
@@ -147,7 +146,7 @@ class _DailyActivitiesScreenState extends State<DailyActivitiesScreen>
                           const SizedBox(width: 6),
                           Text(
                             _todayLabel(),
-                            style: GoogleFonts.outfit(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white),
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white),
                           ),
                         ],
                       ),
@@ -166,14 +165,14 @@ class _DailyActivitiesScreenState extends State<DailyActivitiesScreen>
                   children: [
                     Text(
                       "Today's Activities",
-                      style: GoogleFonts.outfit(
+                      style: TextStyle(
                         fontSize: 28, fontWeight: FontWeight.w800, color: BloomColors.textDark, height: 1.15,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       "${pending.length} pending · ${done.length} completed",
-                      style: GoogleFonts.outfit(fontSize: 13, color: BloomColors.textMuted),
+                      style: TextStyle(fontSize: 13, color: BloomColors.textMuted),
                     ),
                   ],
                 ),
@@ -228,14 +227,14 @@ class _DailyActivitiesScreenState extends State<DailyActivitiesScreen>
                       const SizedBox(width: 8),
                       Text(
                         "Completed",
-                        style: GoogleFonts.outfit(
+                        style: TextStyle(
                           fontSize: 13, fontWeight: FontWeight.w700, color: BloomColors.textMuted, letterSpacing: 0.8,
                         ),
                       ),
                       const SizedBox(width: 8),
                       Text(
                         '${done.length}',
-                        style: GoogleFonts.outfit(
+                        style: TextStyle(
                           fontSize: 12, fontWeight: FontWeight.w600, color: const Color(0xFF6BCB9B),
                         ),
                       ),
@@ -309,14 +308,14 @@ class _DailyActivitiesScreenState extends State<DailyActivitiesScreen>
                             children: [
                               Text(
                                 'Add New Reminder',
-                                style: GoogleFonts.outfit(
+                                style: TextStyle(
                                   fontSize: 15, fontWeight: FontWeight.w700, color: BloomColors.textDark,
                                 ),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 'Set time, repeat schedule & category',
-                                style: GoogleFonts.outfit(fontSize: 12, color: BloomColors.textMuted),
+                                style: TextStyle(fontSize: 12, color: BloomColors.textMuted),
                               ),
                             ],
                           ),
@@ -472,7 +471,7 @@ class _PendingCardState extends State<_PendingCard>
                         children: [
                           Text(
                             widget.reminder.title,
-                            style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w700, color: BloomColors.textDark),
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: BloomColors.textDark),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -483,7 +482,7 @@ class _PendingCardState extends State<_PendingCard>
                               const SizedBox(width: 4),
                               Text(
                                 widget.formatTime(widget.reminder.scheduled_time),
-                                style: GoogleFonts.outfit(fontSize: 12, color: BloomColors.textMuted),
+                                style: TextStyle(fontSize: 12, color: BloomColors.textMuted),
                               ),
                               const SizedBox(width: 10),
                               Container(
@@ -494,7 +493,7 @@ class _PendingCardState extends State<_PendingCard>
                                 ),
                                 child: Text(
                                   cfg.label,
-                                  style: GoogleFonts.outfit(fontSize: 10, fontWeight: FontWeight.w600, color: cfg.accent),
+                                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: cfg.accent),
                                 ),
                               ),
                             ],
@@ -503,7 +502,7 @@ class _PendingCardState extends State<_PendingCard>
                             const SizedBox(height: 3),
                             Text(
                               widget.reminder.description!,
-                              style: GoogleFonts.outfit(fontSize: 11, color: BloomColors.textMuted),
+                              style: TextStyle(fontSize: 11, color: BloomColors.textMuted),
                               maxLines: 1, overflow: TextOverflow.ellipsis,
                             ),
                           ],
@@ -537,7 +536,7 @@ class _PendingCardState extends State<_PendingCard>
                           children: [
                             const Icon(Icons.check_circle_rounded, color: Colors.white, size: 28),
                             const SizedBox(height: 2),
-                            Text("Mark Done", style: GoogleFonts.outfit(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
+                            Text("Mark Done", style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
                           ],
                         ),
                       ),
@@ -600,7 +599,7 @@ class _DoneCard extends StatelessWidget {
                   children: [
                     Text(
                       reminder.title,
-                      style: GoogleFonts.outfit(
+                      style: TextStyle(
                         fontSize: 14, fontWeight: FontWeight.w600,
                         color: BloomColors.textMuted,
                         decoration: TextDecoration.lineThrough,
@@ -611,7 +610,7 @@ class _DoneCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       formatTime(reminder.scheduled_time),
-                      style: GoogleFonts.outfit(fontSize: 11, color: BloomColors.textMuted.withOpacity(0.6)),
+                      style: TextStyle(fontSize: 11, color: BloomColors.textMuted.withOpacity(0.6)),
                     ),
                   ],
                 ),
@@ -696,12 +695,12 @@ class _ReminderDetailSheet extends StatelessWidget {
                       children: [
                         Text(
                           cfg.label.toUpperCase(),
-                          style: GoogleFonts.outfit(fontSize: 10, fontWeight: FontWeight.w700, color: cfg.accent, letterSpacing: 1.2),
+                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: cfg.accent, letterSpacing: 1.2),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           reminder.title,
-                          style: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.w800, color: BloomColors.textDark, height: 1.2),
+                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: BloomColors.textDark, height: 1.2),
                         ),
                       ],
                     ),
@@ -718,7 +717,7 @@ class _ReminderDetailSheet extends StatelessWidget {
                         children: [
                           const Icon(Icons.check_circle_rounded, color: Color(0xFF6BCB9B), size: 14),
                           const SizedBox(width: 4),
-                          Text('Done', style: GoogleFonts.outfit(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF6BCB9B))),
+                          Text('Done', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF6BCB9B))),
                         ],
                       ),
                     ),
@@ -729,7 +728,7 @@ class _ReminderDetailSheet extends StatelessWidget {
                 const SizedBox(height: 16),
                 Text(
                   reminder.description!,
-                  style: GoogleFonts.outfit(fontSize: 14, color: BloomColors.textMuted, height: 1.5),
+                  style: TextStyle(fontSize: 14, color: BloomColors.textMuted, height: 1.5),
                 ),
               ],
 
@@ -768,7 +767,7 @@ class _ReminderDetailSheet extends StatelessWidget {
                         children: [
                           const Icon(Icons.check_rounded, color: Colors.white, size: 22),
                           const SizedBox(width: 10),
-                          Text('Mark as Done', style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
+                          Text('Mark as Done', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
                         ],
                       ),
                     ),
@@ -779,7 +778,7 @@ class _ReminderDetailSheet extends StatelessWidget {
                   width: double.infinity,
                   child: TextButton(
                     onPressed: () => Navigator.pop(context),
-                    child: Text('Close', style: GoogleFonts.outfit(fontSize: 14, color: BloomColors.textMuted)),
+                    child: Text('Close', style: TextStyle(fontSize: 14, color: BloomColors.textMuted)),
                   ),
                 ),
             ],
@@ -809,7 +808,7 @@ class _InfoChip extends StatelessWidget {
         children: [
           Icon(icon, size: 14, color: BloomColors.primary),
           const SizedBox(width: 6),
-          Text(label, style: GoogleFonts.outfit(fontSize: 12, fontWeight: FontWeight.w600, color: BloomColors.textDark)),
+          Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: BloomColors.textDark)),
         ],
       ),
     );
@@ -839,7 +838,7 @@ class _HintBadge extends StatelessWidget {
           Expanded(
             child: Text(
               'Swipe up on a card to mark it done, or tap to view details.',
-              style: GoogleFonts.outfit(fontSize: 12, color: BloomColors.textDark, height: 1.4),
+              style: TextStyle(fontSize: 12, color: BloomColors.textDark, height: 1.4),
             ),
           ),
         ],
@@ -872,9 +871,9 @@ class _EmptyState extends StatelessWidget {
             child: Icon(icon, color: Colors.white, size: 38),
           ),
           const SizedBox(height: 18),
-          Text(title, style: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.w800, color: BloomColors.textDark)),
+          Text(title, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: BloomColors.textDark)),
           const SizedBox(height: 6),
-          Text(subtitle, textAlign: TextAlign.center, style: GoogleFonts.outfit(fontSize: 13, color: BloomColors.textMuted, height: 1.5)),
+          Text(subtitle, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: BloomColors.textMuted, height: 1.5)),
           const SizedBox(height: 40),
         ],
       ),
@@ -948,7 +947,7 @@ class _AddReminderFABState extends State<_AddReminderFAB>
               const SizedBox(width: 8),
               Text(
                 'Add Reminder',
-                style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white),
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white),
               ),
             ],
           ),

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../models/article.dart';
 import '../../state/bloom_state.dart';
@@ -68,7 +67,7 @@ class _ArticleListScreenState extends State<ArticleListScreen> {
           onPressed: () => Navigator.pop(context),
         ),
         title: Text('Articles & Guides',
-            style: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.bold, color: BloomColors.textDark)),
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: BloomColors.textDark)),
         centerTitle: true,
       ),
       body: Column(
@@ -102,7 +101,7 @@ class _ArticleListScreenState extends State<ArticleListScreen> {
                           const SizedBox(width: 6),
                           Text(
                             p['label'] as String,
-                            style: GoogleFonts.outfit(
+                            style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                               color: isSelected ? Colors.white : BloomColors.textMuted,
@@ -127,10 +126,10 @@ class _ArticleListScreenState extends State<ArticleListScreen> {
                         const Text('📖', style: TextStyle(fontSize: 56)),
                         const SizedBox(height: 16),
                         Text('No articles available yet',
-                            style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: BloomColors.textDark)),
+                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: BloomColors.textDark)),
                         const SizedBox(height: 8),
                         Text('Check back soon!',
-                            style: GoogleFonts.outfit(color: BloomColors.textMuted)),
+                            style: TextStyle(color: BloomColors.textMuted)),
                       ],
                     ),
                   )
@@ -142,7 +141,7 @@ class _ArticleListScreenState extends State<ArticleListScreen> {
                             const Text('🔍', style: TextStyle(fontSize: 56)),
                             const SizedBox(height: 16),
                             Text('No articles for this phase',
-                                style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: BloomColors.textDark)),
+                                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: BloomColors.textDark)),
                           ],
                         ),
                       )
@@ -168,7 +167,7 @@ class _ArticleListScreenState extends State<ArticleListScreen> {
                                     const SizedBox(width: 10),
                                     Text(
                                       entry.key,
-                                      style: GoogleFonts.outfit(
+                                      style: TextStyle(
                                         fontSize: 18,
                                         fontWeight: FontWeight.bold,
                                         color: BloomColors.textDark,
@@ -239,7 +238,7 @@ class _ArticleListScreenState extends State<ArticleListScreen> {
                         ),
                         child: Text(
                           '${phase['emoji']} ${phase['label']}',
-                          style: GoogleFonts.outfit(
+                          style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
                               color: Color(phase['color'] as int)),
@@ -249,13 +248,13 @@ class _ArticleListScreenState extends State<ArticleListScreen> {
                   ),
                   const SizedBox(height: 10),
                   Text(article.title,
-                      style: GoogleFonts.outfit(fontSize: 17, fontWeight: FontWeight.bold, color: BloomColors.textDark, height: 1.3)),
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: BloomColors.textDark, height: 1.3)),
                   if (article.description != null) ...[
                     const SizedBox(height: 6),
                     Text(article.description!,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.outfit(fontSize: 14, color: BloomColors.textMuted, height: 1.5)),
+                        style: TextStyle(fontSize: 14, color: BloomColors.textMuted, height: 1.5)),
                   ],
                   const SizedBox(height: 12),
                   Row(
@@ -264,18 +263,18 @@ class _ArticleListScreenState extends State<ArticleListScreen> {
                         const Icon(Icons.shopping_bag_outlined, size: 14, color: BloomColors.textMuted),
                         const SizedBox(width: 4),
                         Text('${article.products.length} product${article.products.length > 1 ? 's' : ''}',
-                            style: GoogleFonts.outfit(fontSize: 12, color: BloomColors.textMuted)),
+                            style: TextStyle(fontSize: 12, color: BloomColors.textMuted)),
                         const SizedBox(width: 12),
                       ],
                       if (article.extraImages.isNotEmpty) ...[
                         const Icon(Icons.photo_library_outlined, size: 14, color: BloomColors.textMuted),
                         const SizedBox(width: 4),
                         Text('${article.extraImages.length} image${article.extraImages.length > 1 ? 's' : ''}',
-                            style: GoogleFonts.outfit(fontSize: 12, color: BloomColors.textMuted)),
+                            style: TextStyle(fontSize: 12, color: BloomColors.textMuted)),
                         const SizedBox(width: 12),
                       ],
                       const Spacer(),
-                      Text('Read →', style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.bold, color: BloomColors.primary)),
+                      Text('Read →', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: BloomColors.primary)),
                     ],
                   ),
                 ],

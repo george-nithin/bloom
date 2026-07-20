@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../models/subscription_plan.dart';
 import '../../state/bloom_state.dart';
@@ -59,7 +58,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
               onPressed: () => Navigator.pop(context),
             ),
             title: Text('My Subscription',
-                style: GoogleFonts.outfit(
+                style: TextStyle(
                     fontSize: 18, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
           ),
 
@@ -104,10 +103,10 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                             ),
                             const SizedBox(height: 16),
                             Text("Nice! You're now on",
-                                style: GoogleFonts.outfit(fontSize: 14, color: Colors.white.withOpacity(0.8))),
+                                style: TextStyle(fontSize: 14, color: Colors.white.withOpacity(0.8))),
                             const SizedBox(height: 4),
                             Text(plan.name,
-                                style: GoogleFonts.outfit(
+                                style: TextStyle(
                                     fontSize: 28, fontWeight: FontWeight.w900, color: Colors.white)),
                           ],
                         ),
@@ -121,7 +120,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                     // — Current Plan Card —
                     if (!isFree && sub != null) ...[
                       Text('CURRENT PLAN',
-                          style: GoogleFonts.outfit(
+                          style: TextStyle(
                               fontSize: 11, fontWeight: FontWeight.bold, color: const Color(0xFFA89B94), letterSpacing: 1.4)),
                       const SizedBox(height: 10),
                       Container(
@@ -146,7 +145,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: Text(plan.name.toUpperCase(),
-                                    style: GoogleFonts.outfit(
+                                    style: TextStyle(
                                         fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white)),
                               ),
                             ),
@@ -155,7 +154,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                               alignment: Alignment.topLeft,
                               child: Text(
                                 sub.isYearly ? 'Yearly' : 'Monthly',
-                                style: GoogleFonts.outfit(
+                                style: TextStyle(
                                     fontSize: 26, fontWeight: FontWeight.w900, color: const Color(0xFF2D1B14)),
                               ),
                             ),
@@ -164,7 +163,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                               alignment: Alignment.topLeft,
                               child: Text(
                                 'Your subscription renews on ${DateFormat('MMM d, yyyy').format(sub.renewalDate)}',
-                                style: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFFA89B94)),
+                                style: TextStyle(fontSize: 13, color: const Color(0xFFA89B94)),
                               ),
                             ),
                             const SizedBox(height: 16),
@@ -193,7 +192,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
 
                     // — Included Features —
                     Text('INCLUDED IN ${plan.name.toUpperCase()}',
-                        style: GoogleFonts.outfit(
+                        style: TextStyle(
                             fontSize: 11, fontWeight: FontWeight.bold, color: const Color(0xFFA89B94), letterSpacing: 1.4)),
                     const SizedBox(height: 12),
 
@@ -223,7 +222,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                                     const SizedBox(width: 12),
                                     Expanded(
                                       child: Text(f,
-                                          style: GoogleFonts.outfit(
+                                          style: TextStyle(
                                               fontSize: 14, color: const Color(0xFF2D1B14))),
                                     ),
                                   ],
@@ -261,7 +260,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                           ),
                           alignment: Alignment.center,
                           child: Text('✨  Upgrade to Bloom Premium',
-                              style: GoogleFonts.outfit(
+                              style: TextStyle(
                                   fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
                         ),
                       ),
@@ -281,7 +280,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                           ),
                           alignment: Alignment.center,
                           child: Text('Cancel Subscription',
-                              style: GoogleFonts.outfit(
+                              style: TextStyle(
                                   fontSize: 15, fontWeight: FontWeight.w600, color: const Color(0xFFD94F4F))),
                         ),
                       ),
@@ -309,7 +308,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                           ),
                           alignment: Alignment.center,
                           child: Text('✨  Explore Bloom Plans',
-                              style: GoogleFonts.outfit(
+                              style: TextStyle(
                                   fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
                         ),
                       ),
@@ -341,10 +340,10 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(plan.name,
-                    style: GoogleFonts.outfit(
+                    style: TextStyle(
                         fontSize: 20, fontWeight: FontWeight.w900, color: Colors.white)),
                 Text(isFree ? 'Your free plan' : plan.tagline,
-                    style: GoogleFonts.outfit(fontSize: 13, color: Colors.white.withOpacity(0.8))),
+                    style: TextStyle(fontSize: 13, color: Colors.white.withOpacity(0.8))),
               ],
             ),
           ),
@@ -359,16 +358,16 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text('Cancel Subscription?',
-            style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 18)),
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
         content: Text(
           'You will lose access to all premium features at the end of your billing period. Are you sure?',
-          style: GoogleFonts.outfit(fontSize: 14, color: const Color(0xFF2D1B14)),
+          style: TextStyle(fontSize: 14, color: const Color(0xFF2D1B14)),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: Text('Keep Plan',
-                style: GoogleFonts.outfit(color: const Color(0xFF6BCB9B), fontWeight: FontWeight.bold)),
+                style: TextStyle(color: const Color(0xFF6BCB9B), fontWeight: FontWeight.bold)),
           ),
           TextButton(
             onPressed: () async {
@@ -378,7 +377,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
               Navigator.pop(context);
             },
             child: Text('Cancel Subscription',
-                style: GoogleFonts.outfit(color: const Color(0xFFD94F4F), fontWeight: FontWeight.bold)),
+                style: TextStyle(color: const Color(0xFFD94F4F), fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -402,10 +401,10 @@ class _PlanInfoTile extends StatelessWidget {
           Row(children: [
             Icon(icon, size: 14, color: const Color(0xFFA89B94)),
             const SizedBox(width: 4),
-            Text(label, style: GoogleFonts.outfit(fontSize: 11, color: const Color(0xFFA89B94), fontWeight: FontWeight.bold)),
+            Text(label, style: TextStyle(fontSize: 11, color: const Color(0xFFA89B94), fontWeight: FontWeight.bold)),
           ]),
           const SizedBox(height: 4),
-          Text(value, style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w700, color: const Color(0xFF2D1B14))),
+          Text(value, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: const Color(0xFF2D1B14))),
         ],
       ),
     );

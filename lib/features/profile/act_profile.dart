@@ -12,11 +12,14 @@ import '../squad/act_my_squad.dart';
 import '../subscription/act_subscription_plans.dart';
 import '../subscription/act_my_subscription.dart';
 import '../../models/subscription_plan.dart';
+import '../achievements/act_achievements.dart';
+
 class ProfileScreen extends StatefulWidget {
   final BloomState state;
   final bool isTab;
 
-  const ProfileScreen({Key? key, required this.state, this.isTab = false}) : super(key: key);
+  const ProfileScreen({Key? key, required this.state, this.isTab = false})
+    : super(key: key);
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -55,8 +58,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (isFree) {
       // Upgrade prompt for free users
       return GestureDetector(
-        onTap: () => Navigator.push(context,
-            MaterialPageRoute(builder: (_) => SubscriptionPlansScreen(state: widget.state))),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => SubscriptionPlansScreen(state: widget.state),
+          ),
+        ),
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -87,15 +94,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Unlock Bloom Premium',
-                        style: const TextStyle(fontFamily: 'Outfit', fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
+                    Text(
+                      'Unlock Bloom Premium',
+                      style: const TextStyle(
+                        fontFamily: 'Outfit',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
                     const SizedBox(height: 2),
-                    Text('AI insights, Groups, unlimited tracking & more',
-                        style: TextStyle(fontFamily: 'Outfit', fontSize: 12, color: Colors.white.withOpacity(0.85))),
+                    Text(
+                      'AI insights, Groups, unlimited tracking & more',
+                      style: TextStyle(
+                        fontFamily: 'Outfit',
+                        fontSize: 12,
+                        color: Colors.white.withOpacity(0.85),
+                      ),
+                    ),
                   ],
                 ),
               ),
-              const Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 16),
+              const Icon(
+                Icons.arrow_forward_ios_rounded,
+                color: Colors.white,
+                size: 16,
+              ),
             ],
           ),
         ),
@@ -104,8 +128,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     // Subscribed user — show plan badge + manage
     return GestureDetector(
-      onTap: () => Navigator.push(context,
-          MaterialPageRoute(builder: (_) => MySubscriptionScreen(state: widget.state))),
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => MySubscriptionScreen(state: widget.state),
+        ),
+      ),
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
@@ -127,10 +155,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(plan.name,
-                      style: const TextStyle(fontFamily: 'Outfit', fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
-                  Text(plan.tagline,
-                      style: TextStyle(fontFamily: 'Outfit', fontSize: 12, color: Colors.white.withOpacity(0.85))),
+                  Text(
+                    plan.name,
+                    style: const TextStyle(
+                      fontFamily: 'Outfit',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                  Text(
+                    plan.tagline,
+                    style: TextStyle(
+                      fontFamily: 'Outfit',
+                      fontSize: 12,
+                      color: Colors.white.withOpacity(0.85),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -140,8 +181,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 color: Colors.white.withOpacity(0.2),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Text('Manage',
-                  style: const TextStyle(fontFamily: 'Outfit', fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white)),
+              child: Text(
+                'Manage',
+                style: const TextStyle(
+                  fontFamily: 'Outfit',
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+              ),
             ),
           ],
         ),
@@ -197,7 +245,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
             color: Color(0xFFA89B94),
           ),
         ),
-        trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: Color(0xFFD0C0C0)),
+        trailing: const Icon(
+          Icons.arrow_forward_ios_rounded,
+          size: 16,
+          color: Color(0xFFD0C0C0),
+        ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         onTap: onTap,
       ),
@@ -209,25 +261,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final user = widget.state.currentUser;
 
     return Scaffold(
-      backgroundColor: widget.isTab ? Colors.transparent : BloomColors.scaffoldBg,
-      appBar: widget.isTab ? null : AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Color(0xFF2D1B14)),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          "My Profile",
-          style: TextStyle(
-            fontFamily: 'Outfit',
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF2D1B14),
-          ),
-        ),
-        centerTitle: true,
-      ),
+      backgroundColor: widget.isTab
+          ? Colors.transparent
+          : BloomColors.scaffoldBg,
+      appBar: widget.isTab
+          ? null
+          : AppBar(
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back, color: Color(0xFF2D1B14)),
+                onPressed: () => Navigator.pop(context),
+              ),
+              title: const Text(
+                "My Profile",
+                style: TextStyle(
+                  fontFamily: 'Outfit',
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF2D1B14),
+                ),
+              ),
+              centerTitle: true,
+            ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
         child: Column(
@@ -279,7 +335,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 fontFamily: 'Outfit',
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: user != null ? const Color(0xFF6BCB9B) : const Color(0xFFA89B94),
+                color: user != null
+                    ? const Color(0xFF6BCB9B)
+                    : const Color(0xFFA89B94),
               ),
             ),
             const SizedBox(height: 32),
@@ -330,13 +388,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           decoration: InputDecoration(
                             filled: true,
                             fillColor: BloomColors.scaffoldBg,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
                             enabledBorder: OutlineInputBorder(
-                              borderSide: const BorderSide(color: Color(0xFFF0E0DA), width: 1.5),
+                              borderSide: const BorderSide(
+                                color: Color(0xFFF0E0DA),
+                                width: 1.5,
+                              ),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             focusedBorder: OutlineInputBorder(
-                              borderSide: const BorderSide(color: BloomColors.primary, width: 1.5),
+                              borderSide: const BorderSide(
+                                color: BloomColors.primary,
+                                width: 1.5,
+                              ),
                               borderRadius: BorderRadius.circular(12),
                             ),
                           ),
@@ -356,19 +423,42 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: BloomColors.primary,
                           foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 14,
+                          ),
                           elevation: 0,
                         ),
                         child: const Text(
                           "Save",
-                          style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                            fontFamily: 'Outfit',
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ],
               ),
+            ),
+
+            _buildMenuItem(
+              icon: Icons.star_rounded,
+              iconColor: const Color(0xFFF9A8D4),
+              title: "Achievements",
+              subtitle: "Celebrate your wellness milestones",
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => AchievementsScreen(state: widget.state),
+                  ),
+                );
+              },
             ),
 
             _buildMenuItem(
@@ -379,7 +469,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => MyDetailsScreen(state: widget.state)),
+                  MaterialPageRoute(
+                    builder: (context) => MyDetailsScreen(state: widget.state),
+                  ),
                 ).then((_) {
                   setState(() {}); // Refresh when returning
                 });
@@ -390,9 +482,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               icon: Icons.flag_rounded,
               iconColor: const Color(0xFFFC5C82),
               title: "Current Goal",
-              subtitle: widget.state.isPregnant 
-                ? "Pregnancy Journey" 
-                : widget.state.isPostpartum 
+              subtitle: widget.state.isPregnant
+                  ? "Pregnancy Journey"
+                  : widget.state.isPostpartum
                   ? "Postpartum Journey"
                   : "Cycle Tracking",
               onTap: () {
@@ -425,11 +517,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => SavedProductsScreen(state: widget.state)),
+                  MaterialPageRoute(
+                    builder: (context) =>
+                        SavedProductsScreen(state: widget.state),
+                  ),
                 );
               },
             ),
-            
+
             _buildMenuItem(
               icon: Icons.alarm,
               title: "Reminders",
@@ -438,7 +533,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => RemindersScreen(state: widget.state)),
+                  MaterialPageRoute(
+                    builder: (context) => RemindersScreen(state: widget.state),
+                  ),
                 );
               },
             ),
@@ -451,7 +548,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => HabitsScreen(state: widget.state)),
+                  MaterialPageRoute(
+                    builder: (context) => HabitsScreen(state: widget.state),
+                  ),
                 );
               },
             ),
@@ -470,7 +569,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         backgroundColor: Colors.transparent,
                         elevation: 0,
                         leading: IconButton(
-                          icon: const Icon(Icons.arrow_back, color: Color(0xFF2D1B14)),
+                          icon: const Icon(
+                            Icons.arrow_back,
+                            color: Color(0xFF2D1B14),
+                          ),
                           onPressed: () => Navigator.pop(context),
                         ),
                       ),
@@ -489,7 +591,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => MySquadScreen(state: widget.state)),
+                  MaterialPageRoute(
+                    builder: (context) => MySquadScreen(state: widget.state),
+                  ),
                 );
               },
             ),
@@ -502,7 +606,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => WeightAnalyticsScreen(state: widget.state)),
+                  MaterialPageRoute(
+                    builder: (context) =>
+                        WeightAnalyticsScreen(state: widget.state),
+                  ),
                 );
               },
             ),
@@ -547,7 +654,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       color: BloomColors.primary.withOpacity(0.1),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.notifications_active_rounded, color: BloomColors.primary),
+                    child: const Icon(
+                      Icons.notifications_active_rounded,
+                      color: BloomColors.primary,
+                    ),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
@@ -576,12 +686,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   CupertinoSwitch(
                     value: widget.state.notificationsEnabled,
-                    activeColor: BloomColors.primary,
+                    activeTrackColor: BloomColors.primary,
                     onChanged: (bool value) {
                       widget.state.updateNotificationsEnabled(value);
                       setState(() {});
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(value ? "Notifications enabled! 🌸" : "Notifications paused 🤫")),
+                        SnackBar(
+                          content: Text(
+                            value
+                                ? "Notifications enabled! 🌸"
+                                : "Notifications paused 🤫",
+                          ),
+                        ),
                       );
                     },
                   ),
@@ -596,9 +712,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: TextButton.icon(
                   onPressed: () {
                     widget.state.signOut();
-                    Navigator.pop(context);
+                    if (!widget.isTab && Navigator.canPop(context)) {
+                      Navigator.pop(context);
+                    }
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text("Logged out successfully, bestie")),
+                      const SnackBar(
+                        content: Text("Logged out successfully, bestie"),
+                      ),
                     );
                   },
                   icon: const Icon(Icons.logout, color: BloomColors.primary),
@@ -616,7 +736,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     backgroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
-                      side: BorderSide(color: BloomColors.primary.withOpacity(0.3)),
+                      side: BorderSide(
+                        color: BloomColors.primary.withOpacity(0.3),
+                      ),
                     ),
                   ),
                 ),
@@ -653,7 +775,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const SizedBox(height: 16),
               ListTile(
-                title: const Text("Cycle Tracking", style: TextStyle(fontFamily: 'Outfit')),
+                title: const Text(
+                  "Cycle Tracking",
+                  style: TextStyle(fontFamily: 'Outfit'),
+                ),
                 leading: const Icon(Icons.loop, color: BloomColors.primary),
                 onTap: () {
                   state.updatePregnancyState(false, null);
@@ -663,8 +788,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 },
               ),
               ListTile(
-                title: const Text("Pregnancy", style: TextStyle(fontFamily: 'Outfit')),
-                leading: const Icon(Icons.pregnant_woman, color: BloomColors.primary),
+                title: const Text(
+                  "Pregnancy",
+                  style: TextStyle(fontFamily: 'Outfit'),
+                ),
+                leading: const Icon(
+                  Icons.pregnant_woman,
+                  color: BloomColors.primary,
+                ),
                 onTap: () {
                   state.updatePregnancyState(true, DateTime.now());
                   state.updatePostpartumState(false, null);
@@ -673,8 +804,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 },
               ),
               ListTile(
-                title: const Text("Postpartum", style: TextStyle(fontFamily: 'Outfit')),
-                leading: const Icon(Icons.baby_changing_station, color: BloomColors.primary),
+                title: const Text(
+                  "Postpartum",
+                  style: TextStyle(fontFamily: 'Outfit'),
+                ),
+                leading: const Icon(
+                  Icons.baby_changing_station,
+                  color: BloomColors.primary,
+                ),
                 onTap: () {
                   state.updatePostpartumState(true, DateTime.now());
                   state.updatePregnancyState(false, null);

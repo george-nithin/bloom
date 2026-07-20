@@ -1,10 +1,10 @@
 import '../../theme/bloom_theme.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../state/bloom_state.dart';
 import '../../widgets/journal_dialog.dart';
 import '../../widgets/generic_modals.dart';
+import '../../services/analytics_service.dart';
 
 class JournalTab extends StatefulWidget {
   final BloomState state;
@@ -139,7 +139,7 @@ class _JournalTabState extends State<JournalTab> {
                         const SizedBox(width: 8),
                         Text(
                           "Private Diary",
-                          style: GoogleFonts.outfit(
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                             color: activeTheme.id == 'midnight' ? Colors.white : const Color(0xFF2D1B14),
@@ -167,6 +167,7 @@ class _JournalTabState extends State<JournalTab> {
                         ),
                         ElevatedButton.icon(
                           onPressed: () {
+                            AnalyticsService.logEvent(eventType: 'open_new_journal_entry');
                             showModalBottomSheet(
                               context: context,
                               isScrollControlled: true,
@@ -193,7 +194,6 @@ class _JournalTabState extends State<JournalTab> {
                 // Search field
                 TextField(
                   style: TextStyle(
-                    fontFamily: 'Outfit',
                     fontSize: 13,
                     color: activeTheme.id == 'midnight' ? Colors.white : const Color(0xFF2D1B14),
                   ),
@@ -257,7 +257,6 @@ class _JournalTabState extends State<JournalTab> {
                             child: Text(
                               tag == "All" ? "All Entries" : "#$tag",
                               style: TextStyle(
-                                fontFamily: 'Outfit',
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
                                 color: isSelected ? Colors.white : (activeTheme.id == 'midnight' ? Colors.white70 : const Color(0xFF2D1B14)),
@@ -288,7 +287,6 @@ class _JournalTabState extends State<JournalTab> {
                                 "No entries found.\nSpill your thoughts, bestie.",
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  fontFamily: 'Outfit',
                                   fontSize: 13,
                                   height: 1.6,
                                   color: activeTheme.id == 'midnight' ? Colors.white70 : const Color(0xFFA89B94),
@@ -362,7 +360,7 @@ class _JournalTabState extends State<JournalTab> {
                                                 const SizedBox(width: 8),
                                                 Text(
                                                   dateLabel,
-                                                  style: GoogleFonts.outfit(
+                                                  style: TextStyle(
                                                     fontSize: 11,
                                                     fontWeight: FontWeight.bold,
                                                     color: textColor.withOpacity(0.6),
@@ -381,7 +379,7 @@ class _JournalTabState extends State<JournalTab> {
                                                   const SizedBox(width: 2),
                                                   Text(
                                                     entry.location!,
-                                                    style: GoogleFonts.outfit(
+                                                    style: TextStyle(
                                                       fontSize: 10,
                                                       color: textColor.withOpacity(0.5),
                                                     ),
@@ -407,12 +405,12 @@ class _JournalTabState extends State<JournalTab> {
                                         Text(
                                           entry.title,
                                           style: isCaveat
-                                              ? GoogleFonts.caveat(
+                                              ? TextStyle(fontFamily: 'Caveat', 
                                                   fontSize: 22,
                                                   fontWeight: FontWeight.bold,
                                                   color: textColor,
                                                 )
-                                              : GoogleFonts.outfit(
+                                              : TextStyle(
                                                   fontSize: 14,
                                                   fontWeight: FontWeight.bold,
                                                   color: textColor,
@@ -424,12 +422,12 @@ class _JournalTabState extends State<JournalTab> {
                                         Text(
                                           entry.desc,
                                           style: isCaveat
-                                              ? GoogleFonts.caveat(
+                                              ? TextStyle(fontFamily: 'Caveat', 
                                                   fontSize: 19,
                                                   height: 1.25,
                                                   color: textColor.withOpacity(0.85),
                                                 )
-                                              : GoogleFonts.outfit(
+                                              : TextStyle(
                                                   fontSize: 12.5,
                                                   height: 1.5,
                                                   color: textColor.withOpacity(0.85),
@@ -450,7 +448,7 @@ class _JournalTabState extends State<JournalTab> {
                                                 ),
                                                 child: Text(
                                                   "#$tag",
-                                                  style: GoogleFonts.outfit(
+                                                  style: TextStyle(
                                                     fontSize: 9,
                                                     fontWeight: FontWeight.bold,
                                                     color: accentColor,

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../theme/bloom_theme.dart';
 import '../../state/bloom_state.dart';
-import '../../widgets/generic_modals.dart';
 import '../../widgets/self_care_dialog.dart';
 import '../../models/self_care_log.dart';
 
@@ -70,7 +69,6 @@ class _HabitsScreenState extends State<HabitsScreen> {
         title: const Text(
           "Habits & Self-Care",
           style: TextStyle(
-            fontFamily: 'Outfit',
             fontSize: 20,
             fontWeight: FontWeight.bold,
             color: Color(0xFF2D1B14),
@@ -107,7 +105,6 @@ class _HabitsScreenState extends State<HabitsScreen> {
                       const Text(
                         "Self-Care Progress",
                         style: TextStyle(
-                          fontFamily: 'Outfit',
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
                           color: Color(0xFF2D1B14),
@@ -116,7 +113,6 @@ class _HabitsScreenState extends State<HabitsScreen> {
                       Text(
                         "$pct%",
                         style: const TextStyle(
-                          fontFamily: 'Outfit',
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
                           color: BloomColors.primary,
@@ -143,7 +139,6 @@ class _HabitsScreenState extends State<HabitsScreen> {
             const Text(
               "DAILY TRACKERS",
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 10,
                 fontWeight: FontWeight.bold,
                 color: Color(0xFFA89B94),
@@ -196,7 +191,6 @@ class _HabitsScreenState extends State<HabitsScreen> {
                             Text(
                               c.name,
                               style: const TextStyle(
-                                fontFamily: 'Outfit',
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
                                 color: Color(0xFF2D1B14),
@@ -208,7 +202,6 @@ class _HabitsScreenState extends State<HabitsScreen> {
                                 Text(
                                   c.freq,
                                   style: const TextStyle(
-                                    fontFamily: 'Outfit',
                                     fontSize: 10,
                                     color: Color(0xFFA89B94),
                                   ),
@@ -220,7 +213,6 @@ class _HabitsScreenState extends State<HabitsScreen> {
                                   Text(
                                     "$streak streak",
                                     style: const TextStyle(
-                                      fontFamily: 'Outfit',
                                       fontSize: 10,
                                       fontWeight: FontWeight.bold,
                                       color: BloomColors.primary,
@@ -282,7 +274,6 @@ class _HabitsScreenState extends State<HabitsScreen> {
                 const Text(
                   "MY SELF-CARE ROUTINES",
                   style: TextStyle(
-                    fontFamily: 'Outfit',
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
                     color: Color(0xFFA89B94),
@@ -324,7 +315,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
                       Text(
                         "No custom routines scheduled yet.\nTap 'Add Routine' to start tracking streak rewards!",
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontFamily: 'Outfit', fontSize: 11, color: Color(0xFFA89B94)),
+                        style: TextStyle(fontSize: 11, color: Color(0xFFA89B94)),
                       ),
                     ],
                   ),
@@ -391,12 +382,12 @@ class _HabitsScreenState extends State<HabitsScreen> {
                             children: [
                               Text(
                                 log.activityName,
-                                style: const TextStyle(fontFamily: 'Outfit', fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF2D1B14)),
+                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF2D1B14)),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 "Every ${log.frequencyDays} days  •  Next due: ${log.nextDue}",
-                                style: const TextStyle(fontFamily: 'Outfit', fontSize: 10, color: Color(0xFFA89B94)),
+                                style: const TextStyle(fontSize: 10, color: Color(0xFFA89B94)),
                               ),
                             ],
                           ),

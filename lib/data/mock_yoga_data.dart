@@ -1,6 +1,70 @@
 import '../models/yoga_models.dart';
 
+class WeeklyChallengeDay {
+  final String dayName;
+  final String title;
+  final bool isCompleted;
+  final int durationMinutes;
+  final int calories;
+  final int xp;
+
+  const WeeklyChallengeDay({
+    required this.dayName,
+    required this.title,
+    required this.isCompleted,
+    required this.durationMinutes,
+    required this.calories,
+    required this.xp,
+  });
+}
+
+class WeeklyChallenge {
+  final int weekNumber;
+  final List<WeeklyChallengeDay> days;
+  final double completionPercentage;
+
+  const WeeklyChallenge({
+    required this.weekNumber,
+    required this.days,
+    required this.completionPercentage,
+  });
+
+  int get daysCompleted => days.where((d) => d.isCompleted).length;
+  int get totalMinutes => days.fold(0, (sum, d) => sum + d.durationMinutes);
+  int get totalCalories => days.fold(0, (sum, d) => sum + d.calories);
+  int get totalXp => days.fold(0, (sum, d) => sum + d.xp);
+}
 class MockYogaData {
+  static const WeeklyChallenge mockWeeklyChallenge = WeeklyChallenge(
+    weekNumber: 42,
+    completionPercentage: 0.42,
+    days: [
+      WeeklyChallengeDay(dayName: 'Monday', title: 'Morning Stretch', isCompleted: true, durationMinutes: 15, calories: 50, xp: 50),
+      WeeklyChallengeDay(dayName: 'Tuesday', title: 'Hip Opening', isCompleted: true, durationMinutes: 20, calories: 75, xp: 60),
+      WeeklyChallengeDay(dayName: 'Wednesday', title: 'Core Balance', isCompleted: true, durationMinutes: 25, calories: 100, xp: 80),
+      WeeklyChallengeDay(dayName: 'Thursday', title: 'Breathing Exercise', isCompleted: false, durationMinutes: 10, calories: 30, xp: 40),
+      WeeklyChallengeDay(dayName: 'Friday', title: 'Evening Relaxation', isCompleted: false, durationMinutes: 20, calories: 60, xp: 70),
+      WeeklyChallengeDay(dayName: 'Saturday', title: 'Power Vinyasa', isCompleted: false, durationMinutes: 45, calories: 250, xp: 150),
+      WeeklyChallengeDay(dayName: 'Sunday', title: 'Recovery Yoga', isCompleted: false, durationMinutes: 30, calories: 120, xp: 100),
+    ],
+  );
+
+  // Mock Analytics Data
+  static const int totalYogaMinutes = 190;
+  
+  static Set<DateTime> get mockCompletedDates {
+    final now = DateTime.now();
+    final dates = <DateTime>{};
+    // Add some random dates in the last 3 months
+    for (int i = 0; i < 90; i++) {
+      if (i % 3 == 0 || i % 7 == 0) { // arbitrary logic to generate dots
+        dates.add(now.subtract(Duration(days: i)));
+      }
+    }
+    // ensure today is not always done just for variation, or add it specifically
+    return dates;
+  }
+
   static const List<YogaCategory> categories = [
     YogaCategory(
       id: 'cat_morning',

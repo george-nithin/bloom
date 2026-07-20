@@ -1,6 +1,5 @@
 import '../theme/bloom_theme.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class NotificationPromoDialog extends StatelessWidget {
   final VoidCallback onTurnOn;
@@ -43,7 +42,7 @@ class NotificationPromoDialog extends StatelessWidget {
                   ),
                   Text(
                     "4/4",
-                    style: GoogleFonts.outfit(
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                       color: const Color(0xFF2D1B14),
@@ -83,7 +82,7 @@ class NotificationPromoDialog extends StatelessWidget {
                             const SizedBox(width: 8),
                             Text(
                               "My Calendar • Now",
-                              style: GoogleFonts.outfit(
+                              style: TextStyle(
                                 fontSize: 12,
                                 color: Colors.grey[600],
                                 fontWeight: FontWeight.w500,
@@ -96,7 +95,7 @@ class NotificationPromoDialog extends StatelessWidget {
                         const SizedBox(height: 12),
                         Text(
                           "Your period is expected to start in 2 days.",
-                          style: GoogleFonts.outfit(
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w500,
                             color: const Color(0xFF2D1B14),
@@ -135,7 +134,7 @@ class NotificationPromoDialog extends StatelessWidget {
               Text(
                 "Stay prepared with timely\nreminders and accurate\npredictions.",
                 textAlign: TextAlign.center,
-                style: GoogleFonts.outfit(
+                style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
                   color: const Color(0xFF2D1B14),
@@ -160,7 +159,7 @@ class NotificationPromoDialog extends StatelessWidget {
                 ),
                 child: Text(
                   "Turn on",
-                  style: GoogleFonts.outfit(
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                   ),

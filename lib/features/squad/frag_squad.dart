@@ -2,7 +2,6 @@ import '../../theme/bloom_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../state/bloom_state.dart';
-import '../auth/act_onboarding.dart';
 import '../../widgets/generic_modals.dart';
 import '../../widgets/add_event_dialog.dart';
 import '../../widgets/create_join_squad_dialog.dart';
@@ -62,7 +61,6 @@ class SquadTab extends StatelessWidget {
                 child: Text(
                   f.name.substring(0, f.name.length.clamp(0, 2)).toUpperCase(),
                   style: const TextStyle(
-                    fontFamily: 'Outfit',
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
@@ -77,7 +75,6 @@ class SquadTab extends StatelessWidget {
                     Text(
                       f.name,
                       style: const TextStyle(
-                        fontFamily: 'Outfit',
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
                         color: Color(0xFF2D1B14),
@@ -98,7 +95,6 @@ class SquadTab extends StatelessWidget {
                         Text(
                           f.status,
                           style: const TextStyle(
-                            fontFamily: 'Outfit',
                             fontSize: 11,
                             color: Color(0xFFA89B94),
                           ),
@@ -151,7 +147,6 @@ class SquadTab extends StatelessWidget {
                   const Text(
                     "Bloom Squad Planner",
                     style: TextStyle(
-                      fontFamily: 'Outfit',
                       fontSize: 18,
                       fontWeight: FontWeight.w900,
                       color: Color(0xFF2D1B14),
@@ -162,7 +157,6 @@ class SquadTab extends StatelessWidget {
                     "Create or join a private group to coordinate events, check cycle alignment, and sync activities with your inner circle.",
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontFamily: 'Outfit',
                       fontSize: 12,
                       height: 1.6,
                       color: Color(0xFFA89B94),
@@ -188,7 +182,7 @@ class SquadTab extends StatelessWidget {
                     ),
                     child: const Text(
                       "Setup My Squad",
-                      style: TextStyle(fontFamily: 'Outfit', fontSize: 13, fontWeight: FontWeight.bold),
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                     ),
                   ),
                 ],
@@ -231,7 +225,6 @@ class SquadTab extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontFamily: 'Outfit',
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
                           color: BloomColors.primary,
@@ -244,7 +237,6 @@ class SquadTab extends StatelessWidget {
                           Text(
                             "Invite Code: ${state.squadInviteCode}",
                             style: const TextStyle(
-                              fontFamily: 'Outfit',
                               fontSize: 13,
                               fontWeight: FontWeight.bold,
                               color: Color(0xFF2D1B14),
@@ -284,7 +276,6 @@ class SquadTab extends StatelessWidget {
                   child: Text(
                     "$cnt members",
                     style: const TextStyle(
-                      fontFamily: 'Outfit',
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
                       color: Color(0xFF2D1B14),
@@ -300,7 +291,6 @@ class SquadTab extends StatelessWidget {
           const Text(
             "INNER CIRCLE ROSTER",
             style: TextStyle(
-              fontFamily: 'Outfit',
               fontSize: 10,
               fontWeight: FontWeight.bold,
               color: Color(0xFFA89B94),
@@ -324,7 +314,6 @@ class SquadTab extends StatelessWidget {
                   Text(
                     "Shared Plans",
                     style: TextStyle(
-                      fontFamily: 'Outfit',
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                       color: Color(0xFF2D1B14),
@@ -424,7 +413,6 @@ class SquadTab extends StatelessWidget {
                             Text(
                               ev.title,
                               style: const TextStyle(
-                                fontFamily: 'Outfit',
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 color: Color(0xFF2D1B14),
@@ -434,7 +422,6 @@ class SquadTab extends StatelessWidget {
                             Text(
                               "$dateLabel — $timeLabel",
                               style: const TextStyle(
-                                fontFamily: 'Outfit',
                                 fontSize: 10,
                                 color: Color(0xFFA89B94),
                               ),
@@ -443,7 +430,6 @@ class SquadTab extends StatelessWidget {
                             Text(
                               "posted by ${ev.by}",
                               style: const TextStyle(
-                                fontFamily: 'Outfit',
                                 fontSize: 10,
                                 color: BloomColors.primary,
                                 fontWeight: FontWeight.w600,
@@ -469,7 +455,6 @@ class SquadTab extends StatelessWidget {
                       "No shared events yet.\nPlan something with your squad.",
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontFamily: 'Outfit',
                         fontSize: 13,
                         height: 1.6,
                         color: Color(0xFFA89B94),
@@ -512,7 +497,6 @@ class SquadTab extends StatelessWidget {
                   const Text(
                     "CONNECTED TO GOOGLE",
                     style: TextStyle(
-                      fontFamily: 'Outfit',
                       fontSize: 9,
                       fontWeight: FontWeight.bold,
                       color: Color(0xFF6BCB9B),
@@ -523,7 +507,6 @@ class SquadTab extends StatelessWidget {
                   Text(
                     user.email ?? '',
                     style: const TextStyle(
-                      fontFamily: 'Outfit',
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                       color: Color(0xFF2D1B14),
@@ -567,7 +550,6 @@ class SquadTab extends StatelessWidget {
               const Text(
                 "Connect to Google Cloud",
                 style: TextStyle(
-                  fontFamily: 'Outfit',
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
                   color: Color(0xFF2D1B14),
@@ -579,7 +561,6 @@ class SquadTab extends StatelessWidget {
           const Text(
             "Link your Google account to back up cycle logs, track active habits, and sync hardcover diaries with the server.",
             style: TextStyle(
-              fontFamily: 'Outfit',
               fontSize: 11,
               color: Color(0xFFA89B94),
               height: 1.4,
@@ -593,7 +574,7 @@ class SquadTab extends StatelessWidget {
             icon: const Icon(Icons.login, size: 14),
             label: const Text(
               "Sign In with Google Account",
-              style: TextStyle(fontFamily: 'Outfit', fontSize: 12, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
             ),
             style: ElevatedButton.styleFrom(
               backgroundColor: BloomColors.primary,

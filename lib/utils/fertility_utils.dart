@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 
 enum FertilityStatus {
   low,
@@ -7,6 +6,7 @@ enum FertilityStatus {
   ovulation,
   predictedPeriod,
   loggedPeriod,
+  irregularPeriod,
   unknown
 }
 
@@ -82,14 +82,25 @@ class FertilityUtils {
 
     final cycleStart = DateTime.parse(currentCycle.startDate);
     
-    // Cycle Day
-    final cycleDay = date.difference(cycleStart).inDays + 1;
+    // Project the cycle start date forward to the cycle containing the queried date
+    int daysSinceLastRealCycleStart = date.difference(cycleStart).inDays;
     
-    // Days since last period
-    final daysSinceLastPeriod = cycleDay - 1;
+    // If we're past the average cycle length, we project future cycles
+    DateTime projectedCycleStart = cycleStart;
+    if (daysSinceLastRealCycleStart >= averageCycleLength) {
+      int cyclesBetween = daysSinceLastRealCycleStart ~/ averageCycleLength;
+      projectedCycleStart = cycleStart.add(Duration(days: cyclesBetween * averageCycleLength));
+    }
+    
+    // Cycle Day relative to the projected cycle start
+    final cycleDay = date.difference(projectedCycleStart).inDays + 1;
+    
+    // Days since last real period (user might want to know this, or relative to projected)
+    // We'll keep it relative to the projected one for consistency in the UI
+    final daysSinceLastPeriod = date.difference(cycleStart).inDays; // Actually, maybe keep this absolute
 
-    // Estimate the end of this cycle based on average cycle length
-    final expectedNextPeriodStart = cycleStart.add(Duration(days: averageCycleLength));
+    // Estimate the end of this projected cycle based on average cycle length
+    final expectedNextPeriodStart = projectedCycleStart.add(Duration(days: averageCycleLength));
     
     // Days until next period
     final daysUntilNextPeriod = expectedNextPeriodStart.difference(date).inDays;
@@ -146,5 +157,29 @@ class FertilityUtils {
       daysSinceLastPeriod: daysSinceLastPeriod,
       pregnancyWeek: pregnancyWeek,
     );
+  }
+
+  /// Predicts the start date of the next period based on cycle history.
+  static DateTime? predictNextPeriodStart({
+    required List<dynamic> cycles,
+    required int averageCycleLength,
+  }) {
+    if (cycles.isEmpty) return null;
+    
+    final sortedCycles = List.from(cycles)..sort((a, b) => b.startDate.compareTo(a.startDate));
+    final lastCycle = sortedCycles.first;
+    final cycleStart = DateTime.parse(lastCycle.startDate);
+    
+    // Simplistic projection based on last cycle + average length
+    // For a more advanced engine, we project forward if we're past the average length
+    int daysSinceLastRealCycleStart = DateTime.now().difference(cycleStart).inDays;
+    DateTime projectedCycleStart = cycleStart;
+    
+    if (daysSinceLastRealCycleStart >= averageCycleLength) {
+      int cyclesBetween = daysSinceLastRealCycleStart ~/ averageCycleLength;
+      projectedCycleStart = cycleStart.add(Duration(days: cyclesBetween * averageCycleLength));
+    }
+    
+    return projectedCycleStart.add(Duration(days: averageCycleLength));
   }
 }

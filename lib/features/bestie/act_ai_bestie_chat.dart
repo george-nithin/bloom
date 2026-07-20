@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../theme/bloom_theme.dart';
 import '../../services/ai_bestie_service.dart';
 
@@ -84,7 +83,7 @@ class _AIBestieChatScreenState extends State<AIBestieChatScreen> {
               children: [
                 Text(
                   "Your Bestie",
-                  style: GoogleFonts.outfit(
+                  style: TextStyle(
                     color: BloomColors.textDark,
                     fontWeight: FontWeight.bold,
                     fontSize: 18,
@@ -92,7 +91,7 @@ class _AIBestieChatScreenState extends State<AIBestieChatScreen> {
                 ),
                 Text(
                   "AI Wellness Companion",
-                  style: GoogleFonts.outfit(
+                  style: TextStyle(
                     color: Colors.grey,
                     fontSize: 12,
                   ),
@@ -142,7 +141,7 @@ class _AIBestieChatScreenState extends State<AIBestieChatScreen> {
                       const SizedBox(width: 8),
                       Text(
                         "Typing...",
-                        style: GoogleFonts.outfit(
+                        style: TextStyle(
                           color: Colors.grey,
                           fontSize: 14,
                         ),
@@ -186,7 +185,7 @@ class _AIBestieChatScreenState extends State<AIBestieChatScreen> {
         child: isUser
             ? Text(
                 msg.content,
-                style: GoogleFonts.outfit(
+                style: TextStyle(
                   color: Colors.white,
                   fontSize: 15,
                 ),
@@ -194,9 +193,9 @@ class _AIBestieChatScreenState extends State<AIBestieChatScreen> {
             : MarkdownBody(
                 data: msg.content,
                 styleSheet: MarkdownStyleSheet(
-                  p: GoogleFonts.outfit(color: BloomColors.textDark, fontSize: 15, height: 1.5),
-                  strong: GoogleFonts.outfit(color: BloomColors.textDark, fontSize: 15, fontWeight: FontWeight.bold),
-                  listBullet: GoogleFonts.outfit(color: BloomColors.primary, fontSize: 15),
+                  p: TextStyle(color: BloomColors.textDark, fontSize: 15, height: 1.5),
+                  strong: TextStyle(color: BloomColors.textDark, fontSize: 15, fontWeight: FontWeight.bold),
+                  listBullet: TextStyle(color: BloomColors.primary, fontSize: 15),
                 ),
               ),
       ),
@@ -226,14 +225,14 @@ class _AIBestieChatScreenState extends State<AIBestieChatScreen> {
               ),
               child: TextField(
                 controller: _controller,
-                style: GoogleFonts.outfit(fontSize: 15),
+                style: TextStyle(fontSize: 15),
                 maxLines: 3,
                 minLines: 1,
                 textInputAction: TextInputAction.send,
                 onSubmitted: (_) => _sendMessage(),
                 decoration: InputDecoration(
                   hintText: "Message Bestie...",
-                  hintStyle: GoogleFonts.outfit(color: Colors.grey.shade500),
+                  hintStyle: TextStyle(color: Colors.grey.shade500),
                   border: InputBorder.none,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 ),

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../models/yoga_session.dart';
 
 class YogaPhaseDetailScreen extends StatelessWidget {
@@ -29,7 +28,7 @@ class YogaPhaseDetailScreen extends StatelessWidget {
             expandedHeight: 250,
             pinned: true,
             flexibleSpace: FlexibleSpaceBar(
-              title: Text(phaseTitle, style: GoogleFonts.outfit(color: Colors.black, fontWeight: FontWeight.bold)),
+              title: Text(phaseTitle, style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
               background: Container(
                 color: color,
                 child: Center(
@@ -48,14 +47,14 @@ class YogaPhaseDetailScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text("Phase Focus", style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold)),
+                  Text("Phase Focus", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
-                  Text("Listen to your body during this phase. Engage in gentle movements that promote circulation without draining energy.", style: GoogleFonts.outfit(color: Colors.black87, height: 1.5)),
+                  Text("Listen to your body during this phase. Engage in gentle movements that promote circulation without draining energy.", style: TextStyle(color: Colors.black87, height: 1.5)),
                   const SizedBox(height: 24),
-                  Text("Recommended Sessions", style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold)),
+                  Text("Recommended Sessions", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 16),
                   if (sessions.isEmpty)
-                    Text("No sessions found for this phase.", style: GoogleFonts.outfit(color: Colors.grey)),
+                    Text("No sessions found for this phase.", style: TextStyle(color: Colors.grey)),
                   ...sessions.map((s) => _buildSessionCard(context, s)).toList(),
                 ],
               ),
@@ -100,14 +99,14 @@ class YogaPhaseDetailScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(session.name, style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 16)),
+                  Text(session.name, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                   const SizedBox(height: 4),
-                  Text("${session.timer} min", style: GoogleFonts.outfit(color: Colors.grey, fontSize: 12)),
+                  Text("${session.timer} min", style: TextStyle(color: Colors.grey, fontSize: 12)),
                   const SizedBox(height: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(color: const Color(0xFFB07FD4), borderRadius: BorderRadius.circular(12)),
-                    child: Text("Start", style: GoogleFonts.outfit(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+                    child: Text("Start", style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
                   )
                 ],
               ),

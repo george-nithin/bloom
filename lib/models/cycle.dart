@@ -5,6 +5,11 @@ class Cycle {
   final int? periodLength;
   final int? cycleLength;
   final String createdAt;
+  
+  // New fields for Irregular Period Tracking
+  final String? predictedStartDate; 
+  final bool? isIrregular;
+  final int? daysDeviation; // negative means early, positive means late
 
   Cycle({
     required this.id,
@@ -13,6 +18,9 @@ class Cycle {
     this.periodLength,
     this.cycleLength,
     required this.createdAt,
+    this.predictedStartDate,
+    this.isIrregular,
+    this.daysDeviation,
   });
 
   Map<String, dynamic> toJson() => {
@@ -27,6 +35,9 @@ class Cycle {
         'cycle_length': cycleLength,
         'createdAt': createdAt,
         'created_at': createdAt,
+        'predictedStartDate': predictedStartDate,
+        'isIrregular': isIrregular,
+        'daysDeviation': daysDeviation,
       };
 
   factory Cycle.fromJson(Map<String, dynamic> json) => Cycle(
@@ -36,5 +47,8 @@ class Cycle {
         periodLength: json['periodLength'] ?? json['period_length'],
         cycleLength: json['cycleLength'] ?? json['cycle_length'],
         createdAt: json['createdAt'] ?? json['created_at'] ?? DateTime.now().toIso8601String(),
+        predictedStartDate: json['predictedStartDate'],
+        isIrregular: json['isIrregular'],
+        daysDeviation: json['daysDeviation'],
       );
 }

@@ -1,16 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../state/bloom_state.dart';
-import '../../widgets/weight_modal.dart';
+import '../../theme/bloom_theme.dart';
+import '../../models/daily_log.dart';
 import '../../widgets/global_gradient_background.dart';
 import 'act_mood_checkin.dart';
-
-/// -----------------------------------------------------------------------
-/// DATA MODELS
-/// To add a new option to any category, just append a `_CategoryItem` to
-/// that section's `items` list in `_categorySections` below — no other
-/// widget changes needed.
-/// -----------------------------------------------------------------------
+import 'act_log_success.dart';
 
 class _CategoryItem {
   final String label;
@@ -29,62 +23,49 @@ class _CategorySection {
   });
 }
 
-/// Everything logged for a single calendar day lives in one of these.
-class _DayLog {
-  String? flow;
-  String? color;
-  String? clots;
-  String? loggedMood;
-  double water;
-  String? weight;
-  String? notes;
-  final List<String> pills;
-  final Map<String, Set<String>> categories;
-
-  _DayLog() : water = 0, pills = [], categories = {};
-
-  Set<String> selectionsFor(String categoryTitle) {
-    return categories.putIfAbsent(categoryTitle, () => <String>{});
-  }
+class _FlowOption {
+  final String id;
+  final String label;
+  final double size;
+  const _FlowOption(this.id, this.label, this.size);
 }
 
 class DailyHealthLogScreen extends StatefulWidget {
   final BloomState state;
+  final DateTime? initialDate;
 
-  const DailyHealthLogScreen({Key? key, required this.state}) : super(key: key);
+  const DailyHealthLogScreen({Key? key, required this.state, this.initialDate}) : super(key: key);
 
   @override
   State<DailyHealthLogScreen> createState() => _DailyHealthLogScreenState();
 }
 
 class _DailyHealthLogScreenState extends State<DailyHealthLogScreen> {
-  DateTime _selectedDate = DateTime.now();
+  late DateTime _selectedDate;
+  late DailyLog _log;
 
-  // One log per calendar day, keyed by "yyyy-M-d".
-  final Map<String, _DayLog> _logs = {};
+  final List<_FlowOption> _flowOptions = const [
+    _FlowOption("spotting", "Spotting", 22),
+    _FlowOption("light", "Light", 28),
+    _FlowOption("medium", "Medium", 34),
+    _FlowOption("heavy", "Heavy", 40),
+  ];
 
-  String get _dateKey =>
-      "${_selectedDate.year}-${_selectedDate.month}-${_selectedDate.day}";
-
-  _DayLog get _currentLog => _logs.putIfAbsent(_dateKey, () => _DayLog());
-
-  // ---------------------------------------------------------------------
-  // CATEGORY DEFINITIONS (append-only — see note above)
-  // ---------------------------------------------------------------------
-
-  static final List<_CategorySection> _categorySections = [
-    _CategorySection(
-      title: "Sex and sex drive",
-      color: const Color(0xFFFC5C82),
-      items: const [
-        _CategoryItem("Didn't have sex", Icons.block),
-        _CategoryItem("Protected sex", Icons.shield),
-        _CategoryItem("Unprotected sex", Icons.lock_open),
-        _CategoryItem("Masturbation", Icons.spa),
-        _CategoryItem("High sex drive", Icons.favorite),
-        _CategoryItem("Low sex drive", Icons.favorite_border),
-      ],
-    ),
+  List<_CategorySection> get _categorySections {
+    final sections = [
+      if (widget.state.isAdult)
+        _CategorySection(
+          title: "Sex and sex drive",
+          color: const Color(0xFFFC5C82),
+          items: const [
+            _CategoryItem("Didn't have sex", Icons.block),
+            _CategoryItem("Protected sex", Icons.shield),
+            _CategoryItem("Unprotected sex", Icons.lock_open),
+            _CategoryItem("Masturbation", Icons.spa),
+            _CategoryItem("High sex drive", Icons.favorite),
+            _CategoryItem("Low sex drive", Icons.favorite_border),
+          ],
+        ),
     _CategorySection(
       title: "Mood",
       color: const Color(0xFFFFA751),
@@ -196,11 +177,28 @@ class _DailyHealthLogScreenState extends State<DailyHealthLogScreen> {
         _CategoryItem("Walking", Icons.directions_walk),
       ],
     ),
-  ];
+    ];
+    return sections;
+  }
 
-  // ---------------------------------------------------------------------
-  // SHARED UI PIECES
-  // ---------------------------------------------------------------------
+  @override
+  void initState() {
+    super.initState();
+    _selectedDate = widget.initialDate ?? DateTime.now();
+    _loadLogForDate();
+  }
+
+  String get _dateKey => "${_selectedDate.year}-${_selectedDate.month}-${_selectedDate.day}";
+
+  void _loadLogForDate() {
+    setState(() {
+      _log = widget.state.getDailyLog(_dateKey);
+    });
+  }
+
+  void _saveLog() {
+    widget.state.addOrUpdateDailyLog(_log);
+  }
 
   Widget _buildDateStrip() {
     return SizedBox(
@@ -217,7 +215,14 @@ class _DailyHealthLogScreenState extends State<DailyHealthLogScreen> {
           final dayName = ["S", "M", "T", "W", "T", "F", "S"][date.weekday % 7];
 
           return GestureDetector(
-            onTap: () => setState(() => _selectedDate = date),
+            onTap: () {
+              // save before switching
+              _saveLog();
+              setState(() {
+                _selectedDate = date;
+              });
+              _loadLogForDate();
+            },
             child: Container(
               width: 50,
               margin: const EdgeInsets.symmetric(horizontal: 4),
@@ -226,7 +231,7 @@ class _DailyHealthLogScreenState extends State<DailyHealthLogScreen> {
                 children: [
                   Text(
                     dayName,
-                    style: GoogleFonts.outfit(
+                    style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
                       color: Colors.black87,
@@ -245,7 +250,7 @@ class _DailyHealthLogScreenState extends State<DailyHealthLogScreen> {
                     alignment: Alignment.center,
                     child: Text(
                       "${date.day < 10 ? '0' : ''}${date.day}",
-                      style: GoogleFonts.outfit(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w500,
                         color: isSelected ? Colors.white : Colors.black87,
@@ -281,7 +286,7 @@ class _DailyHealthLogScreenState extends State<DailyHealthLogScreen> {
         children: [
           Text(
             title,
-            style: GoogleFonts.outfit(
+            style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w600,
               color: Colors.black87,
@@ -294,61 +299,128 @@ class _DailyHealthLogScreenState extends State<DailyHealthLogScreen> {
     );
   }
 
-  Widget _buildCircleToggle({
-    required String label,
-    required Widget iconWidget,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
+  Widget _buildPeriodSection() {
+    if (!_log.isPeriodDay) return const SizedBox.shrink();
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF0F5), // Light pinkish purple to stand out
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFFC5C82).withOpacity(0.3), width: 2),
+      ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Stack(
+          Row(
             children: [
-              Container(
-                width: 70,
-                height: 70,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: const Color(0xFFFFB1CD).withOpacity(0.4),
-                  border: isSelected
-                      ? Border.all(color: const Color(0xFFFC5C82), width: 2)
-                      : null,
+              const Icon(Icons.water_drop, color: Color(0xFFFC5C82)),
+              const SizedBox(width: 8),
+              Text(
+                "Menstrual Phase (Day ${_log.periodDayNumber})",
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFFFC5C82),
                 ),
-                alignment: Alignment.center,
-                child: iconWidget,
               ),
-              if (isSelected)
-                Positioned(
-                  bottom: 0,
-                  right: 0,
-                  child: Container(
-                    decoration: const BoxDecoration(
-                      color: Colors.green,
-                      shape: BoxShape.circle,
-                    ),
-                    padding: const EdgeInsets.all(4),
-                    child: const Icon(
-                      Icons.check,
-                      color: Colors.white,
-                      size: 12,
-                    ),
-                  ),
-                ),
             ],
           ),
-          const SizedBox(height: 8),
-          Text(
-            label,
-            style: GoogleFonts.outfit(fontSize: 14, color: Colors.black87),
+          const SizedBox(height: 16),
+          const Text(
+            "Flow Level",
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF2D1B14),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: _flowOptions.map((opt) {
+              final isSel = _log.flow == opt.id;
+              return GestureDetector(
+                onTap: () {
+                  setState(() {
+                    _log = _log.copyWith(flow: opt.id);
+                  });
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: 70,
+                  height: 80,
+                  decoration: BoxDecoration(
+                    color: isSel ? const Color(0xFFFFE4EC) : Colors.white,
+                    border: Border.all(
+                      color: isSel ? BloomColors.primary : const Color(0xFFF0E0DA),
+                      width: isSel ? 2 : 1,
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.water_drop_rounded,
+                        color: isSel ? BloomColors.primary : const Color(0xFFA89B94),
+                        size: opt.size,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        opt.label,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: isSel ? FontWeight.bold : FontWeight.normal,
+                          color: isSel ? BloomColors.primary : const Color(0xFFA89B94),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 24),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                "Pain Level",
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF2D1B14),
+                ),
+              ),
+              Text(
+                "${_log.painLevel ?? 0}/10",
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: BloomColors.primary,
+                ),
+              ),
+            ],
+          ),
+          Slider(
+            value: (_log.painLevel ?? 0).toDouble(),
+            min: 0,
+            max: 10,
+            activeColor: BloomColors.primary,
+            inactiveColor: const Color(0xFFF0E0DA),
+            onChanged: (val) {
+              setState(() {
+                _log = _log.copyWith(painLevel: val.round());
+              });
+            },
           ),
         ],
       ),
     );
   }
 
-  /// Multi-select pill chip used by every category section below.
   Widget _buildChip({
     required String label,
     required IconData icon,
@@ -391,7 +463,7 @@ class _DailyHealthLogScreenState extends State<DailyHealthLogScreen> {
             const SizedBox(width: 8),
             Text(
               label,
-              style: GoogleFonts.outfit(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
                 color: isSelected ? Colors.white : Colors.black87,
@@ -403,29 +475,27 @@ class _DailyHealthLogScreenState extends State<DailyHealthLogScreen> {
     );
   }
 
-  /// Renders one full category section (title card + wrap of chips) and
-  /// wires its selections into `_currentLog`, so switching dates via the
-  /// strip automatically swaps in that day's picks.
   Widget _buildCategorySection(_CategorySection section) {
-    final selected = _currentLog.selectionsFor(section.title);
     return _buildSectionCard(
       title: section.title,
       child: Wrap(
         spacing: 10,
         runSpacing: 10,
         children: section.items.map((item) {
-          final isSelected = selected.contains(item.label);
+          final isSelected = _log.symptoms.contains(item.label);
           return _buildChip(
             label: item.label,
             icon: item.icon,
             color: section.color,
             isSelected: isSelected,
             onTap: () => setState(() {
+              final newSymptoms = List<String>.from(_log.symptoms);
               if (isSelected) {
-                selected.remove(item.label);
+                newSymptoms.remove(item.label);
               } else {
-                selected.add(item.label);
+                newSymptoms.add(item.label);
               }
+              _log = _log.copyWith(symptoms: newSymptoms);
             }),
           );
         }).toList(),
@@ -434,7 +504,6 @@ class _DailyHealthLogScreenState extends State<DailyHealthLogScreen> {
   }
 
   Widget _buildWaterSection() {
-    final log = _currentLog;
     return _buildSectionCard(
       title: "Water",
       child: Row(
@@ -445,8 +514,8 @@ class _DailyHealthLogScreenState extends State<DailyHealthLogScreen> {
               const Icon(Icons.local_drink, color: Color(0xFF4FC3F7), size: 26),
               const SizedBox(width: 10),
               Text(
-                "${log.water.toStringAsFixed(0)} / 72 fl oz",
-                style: GoogleFonts.outfit(
+                "${_log.waterIntake ?? 0} ml",
+                style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                   color: Colors.black87,
@@ -458,7 +527,10 @@ class _DailyHealthLogScreenState extends State<DailyHealthLogScreen> {
             children: [
               IconButton(
                 onPressed: () => setState(
-                  () => log.water = (log.water - 8).clamp(0, 200).toDouble(),
+                  () {
+                      int current = _log.waterIntake ?? 0;
+                      _log = _log.copyWith(waterIntake: (current - 250).clamp(0, 10000));
+                  }
                 ),
                 icon: const Icon(
                   Icons.remove_circle_outline,
@@ -467,7 +539,10 @@ class _DailyHealthLogScreenState extends State<DailyHealthLogScreen> {
               ),
               IconButton(
                 onPressed: () => setState(
-                  () => log.water = (log.water + 8).clamp(0, 200).toDouble(),
+                  () {
+                      int current = _log.waterIntake ?? 0;
+                      _log = _log.copyWith(waterIntake: (current + 250).clamp(0, 10000));
+                  }
                 ),
                 icon: const Icon(Icons.add_circle, color: Color(0xFFFC5C82)),
               ),
@@ -479,12 +554,11 @@ class _DailyHealthLogScreenState extends State<DailyHealthLogScreen> {
   }
 
   Widget _buildWeightSection() {
-    final log = _currentLog;
     return _buildSectionCard(
       title: "Weight",
       child: GestureDetector(
         onTap: () async {
-          final controller = TextEditingController(text: log.weight ?? '');
+          final controller = TextEditingController(text: _log.weight?.toString() ?? '');
           final result = await showDialog<String>(
             context: context,
             builder: (ctx) => AlertDialog(
@@ -509,19 +583,20 @@ class _DailyHealthLogScreenState extends State<DailyHealthLogScreen> {
               ],
             ),
           );
-          if (result != null)
-            setState(
-              () => log.weight = result.trim().isEmpty ? null : result.trim(),
-            );
+          if (result != null && result.trim().isNotEmpty) {
+            setState(() {
+              _log = _log.copyWith(weight: double.tryParse(result.trim()));
+            });
+          }
         },
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              log.weight == null ? "Log your weight" : "${log.weight} kg",
-              style: GoogleFonts.outfit(
+              _log.weight == null ? "Log your weight" : "${_log.weight} kg",
+              style: TextStyle(
                 fontSize: 16,
-                color: log.weight == null ? Colors.black38 : Colors.black87,
+                color: _log.weight == null ? Colors.black38 : Colors.black87,
               ),
             ),
             const Icon(Icons.edit, color: Colors.black45, size: 20),
@@ -532,33 +607,36 @@ class _DailyHealthLogScreenState extends State<DailyHealthLogScreen> {
   }
 
   Widget _buildPillsSection() {
-    final pills = _currentLog.pills;
     return _buildSectionCard(
       title: "Other pills (non-OC)",
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          const Text(
             "Log other pills you take a day",
-            style: GoogleFonts.outfit(fontSize: 13, color: Colors.black45),
+            style: TextStyle(fontSize: 13, color: Colors.black45),
           ),
           const SizedBox(height: 14),
           Wrap(
             spacing: 10,
             runSpacing: 10,
             children: [
-              ...pills.map(
+              ..._log.medicines.map(
                 (p) => Chip(
                   label: Text(
                     p,
-                    style: GoogleFonts.outfit(
+                    style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
                   backgroundColor: const Color(0xFF4FC3F7).withOpacity(0.18),
                   deleteIcon: const Icon(Icons.close, size: 16),
-                  onDeleted: () => setState(() => pills.remove(p)),
+                  onDeleted: () => setState(() {
+                    final newMeds = List<String>.from(_log.medicines);
+                    newMeds.remove(p);
+                    _log = _log.copyWith(medicines: newMeds);
+                  }),
                 ),
               ),
               GestureDetector(
@@ -588,7 +666,11 @@ class _DailyHealthLogScreenState extends State<DailyHealthLogScreen> {
                     ),
                   );
                   if (result != null && result.trim().isNotEmpty) {
-                    setState(() => pills.add(result.trim()));
+                    setState(() {
+                      final newMeds = List<String>.from(_log.medicines);
+                      newMeds.add(result.trim());
+                      _log = _log.copyWith(medicines: newMeds);
+                    });
                   }
                 },
                 child: Container(
@@ -630,39 +712,18 @@ class _DailyHealthLogScreenState extends State<DailyHealthLogScreen> {
     );
   }
 
-  Widget _buildNotesSection() {
-    return _buildSectionCard(
-      title: "Notes",
-      child: TextFormField(
-        // Rebuilds with fresh initial text whenever the selected date changes.
-        key: ValueKey('notes_$_dateKey'),
-        initialValue: _currentLog.notes ?? '',
-        maxLines: 3,
-        style: GoogleFonts.outfit(fontSize: 14, color: Colors.black87),
-        decoration: InputDecoration(
-          hintText:
-              "Add notes, any extra symptoms, or how you've been feeling.",
-          hintStyle: GoogleFonts.outfit(fontSize: 14, color: Colors.black38),
-          border: InputBorder.none,
-          isCollapsed: true,
-        ),
-        onChanged: (value) => _currentLog.notes = value,
-      ),
-    );
-  }
-
   Widget _buildApplyButton() {
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton(
         onPressed: () {
-          // TODO: wire this up to BloomState / Supabase once the real data
-          // model for daily logs exists — for now `_logs[_dateKey]` holds
-          // everything selected for the day.
-          ScaffoldMessenger.of(
+          _saveLog();
+          Navigator.pushReplacement(
             context,
-          ).showSnackBar(SnackBar(content: Text("Saved log for $_dateKey")));
-          Navigator.of(context).pop();
+            MaterialPageRoute(
+              builder: (_) => LogSuccessScreen(state: widget.state),
+            ),
+          );
         },
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFFFC5C82),
@@ -672,9 +733,9 @@ class _DailyHealthLogScreenState extends State<DailyHealthLogScreen> {
           ),
           elevation: 0,
         ),
-        child: Text(
+        child: const Text(
           "Apply",
-          style: GoogleFonts.outfit(
+          style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
             color: Colors.white,
@@ -684,14 +745,8 @@ class _DailyHealthLogScreenState extends State<DailyHealthLogScreen> {
     );
   }
 
-  // ---------------------------------------------------------------------
-  // BUILD
-  // ---------------------------------------------------------------------
-
   @override
   Widget build(BuildContext context) {
-    final log = _currentLog;
-
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: GlobalGradientBackground(
@@ -714,22 +769,25 @@ class _DailyHealthLogScreenState extends State<DailyHealthLogScreen> {
                       ),
                       onPressed: () => Navigator.of(context).pop(),
                     ),
-                    Text(
+                    const Text(
                       "Log Symptoms",
-                      style: GoogleFonts.outfit(
+                      style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
                         color: Colors.black87,
                       ),
                     ),
                     TextButton(
-                      onPressed: () =>
-                          setState(() => _selectedDate = DateTime.now()),
-                      child: Text(
+                      onPressed: () {
+                          _saveLog();
+                          setState(() => _selectedDate = DateTime.now());
+                          _loadLogForDate();
+                      },
+                      child: const Text(
                         "Today",
-                        style: GoogleFonts.outfit(
+                        style: TextStyle(
                           fontSize: 16,
-                          color: const Color(0xFFFC5C82),
+                          color: Color(0xFFFC5C82),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -747,7 +805,7 @@ class _DailyHealthLogScreenState extends State<DailyHealthLogScreen> {
                     children: [
                       Text(
                         "${_selectedDate.month}/${_selectedDate.year}",
-                        style: GoogleFonts.outfit(
+                        style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w600,
                           color: Colors.black87,
@@ -788,232 +846,43 @@ class _DailyHealthLogScreenState extends State<DailyHealthLogScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    log.loggedMood == null
+                                    _log.mood == null
                                         ? "How are you feeling today?"
-                                        : "Feeling ${log.loggedMood}",
-                                    style: GoogleFonts.outfit(
+                                        : "Feeling ${_log.mood}",
+                                    style: const TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.bold,
                                       color: Colors.white,
                                     ),
                                   ),
-                                  if (log.loggedMood == null)
-                                    Text(
-                                      "Tap to check in",
-                                      style: GoogleFonts.outfit(
-                                        fontSize: 14,
-                                        color: Colors.white70,
+                                  if (_log.mood == null)
+                                    const Text(
+                                      "Log your mood",
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: Colors.white,
                                       ),
                                     ),
                                 ],
                               ),
                               const Icon(
-                                Icons.arrow_forward_ios,
+                                Icons.chevron_right,
                                 color: Colors.white,
-                                size: 16,
                               ),
                             ],
                           ),
                         ),
                       ),
 
-                      // Flow Section
-                      _buildSectionCard(
-                        title: "Flow",
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: [
-                            _buildCircleToggle(
-                              label: "Light",
-                              iconWidget: const Icon(
-                                Icons.water_drop,
-                                color: Colors.white,
-                                size: 32,
-                              ),
-                              isSelected: log.flow == "Light",
-                              onTap: () => setState(() => log.flow = "Light"),
-                            ),
-                            _buildCircleToggle(
-                              label: "Medium",
-                              iconWidget: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.water_drop,
-                                    color: Colors.white,
-                                    size: 24,
-                                  ),
-                                  Icon(
-                                    Icons.water_drop,
-                                    color: Colors.white,
-                                    size: 24,
-                                  ),
-                                ],
-                              ),
-                              isSelected: log.flow == "Medium",
-                              onTap: () => setState(() => log.flow = "Medium"),
-                            ),
-                            _buildCircleToggle(
-                              label: "Heavy",
-                              iconWidget: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.water_drop,
-                                    color: Colors.white,
-                                    size: 20,
-                                  ),
-                                  Icon(
-                                    Icons.water_drop,
-                                    color: Colors.white,
-                                    size: 20,
-                                  ),
-                                  Icon(
-                                    Icons.water_drop,
-                                    color: Colors.white,
-                                    size: 20,
-                                  ),
-                                ],
-                              ),
-                              isSelected: log.flow == "Heavy",
-                              onTap: () => setState(() => log.flow = "Heavy"),
-                            ),
-                          ],
-                        ),
-                      ),
+                      // Dynamic List of Categories
+                      _buildPeriodSection(),
+                      ..._categorySections.map((s) => _buildCategorySection(s)),
 
-                      // Color Section
-                      _buildSectionCard(
-                        title: "Color",
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          physics: const BouncingScrollPhysics(),
-                          child: Row(
-                            children: [
-                              _buildCircleToggle(
-                                label: "Pink",
-                                iconWidget: Icon(
-                                  Icons.opacity,
-                                  color: Colors.pink[200],
-                                  size: 32,
-                                ),
-                                isSelected: log.color == "Pink",
-                                onTap: () => setState(() => log.color = "Pink"),
-                              ),
-                              const SizedBox(width: 16),
-                              _buildCircleToggle(
-                                label: "Big Red",
-                                iconWidget: Icon(
-                                  Icons.opacity,
-                                  color: Colors.redAccent,
-                                  size: 32,
-                                ),
-                                isSelected: log.color == "Big Red",
-                                onTap: () =>
-                                    setState(() => log.color = "Big Red"),
-                              ),
-                              const SizedBox(width: 16),
-                              _buildCircleToggle(
-                                label: "Dark Red",
-                                iconWidget: Icon(
-                                  Icons.opacity,
-                                  color: Colors.red[900],
-                                  size: 32,
-                                ),
-                                isSelected: log.color == "Dark Red",
-                                onTap: () =>
-                                    setState(() => log.color = "Dark Red"),
-                              ),
-                              const SizedBox(width: 16),
-                              _buildCircleToggle(
-                                label: "Orange",
-                                iconWidget: Icon(
-                                  Icons.opacity,
-                                  color: Colors.orange,
-                                  size: 32,
-                                ),
-                                isSelected: log.color == "Orange",
-                                onTap: () =>
-                                    setState(() => log.color = "Orange"),
-                              ),
-                              const SizedBox(width: 16),
-                              _buildCircleToggle(
-                                label: "Brown",
-                                iconWidget: Icon(
-                                  Icons.opacity,
-                                  color: Colors.brown,
-                                  size: 32,
-                                ),
-                                isSelected: log.color == "Brown",
-                                onTap: () =>
-                                    setState(() => log.color = "Brown"),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-
-                      // Clots Section
-                      _buildSectionCard(
-                        title: "Clots",
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: [
-                            _buildCircleToggle(
-                              label: "None",
-                              iconWidget: const Icon(
-                                Icons.fiber_manual_record_outlined,
-                                color: Colors.white,
-                                size: 32,
-                              ),
-                              isSelected: log.clots == "None",
-                              onTap: () => setState(() => log.clots = "None"),
-                            ),
-                            _buildCircleToggle(
-                              label: "Small",
-                              iconWidget: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.fiber_manual_record,
-                                    color: Colors.white,
-                                    size: 12,
-                                  ),
-                                  SizedBox(width: 4),
-                                  Icon(
-                                    Icons.fiber_manual_record,
-                                    color: Colors.white,
-                                    size: 12,
-                                  ),
-                                ],
-                              ),
-                              isSelected: log.clots == "Small",
-                              onTap: () => setState(() => log.clots = "Small"),
-                            ),
-                            _buildCircleToggle(
-                              label: "Large",
-                              iconWidget: const Icon(
-                                Icons.fiber_manual_record,
-                                color: Colors.white,
-                                size: 24,
-                              ),
-                              isSelected: log.clots == "Large",
-                              onTap: () => setState(() => log.clots = "Large"),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      // All Flo-style categories — data-driven, just append
-                      // to `_categorySections` to add more.
-                      ..._categorySections.map(_buildCategorySection),
-
-                      _buildPillsSection(),
                       _buildWaterSection(),
                       _buildWeightSection(),
-                      _buildNotesSection(),
+                      _buildPillsSection(),
 
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 12),
                       _buildApplyButton(),
                       const SizedBox(height: 40),
                     ],

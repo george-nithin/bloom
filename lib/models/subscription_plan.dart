@@ -212,8 +212,8 @@ abstract class BloomPlans {
     emoji: '✨',
     monthlyPriceINR: 299,
     yearlyPriceINR: 2699,
-    primaryColor: Color(0xFFD070A8),
-    secondaryColor: Color(0xFF7C3AED),
+    primaryColor: Color(0xFFD4AF37), // Gold
+    secondaryColor: Color(0xFF1A1A1A), // Luxury Dark
     features: [
       'Everything in Cycle+',
       'Everything in Pregnancy+',

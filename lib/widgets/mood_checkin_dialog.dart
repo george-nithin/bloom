@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../state/bloom_state.dart';
+import '../features/analysis/act_mood_analytics.dart';
 
 class MoodCheckInDialog extends StatefulWidget {
   final BloomState state;
@@ -338,9 +339,14 @@ class _MoodCheckInDialogState extends State<MoodCheckInDialog> {
                     children: [
                       Expanded(
                         child: _QuickActionCard(
-                          label: "Text my\ntherapist",
+                          label: "Book a\ntherapist",
                           onTap: () {
-                            // Hook up to messaging flow
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Opening therapist booking app...'),
+                                duration: Duration(seconds: 2),
+                              ),
+                            );
                           },
                         ),
                       ),
@@ -349,7 +355,16 @@ class _MoodCheckInDialogState extends State<MoodCheckInDialog> {
                         child: _QuickActionCard(
                           label: "See mood\nstatistics",
                           onTap: () {
-                            // Hook up to stats/insights screen
+                            // Close dialog first
+                            Navigator.pop(context);
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => MoodAnalyticsScreen(
+                                  allLogs: widget.state.dailyLogs.values.toList(),
+                                ),
+                              ),
+                            );
                           },
                         ),
                       ),

@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../models/cycle.dart';
 import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
+import '../../widgets/bloom_controls.dart';
 
 // ─────────────────────────────────────────────────────────────────
 // ONBOARDING SCREEN
@@ -21,8 +22,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
 
+  bool _isPregnant = false;
+
   int _selectedPeriodLength = 5;
   DateTime _lastPeriodDate = DateTime.now().subtract(const Duration(days: 15));
+  DateTime _dob = DateTime.now().subtract(const Duration(days: 365 * 25)); // Default to 25yo
 
   bool _heightInCm = true;
   double _selectedHeightCm = 165.0;
@@ -32,7 +36,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   int _selectedStressLevel = 2; // 0 = Extreme ... 4 = Calm
 
   void _nextPage() {
-    if (_currentPage < 3) {
+    if (_currentPage < 4) {
       _pageController.nextPage(
         duration: const Duration(milliseconds: 500),
         curve: Curves.easeInOutCubic,
@@ -46,16 +50,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     widget.state.updateHeightWeight(_selectedHeightCm, _selectedWeightKg);
     widget.state.updateStressLevel(_selectedStressLevel);
     widget.state.updateCyclePreferences(_selectedPeriodLength);
+    widget.state.updateDob(_dob.toIso8601String().split('T')[0]);
     
-    // Create the initial cycle from Step 2
-    final cycle = Cycle(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      startDate: _lastPeriodDate.toIso8601String().split('T')[0],
-      endDate: _lastPeriodDate.add(Duration(days: _selectedPeriodLength - 1)).toIso8601String().split('T')[0],
-      periodLength: _selectedPeriodLength,
-      createdAt: DateTime.now().toIso8601String(),
-    );
-    widget.state.addOrUpdateCycle(cycle);
+    if (_isPregnant) {
+      widget.state.updatePregnancyState(true, _lastPeriodDate);
+    } else {
+      // Create the initial cycle from Step 2
+      final cycle = Cycle(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        startDate: _lastPeriodDate.toIso8601String().split('T')[0],
+        endDate: _lastPeriodDate.add(Duration(days: _selectedPeriodLength - 1)).toIso8601String().split('T')[0],
+        periodLength: _selectedPeriodLength,
+        createdAt: DateTime.now().toIso8601String(),
+      );
+      widget.state.addOrUpdateCycle(cycle);
+      widget.state.updatePregnancyState(false, null);
+    }
 
     widget.state.completeOnboarding();
   }
@@ -75,7 +85,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-              child: _ProgressBar(currentPage: _currentPage, total: 4),
+              child: _ProgressBar(currentPage: _currentPage, total: 5),
             ),
             const SizedBox(height: 8),
             Expanded(
@@ -90,6 +100,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     onNext: _nextPage,
                   ),
                   _Step2LastPeriod(
+                    isPregnant: _isPregnant,
+                    onPregnantChanged: (v) => setState(() => _isPregnant = v),
                     selected: _lastPeriodDate,
                     onChanged: (d) => setState(() => _lastPeriodDate = d),
                     onNext: _nextPage,
@@ -112,6 +124,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   _Step4StressLevel(
                     selected: _selectedStressLevel,
                     onChanged: (v) => setState(() => _selectedStressLevel = v),
+                    onNext: _nextPage,
+                  ),
+                  _Step5DOB(
+                    selected: _dob,
+                    onChanged: (d) => setState(() => _dob = d),
                     onNext: _finishOnboarding,
                   ),
                 ],
@@ -215,7 +232,7 @@ class _Step1PeriodLengthState extends State<_Step1PeriodLength>
           Text(
             'How many days does your\nperiod usually last?',
             textAlign: TextAlign.center,
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.inter(
               fontSize: 22,
               fontWeight: FontWeight.w700,
               color: BloomColors.textDark,
@@ -226,7 +243,7 @@ class _Step1PeriodLengthState extends State<_Step1PeriodLength>
           Text(
             'This helps us predict your cycle phases\nand personalize your experience.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.inter(
               fontSize: 13,
               color: BloomColors.textMuted,
               height: 1.5,
@@ -235,7 +252,7 @@ class _Step1PeriodLengthState extends State<_Step1PeriodLength>
           const SizedBox(height: 20),
           Expanded(
             child: Center(
-              child: _ArcDial(
+              child: ArcDial(
                 value: widget.selected,
                 min: 1,
                 max: 15,
@@ -262,7 +279,7 @@ class _Step1PeriodLengthState extends State<_Step1PeriodLength>
             onPressed: widget.onNext,
             child: Text(
               "I'm not sure",
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.inter(
                 fontSize: 13,
                 color: BloomColors.textMuted,
               ),
@@ -278,310 +295,21 @@ class _Step1PeriodLengthState extends State<_Step1PeriodLength>
 // ─────────────────────────────────────────────────────────────────
 // ARC DIAL
 // ─────────────────────────────────────────────────────────────────
-class _ArcDial extends StatefulWidget {
-  final int value;
-  final int min;
-  final int max;
-  final Animation<double> pulseAnim;
-  final ValueChanged<int> onChanged;
 
-  const _ArcDial({
-    required this.value,
-    required this.min,
-    required this.max,
-    required this.pulseAnim,
-    required this.onChanged,
-  });
 
-  @override
-  State<_ArcDial> createState() => _ArcDialState();
-}
-
-class _ArcDialState extends State<_ArcDial>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _numCtrl;
-  late Animation<int> _numAnim;
-  int _prevVal = 5;
-
-  static const double _startRad = -200 * math.pi / 180;
-  static const double _sweepRad = 220 * math.pi / 180;
-
-  @override
-  void initState() {
-    super.initState();
-    _prevVal = widget.value;
-    _numCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 250),
-    );
-    _numAnim = IntTween(
-      begin: widget.value,
-      end: widget.value,
-    ).animate(_numCtrl);
-  }
-
-  @override
-  void didUpdateWidget(_ArcDial old) {
-    super.didUpdateWidget(old);
-    if (old.value != widget.value) {
-      _numAnim = IntTween(
-        begin: _prevVal,
-        end: widget.value,
-      ).animate(CurvedAnimation(parent: _numCtrl, curve: Curves.easeOut));
-      _prevVal = widget.value;
-      _numCtrl
-        ..reset()
-        ..forward();
-    }
-  }
-
-  @override
-  void dispose() {
-    _numCtrl.dispose();
-    super.dispose();
-  }
-
-  double _valToAngle(int val) {
-    final t = (val - widget.min) / (widget.max - widget.min);
-    return _startRad + t * _sweepRad;
-  }
-
-  void _handlePan(DragUpdateDetails d, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final pos = d.localPosition - center;
-    double angle = math.atan2(pos.dy, pos.dx);
-    if (angle > math.pi / 2) {
-      angle -= 2 * math.pi;
-    }
-    final normalized = (angle - _startRad) / _sweepRad;
-    final newVal = (widget.min + normalized * (widget.max - widget.min))
-        .round()
-        .clamp(widget.min, widget.max);
-    if (newVal != widget.value) widget.onChanged(newVal);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final side = math.min(
-          constraints.maxWidth,
-          math.min(constraints.maxHeight, 300.0),
-        );
-        final size = Size(side, side);
-        return GestureDetector(
-          onPanUpdate: (d) => _handlePan(d, size),
-          child: SizedBox(
-            width: size.width,
-            height: size.height,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                // Arc track + progress
-                CustomPaint(
-                  size: size,
-                  painter: _ArcPainter(
-                    value: widget.value,
-                    min: widget.min,
-                    max: widget.max,
-                  ),
-                ),
-
-                // Tick numbers on arc
-                ...List.generate(widget.max - widget.min + 1, (i) {
-                  final val = widget.min + i;
-                  final angle = _valToAngle(val);
-                  final radius = size.width / 2 - 20;
-                  final x = size.width / 2 + radius * math.cos(angle);
-                  final y = size.height / 2 + radius * math.sin(angle);
-                  final isSel = val == widget.value;
-                  final isNear = (val - widget.value).abs() <= 1;
-                  return Positioned(
-                    left: x - 15,
-                    top: y - 15,
-                    child: GestureDetector(
-                      onTap: () => widget.onChanged(val),
-                      child: AnimatedScale(
-                        scale: isSel ? 1.4 : 1.0,
-                        duration: const Duration(milliseconds: 200),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          width: 30,
-                          height: 30,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: isSel
-                                ? const LinearGradient(
-                                    colors: [
-                                      BloomColors.gradientTop,
-                                      BloomColors.gradientMid,
-                                    ],
-                                  )
-                                : null,
-                            color: isSel
-                                ? null
-                                : isNear
-                                ? BloomColors.primaryLight.withOpacity(0.35)
-                                : Colors.transparent,
-                          ),
-                          child: Center(
-                            child: Text(
-                              '$val',
-                              style: GoogleFonts.outfit(
-                                fontSize: isSel ? 11 : 9,
-                                fontWeight: isSel
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                                color: isSel
-                                    ? Colors.white
-                                    : BloomColors.textMuted,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                }),
-
-                // Center pulsing number
-                AnimatedBuilder(
-                  animation: widget.pulseAnim,
-                  builder: (context, child) => Transform.scale(
-                    scale: widget.pulseAnim.value,
-                    child: child,
-                  ),
-                  child: Container(
-                    width: 138,
-                    height: 138,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: const RadialGradient(
-                        colors: [Color(0xFFF5EAF8), Color(0xFFEDD5F0)],
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: BloomColors.gradientMid.withOpacity(0.25),
-                          blurRadius: 30,
-                          spreadRadius: 4,
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        AnimatedBuilder(
-                          animation: _numAnim,
-                          builder: (context, _) => Text(
-                            '${_numAnim.value}',
-                            style: GoogleFonts.outfit(
-                              fontSize: 56,
-                              fontWeight: FontWeight.w800,
-                              color: BloomColors.textDark,
-                              height: 1.0,
-                            ),
-                          ),
-                        ),
-                        Text(
-                          widget.value == 1 ? 'day' : 'days',
-                          style: GoogleFonts.outfit(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                            color: BloomColors.primary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _ArcPainter extends CustomPainter {
-  final int value, min, max;
-  _ArcPainter({required this.value, required this.min, required this.max});
-
-  static const double _startRad = -200 * math.pi / 180;
-  static const double _sweepRad = 220 * math.pi / 180;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width / 2 - 20;
-    final rect = Rect.fromCircle(center: center, radius: radius);
-
-    canvas.drawArc(
-      rect,
-      _startRad,
-      _sweepRad,
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 5
-        ..strokeCap = StrokeCap.round
-        ..color = const Color(0xFFE8D5F0),
-    );
-
-    final progress = (value - min) / (max - min);
-    final progressPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 5
-      ..strokeCap = StrokeCap.round
-      ..shader = const LinearGradient(
-        colors: [
-          BloomColors.gradientTop,
-          BloomColors.gradientMid,
-          BloomColors.gradientBottom,
-        ],
-      ).createShader(Rect.fromCircle(center: center, radius: radius));
-    canvas.drawArc(rect, _startRad, progress * _sweepRad, false, progressPaint);
-
-    final thumbAngle = _startRad + progress * _sweepRad;
-    final tx = center.dx + radius * math.cos(thumbAngle);
-    final ty = center.dy + radius * math.sin(thumbAngle);
-
-    canvas.drawCircle(
-      Offset(tx, ty),
-      14,
-      Paint()
-        ..color = BloomColors.gradientMid.withOpacity(0.3)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
-    );
-    canvas.drawCircle(
-      Offset(tx, ty),
-      12,
-      Paint()
-        ..shader = const LinearGradient(
-          colors: [BloomColors.gradientTop, BloomColors.gradientMid],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ).createShader(Rect.fromCircle(center: Offset(tx, ty), radius: 12)),
-    );
-    canvas.drawCircle(
-      Offset(tx, ty),
-      5,
-      Paint()..color = Colors.white.withOpacity(0.7),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_ArcPainter old) => old.value != value;
-}
 
 // ─────────────────────────────────────────────────────────────────
 // STEP 2 — Last Period Date (Custom Calendar)
 // ─────────────────────────────────────────────────────────────────
 class _Step2LastPeriod extends StatefulWidget {
+  final bool isPregnant;
+  final ValueChanged<bool> onPregnantChanged;
   final DateTime selected;
   final ValueChanged<DateTime> onChanged;
   final VoidCallback onNext;
   const _Step2LastPeriod({
+    required this.isPregnant,
+    required this.onPregnantChanged,
     required this.selected,
     required this.onChanged,
     required this.onNext,
@@ -621,6 +349,15 @@ class _Step2LastPeriodState extends State<_Step2LastPeriod>
       vsync: this,
       duration: const Duration(milliseconds: 350),
     );
+  }
+
+  @override
+  void didUpdateWidget(_Step2LastPeriod oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.selected.month != oldWidget.selected.month ||
+        widget.selected.year != oldWidget.selected.year) {
+      _viewMonth = DateTime(widget.selected.year, widget.selected.month);
+    }
   }
 
   @override
@@ -669,23 +406,89 @@ class _Step2LastPeriodState extends State<_Step2LastPeriod>
     final selStr =
         '${widget.selected.day} ${_months[widget.selected.month - 1]} ${widget.selected.year}';
 
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 12.0),
       child: Column(
         children: [
           const SizedBox(height: 12),
           _StepLabel(step: '2', total: '4'),
           const SizedBox(height: 18),
+          
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: BloomColors.primaryLight.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: BloomColors.primaryLight.withValues(alpha: 0.3)),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFFF9A9E), Color(0xFFFECFEF)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFFFF9A9E).withValues(alpha: 0.3),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: const Icon(Icons.pregnant_woman_rounded, color: Colors.white, size: 22),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      'I am pregnant',
+                      style: GoogleFonts.inter(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: BloomColors.textDark,
+                      ),
+                    ),
+                  ],
+                ),
+                Switch(
+                  value: widget.isPregnant,
+                  onChanged: widget.onPregnantChanged,
+                  activeThumbColor: BloomColors.primary,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          
           Text(
-            'When did your last\nperiod start?',
+            widget.isPregnant 
+                ? 'When was the first day\nof your last period?'
+                : 'When did your last\nperiod start?',
             textAlign: TextAlign.center,
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.inter(
               fontSize: 22,
               fontWeight: FontWeight.w700,
               color: BloomColors.textDark,
               height: 1.3,
             ),
           ),
+          if (widget.isPregnant) ...[
+            const SizedBox(height: 8),
+            Text(
+              'This helps us calculate your due date.',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                color: BloomColors.textMuted,
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
 
           // Selected date hero pill
@@ -709,7 +512,7 @@ class _Step2LastPeriodState extends State<_Step2LastPeriod>
               ),
               child: Text(
                 selStr,
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.inter(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                   color: Colors.white,
@@ -720,9 +523,9 @@ class _Step2LastPeriodState extends State<_Step2LastPeriod>
           const SizedBox(height: 16),
 
           // Calendar card
-          Expanded(
-            child: Container(
-              decoration: BoxDecoration(
+          Container(
+            height: 380, // Fixed height instead of Expanded
+            decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(24),
                 boxShadow: [
@@ -762,7 +565,7 @@ class _Step2LastPeriodState extends State<_Step2LastPeriod>
                             key: ValueKey(
                               '${_viewMonth.month}${_viewMonth.year}',
                             ),
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
                               color: BloomColors.textDark,
@@ -787,7 +590,7 @@ class _Step2LastPeriodState extends State<_Step2LastPeriod>
                               child: Center(
                                 child: Text(
                                   d,
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.inter(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
                                     color: BloomColors.textMuted,
@@ -809,13 +612,7 @@ class _Step2LastPeriodState extends State<_Step2LastPeriod>
                         duration: const Duration(milliseconds: 300),
                         transitionBuilder: (child, anim) => FadeTransition(
                           opacity: anim,
-                          child: SlideTransition(
-                            position: Tween<Offset>(
-                              begin: Offset(0.12 * _slideDir, 0),
-                              end: Offset.zero,
-                            ).animate(anim),
-                            child: child,
-                          ),
+                          child: child,
                         ),
                         child: GridView.count(
                           key: ValueKey(
@@ -828,9 +625,14 @@ class _Step2LastPeriodState extends State<_Step2LastPeriod>
                             if (d == null) return const SizedBox.shrink();
                             final sel = _isSel(d);
                             final today = _isToday(d);
-                            final future = d.isAfter(DateTime.now());
+                            
+                            // Last Period must be in the past (or today)
+                            final now = DateTime.now();
+                            final isFuture = d.isAfter(DateTime(now.year, now.month, now.day));
+                            final disabled = isFuture;
+
                             return GestureDetector(
-                              onTap: future
+                              onTap: disabled
                                   ? null
                                   : () {
                                       HapticFeedback.selectionClick();
@@ -862,14 +664,14 @@ class _Step2LastPeriodState extends State<_Step2LastPeriod>
                                 child: Center(
                                   child: Text(
                                     '${d.day}',
-                                    style: GoogleFonts.outfit(
+                                    style: GoogleFonts.inter(
                                       fontSize: 13,
                                       fontWeight: sel || today
                                           ? FontWeight.w700
                                           : FontWeight.w400,
                                       color: sel
                                           ? Colors.white
-                                          : future
+                                          : disabled
                                           ? BloomColors.textMuted.withOpacity(
                                               0.35,
                                             )
@@ -890,9 +692,8 @@ class _Step2LastPeriodState extends State<_Step2LastPeriod>
                 ],
               ),
             ),
-          ),
 
-          const SizedBox(height: 12),
+            const SizedBox(height: 12),
           _InsightBadge(
             icon: Icons.lightbulb_outline_rounded,
             text: 'This helps us calculate your next cycle and fertile window.',
@@ -908,7 +709,7 @@ class _Step2LastPeriodState extends State<_Step2LastPeriod>
             onPressed: widget.onNext,
             child: Text(
               "I'm not sure",
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.inter(
                 fontSize: 13,
                 color: BloomColors.textMuted,
               ),
@@ -1028,7 +829,7 @@ class _Step3HeightWeightState extends State<_Step3HeightWeight> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12.0),
+      padding: const EdgeInsets.symmetric(horizontal: 24.0),
       child: Column(
         children: [
           const SizedBox(height: 12),
@@ -1037,78 +838,59 @@ class _Step3HeightWeightState extends State<_Step3HeightWeight> {
           Text(
             'Help us personalize\nyour experience',
             textAlign: TextAlign.center,
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.inter(
               fontSize: 22,
               fontWeight: FontWeight.w700,
               color: BloomColors.textDark,
               height: 1.3,
             ),
           ),
-          const SizedBox(height: 6),
-          Text(
-            'Used for relevant health insights. Always private.',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.outfit(
-              fontSize: 13,
-              color: BloomColors.textMuted,
-            ),
-          ),
-          const SizedBox(height: 16),
-
+          const SizedBox(height: 24),
           Expanded(
-            child: Row(
-              children: [
-                Expanded(
-                  child: _RulerCard(
-                    label: 'Height',
-                    icon: Icons.straighten_rounded,
-                    displayValue: _hDisplay,
-                    unitA: 'cm',
-                    unitB: "ft'",
-                    activeUnitIsA: widget.heightInCm,
-                    onUnitToggle: widget.onHeightUnitToggle,
-                    scrollController: _hScroll,
-                    itemCount: ((_hMax - _hMin) / _hStep).round() + 1,
-                    itemExtent: _itemExtent,
-                    selectedIndex: ((widget.heightCm - _hMin) / _hStep).round(),
-                    itemBuilder: (i) {
-                      final val = _hMin + i * _hStep;
-                      return _RulerTick(
-                        label: val % 10 == 0 ? '${val.toInt()}' : null,
-                        isMajor: val % 10 == 0,
-                        isMid: val % 5 == 0,
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _RulerCard(
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const SizedBox(height: 16),
+                  BubbleRulerCard(
                     label: 'Weight',
-                    icon: Icons.monitor_weight_outlined,
                     displayValue: _wDisplay,
-                    unitA: 'kg',
-                    unitB: 'lbs',
-                    activeUnitIsA: widget.weightInKg,
-                    onUnitToggle: widget.onWeightUnitToggle,
+                    bgColor: BloomColors.buttonDark, // Dark color
                     scrollController: _wScroll,
                     itemCount: ((_wMax - _wMin) / _wStep).round() + 1,
                     itemExtent: _itemExtent,
-                    selectedIndex: ((widget.weightKg - _wMin) / _wStep).round(),
                     itemBuilder: (i) {
                       final val = _wMin + i * _wStep;
-                      return _RulerTick(
+                      return HorizontalRulerTick(
+                        label: val % 1 == 0 ? '${val.toInt()}' : null,
+                        isMajor: val % 1 == 0,
+                        isMid: val % 0.5 == 0,
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 48), // increased space to accommodate the notch
+                  BubbleRulerCard(
+                    label: 'Height',
+                    displayValue: _hDisplay,
+                    bgColor: BloomColors.buttonDarkSecond, // Dark color
+                    scrollController: _hScroll,
+                    itemCount: ((_hMax - _hMin) / _hStep).round() + 1,
+                    itemExtent: _itemExtent,
+                    itemBuilder: (i) {
+                      final val = _hMin + i * _hStep;
+                      return HorizontalRulerTick(
                         label: val % 10 == 0 ? '${val.toInt()}' : null,
                         isMajor: val % 10 == 0,
                         isMid: val % 5 == 0,
                       );
                     },
                   ),
-                ),
-              ],
+                  const SizedBox(height: 16),
+                ],
+              ),
             ),
           ),
-
           const SizedBox(height: 12),
           _InsightBadge(
             icon: Icons.lock_outline_rounded,
@@ -1125,7 +907,7 @@ class _Step3HeightWeightState extends State<_Step3HeightWeight> {
             onPressed: widget.onNext,
             child: Text(
               'Skip for now',
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.inter(
                 fontSize: 13,
                 color: BloomColors.textMuted,
               ),
@@ -1138,267 +920,11 @@ class _Step3HeightWeightState extends State<_Step3HeightWeight> {
   }
 }
 
-class _RulerCard extends StatelessWidget {
-  final String label, displayValue, unitA, unitB;
-  final IconData icon;
-  final bool activeUnitIsA;
-  final VoidCallback onUnitToggle;
-  final ScrollController scrollController;
-  final int itemCount, selectedIndex;
-  final double itemExtent;
-  final Widget Function(int) itemBuilder;
 
-  const _RulerCard({
-    required this.label,
-    required this.displayValue,
-    required this.icon,
-    required this.unitA,
-    required this.unitB,
-    required this.activeUnitIsA,
-    required this.onUnitToggle,
-    required this.scrollController,
-    required this.itemCount,
-    required this.itemExtent,
-    required this.selectedIndex,
-    required this.itemBuilder,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: BloomColors.gradientTop.withOpacity(0.12),
-            blurRadius: 20,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          const SizedBox(height: 14),
-          Icon(icon, color: BloomColors.primary, size: 20),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: GoogleFonts.outfit(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: BloomColors.textMuted,
-            ),
-          ),
-          const SizedBox(height: 6),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 250),
-            child: Text(
-              displayValue,
-              key: ValueKey(displayValue),
-              style: GoogleFonts.outfit(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: BloomColors.textDark,
-              ),
-            ),
-          ),
-          const SizedBox(height: 6),
-          // Unit toggle
-          GestureDetector(
-            onTap: onUnitToggle,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: BloomColors.scaffoldBg,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: BloomColors.primaryLight.withOpacity(0.5),
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    unitA,
-                    style: GoogleFonts.outfit(
-                      fontSize: 10,
-                      fontWeight: activeUnitIsA
-                          ? FontWeight.w700
-                          : FontWeight.w400,
-                      color: activeUnitIsA
-                          ? BloomColors.primary
-                          : BloomColors.textMuted,
-                    ),
-                  ),
-                  Text(
-                    ' / ',
-                    style: GoogleFonts.outfit(
-                      fontSize: 10,
-                      color: BloomColors.textMuted,
-                    ),
-                  ),
-                  Text(
-                    unitB,
-                    style: GoogleFonts.outfit(
-                      fontSize: 10,
-                      fontWeight: !activeUnitIsA
-                          ? FontWeight.w700
-                          : FontWeight.w400,
-                      color: !activeUnitIsA
-                          ? BloomColors.primary
-                          : BloomColors.textMuted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Expanded(
-            child: ClipRRect(
-              borderRadius: const BorderRadius.vertical(
-                bottom: Radius.circular(24),
-              ),
-              child: Stack(
-                children: [
-                  ListWheelScrollView.useDelegate(
-                    controller: scrollController,
-                    itemExtent: itemExtent,
-                    physics: const FixedExtentScrollPhysics(),
-                    perspective: 0.003,
-                    diameterRatio: 3.0,
-                    childDelegate: ListWheelChildBuilderDelegate(
-                      childCount: itemCount,
-                      builder: (context, i) => AnimatedContainer(
-                        duration: const Duration(milliseconds: 150),
-                        color: i == selectedIndex
-                            ? BloomColors.gradientTop.withOpacity(0.1)
-                            : Colors.transparent,
-                        child: itemBuilder(i),
-                      ),
-                    ),
-                  ),
-                  // Center highlight
-                  IgnorePointer(
-                    child: Column(
-                      children: [
-                        const Spacer(),
-                        Container(
-                          height: itemExtent,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                BloomColors.gradientTop.withOpacity(0.12),
-                                BloomColors.gradientMid.withOpacity(0.06),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const Spacer(),
-                      ],
-                    ),
-                  ),
-                  // Fade top
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    height: 56,
-                    child: IgnorePointer(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [Colors.white, Colors.white.withOpacity(0)],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  // Fade bottom
-                  Positioned(
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    height: 56,
-                    child: IgnorePointer(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.bottomCenter,
-                            end: Alignment.topCenter,
-                            colors: [Colors.white, Colors.white.withOpacity(0)],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _RulerTick extends StatelessWidget {
-  final String? label;
-  final bool isMajor, isMid;
-  const _RulerTick({this.label, required this.isMajor, required this.isMid});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const SizedBox(width: 10),
-        Container(
-          width: isMajor
-              ? 26
-              : isMid
-              ? 16
-              : 9,
-          height: isMajor
-              ? 2.5
-              : isMid
-              ? 2.0
-              : 1.5,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(2),
-            gradient: isMajor
-                ? const LinearGradient(
-                    colors: [BloomColors.gradientTop, BloomColors.gradientMid],
-                  )
-                : null,
-            color: isMajor
-                ? null
-                : isMid
-                ? BloomColors.primaryLight
-                : const Color(0xFFDDD0E8),
-          ),
-        ),
-        const Spacer(),
-        if (label != null) ...[
-          Text(
-            label!,
-            style: GoogleFonts.outfit(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: BloomColors.textDark,
-            ),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ],
-    );
-  }
-}
 
 // ─────────────────────────────────────────────────────────────────
 // SHARED HELPERS
+
 // ─────────────────────────────────────────────────────────────────
 class _StepLabel extends StatelessWidget {
   final String step, total;
@@ -1408,7 +934,7 @@ class _StepLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       'Step $step of $total',
-      style: GoogleFonts.outfit(
+      style: GoogleFonts.inter(
         fontSize: 12,
         fontWeight: FontWeight.w600,
         color: BloomColors.textMuted,
@@ -1444,7 +970,7 @@ class _InsightBadge extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.inter(
                 fontSize: 12,
                 color: BloomColors.textDark,
                 height: 1.4,
@@ -1569,7 +1095,7 @@ class _Step4StressLevelState extends State<_Step4StressLevel>
           Text(
             'How would you rate your\nstress level?',
             textAlign: TextAlign.center,
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.inter(
               fontSize: 22,
               fontWeight: FontWeight.w700,
               color: BloomColors.textDark,
@@ -1580,7 +1106,7 @@ class _Step4StressLevelState extends State<_Step4StressLevel>
           Text(
             "This helps us tailor tips and reminders\nto how you're really feeling.",
             textAlign: TextAlign.center,
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.inter(
               fontSize: 13,
               color: BloomColors.textMuted,
               height: 1.5,
@@ -1606,7 +1132,7 @@ class _Step4StressLevelState extends State<_Step4StressLevel>
                           width: 66,
                           child: Text(
                             data.label,
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontSize: 14,
                               fontWeight: isSel
                                   ? FontWeight.w700
@@ -1722,7 +1248,7 @@ class _Step4StressLevelState extends State<_Step4StressLevel>
             onPressed: widget.onNext,
             child: Text(
               'Skip',
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.inter(
                 fontSize: 13,
                 color: BloomColors.textMuted,
               ),
@@ -1952,4 +1478,197 @@ class _BlobPainter extends CustomPainter {
   @override
   bool shouldRepaint(_BlobPainter old) =>
       old.shape != shape || old.mood != mood || old.color != color;
+}
+
+// ─────────────────────────────────────────────────────────────────
+// STEP 5 — Date of Birth
+// ─────────────────────────────────────────────────────────────────
+class _Step5DOB extends StatefulWidget {
+  final DateTime selected;
+  final ValueChanged<DateTime> onChanged;
+  final VoidCallback onNext;
+
+  const _Step5DOB({
+    required this.selected,
+    required this.onChanged,
+    required this.onNext,
+  });
+
+  @override
+  State<_Step5DOB> createState() => _Step5DOBState();
+}
+
+class _Step5DOBState extends State<_Step5DOB> {
+  bool _is18Plus = false;
+
+  void _handleFinish(BuildContext context) {
+    final ageInDays = DateTime.now().difference(widget.selected).inDays;
+    final ageInYears = ageInDays / 365.25;
+
+    if (ageInYears >= 18 && !_is18Plus) {
+      showDialog(
+        context: context,
+        builder: (context) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Text(
+            'Confirm Age',
+            style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+          ),
+          content: Text(
+            'Your date of birth indicates you are 18 or older, but you didn\'t check the box. Are you 18 or older?',
+            style: GoogleFonts.inter(color: BloomColors.textDark),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text('No', style: GoogleFonts.inter(color: BloomColors.textMuted)),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+                setState(() => _is18Plus = true);
+                widget.onNext();
+              },
+              child: Text('Yes, I am', style: GoogleFonts.inter(color: BloomColors.primary, fontWeight: FontWeight.bold)),
+            ),
+          ],
+        ),
+      );
+    } else {
+      widget.onNext();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24.0),
+      child: Column(
+        children: [
+          const SizedBox(height: 12),
+          _StepLabel(step: '5', total: '5'),
+          const SizedBox(height: 16),
+          Text(
+            'When is your birthday?',
+            style: GoogleFonts.inter(
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              color: BloomColors.textDark,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'We use this to tailor content and insights to your life stage.',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.inter(
+              fontSize: 14,
+              color: BloomColors.textMuted,
+            ),
+          ),
+          const SizedBox(height: 32),
+          
+          Expanded(
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  InkWell(
+                    onTap: () async {
+                      final DateTime? picked = await showDatePicker(
+                        context: context,
+                        initialDate: widget.selected,
+                        firstDate: DateTime(1900),
+                        lastDate: DateTime.now(),
+                        builder: (context, child) {
+                          return Theme(
+                            data: Theme.of(context).copyWith(
+                              colorScheme: const ColorScheme.light(
+                                primary: BloomColors.primary,
+                                onPrimary: Colors.white,
+                                onSurface: BloomColors.textDark,
+                              ),
+                            ),
+                            child: child!,
+                          );
+                        },
+                      );
+                      if (picked != null && picked != widget.selected) {
+                        widget.onChanged(picked);
+                      }
+                    },
+                    borderRadius: BorderRadius.circular(16),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        border: Border.all(color: BloomColors.primary.withValues(alpha: 0.3)),
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: BloomColors.primary.withValues(alpha: 0.05),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.cake_outlined, color: BloomColors.primary),
+                          const SizedBox(width: 12),
+                          Text(
+                            "${widget.selected.year}-${widget.selected.month.toString().padLeft(2, '0')}-${widget.selected.day.toString().padLeft(2, '0')}",
+                            style: GoogleFonts.inter(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w600,
+                              color: BloomColors.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Checkbox(
+                        value: _is18Plus,
+                        onChanged: (val) {
+                          setState(() {
+                            _is18Plus = val ?? false;
+                          });
+                        },
+                        activeColor: BloomColors.primary,
+                      ),
+                      Text(
+                        'I am 18 years or older',
+                        style: GoogleFonts.inter(
+                          fontSize: 16,
+                          color: BloomColors.textDark,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 12),
+          _InsightBadge(
+            icon: Icons.shield_outlined,
+            text: 'Your data is private and used only to personalize your experience.',
+          ),
+          const SizedBox(height: 14),
+          BloomDarkButton(
+            label: 'Finish',
+            onPressed: () => _handleFinish(context),
+            height: 54,
+          ),
+          const SizedBox(height: 26),
+        ],
+      ),
+    );
+  }
 }

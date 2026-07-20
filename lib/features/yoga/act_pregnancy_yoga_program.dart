@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../models/yoga_models.dart';
 import '../../data/mock_yoga_data.dart';
 import 'act_pregnancy_yoga_week.dart';
@@ -24,7 +23,7 @@ class PregnancyYogaProgramScreen extends StatelessWidget {
           icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Text(trimester, style: GoogleFonts.outfit(color: Colors.black, fontWeight: FontWeight.bold)),
+        title: Text(trimester, style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
         centerTitle: true,
       ),
       body: SingleChildScrollView(
@@ -45,9 +44,9 @@ class PregnancyYogaProgramScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text("Your Journey", style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.black87)),
+                          Text("Your Journey", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.black87)),
                           const SizedBox(height: 8),
-                          Text("Stay active safely during your $trimester. Choose your current week below.", style: GoogleFonts.outfit(color: Colors.black54)),
+                          Text("Stay active safely during your $trimester. Choose your current week below.", style: TextStyle(color: Colors.black54)),
                         ],
                       ),
                     ),
@@ -59,7 +58,7 @@ class PregnancyYogaProgramScreen extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text("Select Week", style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold)),
+              child: Text("Select Week", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             ),
             const SizedBox(height: 16),
             ListView.builder(
@@ -104,11 +103,11 @@ class PregnancyYogaProgramScreen extends StatelessWidget {
                             color: const Color(0xFFF0F0F0),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: Center(child: Text("$weekNum", style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 20))),
+                          child: Center(child: Text("$weekNum", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20))),
                         ),
                         const SizedBox(width: 16),
                         Expanded(
-                          child: Text("Week $weekNum of Pregnancy", style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w500)),
+                          child: Text("Week $weekNum of Pregnancy", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
                         ),
                         const Icon(Icons.chevron_right, color: Colors.grey)
                       ],

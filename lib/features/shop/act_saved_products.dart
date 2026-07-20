@@ -65,7 +65,6 @@ class _SavedProductsScreenState extends State<SavedProductsScreen> {
         title: const Text(
           "Saved Products",
           style: TextStyle(
-            fontFamily: 'Outfit',
             fontSize: 20,
             fontWeight: FontWeight.bold,
             color: Color(0xFF2D1B14),
@@ -89,12 +88,12 @@ class _SavedProductsScreenState extends State<SavedProductsScreen> {
                   const SizedBox(height: 14),
                   const Text(
                     "No saved products yet",
-                    style: TextStyle(fontFamily: 'Outfit', fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF2D1B14)),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF2D1B14)),
                   ),
                   const SizedBox(height: 4),
                   const Text(
                     "Heart items in the shop to save them here.",
-                    style: TextStyle(fontFamily: 'Outfit', fontSize: 12, color: Color(0xFFA89B94)),
+                    style: TextStyle(fontSize: 12, color: Color(0xFFA89B94)),
                   ),
                 ],
               ),
@@ -162,7 +161,6 @@ class _SavedProductsScreenState extends State<SavedProductsScreen> {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                      fontFamily: 'Outfit',
                                       fontSize: 9,
                                       fontWeight: FontWeight.w700,
                                       letterSpacing: 0.8,
@@ -175,7 +173,6 @@ class _SavedProductsScreenState extends State<SavedProductsScreen> {
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                      fontFamily: 'Outfit',
                                       fontSize: 13,
                                       fontWeight: FontWeight.w800,
                                       color: Color(0xFF2D1B14),
@@ -189,7 +186,6 @@ class _SavedProductsScreenState extends State<SavedProductsScreen> {
                                       Text(
                                         p.price,
                                         style: TextStyle(
-                                          fontFamily: 'Outfit',
                                           fontSize: 14,
                                           fontWeight: FontWeight.w900,
                                           color: accent,

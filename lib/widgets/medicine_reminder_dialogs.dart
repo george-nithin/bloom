@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class ChooseMedicineDialog extends StatelessWidget {
   const ChooseMedicineDialog({Key? key}) : super(key: key);
@@ -30,7 +29,7 @@ class ChooseMedicineDialog extends StatelessWidget {
             const SizedBox(width: 16),
             Text(
               text,
-              style: GoogleFonts.outfit(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
                 color: const Color(0xFF2D1B14),
@@ -59,7 +58,7 @@ class ChooseMedicineDialog extends StatelessWidget {
             children: [
               Text(
                 "Choose Your Medicine",
-                style: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14)),
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14)),
               ),
               IconButton(
                 icon: const Icon(Icons.close),
@@ -91,7 +90,7 @@ class ChooseMedicineDialog extends StatelessWidget {
                   const SizedBox(width: 16),
                   Text(
                     "Other Medicine",
-                    style: GoogleFonts.outfit(
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                       color: const Color(0xFF2D1B14),
@@ -165,7 +164,7 @@ class _AddMedicineFormDialogState extends State<AddMedicineFormDialog> {
         controller: controller,
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: GoogleFonts.outfit(color: Colors.grey),
+          labelStyle: TextStyle(color: Colors.grey),
           prefixIcon: Icon(icon, color: const Color(0xFF6B9BFA)),
           filled: true,
           fillColor: const Color(0xFFF0F5FF),
@@ -198,7 +197,7 @@ class _AddMedicineFormDialogState extends State<AddMedicineFormDialog> {
                 ),
                 Text(
                   "Set Reminder",
-                  style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
                 GestureDetector(
                   onTap: () {
@@ -229,7 +228,7 @@ class _AddMedicineFormDialogState extends State<AddMedicineFormDialog> {
                     decoration: BoxDecoration(color: const Color(0xFFFFE4EC), borderRadius: BorderRadius.circular(8)),
                     child: Text(
                       widget.medicineType,
-                      style: GoogleFonts.outfit(color: const Color(0xFFFC5C82), fontWeight: FontWeight.bold),
+                      style: TextStyle(color: const Color(0xFFFC5C82), fontWeight: FontWeight.bold),
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -239,7 +238,7 @@ class _AddMedicineFormDialogState extends State<AddMedicineFormDialog> {
                   _buildTextField("Hospital / Clinic", _hospitalController, Icons.local_hospital_outlined),
                   
                   const SizedBox(height: 12),
-                  Text("Reminder Schedule", style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold)),
+                  Text("Reminder Schedule", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 16),
                   
                   Row(
@@ -259,7 +258,7 @@ class _AddMedicineFormDialogState extends State<AddMedicineFormDialog> {
                                 const SizedBox(width: 12),
                                 Text(
                                   "${_reminderDate.day}/${_reminderDate.month}/${_reminderDate.year}",
-                                  style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
+                                  style: TextStyle(fontWeight: FontWeight.bold),
                                 ),
                               ],
                             ),
@@ -282,7 +281,7 @@ class _AddMedicineFormDialogState extends State<AddMedicineFormDialog> {
                                 const SizedBox(width: 12),
                                 Text(
                                   _reminderTime.format(context),
-                                  style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
+                                  style: TextStyle(fontWeight: FontWeight.bold),
                                 ),
                               ],
                             ),

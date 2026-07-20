@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
+import '../../services/analytics_service.dart';
 
 class LoginScreen extends StatefulWidget {
   final BloomState state;
@@ -21,9 +21,17 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _loading = false;
 
   Future<void> _handleGoogleSignIn() async {
-    setState(() { _loading = true; });
+    setState(() {
+      _loading = true;
+    });
     try {
       await widget.state.signInWithGoogle();
+      // Log login event with profile data
+      AnalyticsService.logLogin(
+        cyclePhase: widget.state.cycInfo().phase,
+        weight: widget.state.weight,
+        height: widget.state.height,
+      );
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -31,7 +39,11 @@ class _LoginScreenState extends State<LoginScreen> {
         );
       }
     } finally {
-      if (mounted) { setState(() { _loading = false; }); }
+      if (mounted) {
+        setState(() {
+          _loading = false;
+        });
+      }
     }
   }
 
@@ -55,7 +67,10 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 32.0, vertical: 24.0),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 32.0,
+              vertical: 24.0,
+            ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -85,7 +100,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 // Brand Name
                 Text(
                   "Bloom",
-                  style: GoogleFonts.caveat(
+                  style: TextStyle(fontFamily: 'Caveat', 
                     fontSize: 64,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
@@ -101,7 +116,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 // Subtitle
                 Text(
                   "your cycle bestie",
-                  style: GoogleFonts.outfit(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: Colors.white70,
@@ -118,7 +133,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     "Sign in with Google to sync your logs, habits, and hardcover diaries automatically.",
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontFamily: 'Outfit',
                       fontSize: 13,
                       height: 1.6,
                       color: Colors.white.withOpacity(0.85),
@@ -141,8 +155,11 @@ class _LoginScreenState extends State<LoginScreen> {
                     icon: Image.network(
                       'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Google_%22G%22_logo.svg/1024px-Google_%22G%22_logo.svg.png',
                       height: 18,
-                      errorBuilder: (context, error, stackTrace) =>
-                          const Icon(Icons.login, size: 18, color: Colors.white),
+                      errorBuilder: (context, error, stackTrace) => const Icon(
+                        Icons.login,
+                        size: 18,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -157,7 +174,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: const Text(
                       "Continue as Guest",
                       style: TextStyle(
-                        fontFamily: 'Outfit',
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         decoration: TextDecoration.underline,

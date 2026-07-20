@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
@@ -7,6 +6,7 @@ import 'act_postpartum_daily_log.dart';
 import 'act_baby_tracker.dart';
 import 'act_postpartum_mood.dart';
 import 'act_feeding_tracker.dart';
+import '../../services/analytics_service.dart';
 
 class PostpartumHubScreen extends StatefulWidget {
   final BloomState state;
@@ -63,11 +63,11 @@ class _PostpartumHubScreenState extends State<PostpartumHubScreen> {
                       children: [
                         Text(
                           "Week $weeksPostpartum Postpartum",
-                          style: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.bold, color: BloomColors.textDark),
+                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: BloomColors.textDark),
                         ),
                         Text(
                           DateFormat('MMMM d, yyyy').format(_selectedDate),
-                          style: GoogleFonts.outfit(fontSize: 14, color: BloomColors.textMuted),
+                          style: TextStyle(fontSize: 14, color: BloomColors.textMuted),
                         ),
                       ],
                     ),
@@ -90,6 +90,7 @@ class _PostpartumHubScreenState extends State<PostpartumHubScreen> {
                   icon: Icons.healing,
                   color: const Color(0xFFF4A261),
                   onTap: () {
+                    AnalyticsService.logEvent(eventType: 'open_postpartum_recovery_log');
                     Navigator.push(
                       context,
                       MaterialPageRoute(builder: (_) => PostpartumDailyLogScreen(state: widget.state)),
@@ -101,6 +102,7 @@ class _PostpartumHubScreenState extends State<PostpartumHubScreen> {
                   icon: Icons.child_care,
                   color: const Color(0xFF6BCB9B),
                   onTap: () {
+                    AnalyticsService.logEvent(eventType: 'open_baby_care');
                     Navigator.push(
                       context,
                       MaterialPageRoute(builder: (_) => BabyTrackerScreen(state: widget.state)),
@@ -112,6 +114,7 @@ class _PostpartumHubScreenState extends State<PostpartumHubScreen> {
                   icon: Icons.mood,
                   color: const Color(0xFFB07FD4),
                   onTap: () {
+                    AnalyticsService.logEvent(eventType: 'open_postpartum_mood');
                     Navigator.push(
                       context,
                       MaterialPageRoute(builder: (_) => PostpartumMoodScreen(state: widget.state)),
@@ -123,6 +126,7 @@ class _PostpartumHubScreenState extends State<PostpartumHubScreen> {
                   icon: Icons.restaurant,
                   color: const Color(0xFFE85D75),
                   onTap: () {
+                    AnalyticsService.logEvent(eventType: 'open_feeding_tracker');
                     Navigator.push(
                       context,
                       MaterialPageRoute(builder: (_) => FeedingTrackerScreen(state: widget.state)),
@@ -134,7 +138,7 @@ class _PostpartumHubScreenState extends State<PostpartumHubScreen> {
             const SizedBox(height: 24),
             Text(
               "Today's Insight",
-              style: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.bold, color: BloomColors.textDark),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: BloomColors.textDark),
             ),
             const SizedBox(height: 12),
             Container(
@@ -151,7 +155,7 @@ class _PostpartumHubScreenState extends State<PostpartumHubScreen> {
                   Expanded(
                     child: Text(
                       "Be kind to yourself. Your body is recovering from an incredible journey. Rest when the baby rests.",
-                      style: GoogleFonts.outfit(fontSize: 16, color: Colors.white, height: 1.4),
+                      style: TextStyle(fontSize: 16, color: Colors.white, height: 1.4),
                     ),
                   ),
                 ],
@@ -191,7 +195,7 @@ class _PostpartumHubScreenState extends State<PostpartumHubScreen> {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w600, color: BloomColors.textDark),
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: BloomColors.textDark),
             ),
           ],
         ),

@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
 import '../../utils/fertility_utils.dart';
 import 'act_cycle_insights.dart';
 import '../../models/daily_log.dart';
-import '../../widgets/daily_log_dialog.dart';
+import 'act_daily_health_log.dart';
 
 class DayDetailsScreen extends StatelessWidget {
   final BloomState state;
@@ -36,7 +35,7 @@ class DayDetailsScreen extends StatelessWidget {
         ),
         title: Text(
           _formatHeaderDate(date),
-          style: GoogleFonts.outfit(
+          style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.bold,
             color: BloomColors.textDark,
@@ -51,26 +50,29 @@ class DayDetailsScreen extends StatelessWidget {
           children: [
             _buildHeader(context, prediction),
             const SizedBox(height: 24),
-            _buildFertilityCard(prediction),
+            if (!state.isPregnant) _buildFertilityCard(prediction),
+            if (state.isPregnant) _buildPregnancyCard(),
             const SizedBox(height: 24),
-            if (_hasAnyLogs(log)) _buildHealthSummary(log),
-            const SizedBox(height: 24),
-            _buildDailyInsights(prediction),
-            const SizedBox(height: 24),
-            _buildTimelineSection(log),
+            _buildMorningTimeline(log),
+            const SizedBox(height: 16),
+            _buildAfternoonTimeline(log),
+            const SizedBox(height: 16),
+            _buildEveningTimeline(log),
           ],
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: BloomColors.primary,
         icon: const Icon(Icons.edit, color: Colors.white),
-        label: Text("Edit Log", style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
+        label: const Text("Edit Log", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
         onPressed: () {
-          showDialog(
-            context: context,
-            builder: (context) => DailyLogDialog(state: state, date: dateStr),
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => DailyHealthLogScreen(state: state, initialDate: date),
+            ),
           ).then((_) {
-            // Re-render when dialog is closed to show updated data
+            // Re-render when returned to show updated data
             (context as Element).markNeedsBuild();
           });
         },
@@ -87,13 +89,13 @@ class DayDetailsScreen extends StatelessWidget {
   Widget _buildHeader(BuildContext context, FertilityPrediction prediction) {
     String phaseText = "Unknown Phase";
     if (prediction.status == FertilityStatus.loggedPeriod || prediction.status == FertilityStatus.predictedPeriod) {
-      phaseText = "Menstrual Phase";
+      phaseText = state.tryingToConceive ? "Low Fertility Window" : "Menstrual Phase";
     } else if (prediction.status == FertilityStatus.high || prediction.status == FertilityStatus.ovulation) {
-      phaseText = "Ovulation Phase";
+      phaseText = "Ovulation Window";
     } else if (prediction.cycleDay != null && prediction.cycleDay! < 14) {
-      phaseText = "Follicular Phase";
+      phaseText = state.tryingToConceive ? "Pre-Ovulation Window" : "Follicular Phase";
     } else if (prediction.cycleDay != null && prediction.cycleDay! > 14) {
-      phaseText = "Luteal Phase";
+      phaseText = state.tryingToConceive ? "Post-Ovulation Window" : "Luteal Phase";
     }
 
     return Column(
@@ -102,7 +104,7 @@ class DayDetailsScreen extends StatelessWidget {
         if (prediction.cycleDay != null)
           Text(
             "Cycle Day ${prediction.cycleDay}",
-            style: GoogleFonts.outfit(
+            style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.bold,
               color: BloomColors.textDark,
@@ -129,7 +131,7 @@ class DayDetailsScreen extends StatelessWidget {
             children: [
               Text(
                 "Current Phase: $phaseText",
-                style: GoogleFonts.outfit(
+                style: TextStyle(
                   fontSize: 16,
                   color: BloomColors.textMuted,
                   decoration: TextDecoration.underline,
@@ -169,6 +171,7 @@ class DayDetailsScreen extends StatelessWidget {
         break;
       case FertilityStatus.loggedPeriod:
       case FertilityStatus.predictedPeriod:
+      case FertilityStatus.irregularPeriod:
         cardColor = Colors.red.shade50;
         statusTitle = "Menstrual Period";
         break;
@@ -199,7 +202,7 @@ class DayDetailsScreen extends StatelessWidget {
         children: [
           Text(
             statusTitle,
-            style: GoogleFonts.outfit(
+            style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
               color: BloomColors.textDark,
@@ -209,7 +212,7 @@ class DayDetailsScreen extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               ovulPrediction,
-              style: GoogleFonts.outfit(fontSize: 14, color: BloomColors.textMuted),
+              style: TextStyle(fontSize: 14, color: BloomColors.textMuted),
             ),
           ],
           const SizedBox(height: 16),
@@ -223,7 +226,7 @@ class DayDetailsScreen extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             "Predictions are based on your logged menstrual cycle history. These predictions should not be used as a substitute for medical advice or as a reliable method of contraception.",
-            style: GoogleFonts.outfit(fontSize: 11, color: Colors.grey.shade600, fontStyle: FontStyle.italic),
+            style: TextStyle(fontSize: 11, color: Colors.grey.shade600, fontStyle: FontStyle.italic),
           ),
         ],
       ),
@@ -238,187 +241,144 @@ class DayDetailsScreen extends StatelessWidget {
         children: [
           Text(
             label,
-            style: GoogleFonts.outfit(fontSize: 14, color: BloomColors.textDark),
+            style: TextStyle(fontSize: 14, color: BloomColors.textDark),
           ),
           Text(
             value,
-            style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.bold, color: BloomColors.textDark),
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: BloomColors.textDark),
           ),
         ],
       ),
     );
   }
 
-  bool _hasAnyLogs(DailyLog log) {
-    return log.flow != null || log.painLevel != null || log.symptoms.isNotEmpty || log.weight != null || log.temperature != null;
-  }
-
-  Widget _buildHealthSummary(DailyLog log) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          "Health Summary",
-          style: GoogleFonts.outfit(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: BloomColors.textDark,
-          ),
-        ),
-        const SizedBox(height: 16),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.grey.shade200),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (log.flow != null) _buildSummaryItem("Flow", log.flow!),
-              if (log.painLevel != null) _buildSummaryItem("Pain Level", log.painLevel!.toString()),
-              if (log.weight != null) _buildSummaryItem("Weight", "${log.weight} kg"),
-              if (log.temperature != null) _buildSummaryItem("Temperature", "${log.temperature} °C"),
-              if (log.symptoms.isNotEmpty) _buildSummaryItem("Symptoms", log.symptoms.join(", ")),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSummaryItem(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8.0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 100,
-            child: Text(
-              label,
-              style: GoogleFonts.outfit(fontSize: 14, color: BloomColors.textMuted),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w600, color: BloomColors.textDark),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDailyInsights(FertilityPrediction prediction) {
-    String insight = "Track your daily logs to see patterns over time.";
-    if (prediction.status == FertilityStatus.high || prediction.status == FertilityStatus.ovulation) {
-      insight = "You are currently in your fertile window. Energy levels may naturally be higher during this phase.";
-    } else if (prediction.status == FertilityStatus.predictedPeriod) {
-      insight = "Based on your history, your period is expected soon.";
-    } else if (prediction.status == FertilityStatus.loggedPeriod) {
-      insight = "Rest and hydrate. Your body is working hard during the menstrual phase.";
-    } else if (prediction.cycleDay != null && prediction.cycleDay! > 14) {
-       insight = "You are in the luteal phase. You might experience natural energy dips.";
-    }
-
+  Widget _buildPregnancyCard() {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF3E8FF),
-        borderRadius: BorderRadius.circular(16),
+        color: const Color(0xFFF3E5F5),
+        borderRadius: BorderRadius.circular(20),
       ),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.lightbulb_outline, color: Color(0xFF9333EA)),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              insight,
-              style: GoogleFonts.outfit(fontSize: 14, color: const Color(0xFF4C1D95)),
+          const Text(
+            "Pregnancy Details",
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: BloomColors.textDark,
             ),
+          ),
+          const SizedBox(height: 8),
+          const Text("Week 22, Day 4", style: TextStyle(fontSize: 14, color: BloomColors.textMuted)),
+          const SizedBox(height: 16),
+          _buildCardRow("Baby Size", "Papaya"),
+          _buildCardRow("Trimester", "2nd Trimester"),
+          const SizedBox(height: 12),
+          const Divider(color: Colors.white, thickness: 1),
+          const SizedBox(height: 12),
+          const Text(
+            "Baby is practicing breathing movements and their hearing is getting much better!",
+            style: TextStyle(fontSize: 12, color: Colors.black87),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildTimelineSection(DailyLog log) {
-    // Collect all timeline events
-    List<Map<String, dynamic>> events = [];
-    
-    // For simplicity, we just show Notes in the timeline, 
-    // but this can be expanded to include exact timestamps of symptom logs, mood logs, etc.
-    for (var note in log.notes) {
-      events.add({
-        "time": note.timestamp,
-        "title": "Note Added",
-        "desc": note.text,
-      });
+  Widget _buildMorningTimeline(DailyLog log) {
+    if (state.isPregnant) {
+       return _buildTimelineBlock("Morning", Icons.wb_sunny_outlined, [
+         "Baby Development: Hearing improving",
+         "Symptoms: Mild back pain",
+         "Weight: Not logged today"
+       ]);
     }
+    return _buildTimelineBlock("Morning", Icons.wb_sunny_outlined, [
+      "Symptoms: ${log.symptoms.isNotEmpty ? log.symptoms.join(', ') : 'None logged'}",
+      "Mood: ${log.mood ?? 'Not logged'}",
+      "Flow: ${log.flow ?? 'Not logged'}",
+      "Pain: ${(log.painLevel != null && log.painLevel! > 0) ? log.painLevel.toString() : 'None'}",
+    ]);
+  }
 
-    if (events.isEmpty) return const SizedBox.shrink();
+  Widget _buildAfternoonTimeline(DailyLog log) {
+    if (state.isPregnant) {
+       return _buildTimelineBlock("Afternoon", Icons.wb_cloudy_outlined, [
+         "Supplements: Prenatal Vitamins",
+         "Water: 1.5L logged",
+         "Exercise: 30m Walk"
+       ]);
+    }
+    return _buildTimelineBlock("Afternoon", Icons.wb_cloudy_outlined, [
+      "Medication: ${log.medicines.isNotEmpty ? log.medicines.join(', ') : 'None'}",
+      "Exercise: ${log.activity ?? 'Not logged'}",
+      "Water: ${log.waterIntake ?? 0}ml",
+    ]);
+  }
 
-    // Sort events by time
-    events.sort((a, b) => a['time'].compareTo(b['time']));
+  Widget _buildEveningTimeline(DailyLog log) {
+    if (state.isPregnant) {
+       return _buildTimelineBlock("Evening", Icons.nights_stay_outlined, [
+         "Kick Count: 10 kicks in 30m",
+         "Mood: Happy",
+         "Sleep: Not logged yet",
+         "Notes: Feeling great today!"
+       ]);
+    }
+    return _buildTimelineBlock("Evening", Icons.nights_stay_outlined, [
+      "Notes: ${log.notes.isNotEmpty ? log.notes.map((n) => n.text).join(' | ') : 'None'}",
+      "Sleep: ${log.sleep ?? 'Not logged'}",
+    ]);
+  }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          "Timeline",
-          style: GoogleFonts.outfit(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: BloomColors.textDark,
+  Widget _buildTimelineBlock(String title, IconData icon, List<String> details) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          )
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: BloomColors.primary, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: BloomColors.textDark,
+                ),
+              ),
+            ],
           ),
-        ),
-        const SizedBox(height: 16),
-        ...events.map((e) {
-          final timeStr = e['time'].toString().split("T").last.substring(0, 5); // Just HH:mm
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 16.0),
+          const SizedBox(height: 12),
+          ...details.map((d) => Padding(
+            padding: const EdgeInsets.only(bottom: 6.0),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(
-                  width: 60,
-                  child: Text(
-                    timeStr,
-                    style: GoogleFonts.outfit(fontSize: 12, color: BloomColors.textMuted, fontWeight: FontWeight.bold),
-                  ),
-                ),
-                Container(
-                  width: 2,
-                  height: 40,
-                  color: BloomColors.primary.withOpacity(0.3),
-                  margin: const EdgeInsets.symmetric(horizontal: 12),
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        e['title'],
-                        style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.bold, color: BloomColors.textDark),
-                      ),
-                      Text(
-                        e['desc'],
-                        style: GoogleFonts.outfit(fontSize: 14, color: BloomColors.textMuted),
-                      ),
-                    ],
-                  ),
-                ),
+                const Text("• ", style: TextStyle(color: BloomColors.primary, fontSize: 16)),
+                Expanded(child: Text(d, style: const TextStyle(fontSize: 14, color: Colors.black87))),
               ],
             ),
-          );
-        }).toList(),
-      ],
+          )).toList(),
+        ],
+      ),
     );
   }
 }

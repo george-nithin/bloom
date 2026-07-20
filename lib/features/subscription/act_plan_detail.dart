@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../models/subscription_plan.dart';
 import '../../state/bloom_state.dart';
 import 'act_my_subscription.dart';
@@ -66,7 +65,7 @@ class _PlanDetailScreenState extends State<PlanDetailScreen> with SingleTickerPr
               onPressed: () => Navigator.pop(context),
             ),
             title: Text(plan.name,
-                style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
           ),
 
           SliverToBoxAdapter(
@@ -88,11 +87,11 @@ class _PlanDetailScreenState extends State<PlanDetailScreen> with SingleTickerPr
                         Text(plan.emoji, style: const TextStyle(fontSize: 48)),
                         const SizedBox(height: 12),
                         Text(plan.name,
-                            style: GoogleFonts.outfit(
+                            style: TextStyle(
                                 fontSize: 26, fontWeight: FontWeight.w900, color: Colors.white)),
                         const SizedBox(height: 6),
                         Text(plan.tagline,
-                            style: GoogleFonts.outfit(
+                            style: TextStyle(
                                 fontSize: 14, color: Colors.white.withOpacity(0.85))),
                       ],
                     ),
@@ -137,7 +136,7 @@ class _PlanDetailScreenState extends State<PlanDetailScreen> with SingleTickerPr
                       _isYearly
                           ? 'Billed as ₹${plan.yearlyPriceINR} once a year'
                           : 'Billed monthly. Cancel anytime.',
-                      style: GoogleFonts.outfit(fontSize: 12, color: const Color(0xFFA89B94)),
+                      style: TextStyle(fontSize: 12, color: const Color(0xFFA89B94)),
                     ),
                   ),
 
@@ -145,7 +144,7 @@ class _PlanDetailScreenState extends State<PlanDetailScreen> with SingleTickerPr
 
                   // — Features —
                   Text('INCLUDED IN ${plan.name.toUpperCase()}',
-                      style: GoogleFonts.outfit(
+                      style: TextStyle(
                           fontSize: 11, fontWeight: FontWeight.bold, color: const Color(0xFFA89B94), letterSpacing: 1.4)),
                   const SizedBox(height: 12),
 
@@ -184,7 +183,7 @@ class _PlanDetailScreenState extends State<PlanDetailScreen> with SingleTickerPr
                                           const SizedBox(width: 12),
                                           Expanded(
                                             child: Text(feature,
-                                                style: GoogleFonts.outfit(
+                                                style: TextStyle(
                                                     fontSize: 14, color: const Color(0xFF2D1B14))),
                                           ),
                                         ],
@@ -207,7 +206,7 @@ class _PlanDetailScreenState extends State<PlanDetailScreen> with SingleTickerPr
                   // Terms
                   Text(
                     'By subscribing you agree to our Terms of Service and Privacy Policy. Subscriptions auto-renew unless cancelled at least 24 hours before the renewal date.',
-                    style: GoogleFonts.outfit(fontSize: 11, color: const Color(0xFFA89B94), height: 1.5),
+                    style: TextStyle(fontSize: 11, color: const Color(0xFFA89B94), height: 1.5),
                     textAlign: TextAlign.center,
                   ),
                 ],
@@ -232,7 +231,7 @@ class _PlanDetailScreenState extends State<PlanDetailScreen> with SingleTickerPr
               child: Text(
                 key: ValueKey(_priceLabel),
                 isCurrent ? 'You are on this plan' : _priceLabel,
-                style: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFFA89B94)),
+                style: TextStyle(fontSize: 13, color: const Color(0xFFA89B94)),
               ),
             ),
             const SizedBox(height: 10),
@@ -256,7 +255,7 @@ class _PlanDetailScreenState extends State<PlanDetailScreen> with SingleTickerPr
                     ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
                     : Text(
                         isCurrent ? '✓  Current Plan' : 'Subscribe — $_priceLabel',
-                        style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
                       ),
               ),
             ),
@@ -303,7 +302,7 @@ class _BillingOption extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(label,
-                      style: GoogleFonts.outfit(
+                      style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
                           color: isSelected ? Colors.white : const Color(0xFF2D1B14))),
@@ -315,7 +314,7 @@ class _BillingOption extends StatelessWidget {
                           color: isSelected ? Colors.white.withOpacity(0.25) : plan.primaryColor.withOpacity(0.1),
                           borderRadius: BorderRadius.circular(8)),
                       child: Text(badge!,
-                          style: GoogleFonts.outfit(
+                          style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
                               color: isSelected ? Colors.white : plan.primaryColor)),
@@ -325,7 +324,7 @@ class _BillingOption extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(sublabel,
-                  style: GoogleFonts.outfit(
+                  style: TextStyle(
                       fontSize: 12,
                       color: isSelected ? Colors.white.withOpacity(0.8) : const Color(0xFFA89B94))),
             ],

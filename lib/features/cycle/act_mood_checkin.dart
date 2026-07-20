@@ -1,9 +1,26 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
+import '../../services/analytics_service.dart';
+import '../analysis/act_mood_analytics.dart';
+
+class _InsightItem {
+  final String title;
+  final String description;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  _InsightItem({
+    required this.title,
+    required this.description,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
+}
 
 class MoodCheckinScreen extends StatefulWidget {
   final BloomState state;
@@ -134,6 +151,10 @@ class _MoodCheckinScreenState extends State<MoodCheckinScreen> {
         sleep: 0,
         notes: null,
       );
+      AnalyticsService.logEvent(
+        eventType: 'log_mood',
+        targetName: _moods[_currentIndex].mood,
+      );
       widget.onSaved?.call();
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
@@ -207,7 +228,7 @@ class _MoodCheckinScreenState extends State<MoodCheckinScreen> {
                       const Spacer(),
                       Text(
                         _todayLabel,
-                        style: GoogleFonts.outfit(
+                        style: TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 16,
                           color: Colors.black87,
@@ -226,7 +247,7 @@ class _MoodCheckinScreenState extends State<MoodCheckinScreen> {
                 Text(
                   "How are you\nfeeling today?",
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.outfit(
+                  style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 34,
                     height: 1.1,
@@ -295,7 +316,7 @@ class _MoodCheckinScreenState extends State<MoodCheckinScreen> {
                                     const SizedBox(height: 14),
                                     Text(
                                       item.label,
-                                      style: GoogleFonts.outfit(
+                                      style: TextStyle(
                                         fontWeight: FontWeight.w600,
                                         fontSize: 20,
                                         color: Colors.black87,
@@ -316,7 +337,7 @@ class _MoodCheckinScreenState extends State<MoodCheckinScreen> {
 
                 Text(
                   "scroll to choose another emotion",
-                  style: GoogleFonts.outfit(
+                  style: TextStyle(
                     fontSize: 13,
                     color: Colors.black38,
                   ),
@@ -368,7 +389,7 @@ class _MoodCheckinScreenState extends State<MoodCheckinScreen> {
                                       const SizedBox(width: 10),
                                       Text(
                                         "I'm feeling ${selected.label}",
-                                        style: GoogleFonts.outfit(
+                                        style: TextStyle(
                                           fontWeight: FontWeight.w600,
                                           fontSize: 16,
                                           color: Colors.white,
@@ -388,15 +409,31 @@ class _MoodCheckinScreenState extends State<MoodCheckinScreen> {
                         children: [
                           Expanded(
                             child: _QuickActionCard(
-                              label: "Text my\ntherapist",
-                              onTap: () {},
+                              label: "Book a\ntherapist",
+                              onTap: () {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Opening therapist booking app...'),
+                                    duration: Duration(seconds: 2),
+                                  ),
+                                );
+                              },
                             ),
                           ),
                           const SizedBox(width: 16),
                           Expanded(
                             child: _QuickActionCard(
                               label: "See mood\nstatistics",
-                              onTap: () {},
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => MoodAnalyticsScreen(
+                                      allLogs: widget.state.dailyLogs.values.toList(),
+                                    ),
+                                  ),
+                                );
+                              },
                             ),
                           ),
                         ],
@@ -437,7 +474,7 @@ class _QuickActionCard extends StatelessWidget {
           children: [
             Text(
               label,
-              style: GoogleFonts.outfit(
+              style: TextStyle(
                 fontWeight: FontWeight.w600,
                 fontSize: 16,
                 height: 1.2,

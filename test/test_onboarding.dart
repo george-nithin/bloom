@@ -2,7 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:bloom/state/bloom_state.dart';
 import 'package:bloom/models/cycle.dart';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 void main() {
+  setUp(() {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    SharedPreferences.setMockInitialValues({});
+  });
+
   test('Test finish onboarding logic', () async {
     final state = BloomState();
     

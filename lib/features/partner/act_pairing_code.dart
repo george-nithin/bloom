@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../models/partner_model.dart';
 import '../../state/bloom_state.dart';
 import 'act_code_sent_success.dart';
 import 'act_enter_code.dart';
+import 'widgets/partner_connection_dialog.dart';
 
 class PairingCodeScreen extends StatefulWidget {
   final BloomState state;
@@ -102,36 +102,15 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> with SingleTicker
                     children: [
                       const SizedBox(height: 8),
 
-                      // ─── Code card ───────────────────────────────────────
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(24),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.75),
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(color: Colors.white, width: 1.5),
-                          boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 16, offset: const Offset(0, 8))],
-                        ),
-                        child: Column(
+                      // ─── Code Dialog ───────────────────────────────────────
+                      PartnerConnectionDialog(
+                        activeTab: PartnerDialogTab.code,
+                        title: 'Pairing Code',
+                        subtitle: 'Send this code to your partner to connect.',
+                        code: _generating ? '...' : code,
+                        fillPercentage: 0.25, // 25% fill for generating/showing code
+                        customContent: Column(
                           children: [
-                            Text('PAIRING CODE',
-                                style: GoogleFonts.outfit(
-                                    fontSize: 13, fontWeight: FontWeight.w800, color: const Color(0xFF7C3AED), letterSpacing: 2)),
-                            const SizedBox(height: 20),
-
-                            if (_generating)
-                              const SizedBox(
-                                height: 64,
-                                child: Center(child: CircularProgressIndicator(color: Color(0xFFFC5C82))),
-                              )
-                            else
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: code.split('').map((c) => _CodeBox(char: c)).toList(),
-                              ),
-
-                            const SizedBox(height: 20),
-
                             GestureDetector(
                               onTap: _copyCode,
                               child: AnimatedContainer(
@@ -145,26 +124,25 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> with SingleTicker
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text(_copied ? 'Copied!' : 'Copy',
-                                        style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
+                                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
                                     const SizedBox(width: 8),
                                     Icon(_copied ? Icons.check : Icons.copy_rounded, color: Colors.white, size: 18),
                                   ],
                                 ),
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-
-                      const SizedBox(height: 12),
-                      RichText(
-                        text: TextSpan(
-                          text: 'The code expires in ',
-                          style: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFFA89B94)),
-                          children: [
-                            TextSpan(
-                              text: '$expiryDays days',
-                              style: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFFFC5C82), fontWeight: FontWeight.bold),
+                            const SizedBox(height: 12),
+                            RichText(
+                              text: TextSpan(
+                                text: 'The code expires in ',
+                                style: TextStyle(fontSize: 13, color: const Color(0xFFA89B94)),
+                                children: [
+                                  TextSpan(
+                                    text: '$expiryDays days',
+                                    style: TextStyle(fontSize: 13, color: const Color(0xFFFC5C82), fontWeight: FontWeight.bold),
+                                  ),
+                                ],
+                              ),
                             ),
                           ],
                         ),
@@ -175,7 +153,7 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> with SingleTicker
                       Align(
                         alignment: Alignment.centerLeft,
                         child: Text("Partner's view",
-                            style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w700, color: const Color(0xFF2D1B14))),
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: const Color(0xFF2D1B14))),
                       ),
                       const SizedBox(height: 12),
                       Container(
@@ -199,13 +177,15 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> with SingleTicker
                               value: _privacy.showMoment,
                               onChanged: (v) => _updatePrivacy(_privacy.copyWith(showMoment: v)),
                             ),
-                            const Divider(height: 1, indent: 16, endIndent: 16),
-                            _PrivacyToggle(
-                              emoji: '💕',
-                              label: 'Sex drive',
-                              value: _privacy.showSexDrive,
-                              onChanged: (v) => _updatePrivacy(_privacy.copyWith(showSexDrive: v)),
-                            ),
+                            if (widget.state.isAdult) ...[
+                              const Divider(height: 1, indent: 16, endIndent: 16),
+                              _PrivacyToggle(
+                                emoji: '💕',
+                                label: 'Sex drive',
+                                value: _privacy.showSexDrive,
+                                onChanged: (v) => _updatePrivacy(_privacy.copyWith(showSexDrive: v)),
+                              ),
+                            ],
                             const Divider(height: 1, indent: 16, endIndent: 16),
                             _PrivacyToggle(
                               emoji: '⚡',
@@ -240,7 +220,7 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> with SingleTicker
                             Expanded(
                               child: Text(
                                 'You control exactly what your partner sees. Toggle off anything you want to keep private.',
-                                style: GoogleFonts.outfit(fontSize: 12, color: const Color(0xFFD97FB0), height: 1.4),
+                                style: TextStyle(fontSize: 12, color: const Color(0xFFD97FB0), height: 1.4),
                               ),
                             ),
                           ],
@@ -288,7 +268,7 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> with SingleTicker
                           const Icon(Icons.send_rounded, color: Colors.white, size: 18),
                           const SizedBox(width: 8),
                           Text('Send my code',
-                              style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
                         ],
                       ),
                     ),
@@ -300,7 +280,7 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> with SingleTicker
                       MaterialPageRoute(builder: (_) => EnterCodeScreen(state: widget.state)),
                     ),
                     child: Text('Enter code from partner',
-                        style: GoogleFonts.outfit(
+                        style: TextStyle(
                             fontSize: 14, fontWeight: FontWeight.w600, color: const Color(0xFF7C3AED),
                             decoration: TextDecoration.underline)),
                   ),
@@ -314,32 +294,7 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> with SingleTicker
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Code letter box
-// ─────────────────────────────────────────────────────────────────────────────
-class _CodeBox extends StatelessWidget {
-  final String char;
-  const _CodeBox({required this.char});
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 44,
-      height: 52,
-      margin: const EdgeInsets.symmetric(horizontal: 3),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 8, offset: const Offset(0, 2))],
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        char,
-        style: GoogleFonts.outfit(fontSize: 22, fontWeight: FontWeight.w900, color: const Color(0xFF2D1B14)),
-      ),
-    );
-  }
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Privacy toggle row
@@ -364,11 +319,11 @@ class _PrivacyToggle extends StatelessWidget {
             child: Text(emoji, style: const TextStyle(fontSize: 18)),
           ),
           const SizedBox(width: 12),
-          Expanded(child: Text(label, style: GoogleFonts.outfit(fontSize: 15, color: const Color(0xFF2D1B14)))),
+          Expanded(child: Text(label, style: TextStyle(fontSize: 15, color: const Color(0xFF2D1B14)))),
           Switch(
             value: value,
             onChanged: onChanged,
-            activeColor: const Color(0xFF7C3AED),
+            activeThumbColor: const Color(0xFF7C3AED),
             activeTrackColor: const Color(0xFFD8D0FF),
           ),
         ],

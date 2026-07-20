@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
@@ -69,7 +68,7 @@ class _WeightAnalyticsScreenState extends State<WeightAnalyticsScreen> {
         ),
         title: Text(
           "Body Metrics",
-          style: GoogleFonts.outfit(
+          style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.bold,
             color: BloomColors.textDark,
@@ -116,7 +115,7 @@ class _WeightAnalyticsScreenState extends State<WeightAnalyticsScreen> {
           const SizedBox(height: 16),
           Text(
             "No weight data for this period.",
-            style: GoogleFonts.outfit(color: Colors.grey.shade600),
+            style: TextStyle(color: Colors.grey.shade600),
             textAlign: TextAlign.center,
           ),
         ],
@@ -143,7 +142,7 @@ class _WeightAnalyticsScreenState extends State<WeightAnalyticsScreen> {
               ),
               child: Text(
                 range,
-                style: GoogleFonts.outfit(
+                style: TextStyle(
                   color: isSelected ? Colors.white : Colors.grey.shade700,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                 ),
@@ -162,7 +161,7 @@ class _WeightAnalyticsScreenState extends State<WeightAnalyticsScreen> {
         alignment: Alignment.center,
         child: Text(
           "Log weight at least twice to see the trend.",
-          style: GoogleFonts.outfit(color: Colors.grey),
+          style: TextStyle(color: Colors.grey),
         ),
       );
     }
@@ -274,11 +273,11 @@ class _WeightAnalyticsScreenState extends State<WeightAnalyticsScreen> {
                   final phase = log.isPeriodDay ? " (Period)" : "";
                   return LineTooltipItem(
                     "${log.weight} kg$phase\n",
-                    GoogleFonts.outfit(color: Colors.black, fontWeight: FontWeight.bold),
+                    TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
                     children: [
                       TextSpan(
                         text: log.date,
-                        style: GoogleFonts.outfit(color: Colors.grey, fontSize: 10),
+                        style: TextStyle(color: Colors.grey, fontSize: 10),
                       ),
                     ],
                   );
@@ -315,7 +314,7 @@ class _WeightAnalyticsScreenState extends State<WeightAnalyticsScreen> {
       children: [
         Text(
           "Statistics",
-          style: GoogleFonts.outfit(
+          style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.bold,
             color: BloomColors.textDark,
@@ -351,12 +350,12 @@ class _WeightAnalyticsScreenState extends State<WeightAnalyticsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: GoogleFonts.outfit(fontSize: 14, color: Colors.grey.shade600)),
+          Text(title, style: TextStyle(fontSize: 14, color: Colors.grey.shade600)),
           const SizedBox(height: 4),
-          Text(value, style: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.bold, color: BloomColors.textDark)),
+          Text(value, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: BloomColors.textDark)),
           if (subtitle.isNotEmpty) ...[
             const SizedBox(height: 2),
-            Text(subtitle, style: GoogleFonts.outfit(fontSize: 12, color: BloomColors.textMuted)),
+            Text(subtitle, style: TextStyle(fontSize: 12, color: BloomColors.textMuted)),
           ]
         ],
       ),
@@ -388,8 +387,8 @@ class _WeightAnalyticsScreenState extends State<WeightAnalyticsScreen> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text("Current BMI", style: GoogleFonts.outfit(fontSize: 14, color: catColor.withOpacity(0.8))),
-              Text(bmi.toStringAsFixed(1), style: GoogleFonts.outfit(fontSize: 28, fontWeight: FontWeight.bold, color: catColor)),
+              Text("Current BMI", style: TextStyle(fontSize: 14, color: catColor.withOpacity(0.8))),
+              Text(bmi.toStringAsFixed(1), style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: catColor)),
             ],
           ),
           Container(
@@ -398,7 +397,7 @@ class _WeightAnalyticsScreenState extends State<WeightAnalyticsScreen> {
               color: catColor,
               borderRadius: BorderRadius.circular(20),
             ),
-            child: Text(category, style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
+            child: Text(category, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -414,7 +413,7 @@ class _WeightAnalyticsScreenState extends State<WeightAnalyticsScreen> {
       children: [
         Text(
           "Smart Insights",
-          style: GoogleFonts.outfit(
+          style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.bold,
             color: BloomColors.textDark,
@@ -436,7 +435,7 @@ class _WeightAnalyticsScreenState extends State<WeightAnalyticsScreen> {
           Icon(icon, color: BloomColors.primary, size: 20),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(text, style: GoogleFonts.outfit(fontSize: 14, color: BloomColors.textMuted)),
+            child: Text(text, style: TextStyle(fontSize: 14, color: BloomColors.textMuted)),
           ),
         ],
       ),

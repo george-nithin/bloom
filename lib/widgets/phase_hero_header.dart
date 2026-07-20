@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class PhaseHeroHeader extends StatelessWidget {
   final int dayNumber;
@@ -47,7 +46,7 @@ class PhaseHeroHeader extends StatelessWidget {
           const SizedBox(height: 24),
           Text(
             _formatPhaseName(phaseLabel),
-            style: GoogleFonts.inter(
+            style: TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.w700,
               color: Colors.black,
@@ -56,7 +55,7 @@ class PhaseHeroHeader extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             dateRange,
-            style: GoogleFonts.inter(
+            style: TextStyle(
               fontSize: 24,
               color: textColor,
               fontWeight: FontWeight.w600,
@@ -83,14 +82,14 @@ class PhaseHeroHeader extends StatelessWidget {
               children: [
                 Text(
                   "Chances of getting pregnant is ",
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
                     fontSize: 14,
                     color: Colors.black87,
                   ),
                 ),
                 Text(
                   chanceLevel,
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.w800,
                     color: textColor,

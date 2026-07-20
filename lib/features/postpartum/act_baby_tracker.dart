@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../state/bloom_state.dart';
@@ -27,7 +26,7 @@ class _BabyTrackerScreenState extends State<BabyTrackerScreen> {
     widget.state.addDiaperLog(log);
     setState(() {});
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text("Diaper logged successfully", style: GoogleFonts.outfit()),
+      content: Text("Diaper logged successfully", style: TextStyle()),
       backgroundColor: BloomColors.primary,
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -42,11 +41,11 @@ class _BabyTrackerScreenState extends State<BabyTrackerScreen> {
         return StatefulBuilder(
           builder: (context, setDialogState) => AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-            title: Text("Log Sleep", style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
+            title: Text("Log Sleep", style: TextStyle(fontWeight: FontWeight.bold)),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text("$hours Hours", style: GoogleFonts.outfit(fontSize: 32, fontWeight: FontWeight.bold, color: BloomColors.primary)),
+                Text("$hours Hours", style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: BloomColors.primary)),
                 Slider(
                   value: hours.toDouble(),
                   min: 1,
@@ -58,7 +57,7 @@ class _BabyTrackerScreenState extends State<BabyTrackerScreen> {
               ],
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(context), child: Text("Cancel", style: GoogleFonts.outfit(color: Colors.grey))),
+              TextButton(onPressed: () => Navigator.pop(context), child: Text("Cancel", style: TextStyle(color: Colors.grey))),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: BloomColors.primary,
@@ -74,13 +73,13 @@ class _BabyTrackerScreenState extends State<BabyTrackerScreen> {
                   Navigator.pop(context);
                   setState(() {});
                   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                    content: Text("Sleep logged successfully", style: GoogleFonts.outfit()),
+                    content: Text("Sleep logged successfully", style: TextStyle()),
                     backgroundColor: BloomColors.primary,
                     behavior: SnackBarBehavior.floating,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   ));
                 },
-                child: Text("Save", style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
+                child: Text("Save", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
               ),
             ],
           ),
@@ -114,7 +113,7 @@ class _BabyTrackerScreenState extends State<BabyTrackerScreen> {
         ),
         title: Text(
           "Baby Care",
-          style: GoogleFonts.outfit(
+          style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.bold,
             color: BloomColors.textDark,
@@ -128,7 +127,7 @@ class _BabyTrackerScreenState extends State<BabyTrackerScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Today's Summary
-            Text("Today's Summary", style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: BloomColors.textDark)),
+            Text("Today's Summary", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: BloomColors.textDark)),
             const SizedBox(height: 16),
             Row(
               children: [
@@ -142,7 +141,7 @@ class _BabyTrackerScreenState extends State<BabyTrackerScreen> {
             const SizedBox(height: 32),
 
             // Quick Loggers
-            Text("Quick Log", style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: BloomColors.textDark)),
+            Text("Quick Log", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: BloomColors.textDark)),
             const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.all(12),
@@ -156,7 +155,7 @@ class _BabyTrackerScreenState extends State<BabyTrackerScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text("Diaper Change", style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: BloomColors.textDark)),
+                  Text("Diaper Change", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: BloomColors.textDark)),
                   const SizedBox(height: 16),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -169,14 +168,14 @@ class _BabyTrackerScreenState extends State<BabyTrackerScreen> {
                   const SizedBox(height: 32),
                   const Divider(),
                   const SizedBox(height: 16),
-                  Text("Baby Sleep", style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: BloomColors.textDark)),
+                  Text("Baby Sleep", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: BloomColors.textDark)),
                   const SizedBox(height: 16),
                   SizedBox(
                     width: double.infinity,
                     height: 56,
                     child: ElevatedButton.icon(
                       icon: const Icon(Icons.bedtime, color: Colors.white),
-                      label: Text("Log Sleep Session", style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+                      label: Text("Log Sleep Session", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFFB07FD4),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -194,7 +193,7 @@ class _BabyTrackerScreenState extends State<BabyTrackerScreen> {
               height: 64,
               child: OutlinedButton.icon(
                 icon: const Icon(Icons.restaurant, color: BloomColors.primary),
-                label: Text("Open Feeding Tracker", style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: BloomColors.primary)),
+                label: Text("Open Feeding Tracker", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: BloomColors.primary)),
                 style: OutlinedButton.styleFrom(
                   side: const BorderSide(color: BloomColors.primary, width: 2),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -227,8 +226,8 @@ class _BabyTrackerScreenState extends State<BabyTrackerScreen> {
         children: [
           Icon(icon, color: color, size: 24),
           const SizedBox(height: 12),
-          Text(value, style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: color)),
-          Text(title, style: GoogleFonts.outfit(fontSize: 14, color: color.withValues(alpha: 0.8))),
+          Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: color)),
+          Text(title, style: TextStyle(fontSize: 14, color: color.withValues(alpha: 0.8))),
         ],
       ),
     );
@@ -248,7 +247,7 @@ class _BabyTrackerScreenState extends State<BabyTrackerScreen> {
             child: Icon(icon, color: color, size: 28),
           ),
           const SizedBox(height: 8),
-          Text(label, style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w500, color: BloomColors.textDark)),
+          Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: BloomColors.textDark)),
         ],
       ),
     );

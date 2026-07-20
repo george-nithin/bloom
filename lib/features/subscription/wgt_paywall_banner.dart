@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../models/subscription_plan.dart';
 import '../../state/bloom_state.dart';
 import '../subscription/act_subscription_plans.dart';
@@ -96,7 +95,7 @@ class PaywallBanner extends StatelessWidget {
                   const SizedBox(height: 12),
                   Text(
                     featureName,
-                    style: GoogleFonts.outfit(
+                    style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
                       color: const Color(0xFF2D1B14),
@@ -106,7 +105,7 @@ class PaywallBanner extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     featureDescription,
-                    style: GoogleFonts.outfit(
+                    style: TextStyle(
                       fontSize: 13,
                       color: const Color(0xFFA89B94),
                       height: 1.4,
@@ -142,7 +141,7 @@ class PaywallBanner extends StatelessWidget {
                           const SizedBox(width: 8),
                           Text(
                             'Unlock with ${plan.name}',
-                            style: GoogleFonts.outfit(
+                            style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
                               color: Colors.white,
@@ -203,14 +202,14 @@ class PaywallNudge extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                style: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF2D1B14)),
+                style: TextStyle(fontSize: 13, color: const Color(0xFF2D1B14)),
               ),
             ),
             ShaderMask(
               shaderCallback: (r) => plan.gradient.createShader(r),
               child: Text(
                 'Upgrade →',
-                style: GoogleFonts.outfit(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
                   color: Colors.white,

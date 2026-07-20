@@ -1,6 +1,5 @@
 import '../theme/bloom_theme.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class WeightModal extends StatefulWidget {
   final double? initialWeightKg;
@@ -65,7 +64,7 @@ class _WeightModalState extends State<WeightModal> {
                 ),
                 Text(
                   "Weight",
-                  style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
                 GestureDetector(
                   onTap: () {
@@ -106,7 +105,7 @@ class _WeightModalState extends State<WeightModal> {
                     ),
                     child: Text(
                       "kg",
-                      style: GoogleFonts.outfit(
+                      style: TextStyle(
                         fontWeight: FontWeight.bold,
                         color: _isKg ? const Color(0xFFFC5C82) : Colors.grey,
                       ),
@@ -124,7 +123,7 @@ class _WeightModalState extends State<WeightModal> {
                     ),
                     child: Text(
                       "lb",
-                      style: GoogleFonts.outfit(
+                      style: TextStyle(
                         fontWeight: FontWeight.bold,
                         color: !_isKg ? const Color(0xFFFC5C82) : Colors.grey,
                       ),
@@ -147,7 +146,7 @@ class _WeightModalState extends State<WeightModal> {
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                   child: Text(
                     _displayWeight.toStringAsFixed(2),
-                    style: GoogleFonts.outfit(
+                    style: TextStyle(
                       fontSize: 48,
                       fontWeight: FontWeight.bold,
                       color: const Color(0xFF2D1B14),
@@ -184,12 +183,12 @@ class _WeightModalState extends State<WeightModal> {
                     children: [
                       Text(
                         "BMI (kg/m²)",
-                        style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold),
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                       ),
                       Switch(
                         value: _showBmi,
                         onChanged: (val) => setState(() => _showBmi = val),
-                        activeColor: const Color(0xFFFC5C82),
+                        activeThumbColor: const Color(0xFFFC5C82),
                       ),
                     ],
                   ),
@@ -197,7 +196,7 @@ class _WeightModalState extends State<WeightModal> {
                   if (_showBmi) ...[
                     Text(
                       "● Normal",
-                      style: GoogleFonts.outfit(color: Colors.grey, fontWeight: FontWeight.bold),
+                      style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 12),
                     // Mock BMI Scale Bar
@@ -220,8 +219,8 @@ class _WeightModalState extends State<WeightModal> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text("Height", style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold)),
-                        Text("${widget.initialHeightCm ?? 160.0} cm >", style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold)),
+                        Text("Height", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                        Text("${widget.initialHeightCm ?? 160.0} cm >", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                       ],
                     )
                   ]
@@ -246,7 +245,7 @@ class _WeightModalState extends State<WeightModal> {
                 children: [
                   Text(
                     "Forum #Fitness & Weight loss#",
-                    style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                   const Icon(Icons.chevron_right),
                 ],
