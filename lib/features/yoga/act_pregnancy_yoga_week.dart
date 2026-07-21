@@ -2,16 +2,31 @@ import 'package:flutter/material.dart';
 import '../../models/yoga_models.dart';
 import '../../data/mock_yoga_data.dart';
 import 'act_workout_player.dart';
+import '../../state/bloom_state.dart';
+import 'act_daily_workout_overview.dart';
 
 class PregnancyYogaWeekScreen extends StatelessWidget {
-  final PregnancyWeekData weekData;
+  final PregnancyYogaWeek weekData;
+  final BloomState state;
 
-  const PregnancyYogaWeekScreen({Key? key, required this.weekData}) : super(key: key);
+  const PregnancyYogaWeekScreen({Key? key, required this.weekData, required this.state}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    final workouts = MockYogaData.workouts.where((w) => w.pregnancyWeek == weekData.week).toList();
-    if (workouts.isEmpty) workouts.addAll(MockYogaData.workouts.take(1));
+    final session = state.yogaSessions.cast<YogaSession?>().firstWhere((s) => s?.id == weekData.sessionId, orElse: () => null);
+    final workouts = <YogaWorkout>[];
+    if (session != null) {
+      workouts.add(YogaWorkout(
+        id: session.id,
+        title: session.name,
+        durationMinutes: session.timer,
+        difficulty: "Intermediate",
+        calories: 50,
+        equipment: "Yoga Mat",
+        illustration: session.mediaUrl ?? "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=600&auto=format&fit=crop",
+        exercises: [],
+      ));
+    }
 
     return Scaffold(
       backgroundColor: const Color(0xFFFAF8F5),
@@ -22,7 +37,7 @@ class PregnancyYogaWeekScreen extends StatelessWidget {
           icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Text(weekData.title, style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+        title: Text(weekData.title, style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
         centerTitle: true,
       ),
       body: SingleChildScrollView(

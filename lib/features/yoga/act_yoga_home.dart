@@ -194,7 +194,12 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
   }
 
   Widget _buildWeeklyChallenge() {
-    final challenge = MockYogaData.mockWeeklyChallenge;
+    final challenges = widget.state.yogaWeeklyChallenges;
+    if (challenges.isEmpty) return const SizedBox.shrink();
+
+    // Group by week or just take the first week's days
+    final currentWeek = challenges.first.weekNumber;
+    final weekDays = challenges.where((c) => c.weekNumber == currentWeek).toList();
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
@@ -211,7 +216,7 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                 ),
                 Text(
-                  "Week ${challenge.weekNumber}",
+                  "Week $currentWeek",
                   style: TextStyle(fontSize: 14, color: Colors.grey, fontWeight: FontWeight.w600),
                 ),
               ],
@@ -223,9 +228,9 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: challenge.days.length,
+              itemCount: weekDays.length,
               itemBuilder: (context, index) {
-                final day = challenge.days[index];
+                final day = weekDays[index];
                 return _buildWeeklyChallengeDayCard(day);
               },
             ),
@@ -235,19 +240,39 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
     );
   }
 
-  Widget _buildWeeklyChallengeDayCard(WeeklyChallengeDay day) {
+  Widget _buildWeeklyChallengeDayCard(YogaWeeklyChallenge day) {
+    // Check if completed today in history
+    final isCompleted = widget.state.yogaHistory.any((h) => 
+        h.sessionId == day.sessionId && 
+        h.completedAt.isAfter(DateTime.now().subtract(const Duration(hours: 24))));
+        
     return GestureDetector(
       onTap: () {
-        final workout = MockYogaData.workouts.first;
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => DailyWorkoutOverviewScreen(
-              state: widget.state,
-              suggestedWorkout: workout,
+        if (day.sessionId == null) return;
+        final session = widget.state.yogaSessions.cast<YogaSession?>().firstWhere((s) => s?.id == day.sessionId, orElse: () => null);
+        if (session != null) {
+          // Temporarily mock it as a YogaWorkout for the player screen
+          final workout = YogaWorkout(
+            id: session.id,
+            title: session.name,
+            durationMinutes: session.timer,
+            difficulty: "Intermediate",
+            calories: day.calories,
+            equipment: "Yoga Mat",
+            illustration: session.mediaUrl ?? "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=600&auto=format&fit=crop",
+            exercises: [],
+            isDailyChallenge: true,
+          );
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => DailyWorkoutOverviewScreen(
+                state: widget.state,
+                suggestedWorkout: workout,
+              ),
             ),
-          ),
-        );
+          );
+        }
       },
       child: Container(
         width: 140,
@@ -256,14 +281,14 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: day.isCompleted 
+            colors: isCompleted 
                 ? [const Color(0xFF4CAF50), const Color(0xFF2E7D32)]
                 : [const Color(0xFF2C2C2C), const Color(0xFF1A1A1A)],
           ),
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: (day.isCompleted ? const Color(0xFF4CAF50) : Colors.black).withValues(alpha: 0.3),
+              color: (isCompleted ? const Color(0xFF4CAF50) : Colors.black).withOpacity(0.3),
               blurRadius: 8,
               offset: const Offset(0, 4),
             )
@@ -286,12 +311,12 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
                 ),
                 Row(
                   children: [
-                    if (!day.isCompleted)
+                    if (!isCompleted)
                       const Padding(
                         padding: EdgeInsets.only(right: 6),
                         child: Icon(Icons.fitness_center, color: Colors.white38, size: 16),
                       ),
-                    if (day.isCompleted)
+                    if (isCompleted)
                       const Icon(Icons.check_circle, color: Colors.white, size: 18)
                     else
                       const Icon(Icons.bolt, color: Color(0xFFFFC107), size: 18),
@@ -479,6 +504,7 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
                   MaterialPageRoute(
                     builder: (context) => PregnancyYogaProgramScreen(
                       trimester: trimesters[index],
+                      state: widget.state,
                     ),
                   ),
                 );
@@ -564,15 +590,7 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
   }
 
   Widget _buildGeneralWorkouts() {
-    final Map<String, List<dynamic>> categoryMap = {};
-    for (var session in widget.state.yogaSessions) {
-      final catName = session.category?.isNotEmpty == true
-          ? session.category!
-          : 'General';
-      categoryMap.putIfAbsent(catName, () => []).add(session);
-    }
-
-    final categories = categoryMap.keys.toList();
+    final categories = widget.state.yogaCategories;
 
     return _buildSection(
       title: "General & Categorized Yoga",
@@ -581,39 +599,30 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
         child: categories.isEmpty
             ? const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 12),
-                child: Text("No sessions available yet."),
+                child: Text("No categories available yet."),
               )
             : ListView.builder(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 itemCount: categories.length,
                 itemBuilder: (context, index) {
-                  final catTitle = categories[index];
-                  final sessions = categoryMap[catTitle]!;
+                  final cat = categories[index];
+                  // Find sessions for this category by name
+                  final sessions = widget.state.yogaSessions.where((s) => s.category == cat.title).toList();
 
                   return GestureDetector(
                     onTap: () {
                       AnalyticsService.logEvent(
                         eventType: 'click_yoga_category',
-                        targetName: catTitle,
+                        targetName: cat.title,
                       );
-                      // We map this to a mock category just to use the existing screen,
-                      // but ideally YogaCategoryDetailScreen takes the string and the state
-                      final tempCat = YogaCategory(
-                        id: catTitle,
-                        title: catTitle,
-                        description: 'Workouts in $catTitle category.',
-                        illustration: '🧘',
-                        benefits: 'Various physical and mental benefits.',
-                        workoutCount: sessions.length,
-                        durationRange: '10-30 min',
-                      );
+                      
                       Navigator.push(
                         context,
                         MaterialPageRoute(
                           builder: (context) => YogaCategoryDetailScreen(
-                            category: tempCat,
-                            customSessions: sessions.cast(),
+                            category: cat,
+                            customSessions: sessions,
                           ),
                         ),
                       );
@@ -636,8 +645,8 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
                               color: const Color(0xFFFFF0E6),
                               borderRadius: BorderRadius.circular(16),
                             ),
-                            child: const Center(
-                              child: Text("🧘", style: TextStyle(fontSize: 30)),
+                            child: Center(
+                              child: Text(cat.illustration.isNotEmpty ? cat.illustration : "🧘", style: const TextStyle(fontSize: 30)),
                             ),
                           ),
                           const SizedBox(width: 16),
@@ -647,8 +656,8 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Text(
-                                  catTitle,
-                                  style: TextStyle(
+                                  cat.title,
+                                  style: const TextStyle(
                                     fontWeight: FontWeight.bold,
                                     fontSize: 16,
                                   ),
@@ -656,7 +665,7 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
                                 const SizedBox(height: 4),
                                 Text(
                                   "${sessions.length} Workouts",
-                                  style: TextStyle(
+                                  style: const TextStyle(
                                     fontSize: 12,
                                     color: Colors.grey,
                                   ),
@@ -673,7 +682,8 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
       ),
     );
   }
-
+    );
+  }
   Widget _buildAnalyticsSection() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),

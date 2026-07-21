@@ -30,6 +30,21 @@ class _SavedWorkoutsScreenState extends State<SavedWorkoutsScreen>
 
   @override
   Widget build(BuildContext context) {
+    final savedWorkouts = widget.state.yogaSavedSessions.map((saved) {
+      final s = widget.state.yogaSessions.cast<YogaSession?>().firstWhere((s) => s?.id == saved.sessionId, orElse: () => null);
+      if (s == null) return null;
+      return YogaWorkout(
+        id: s.id,
+        title: s.name,
+        durationMinutes: s.timer,
+        difficulty: "Intermediate",
+        calories: 50,
+        equipment: "Yoga Mat",
+        illustration: s.mediaUrl ?? "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=600&auto=format&fit=crop",
+        exercises: [],
+      );
+    }).whereType<YogaWorkout>().toList();
+
     return Scaffold(
       backgroundColor: const Color(0xFFFAF8F5),
       appBar: AppBar(
@@ -63,9 +78,9 @@ class _SavedWorkoutsScreenState extends State<SavedWorkoutsScreen>
       body: TabBarView(
         controller: _tabCtrl,
         children: [
-          _buildWorkoutGrid(MockYogaData.workouts.take(2).toList()),
+          _buildWorkoutGrid(savedWorkouts),
           _buildWorkoutGrid([]), // Empty state
-          _buildWorkoutGrid(MockYogaData.workouts.reversed.take(3).toList()),
+          _buildWorkoutGrid(savedWorkouts.reversed.toList()),
           _buildCollectionsTab(),
         ],
       ),

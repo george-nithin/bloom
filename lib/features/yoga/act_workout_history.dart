@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import '../../models/yoga_models.dart';
 import '../../data/mock_yoga_data.dart';
 import 'act_workout_session_player.dart';
+import '../../state/bloom_state.dart';
+import 'package:intl/intl.dart';
 
 class WorkoutHistoryScreen extends StatefulWidget {
-  const WorkoutHistoryScreen({Key? key}) : super(key: key);
+  final BloomState state;
+  const WorkoutHistoryScreen({Key? key, required this.state}) : super(key: key);
 
   @override
   State<WorkoutHistoryScreen> createState() => _WorkoutHistoryScreenState();
@@ -46,24 +49,23 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
   }
 
   Widget _buildListView() {
-    // Group history by month (mock data)
-    final history = [
-      {'date': 'Today, 8:30 AM', 'workout': MockYogaData.workouts[0], 'mood': '😊'},
-      {'date': 'Yesterday, 6:00 PM', 'workout': MockYogaData.workouts[1], 'mood': '😴'},
-      {'date': 'Mon, Jul 12', 'workout': MockYogaData.workouts[2], 'mood': '🙂'},
-      {'date': 'Sat, Jul 10', 'workout': MockYogaData.workouts[0], 'mood': '🤩'},
-      {'date': 'Thu, Jul 8', 'workout': MockYogaData.workouts[1], 'mood': '😊'},
-    ];
+    final history = widget.state.yogaHistory;
+
+    if (history.isEmpty) {
+      return const Center(child: Text("No history available."));
+    }
 
     return ListView.builder(
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       itemCount: history.length,
       itemBuilder: (context, i) {
-        final item = history[i];
-        final w = item['workout'] as YogaWorkout;
-        final date = item['date'] as String;
-        final mood = item['mood'] as String;
+        final record = history[i];
+        final session = widget.state.yogaSessions.cast<YogaSession?>().firstWhere((s) => s?.id == record.sessionId, orElse: () => null);
+        if (session == null) return const SizedBox.shrink();
+
+        final date = DateFormat('MMM d, h:mm a').format(record.completedAt);
+        final mood = '😊'; // Default mood for now
 
         return Padding(
           padding: const EdgeInsets.only(bottom: 16),
@@ -98,7 +100,7 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Center(
-                          child: Text(w.illustration,
+                          child: Text(session.mediaUrl?.isNotEmpty == true ? session.mediaUrl! : "🧘",
                               style: const TextStyle(fontSize: 32))),
                     ),
                     const SizedBox(width: 14),
@@ -106,7 +108,7 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(w.title,
+                          Text(session.name,
                               style: const TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 16)),
@@ -116,7 +118,7 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
                               Icon(Icons.timer_outlined,
                                   size: 14, color: Colors.grey[600]),
                               const SizedBox(width: 4),
-                              Text('${w.durationMinutes} min',
+                              Text('${record.durationMinutes} min',
                                   style: TextStyle(
                                       fontSize: 12,
                                       color: Colors.grey[600])),
@@ -124,7 +126,7 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
                               Icon(Icons.local_fire_department_outlined,
                                   size: 14, color: Colors.grey[600]),
                               const SizedBox(width: 4),
-                              Text('${w.calories} kcal',
+                              Text('${record.caloriesBurned} kcal',
                                   style: TextStyle(
                                       fontSize: 12,
                                       color: Colors.grey[600])),
@@ -140,8 +142,8 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
                                   color: const Color(0xFFDCEFD3),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
-                                child: const Text('Follicular',
-                                    style: TextStyle(
+                                child: Text(session.category ?? 'General',
+                                    style: const TextStyle(
                                         fontSize: 10, color: Colors.black87)),
                               ),
                               const Spacer(),
@@ -158,8 +160,19 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                              builder: (_) =>
-                                  WorkoutSessionPlayerScreen(workout: w)),
+                            builder: (context) => WorkoutSessionPlayerScreen(
+                              workout: YogaWorkout(
+                                id: session.id,
+                                title: session.name,
+                                durationMinutes: session.timer,
+                                difficulty: "Intermediate",
+                                calories: record.caloriesBurned,
+                                equipment: "Yoga Mat",
+                                illustration: session.mediaUrl ?? "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=600&auto=format&fit=crop",
+                                exercises: [],
+                              ),
+                            ),
+                          ),
                         );
                       },
                       child: Container(

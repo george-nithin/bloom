@@ -440,6 +440,7 @@ CREATE TABLE IF NOT EXISTS public.pregnancy_sessions (
     title TEXT NOT NULL,
     category TEXT,
     description TEXT,
+    image_url TEXT,
     order_index INTEGER DEFAULT 0,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
@@ -589,6 +590,7 @@ CREATE TABLE IF NOT EXISTS public.yoga_sessions (
     description TEXT,
     media_url TEXT,
     audio_url TEXT,
+    image_url TEXT,
     timer INTEGER DEFAULT 15,
     phases JSONB DEFAULT '[]'::jsonb,
     category TEXT,
@@ -617,3 +619,86 @@ ALTER TABLE public.user_analytics ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Users can insert analytics" ON public.user_analytics;
 CREATE POLICY "Users can insert analytics" ON public.user_analytics FOR INSERT WITH CHECK (auth.uid()::text = user_id::text);
+
+-- ----------------------------------------------------------------------------
+-- 17. YOGA EXPANSION (CATEGORIES, DAILY PLANS, CHALLENGES, PREGNANCY, HISTORY)
+-- ----------------------------------------------------------------------------
+
+-- Yoga Categories
+CREATE TABLE IF NOT EXISTS public.yoga_categories (
+    id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+    title TEXT NOT NULL,
+    description TEXT,
+    illustration TEXT,
+    benefits TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+ALTER TABLE public.yoga_categories ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Enable read/write for all on yoga_categories" ON public.yoga_categories FOR ALL USING (true);
+
+-- Yoga Daily Plans
+CREATE TABLE IF NOT EXISTS public.yoga_daily_plans (
+    id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+    target_date DATE NOT NULL UNIQUE,
+    session_id TEXT REFERENCES public.yoga_sessions(id) ON DELETE CASCADE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+ALTER TABLE public.yoga_daily_plans ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Enable read/write for all on yoga_daily_plans" ON public.yoga_daily_plans FOR ALL USING (true);
+
+-- Yoga Weekly Challenges
+CREATE TABLE IF NOT EXISTS public.yoga_weekly_challenges (
+    id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+    week_number INTEGER NOT NULL,
+    day_number INTEGER NOT NULL CHECK (day_number BETWEEN 1 AND 7),
+    day_name TEXT NOT NULL,
+    title TEXT NOT NULL,
+    session_id TEXT REFERENCES public.yoga_sessions(id) ON DELETE SET NULL,
+    duration_minutes INTEGER DEFAULT 15,
+    calories INTEGER DEFAULT 50,
+    xp INTEGER DEFAULT 50,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    UNIQUE(week_number, day_number)
+);
+ALTER TABLE public.yoga_weekly_challenges ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Enable read/write for all on yoga_weekly_challenges" ON public.yoga_weekly_challenges FOR ALL USING (true);
+
+-- Pregnancy Yoga Weeks
+CREATE TABLE IF NOT EXISTS public.pregnancy_yoga_weeks (
+    week_number INTEGER PRIMARY KEY,
+    title TEXT NOT NULL,
+    baby_development TEXT,
+    mother_tips TEXT,
+    safety_notice TEXT,
+    illustration TEXT,
+    session_id TEXT REFERENCES public.yoga_sessions(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+ALTER TABLE public.pregnancy_yoga_weeks ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Enable read/write for all on pregnancy_yoga_weeks" ON public.pregnancy_yoga_weeks FOR ALL USING (true);
+
+-- User Tracking
+CREATE TABLE IF NOT EXISTS public.yoga_history (
+    id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+    user_id TEXT NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    session_id TEXT NOT NULL REFERENCES public.yoga_sessions(id) ON DELETE CASCADE,
+    completed_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    duration_minutes INTEGER DEFAULT 0,
+    calories_burned INTEGER DEFAULT 0,
+    xp_earned INTEGER DEFAULT 0
+);
+ALTER TABLE public.yoga_history ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Users can read own yoga_history" ON public.yoga_history FOR SELECT USING (auth.uid()::text = user_id);
+CREATE POLICY "Users can insert own yoga_history" ON public.yoga_history FOR INSERT WITH CHECK (auth.uid()::text = user_id);
+CREATE POLICY "Dashboard admin access for history" ON public.yoga_history FOR ALL USING (true);
+
+CREATE TABLE IF NOT EXISTS public.yoga_saved_sessions (
+    user_id TEXT NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    session_id TEXT NOT NULL REFERENCES public.yoga_sessions(id) ON DELETE CASCADE,
+    saved_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    PRIMARY KEY (user_id, session_id)
+);
+ALTER TABLE public.yoga_saved_sessions ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Users can read own yoga_saved_sessions" ON public.yoga_saved_sessions FOR SELECT USING (auth.uid()::text = user_id);
+CREATE POLICY "Users can modify own yoga_saved_sessions" ON public.yoga_saved_sessions FOR ALL USING (auth.uid()::text = user_id);
+CREATE POLICY "Dashboard admin access for saved" ON public.yoga_saved_sessions FOR ALL USING (true);

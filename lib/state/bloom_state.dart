@@ -421,6 +421,12 @@ class BloomState extends ChangeNotifier {
   List<EducationalGuide> _educationalGuides = [];
   List<Article> _articles = [];
   List<YogaSession> _yogaSessions = [];
+  List<YogaCategory> _yogaCategories = [];
+  List<YogaDailyPlan> _yogaDailyPlans = [];
+  List<YogaWeeklyChallenge> _yogaWeeklyChallenges = [];
+  List<PregnancyYogaWeek> _pregnancyYogaWeeks = [];
+  List<YogaHistoryRecord> _yogaHistory = [];
+  List<YogaSavedSession> _yogaSavedSessions = [];
   UserSubscription? _activeSubscription;
   DateTime? _lastPhaseIntroShown;
   List<PregnancyWeekDetail> _weekDetails = [];
@@ -565,6 +571,12 @@ class BloomState extends ChangeNotifier {
     return _articles.where((a) => a.category.toLowerCase() != 'sex').toList();
   }
   List<YogaSession> get yogaSessions => _yogaSessions;
+  List<YogaCategory> get yogaCategories => _yogaCategories;
+  List<YogaDailyPlan> get yogaDailyPlans => _yogaDailyPlans;
+  List<YogaWeeklyChallenge> get yogaWeeklyChallenges => _yogaWeeklyChallenges;
+  List<PregnancyYogaWeek> get pregnancyYogaWeeks => _pregnancyYogaWeeks;
+  List<YogaHistoryRecord> get yogaHistory => _yogaHistory;
+  List<YogaSavedSession> get yogaSavedSessions => _yogaSavedSessions;
   UserSubscription? get activeSubscription => _activeSubscription;
   BloomPlanTier get currentTier => _activeSubscription?.tier ?? BloomPlanTier.free;
   bool get isPremium => currentTier == BloomPlanTier.premium;
@@ -955,6 +967,7 @@ class BloomState extends ChangeNotifier {
         fetchEducationalGuidesFromSupabase();
         fetchArticlesFromSupabase();
         fetchYogaSessionsFromSupabase();
+        fetchYogaExpandedData();
       } catch (e) {
         debugPrint('Error during post-load fetch: $e');
       }
@@ -2322,6 +2335,42 @@ class BloomState extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       debugPrint('Error fetching yoga sessions: $e');
+    }
+  }
+
+  Future<void> fetchYogaExpandedData() async {
+    try {
+      final client = Supabase.instance.client;
+      final user = client.auth.currentUser;
+
+      // 1. Categories
+      final catRes = await client.from('yoga_categories').select();
+      _yogaCategories = (catRes as List).map((e) => YogaCategory.fromJson(e)).toList();
+
+      // 2. Daily Plans
+      final dailyRes = await client.from('yoga_daily_plans').select().order('target_date', ascending: false);
+      _yogaDailyPlans = (dailyRes as List).map((e) => YogaDailyPlan.fromJson(e)).toList();
+
+      // 3. Weekly Challenges
+      final weeklyRes = await client.from('yoga_weekly_challenges').select().order('week_number').order('day_number');
+      _yogaWeeklyChallenges = (weeklyRes as List).map((e) => YogaWeeklyChallenge.fromJson(e)).toList();
+
+      // 4. Pregnancy Weeks
+      final pregRes = await client.from('pregnancy_yoga_weeks').select().order('week_number');
+      _pregnancyYogaWeeks = (pregRes as List).map((e) => PregnancyYogaWeek.fromJson(e)).toList();
+
+      // User-specific data
+      if (user != null) {
+        final historyRes = await client.from('yoga_history').select().eq('user_id', user.id).order('completed_at', ascending: false);
+        _yogaHistory = (historyRes as List).map((e) => YogaHistoryRecord.fromJson(e)).toList();
+
+        final savedRes = await client.from('yoga_saved_sessions').select().eq('user_id', user.id).order('saved_at', ascending: false);
+        _yogaSavedSessions = (savedRes as List).map((e) => YogaSavedSession.fromJson(e)).toList();
+      }
+
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Error fetching expanded yoga data: $e');
     }
   }
 

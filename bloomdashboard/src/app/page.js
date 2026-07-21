@@ -132,7 +132,7 @@ export default function BloomDashboard() {
   const [pregnancyChapters, setPregnancyChapters] = useState([]);
   const [educationalGuides, setEducationalGuides] = useState([]);
   const [yogaSessions, setYogaSessions] = useState([]);
-  const [yogaForm, setYogaForm] = useState({ name: '', description: '', media_url: '', audio_url: '', timer: 15, phases: [], category: '' });
+  const [yogaForm, setYogaForm] = useState({ name: '', description: '', media_url: '', audio_url: '', image_url: '', timer: 15, phases: [], category: '' });
   const [yogaSaving, setYogaSaving] = useState(false);
 
   // New Yoga Expanded States
@@ -166,6 +166,73 @@ export default function BloomDashboard() {
   const addLog = (text) => {
     const time = new Date().toLocaleTimeString();
     setLogs(prev => [...prev, { time, text }]);
+  };
+
+  const handleExportScreenJson = (tableName, dataArray) => {
+    addLog(`[EXPORT] Exporting ${tableName} records as JSON...`);
+    const blob = new Blob([JSON.stringify(dataArray, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${tableName}_export_${Date.now()}.json`;
+    link.click();
+    addLog(`[EXPORT] ${tableName} JSON downloaded successfully.`);
+  };
+
+  const handleImportScreenJson = async (e, tableName) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    addLog(`[IMPORT] Reading ${tableName} JSON file...`);
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+      try {
+        const data = JSON.parse(event.target.result);
+        if (Array.isArray(data) && data.length > 0) {
+          addLog(`[IMPORT] Upserting ${data.length} records into ${tableName}...`);
+          const { error } = await supabase.from(tableName).upsert(data);
+          if (error) throw new Error(error.message);
+          addLog(`[IMPORT] Successfully imported ${tableName}.`);
+          fetchSupabaseData();
+        }
+      } catch (err) {
+        addLog(`[IMPORT ERROR] Failed to import ${tableName}: ${err.message}`);
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = ''; // reset input
+  };
+
+  const renderScreenExportImport = (tableName, dataArray) => (
+    <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+      <button className="export-btn" style={{ margin: 0, padding: '6px 12px', fontSize: '12px' }} onClick={() => handleExportScreenJson(tableName, dataArray)}>Export JSON</button>
+      <label className="import-btn" style={{ margin: 0, padding: '6px 12px', fontSize: '12px', cursor: 'pointer' }}>
+        Import JSON
+        <input type="file" accept=".json" onChange={(e) => handleImportScreenJson(e, tableName)} style={{ display: 'none' }} />
+      </label>
+    </div>
+  );
+
+  const getCurrentScreenData = () => {
+    switch (activeTab) {
+      case 'clients': return { tableName: 'profiles', dataArray: clients };
+      case 'products': return { tableName: 'products', dataArray: products };
+      case 'themes': return { tableName: 'journal_themes', dataArray: themes };
+      case 'reminders': return { tableName: 'reminders', dataArray: reminders };
+      case 'guides': return { tableName: 'educational_guides', dataArray: educationalGuides };
+      case 'articles': return { tableName: 'articles', dataArray: articles };
+      case 'weekdetails': return { tableName: 'pregnancy_week_details', dataArray: weekDetails };
+      case 'pregnancyChapters': return { tableName: 'pregnancy_chapters', dataArray: pregnancyChapters };
+      case 'yoga':
+        switch (activeYogaTab) {
+          case 'sessions': return { tableName: 'yoga_sessions', dataArray: yogaSessions };
+          case 'categories': return { tableName: 'yoga_categories', dataArray: yogaCategories };
+          case 'daily': return { tableName: 'yoga_daily_plans', dataArray: yogaDailyPlans };
+          case 'weekly': return { tableName: 'yoga_weekly_challenges', dataArray: yogaWeeklyChallenges };
+          case 'pregnancy': return { tableName: 'pregnancy_yoga_weeks', dataArray: pregnancyYogaWeeks };
+          default: return null;
+        }
+      default: return null;
+    }
   };
 
   // Check auth session on load
@@ -543,6 +610,7 @@ export default function BloomDashboard() {
         description: yogaForm.description || null,
         media_url: yogaForm.media_url || null,
         audio_url: yogaForm.audio_url || null,
+        image_url: yogaForm.image_url || null,
         timer: parseInt(yogaForm.timer) || 15,
         phases: yogaForm.phases,
         category: yogaForm.category || 'General'
@@ -824,6 +892,11 @@ export default function BloomDashboard() {
 
       {/* Main Panel Content */}
       <main className="main-content">
+        {getCurrentScreenData() && (
+          <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '16px 32px 0 32px', marginBottom: '-16px' }}>
+            {renderScreenExportImport(getCurrentScreenData().tableName, getCurrentScreenData().dataArray)}
+          </div>
+        )}
         {/* Page Header */}
         <div className="header-row">
           <div className="page-title-group">
@@ -1420,7 +1493,7 @@ export default function BloomDashboard() {
                   <h2 className="section-title">Yoga Sessions ({yogaSessions.length})</h2>
                   <button className="btn-primary" onClick={() => {
                     setEditItem(null);
-                    setYogaForm({ name: '', description: '', media_url: '', audio_url: '', timer: 15, phases: [], category: '' });
+                    setYogaForm({ name: '', description: '', media_url: '', audio_url: '', image_url: '', timer: 15, phases: [], category: '' });
                     setActiveModal('yoga');
                   }}>
                     <Icon.Plus /> Add Session
@@ -1441,7 +1514,7 @@ export default function BloomDashboard() {
                           <td style={{ textAlign: 'right' }}>
                             <button className="btn-icon" onClick={() => {
                               setEditItem(session);
-                              setYogaForm({ name: session.name || '', description: session.description || '', media_url: session.media_url || '', audio_url: session.audio_url || '', timer: session.timer || 15, phases: session.phases || [], category: session.category || '' });
+                              setYogaForm({ name: session.name || '', description: session.description || '', media_url: session.media_url || '', audio_url: session.audio_url || '', image_url: session.image_url || '', timer: session.timer || 15, phases: session.phases || [], category: session.category || '' });
                               setActiveModal('yoga');
                             }}>Edit</button>
                             <button className="btn-icon text-danger" onClick={() => handleDeleteYoga(session.id, session.name)}>Delete</button>
@@ -1886,6 +1959,10 @@ export default function BloomDashboard() {
                 <input type="text" id="p_category" defaultValue={editItem?.category || ''} placeholder="e.g. Guide" />
               </div>
               <div className="form-group" style={{gridColumn: '1 / -1'}}>
+                <label>Image URL</label>
+                <input type="url" id="p_img" className="form-input" defaultValue={editItem?.image_url || ''} placeholder="https://..." />
+              </div>
+              <div className="form-group" style={{gridColumn: '1 / -1'}}>
                 <label>Description</label>
                 <textarea id="p_desc" rows="3" defaultValue={editItem?.description || ''}></textarea>
               </div>
@@ -1896,7 +1973,8 @@ export default function BloomDashboard() {
                 const title = document.getElementById('p_title').value;
                 const category = document.getElementById('p_category').value;
                 const description = document.getElementById('p_desc').value;
-                const payload = { title, category, description };
+                const image_url = document.getElementById('p_img').value;
+                const payload = { title, category, description, image_url };
                 
                 if (editItem) {
                   await supabase.from('pregnancy_sessions').update(payload).eq('id', editItem.id);
@@ -1981,7 +2059,11 @@ export default function BloomDashboard() {
                   <textarea className="form-input" rows="2" value={yogaForm.description} onChange={e => setYogaForm(p => ({...p, description: e.target.value}))} />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Video (Media) URL</label>
+                  <label className="form-label">Image URL</label>
+                  <input className="form-input" type="url" value={yogaForm.image_url} onChange={e => setYogaForm(p => ({...p, image_url: e.target.value}))} placeholder="https://..." />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Media URL (Video)</label>
                   <input className="form-input" type="url" value={yogaForm.media_url} onChange={e => setYogaForm(p => ({...p, media_url: e.target.value}))} placeholder="https://..." />
                 </div>
                 <div className="form-group">

@@ -2,15 +2,17 @@ import 'package:flutter/material.dart';
 import '../../models/yoga_models.dart';
 import '../../data/mock_yoga_data.dart';
 import 'act_pregnancy_yoga_week.dart';
+import '../../state/bloom_state.dart';
 
 class PregnancyYogaProgramScreen extends StatelessWidget {
   final String trimester;
+  final BloomState state;
 
-  const PregnancyYogaProgramScreen({Key? key, required this.trimester}) : super(key: key);
+  const PregnancyYogaProgramScreen({Key? key, required this.trimester, required this.state}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    // Generate a list of weeks based on trimester just for UI demo purposes
+    // Generate a list of weeks based on trimester
     int startWeek = trimester == 'First Trimester' ? 1 : trimester == 'Second Trimester' ? 14 : 28;
     int endWeek = trimester == 'First Trimester' ? 13 : trimester == 'Second Trimester' ? 27 : 40;
 
@@ -23,7 +25,7 @@ class PregnancyYogaProgramScreen extends StatelessWidget {
           icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Text(trimester, style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+        title: Text(trimester, style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
         centerTitle: true,
       ),
       body: SingleChildScrollView(
@@ -44,9 +46,9 @@ class PregnancyYogaProgramScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text("Your Journey", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.black87)),
+                          const Text("Your Journey", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.black87)),
                           const SizedBox(height: 8),
-                          Text("Stay active safely during your $trimester. Choose your current week below.", style: TextStyle(color: Colors.black54)),
+                          Text("Stay active safely during your $trimester. Choose your current week below.", style: const TextStyle(color: Colors.black54)),
                         ],
                       ),
                     ),
@@ -56,8 +58,8 @@ class PregnancyYogaProgramScreen extends StatelessWidget {
                 ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 12),
               child: Text("Select Week", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             ),
             const SizedBox(height: 16),
@@ -68,14 +70,14 @@ class PregnancyYogaProgramScreen extends StatelessWidget {
               itemCount: (endWeek - startWeek) + 1,
               itemBuilder: (context, index) {
                 int weekNum = startWeek + index;
-                // Find matching mock data if any
-                PregnancyWeekData? weekData;
+                // Find matching Supabase data
+                PregnancyYogaWeek? weekData;
                 try {
-                  weekData = MockYogaData.pregnancyWeeks.firstWhere((w) => w.week == weekNum);
+                  weekData = state.pregnancyYogaWeeks.firstWhere((w) => w.weekNumber == weekNum);
                 } catch (e) {
                   // create dummy if missing
-                  weekData = PregnancyWeekData(
-                    week: weekNum,
+                  weekData = PregnancyYogaWeek(
+                    weekNumber: weekNum,
                     title: 'Week $weekNum',
                     babyDevelopment: 'Your baby is growing beautifully.',
                     motherTips: 'Remember to stay hydrated and listen to your body.',
@@ -85,7 +87,7 @@ class PregnancyYogaProgramScreen extends StatelessWidget {
                 }
 
                 return GestureDetector(
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => PregnancyYogaWeekScreen(weekData: weekData!))),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => PregnancyYogaWeekScreen(weekData: weekData!, state: state))),
                   child: Container(
                     margin: const EdgeInsets.only(bottom: 12),
                     padding: const EdgeInsets.all(12),
@@ -103,11 +105,11 @@ class PregnancyYogaProgramScreen extends StatelessWidget {
                             color: const Color(0xFFF0F0F0),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: Center(child: Text("$weekNum", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20))),
+                          child: Center(child: Text("$weekNum", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 20))),
                         ),
                         const SizedBox(width: 16),
                         Expanded(
-                          child: Text("Week $weekNum of Pregnancy", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                          child: Text("Week $weekNum of Pregnancy", style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
                         ),
                         const Icon(Icons.chevron_right, color: Colors.grey)
                       ],
