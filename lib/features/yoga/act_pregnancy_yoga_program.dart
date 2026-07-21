@@ -73,7 +73,7 @@ class PregnancyYogaProgramScreen extends StatelessWidget {
                 // Find matching Supabase data
                 PregnancyYogaWeek? weekData;
                 try {
-                  weekData = state.pregnancyYogaWeeks.firstWhere((w) => w.weekNumber == weekNum);
+                  weekData = state.pregnancyYogaWeeks.whereType<PregnancyYogaWeek>().firstWhere((w) => w.weekNumber == weekNum);
                 } catch (e) {
                   // create dummy if missing
                   weekData = PregnancyYogaWeek(

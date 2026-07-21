@@ -135,6 +135,11 @@ export default function BloomDashboard() {
   const [yogaForm, setYogaForm] = useState({ name: '', description: '', media_url: '', audio_url: '', image_url: '', timer: 15, phases: [], category: '' });
   const [yogaSaving, setYogaSaving] = useState(false);
 
+  const [premiumSessions, setPremiumSessions] = useState([]);
+  const [premiumForm, setPremiumForm] = useState({ title: '', description: '', image_url: '', price: 0, is_active: true });
+  const [activeAnalyticsClient, setActiveAnalyticsClient] = useState(null);
+  const [clientAnalyticsData, setClientAnalyticsData] = useState(null);
+
   // New Yoga Expanded States
   const [yogaCategories, setYogaCategories] = useState([]);
   const [yogaCategoryForm, setYogaCategoryForm] = useState({ title: '', description: '', illustration: '', benefits: '' });
@@ -146,7 +151,21 @@ export default function BloomDashboard() {
   const [pregnancyYogaWeekForm, setPregnancyYogaWeekForm] = useState({ week_number: 1, title: '', baby_development: '', mother_tips: '', safety_notice: '', illustration: '', session_id: '' });
   
   // Tab for Yoga section
-  const [activeYogaTab, setActiveYogaTab] = useState('sessions'); // sessions, categories, daily, weekly, pregnancy
+  const [activeYogaTab, setActiveYogaTab] = useState('sessions'); // sessions, categories, daily, weekly, pregnancy, poses, routines, goals, symptoms, phases, featured
+
+  // Yoga V2 — new tables
+  const [yogaPoses, setYogaPoses] = useState([]);
+  const [yogaRoutines, setYogaRoutines] = useState([]);
+  const [yogaGoals, setYogaGoals] = useState([]);
+  const [yogaSymptoms, setYogaSymptoms] = useState([]);
+  const [yogaPhaseCollections, setYogaPhaseCollections] = useState([]);
+  const [yogaFeaturedCollections, setYogaFeaturedCollections] = useState([]);
+  const [yogaPoseForm, setYogaPoseForm] = useState({ name: '', sanskrit: '', emoji: '🧘', difficulty: 'Beginner', duration_seconds: 60, category: '', body_focus: [], best_phase: [], benefits: [], avoid_if: [], steps: [], breathing: '', tips: '', modification: '', is_pregnancy_safe: false, is_period_safe: true });
+  const [yogaRoutineForm, setYogaRoutineForm] = useState({ title: '', description: '', emoji: '🌿', duration_minutes: 10, difficulty: 'Beginner', best_phase: [], goal: '', category: '', is_pregnancy_safe: false, is_period_safe: true, is_featured: false });
+  const [yogaGoalForm, setYogaGoalForm] = useState({ name: '', description: '', emoji: '🎯', category: 'wellness' });
+  const [yogaSymptomForm, setYogaSymptomForm] = useState({ name: '', description: '', emoji: '💊', recommended_pose_ids: [], cycle_phases: [] });
+  const [yogaPhaseForm, setYogaPhaseForm] = useState({ phase_name: '', title: '', subtitle: '', description: '', emoji: '🌙', color_hex: '#FF6B6B', goals: [], recommended_pose_ids: [], routine_ids: [] });
+  const [yogaFeaturedForm, setYogaFeaturedForm] = useState({ title: '', subtitle: '', emoji: '⭐', color_hex: '#9D88E3', routine_ids: [], pose_ids: [], sort_order: 0 });
 
 
   // Simulation logs states
@@ -174,6 +193,7 @@ export default function BloomDashboard() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
+    // eslint-disable-next-line react-hooks/purity
     link.download = `${tableName}_export_${Date.now()}.json`;
     link.click();
     addLog(`[EXPORT] ${tableName} JSON downloaded successfully.`);
@@ -222,6 +242,7 @@ export default function BloomDashboard() {
       case 'articles': return { tableName: 'articles', dataArray: articles };
       case 'weekdetails': return { tableName: 'pregnancy_week_details', dataArray: weekDetails };
       case 'pregnancyChapters': return { tableName: 'pregnancy_chapters', dataArray: pregnancyChapters };
+      case 'premium': return { tableName: 'premium_sessions', dataArray: premiumSessions };
       case 'yoga':
         switch (activeYogaTab) {
           case 'sessions': return { tableName: 'yoga_sessions', dataArray: yogaSessions };
@@ -273,6 +294,11 @@ export default function BloomDashboard() {
       if (remErr) throw remErr;
       setReminders(remData || []);
 
+      const { data: pSessionsData, error: pSessionsErr } = await supabase
+        .from('premium_sessions')
+        .select('*');
+      if (!pSessionsErr) setPremiumSessions(pSessionsData || []);
+
       const { data: sessData, error: sessErr } = await supabase
         .from('pregnancy_sessions')
         .select('*');
@@ -311,10 +337,25 @@ export default function BloomDashboard() {
       const { data: yPreg, error: yPregErr } = await supabase.from('pregnancy_yoga_weeks').select('*').order('week_number');
       if (!yPregErr) setPregnancyYogaWeeks(yPreg || []);
 
-      const { data: clientData, error: clientErr } = await supabase
-        .from('profiles')
-        .select('*');
-      if (clientErr) throw clientErr;
+      // Yoga V2 — new tables (only fetch if tables exist, fail silently)
+      const [posesRes, routinesRes, goalsRes, symptomsRes, phasesRes, featuredRes] = await Promise.allSettled([
+        supabase.from('yoga_poses').select('*').order('name'),
+        supabase.from('yoga_routines').select('*').order('title'),
+        supabase.from('yoga_goals').select('*').order('sort_order'),
+        supabase.from('yoga_symptoms').select('*').order('sort_order'),
+        supabase.from('yoga_phase_collections').select('*').order('sort_order'),
+        supabase.from('yoga_featured_collections').select('*').order('sort_order'),
+      ]);
+      if (posesRes.status === 'fulfilled' && !posesRes.value.error) setYogaPoses(posesRes.value.data || []);
+      if (routinesRes.status === 'fulfilled' && !routinesRes.value.error) setYogaRoutines(routinesRes.value.data || []);
+      if (goalsRes.status === 'fulfilled' && !goalsRes.value.error) setYogaGoals(goalsRes.value.data || []);
+      if (symptomsRes.status === 'fulfilled' && !symptomsRes.value.error) setYogaSymptoms(symptomsRes.value.data || []);
+      if (phasesRes.status === 'fulfilled' && !phasesRes.value.error) setYogaPhaseCollections(phasesRes.value.data || []);
+      if (featuredRes.status === 'fulfilled' && !featuredRes.value.error) setYogaFeaturedCollections(featuredRes.value.data || []);
+
+      const clientRes = await fetch('/api/clients');
+      if (!clientRes.ok) throw new Error('Failed to fetch original client data');
+      const clientData = await clientRes.json();
       setClients(clientData || []);
 
       const { data: anData, error: anErr } = await supabase
@@ -333,6 +374,7 @@ export default function BloomDashboard() {
     if (session && ADMIN_EMAILS.includes(session.user.email)) {
       fetchSupabaseData();
       
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setLogs([
         { time: new Date().toLocaleTimeString(), text: "System initialized. Bloom admin DB loaded successfully." },
         { time: new Date().toLocaleTimeString(), text: "[PRIVACY] Enabled secure backend encryption. Client journal note bodies are masked." },
@@ -768,6 +810,56 @@ export default function BloomDashboard() {
     }
   };
 
+  const handleSavePremium = async (e) => {
+    e.preventDefault();
+    try {
+      if (editItem) {
+        await supabase.from('premium_sessions').update(premiumForm).eq('id', editItem.id);
+        addLog(`[DB] Updated premium session: ${premiumForm.title}`);
+      } else {
+        await supabase.from('premium_sessions').insert(premiumForm);
+        addLog(`[DB] Added premium session: ${premiumForm.title}`);
+      }
+      setActiveModal(null);
+      fetchSupabaseData();
+    } catch (err) {
+      alert(`Error saving premium session: ${err.message}`);
+    }
+  };
+
+  const handleDeletePremium = async (id, title) => {
+    if (confirm(`Delete premium session "${title}"?`)) {
+      const { error } = await supabase.from('premium_sessions').delete().eq('id', id);
+      if (!error) { addLog(`[DB] Deleted premium session: ${title}`); fetchSupabaseData(); }
+    }
+  };
+
+  const fetchClientAnalytics = async (client) => {
+    setActiveAnalyticsClient(client);
+    setClientAnalyticsData(null); // Loading state
+    try {
+      const [saved, purchased, journals, periods, pregnancies] = await Promise.all([
+        supabase.from('saved_products').select('*, products(name, brand)').eq('user_id', client.id),
+        supabase.from('purchased_products').select('*, products(name, brand)').eq('user_id', client.id),
+        supabase.from('journals').select('id', { count: 'exact' }).eq('user_id', client.id),
+        supabase.from('period_logs').select('id', { count: 'exact' }).eq('user_id', client.id),
+        supabase.from('pregnancy_symptoms').select('id', { count: 'exact' }).eq('user_id', client.id)
+      ]);
+      setClientAnalyticsData({
+        saved: saved.data || [],
+        purchased: purchased.data || [],
+        journals: journals.count || 0,
+        periods: periods.count || 0,
+        pregnancies: pregnancies.count || 0
+      });
+      setActiveTab('clientAnalytics');
+    } catch (e) {
+      console.error(e);
+      setClientAnalyticsData({ error: e.message });
+      setActiveTab('clientAnalytics');
+    }
+  };
+
   // Render Loader
   if (loadingSession) {
     return (
@@ -863,10 +955,14 @@ export default function BloomDashboard() {
             <Icon.Product />
             Articles
           </li>
-          <li className={`nav-item ${activeTab === 'yoga' ? 'active' : ''}`} onClick={() => setActiveTab('yoga')}>
-            <Icon.Reminder />
-            Yoga Sessions
-          </li>
+            <li className={`nav-item ${activeTab === 'yoga' ? 'active' : ''}`} onClick={() => setActiveTab('yoga')}>
+              <Icon.Reminder />
+              Yoga Sessions
+            </li>
+            <li className={`nav-item ${activeTab === 'premium' ? 'active' : ''}`} onClick={() => setActiveTab('premium')}>
+              <Icon.Product />
+              Premium Sessions
+            </li>
           <li className={`nav-item ${activeTab === 'analytics' ? 'active' : ''}`} onClick={() => setActiveTab('analytics')}>
             <Icon.Client />
             Analytics
@@ -936,9 +1032,15 @@ export default function BloomDashboard() {
                 <p className="subtitle">Manage content like the Body Rhythm guide.</p>
               </>
             )}
+            {activeTab === 'premium' && (
+              <>
+                <h2>Premium Sessions</h2>
+                <p className="subtitle">Manage locked premium content and track conversion metrics.</p>
+              </>
+            )}
           </div>
-
-          <div className="action-row">
+          
+          <div className="top-actions">
             {activeTab === 'clients' && (
               <button className="btn-primary" onClick={() => { setEditItem(null); setActiveModal('client'); }}>
                 <Icon.Plus /> Add Client
@@ -980,6 +1082,11 @@ export default function BloomDashboard() {
             {activeTab === 'guides' && (
               <button className="btn-primary" onClick={() => { setEditItem(null); setActiveModal('guide'); }}>
                 <Icon.Plus /> New Guide
+              </button>
+            )}
+            {activeTab === 'premium' && (
+              <button className="btn-primary" onClick={() => { setEditItem(null); setPremiumForm({ title: '', description: '', image_url: '', price: 0, is_active: true }); setActiveModal('premium'); }}>
+                <Icon.Plus /> New Premium Session
               </button>
             )}
           </div>
@@ -1044,6 +1151,118 @@ export default function BloomDashboard() {
           </div>
         )}
 
+        {/* Tab Premium: Premium Sessions */}
+        {activeTab === 'premium' && (
+          <div className="data-table-container">
+            <div className="table-header-bar">
+              <span className="table-title">Premium Sessions</span>
+            </div>
+            <div className="table-wrapper">
+              <table className="dashboard-table">
+                <thead>
+                  <tr>
+                    <th>Cover</th>
+                    <th>Title & Description</th>
+                    <th>Price</th>
+                    <th>Metrics</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {premiumSessions.map(sess => (
+                    <tr key={sess.id}>
+                      <td>
+                        {sess.image_url ? <img src={sess.image_url} alt="cover" style={{ width: 60, height: 60, borderRadius: 8, objectFit: 'cover' }} /> : <div style={{ width: 60, height: 60, background: '#eee', borderRadius: 8 }} />}
+                      </td>
+                      <td>
+                        <strong>{sess.title}</strong>
+                        <div style={{ color: 'var(--text-muted)', fontSize: '12px' }}>{sess.description?.substring(0, 50)}...</div>
+                      </td>
+                      <td>${sess.price}</td>
+                      <td>
+                        <div style={{ fontSize: '12px' }}>Clicks: {sess.page_clicks}</div>
+                        <div style={{ fontSize: '12px' }}>Purchases: {sess.purchases}</div>
+                      </td>
+                      <td><span className={`badge ${sess.is_active ? 'badge-follicular' : 'badge-menstrual'}`}>{sess.is_active ? 'Active' : 'Inactive'}</span></td>
+                      <td>
+                        <div className="actions-cell">
+                          <button className="action-icon-btn edit" onClick={() => { setEditItem(sess); setPremiumForm(sess); setActiveModal('premium'); }}>
+                            <Icon.Edit />
+                          </button>
+                          <button className="action-icon-btn delete" onClick={() => handleDeletePremium(sess.id, sess.title)}>
+                            <Icon.Delete />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* Tab: Client Analytics Full Page */}
+        {activeTab === 'clientAnalytics' && activeAnalyticsClient && (
+          <div className="data-table-container">
+            <div className="table-header-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span className="table-title">Client Analytics: {activeAnalyticsClient.name}</span>
+              <button className="btn-secondary" style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '4px 8px', fontSize: '12px' }} onClick={() => setActiveTab('clients')}>
+                &larr; Back to Clients
+              </button>
+            </div>
+            <div className="table-wrapper" style={{ padding: '24px' }}>
+              <div style={{ marginBottom: '24px', padding: '16px', background: 'var(--card-bg)', borderRadius: '8px', border: '1px solid var(--card-border)' }}>
+                <h3 style={{ fontSize: '14px', marginBottom: '8px', color: 'var(--text-primary)' }}>Account Details</h3>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '8px', fontSize: '13px', color: 'var(--text-muted)' }}>
+                  <div><strong>Email:</strong> {activeAnalyticsClient.email}</div>
+                  <div><strong>Joined Date:</strong> {activeAnalyticsClient.joined_date || activeAnalyticsClient.joinedDate}</div>
+                  <div><strong>Cycle Phase:</strong> <span className="badge badge-follicular">{activeAnalyticsClient.cycle_phase || activeAnalyticsClient.cyclePhase}</span></div>
+                  <div><strong>Reminders Completed:</strong> {activeAnalyticsClient.reminders_completed || activeAnalyticsClient.remindersCompleted}</div>
+                </div>
+              </div>
+
+              {!clientAnalyticsData ? (
+                <div style={{ textAlign: 'center', padding: '40px' }}>Loading analytics...</div>
+              ) : clientAnalyticsData.error ? (
+                <div style={{ color: 'red', textAlign: 'center', padding: '20px' }}>Error: {clientAnalyticsData.error}</div>
+              ) : (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '16px' }}>
+                  <div style={{ background: 'var(--card-bg)', padding: '16px', borderRadius: '8px', border: '1px solid var(--card-border)' }}>
+                    <h3 style={{ fontSize: '14px', marginBottom: '12px', borderBottom: '1px solid var(--card-border)', paddingBottom: '8px' }}>Health Tracking</h3>
+                    <div style={{ fontSize: '13px', marginBottom: '8px' }}><strong>Menstrual Logs:</strong> {clientAnalyticsData.periods}</div>
+                    <div style={{ fontSize: '13px', marginBottom: '8px' }}><strong>Pregnancy Logs:</strong> {clientAnalyticsData.pregnancies}</div>
+                    <div style={{ fontSize: '13px', marginBottom: '8px' }}><strong>Journals Created:</strong> {clientAnalyticsData.journals}</div>
+                  </div>
+
+                  <div style={{ background: 'var(--card-bg)', padding: '16px', borderRadius: '8px', border: '1px solid var(--card-border)' }}>
+                    <h3 style={{ fontSize: '14px', marginBottom: '12px', borderBottom: '1px solid var(--card-border)', paddingBottom: '8px' }}>Purchased Products ({clientAnalyticsData.purchased.length})</h3>
+                    {clientAnalyticsData.purchased.length === 0 ? <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>No purchases yet.</div> : (
+                      <ul style={{ paddingLeft: '16px', fontSize: '13px', margin: 0, color: 'var(--text-muted)' }}>
+                        {clientAnalyticsData.purchased.map(p => (
+                          <li key={p.id}>{p.products?.name} ({p.products?.brand}) - ${p.price_at_purchase}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+
+                  <div style={{ background: 'var(--card-bg)', padding: '16px', borderRadius: '8px', border: '1px solid var(--card-border)', gridColumn: '1 / -1' }}>
+                    <h3 style={{ fontSize: '14px', marginBottom: '12px', borderBottom: '1px solid var(--card-border)', paddingBottom: '8px' }}>Saved Products ({clientAnalyticsData.saved.length})</h3>
+                    {clientAnalyticsData.saved.length === 0 ? <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>No saved products.</div> : (
+                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                        {clientAnalyticsData.saved.map(s => (
+                          <span key={s.id} className="badge" style={{ background: 'rgba(255,107,107,0.1)', color: 'var(--accent-red)' }}>{s.products?.name}</span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Tab 2: Clients list */}
         {activeTab === 'clients' && (
           <div className="data-table-container">
@@ -1077,6 +1296,9 @@ export default function BloomDashboard() {
                       <td>{c.joined_date || c.joinedDate}</td>
                       <td>
                         <div className="actions-cell">
+                          <button className="action-icon-btn" onClick={() => fetchClientAnalytics(c)} title="View Analytics">
+                            <Icon.Overview />
+                          </button>
                           <button className="action-icon-btn edit" onClick={() => { setEditItem(c); setActiveModal('client'); }}>
                             <Icon.Edit />
                           </button>
@@ -1475,14 +1697,19 @@ export default function BloomDashboard() {
         {activeTab === 'yoga' && (
           <div className="tab-pane">
             <div style={{ display: 'flex', gap: '8px', marginBottom: '24px', flexWrap: 'wrap' }}>
-              {['sessions', 'categories', 'daily', 'weekly', 'pregnancy'].map(tab => (
+              {[
+                ['sessions', '🎬 Sessions'], ['categories', '📂 Categories'], ['daily', '📅 Daily Plans'],
+                ['weekly', '📆 Weekly Challenge'], ['pregnancy', '🤰 Pregnancy'],
+                ['poses', '🧘 Poses'], ['routines', '🌿 Routines'], ['goals', '🎯 Goals'],
+                ['symptoms', '💊 Symptoms'], ['phases', '🌙 Phases'], ['featured', '⭐ Featured']
+              ].map(([tab, label]) => (
                 <button
                   key={tab}
                   className={activeYogaTab === tab ? 'btn-primary' : 'btn-secondary'}
                   onClick={() => setActiveYogaTab(tab)}
-                  style={{ textTransform: 'capitalize' }}
+                  style={{ fontSize: '12px' }}
                 >
-                  {tab === 'daily' ? 'Daily Plans' : tab === 'weekly' ? 'Weekly Challenge' : tab}
+                  {label}
                 </button>
               ))}
             </div>
@@ -1640,6 +1867,194 @@ export default function BloomDashboard() {
                 </div>
               </>
             )}
+          {/* ── POSES SUB-TAB ── */}
+          {activeYogaTab === 'poses' && (
+            <>
+              <div className="header-row">
+                <h2 className="section-title">Yoga Poses ({yogaPoses.length})</h2>
+                <button className="btn-primary" onClick={() => { setEditItem(null); setYogaPoseForm({ name: '', sanskrit: '', emoji: '🧘', difficulty: 'Beginner', duration_seconds: 60, category: '', body_focus: [], best_phase: [], benefits: [], avoid_if: [], steps: [], breathing: '', tips: '', modification: '', is_pregnancy_safe: false, is_period_safe: true }); setActiveModal('yogaPose'); }}><Icon.Plus /> Add Pose</button>
+              </div>
+              <div className="table-responsive">
+                <table className="admin-table">
+                  <thead><tr><th>Emoji</th><th>Name</th><th>Sanskrit</th><th>Difficulty</th><th>Duration</th><th>Category</th><th>Phase</th><th style={{ textAlign: 'right' }}>Actions</th></tr></thead>
+                  <tbody>
+                    {yogaPoses.map(p => (
+                      <tr key={p.id}>
+                        <td style={{ fontSize: '24px' }}>{p.emoji}</td>
+                        <td><strong>{p.name}</strong></td>
+                        <td style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>{p.sanskrit}</td>
+                        <td><span className={`badge ${p.difficulty === 'Beginner' ? 'badge-follicular' : p.difficulty === 'Advanced' ? 'badge-menstrual' : 'badge-luteal'}`}>{p.difficulty}</span></td>
+                        <td>{p.duration_seconds}s</td>
+                        <td>{p.category}</td>
+                        <td>{(p.best_phase || []).join(', ')}</td>
+                        <td style={{ textAlign: 'right' }}>
+                          <button className="btn-icon" onClick={() => { setEditItem(p); setYogaPoseForm(p); setActiveModal('yogaPose'); }}>Edit</button>
+                          <button className="btn-icon text-danger" onClick={async () => { if (confirm(`Delete "${p.name}"?`)) { await supabase.from('yoga_poses').delete().eq('id', p.id); setYogaPoses(prev => prev.filter(x => x.id !== p.id)); } }}>Delete</button>
+                        </td>
+                      </tr>
+                    ))}
+                    {yogaPoses.length === 0 && <tr><td colSpan="8" style={{ textAlign: 'center', padding: '32px' }}>No poses yet. Run yoga_schema_v2.sql + yoga_seed_data.sql first.</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+
+          {/* ── ROUTINES SUB-TAB ── */}
+          {activeYogaTab === 'routines' && (
+            <>
+              <div className="header-row">
+                <h2 className="section-title">Yoga Routines ({yogaRoutines.length})</h2>
+                <button className="btn-primary" onClick={() => { setEditItem(null); setYogaRoutineForm({ title: '', description: '', emoji: '🌿', duration_minutes: 10, difficulty: 'Beginner', best_phase: [], goal: '', category: '', is_pregnancy_safe: false, is_period_safe: true, is_featured: false }); setActiveModal('yogaRoutine'); }}><Icon.Plus /> Add Routine</button>
+              </div>
+              <div className="table-responsive">
+                <table className="admin-table">
+                  <thead><tr><th>Emoji</th><th>Title</th><th>Duration</th><th>Difficulty</th><th>Goal</th><th>Phase</th><th>Featured</th><th style={{ textAlign: 'right' }}>Actions</th></tr></thead>
+                  <tbody>
+                    {yogaRoutines.map(r => (
+                      <tr key={r.id}>
+                        <td style={{ fontSize: '24px' }}>{r.emoji}</td>
+                        <td><strong>{r.title}</strong><div style={{ color: 'var(--text-muted)', fontSize: '11px' }}>{r.category}</div></td>
+                        <td>{r.duration_minutes} min</td>
+                        <td><span className="badge badge-follicular">{r.difficulty}</span></td>
+                        <td>{r.goal || '—'}</td>
+                        <td style={{ fontSize: '11px' }}>{(r.best_phase || []).join(', ')}</td>
+                        <td>{r.is_featured ? '⭐' : '—'}</td>
+                        <td style={{ textAlign: 'right' }}>
+                          <button className="btn-icon" onClick={() => { setEditItem(r); setYogaRoutineForm(r); setActiveModal('yogaRoutine'); }}>Edit</button>
+                          <button className="btn-icon text-danger" onClick={async () => { if (confirm(`Delete "${r.title}"?`)) { await supabase.from('yoga_routines').delete().eq('id', r.id); setYogaRoutines(prev => prev.filter(x => x.id !== r.id)); } }}>Delete</button>
+                        </td>
+                      </tr>
+                    ))}
+                    {yogaRoutines.length === 0 && <tr><td colSpan="8" style={{ textAlign: 'center', padding: '32px' }}>No routines yet. Run yoga_seed_data.sql first.</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+
+          {/* ── GOALS SUB-TAB ── */}
+          {activeYogaTab === 'goals' && (
+            <>
+              <div className="header-row">
+                <h2 className="section-title">Yoga Goals ({yogaGoals.length})</h2>
+                <button className="btn-primary" onClick={() => { setEditItem(null); setYogaGoalForm({ name: '', description: '', emoji: '🎯', category: 'wellness' }); setActiveModal('yogaGoal'); }}><Icon.Plus /> Add Goal</button>
+              </div>
+              <div className="table-responsive">
+                <table className="admin-table">
+                  <thead><tr><th>Emoji</th><th>Name</th><th>Category</th><th>Description</th><th style={{ textAlign: 'right' }}>Actions</th></tr></thead>
+                  <tbody>
+                    {yogaGoals.map(g => (
+                      <tr key={g.id}>
+                        <td style={{ fontSize: '24px' }}>{g.emoji}</td>
+                        <td><strong>{g.name}</strong></td>
+                        <td><span className="badge badge-follicular">{g.category}</span></td>
+                        <td>{g.description}</td>
+                        <td style={{ textAlign: 'right' }}>
+                          <button className="btn-icon" onClick={() => { setEditItem(g); setYogaGoalForm(g); setActiveModal('yogaGoal'); }}>Edit</button>
+                          <button className="btn-icon text-danger" onClick={async () => { if (confirm(`Delete "${g.name}"?`)) { await supabase.from('yoga_goals').delete().eq('id', g.id); setYogaGoals(prev => prev.filter(x => x.id !== g.id)); } }}>Delete</button>
+                        </td>
+                      </tr>
+                    ))}
+                    {yogaGoals.length === 0 && <tr><td colSpan="5" style={{ textAlign: 'center', padding: '32px' }}>No goals yet. Run yoga_seed_data.sql first.</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+
+          {/* ── SYMPTOMS SUB-TAB ── */}
+          {activeYogaTab === 'symptoms' && (
+            <>
+              <div className="header-row">
+                <h2 className="section-title">Symptoms & Recommendations ({yogaSymptoms.length})</h2>
+                <button className="btn-primary" onClick={() => { setEditItem(null); setYogaSymptomForm({ name: '', description: '', emoji: '💊', recommended_pose_ids: [], cycle_phases: [] }); setActiveModal('yogaSymptom'); }}><Icon.Plus /> Add Symptom</button>
+              </div>
+              <div className="table-responsive">
+                <table className="admin-table">
+                  <thead><tr><th>Emoji</th><th>Symptom</th><th>Common Phases</th><th>Recommended Poses</th><th style={{ textAlign: 'right' }}>Actions</th></tr></thead>
+                  <tbody>
+                    {yogaSymptoms.map(s => (
+                      <tr key={s.id}>
+                        <td style={{ fontSize: '24px' }}>{s.emoji}</td>
+                        <td><strong>{s.name}</strong><div style={{ color: 'var(--text-muted)', fontSize: '11px' }}>{s.description}</div></td>
+                        <td style={{ fontSize: '11px' }}>{(s.cycle_phases || []).join(', ')}</td>
+                        <td style={{ fontSize: '11px' }}>{(s.recommended_pose_ids || []).length} poses linked</td>
+                        <td style={{ textAlign: 'right' }}>
+                          <button className="btn-icon" onClick={() => { setEditItem(s); setYogaSymptomForm(s); setActiveModal('yogaSymptom'); }}>Edit</button>
+                          <button className="btn-icon text-danger" onClick={async () => { if (confirm(`Delete "${s.name}"?`)) { await supabase.from('yoga_symptoms').delete().eq('id', s.id); setYogaSymptoms(prev => prev.filter(x => x.id !== s.id)); } }}>Delete</button>
+                        </td>
+                      </tr>
+                    ))}
+                    {yogaSymptoms.length === 0 && <tr><td colSpan="5" style={{ textAlign: 'center', padding: '32px' }}>No symptoms yet. Run yoga_seed_data.sql first.</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+
+          {/* ── PHASE COLLECTIONS SUB-TAB ── */}
+          {activeYogaTab === 'phases' && (
+            <>
+              <div className="header-row">
+                <h2 className="section-title">Phase Collections ({yogaPhaseCollections.length})</h2>
+                <button className="btn-primary" onClick={() => { setEditItem(null); setYogaPhaseForm({ phase_name: '', title: '', subtitle: '', description: '', emoji: '🌙', color_hex: '#FF6B6B', goals: [], recommended_pose_ids: [], routine_ids: [] }); setActiveModal('yogaPhase'); }}><Icon.Plus /> Add Phase</button>
+              </div>
+              <div className="table-responsive">
+                <table className="admin-table">
+                  <thead><tr><th>Emoji</th><th>Phase</th><th>Title</th><th>Goals</th><th>Poses</th><th>Routines</th><th style={{ textAlign: 'right' }}>Actions</th></tr></thead>
+                  <tbody>
+                    {yogaPhaseCollections.map(p => (
+                      <tr key={p.id}>
+                        <td style={{ fontSize: '24px' }}>{p.emoji}</td>
+                        <td><span className="badge" style={{ background: p.color_hex + '33', color: p.color_hex }}>{p.phase_name}</span></td>
+                        <td><strong>{p.title}</strong><div style={{ color: 'var(--text-muted)', fontSize: '11px' }}>{p.subtitle}</div></td>
+                        <td style={{ fontSize: '11px' }}>{(p.goals || []).join(', ')}</td>
+                        <td>{(p.recommended_pose_ids || []).length} poses</td>
+                        <td>{(p.routine_ids || []).length} routines</td>
+                        <td style={{ textAlign: 'right' }}>
+                          <button className="btn-icon" onClick={() => { setEditItem(p); setYogaPhaseForm(p); setActiveModal('yogaPhase'); }}>Edit</button>
+                          <button className="btn-icon text-danger" onClick={async () => { if (confirm(`Delete "${p.phase_name}" collection?`)) { await supabase.from('yoga_phase_collections').delete().eq('id', p.id); setYogaPhaseCollections(prev => prev.filter(x => x.id !== p.id)); } }}>Delete</button>
+                        </td>
+                      </tr>
+                    ))}
+                    {yogaPhaseCollections.length === 0 && <tr><td colSpan="7" style={{ textAlign: 'center', padding: '32px' }}>No phase collections yet. Run yoga_seed_data.sql first.</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+
+          {/* ── FEATURED COLLECTIONS SUB-TAB ── */}
+          {activeYogaTab === 'featured' && (
+            <>
+              <div className="header-row">
+                <h2 className="section-title">Featured Collections ({yogaFeaturedCollections.length})</h2>
+                <button className="btn-primary" onClick={() => { setEditItem(null); setYogaFeaturedForm({ title: '', subtitle: '', emoji: '⭐', color_hex: '#9D88E3', routine_ids: [], pose_ids: [], sort_order: 0 }); setActiveModal('yogaFeatured'); }}><Icon.Plus /> Add Collection</button>
+              </div>
+              <div className="table-responsive">
+                <table className="admin-table">
+                  <thead><tr><th>Emoji</th><th>Title</th><th>Subtitle</th><th>Routines</th><th>Order</th><th style={{ textAlign: 'right' }}>Actions</th></tr></thead>
+                  <tbody>
+                    {yogaFeaturedCollections.map(f => (
+                      <tr key={f.id}>
+                        <td style={{ fontSize: '24px', background: f.color_hex + '22', borderRadius: '8px', padding: '4px 8px' }}>{f.emoji}</td>
+                        <td><strong>{f.title}</strong></td>
+                        <td style={{ color: 'var(--text-muted)' }}>{f.subtitle}</td>
+                        <td>{(f.routine_ids || []).length} routines</td>
+                        <td>{f.sort_order}</td>
+                        <td style={{ textAlign: 'right' }}>
+                          <button className="btn-icon" onClick={() => { setEditItem(f); setYogaFeaturedForm(f); setActiveModal('yogaFeatured'); }}>Edit</button>
+                          <button className="btn-icon text-danger" onClick={async () => { if (confirm(`Delete "${f.title}"?`)) { await supabase.from('yoga_featured_collections').delete().eq('id', f.id); setYogaFeaturedCollections(prev => prev.filter(x => x.id !== f.id)); } }}>Delete</button>
+                        </td>
+                      </tr>
+                    ))}
+                    {yogaFeaturedCollections.length === 0 && <tr><td colSpan="6" style={{ textAlign: 'center', padding: '32px' }}>No featured collections yet. Run yoga_seed_data.sql first.</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
           </div>
         )}
 
@@ -1779,6 +2194,50 @@ export default function BloomDashboard() {
       {/* ======================================================== */}
       {/* MODAL DIALOGS */}
       {/* ======================================================== */}
+
+      {/* Premium Session Modal */}
+      {activeModal === 'premium' && (
+        <div className="modal-overlay">
+          <div className="modal-content">
+            <div className="modal-header">
+              <span className="modal-title">{editItem ? "Edit Premium Session" : "New Premium Session"}</span>
+              <button className="modal-close-btn" onClick={() => setActiveModal(null)}><Icon.Close /></button>
+            </div>
+            <form onSubmit={handleSavePremium}>
+              <div className="modal-body form-grid">
+                <div className="form-group" style={{ gridColumn: '1 / -1' }}>
+                  <label className="form-label">Session Title</label>
+                  <input required className="form-input" value={premiumForm.title} onChange={e => setPremiumForm({...premiumForm, title: e.target.value})} />
+                </div>
+                <div className="form-group" style={{ gridColumn: '1 / -1' }}>
+                  <label className="form-label">Description</label>
+                  <textarea className="form-input" rows="3" value={premiumForm.description} onChange={e => setPremiumForm({...premiumForm, description: e.target.value})}></textarea>
+                </div>
+                <div className="form-group" style={{ gridColumn: '1 / -1' }}>
+                  <label className="form-label">Cover Image URL</label>
+                  <input className="form-input" value={premiumForm.image_url} onChange={e => setPremiumForm({...premiumForm, image_url: e.target.value})} />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Price ($)</label>
+                  <input type="number" step="0.01" className="form-input" value={premiumForm.price} onChange={e => setPremiumForm({...premiumForm, price: parseFloat(e.target.value)})} />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Status</label>
+                  <select className="form-input" value={premiumForm.is_active} onChange={e => setPremiumForm({...premiumForm, is_active: e.target.value === 'true'})}>
+                    <option value="true">Active</option>
+                    <option value="false">Inactive</option>
+                  </select>
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button type="button" className="btn-secondary" onClick={() => setActiveModal(null)}>Cancel</button>
+                <button type="submit" className="btn-primary">Save Session</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
 
       {/* Client Modal */}
       {activeModal === 'client' && (

@@ -18,6 +18,7 @@ import '../models/article.dart';
 import '../models/pregnancy_week_detail.dart';
 import '../models/baby_models.dart';
 import '../models/yoga_session.dart';
+import '../models/yoga_models.dart';
 import '../models/subscription_plan.dart';
 import '../models/partner_model.dart';
 import '../features/assessments/models/assessment_result.dart';

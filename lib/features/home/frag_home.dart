@@ -244,7 +244,7 @@ class HomeTab extends StatelessWidget {
               );
             },
           ),
-          const SizedBox(height: 44),
+          const SizedBox(height: 20),
 
           // // Decorative Separator
           // Padding(
@@ -294,36 +294,36 @@ class HomeTab extends StatelessWidget {
 
           // Cycle Phases section (always visible)
           Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text(
-                "Your Cycle Phases",
-                style: GoogleFonts.inter(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFF2D1B14),
-                  letterSpacing: -0.5,
-                ),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text(
+              "Your Cycle Phases",
+              style: GoogleFonts.inter(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: const Color(0xFF2D1B14),
+                letterSpacing: -0.5,
               ),
             ),
-            const SizedBox(height: 16),
+          ),
+          const SizedBox(height: 16),
 
-            // Horizontal Phase Cards
-            CyclePhasesRow(
-              state: state,
-              today: today,
-              cycleStart: cycleStart,
-              menstruationStart: menstruationStart,
-              follicularStart: follicularStart,
-              ovulationStart: ovulationStart,
-              lutealStart: lutealStart,
-              menstruationActive: menstruationActive,
-              follicularActive: follicularActive,
-              ovulationActive: ovulationActive,
-              lutealActive: lutealActive,
-              daysUntilPeriod: daysUntilPeriod,
-              onNavigateWithIntro: _navigateWithIntro,
-            ),
-            const SizedBox(height: 30),
+          // Horizontal Phase Cards
+          CyclePhasesRow(
+            state: state,
+            today: today,
+            cycleStart: cycleStart,
+            menstruationStart: menstruationStart,
+            follicularStart: follicularStart,
+            ovulationStart: ovulationStart,
+            lutealStart: lutealStart,
+            menstruationActive: menstruationActive,
+            follicularActive: follicularActive,
+            ovulationActive: ovulationActive,
+            lutealActive: lutealActive,
+            daysUntilPeriod: daysUntilPeriod,
+            onNavigateWithIntro: _navigateWithIntro,
+          ),
+          const SizedBox(height: 30),
 
           // Decorative Separator
           Padding(
@@ -477,7 +477,6 @@ class HomeTab extends StatelessWidget {
           const SizedBox(height: 24),
 
           // Smart Hydration Companion Card
-
 
           // Partner sharing status card
           Padding(
