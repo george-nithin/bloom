@@ -121,6 +121,7 @@ class BloomBodyText extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// Primary CTA — dark gradient pill (matches "Start my journey" style)
+/// Primary CTA — dark gradient pill with morphing loading animation
 class BloomPrimaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -139,49 +140,215 @@ class BloomPrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: loading ? null : onPressed,
+    return Center(
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 120),
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.fastOutSlowIn,
         height: height,
-        width: double.infinity,
+        width: loading ? height : double.infinity,
         decoration: BoxDecoration(
           gradient: BloomColors.buttonGradient,
-          borderRadius: BorderRadius.circular(32),
+          borderRadius: BorderRadius.circular(loading ? height / 2 : 32),
           boxShadow: [
             BoxShadow(
               color: BloomColors.buttonDark.withOpacity(0.32),
-              blurRadius: 16,
+              blurRadius: loading ? 10 : 16,
               offset: const Offset(0, 6),
             ),
           ],
         ),
-        child: Center(
-          child: loading
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    color: Colors.white,
-                    strokeWidth: 2.5,
-                  ),
-                )
-              : Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (leading != null) ...[leading!, const SizedBox(width: 10)],
-                    Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                        letterSpacing: 0.2,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(loading ? height / 2 : 32),
+            onTap: loading ? null : onPressed,
+            child: Center(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                child: loading
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2.5,
+                        ),
+                      )
+                    : Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (leading != null) ...[leading!, const SizedBox(width: 10)],
+                          Text(
+                            label,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                              letterSpacing: 0.2,
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
-                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Continuous pulsing wrapper for buttons that take users to the next page.
+class BloomPulseButton extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final bool enabled;
+
+  const BloomPulseButton({
+    Key? key,
+    required this.child,
+    this.onTap,
+    this.enabled = true,
+  }) : super(key: key);
+
+  @override
+  State<BloomPulseButton> createState() => _BloomPulseButtonState();
+}
+
+class _BloomPulseButtonState extends State<BloomPulseButton>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _scaleAnim;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    );
+    if (widget.enabled) {
+      _controller.repeat(reverse: true);
+    }
+    _scaleAnim = Tween<double>(begin: 1.0, end: 1.05).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void didUpdateWidget(BloomPulseButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.enabled != oldWidget.enabled) {
+      if (widget.enabled) {
+        _controller.repeat(reverse: true);
+      } else {
+        _controller.stop();
+        _controller.value = 0.0;
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ScaleTransition(
+      scale: _scaleAnim,
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// Standalone Morphing Loading Button
+class BloomMorphingLoadingButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  final bool loading;
+  final double height;
+  final Widget? icon;
+  final Gradient? gradient;
+  final Color? backgroundColor;
+
+  const BloomMorphingLoadingButton({
+    Key? key,
+    required this.label,
+    required this.onPressed,
+    this.loading = false,
+    this.height = 54,
+    this.icon,
+    this.gradient,
+    this.backgroundColor,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.fastOutSlowIn,
+        height: height,
+        width: loading ? height : double.infinity,
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          gradient: backgroundColor == null
+              ? (gradient ?? BloomColors.buttonGradient)
+              : null,
+          borderRadius: BorderRadius.circular(loading ? height / 2 : 32),
+          boxShadow: [
+            BoxShadow(
+              color: (backgroundColor ??
+                      gradient?.colors.first ??
+                      BloomColors.buttonDark)
+                  .withOpacity(0.32),
+              blurRadius: loading ? 10 : 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(loading ? height / 2 : 32),
+            onTap: loading ? null : onPressed,
+            child: Center(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                child: loading
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2.5,
+                        ),
+                      )
+                    : Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (icon != null) ...[icon!, const SizedBox(width: 8)],
+                          Text(
+                            label,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                              letterSpacing: 0.2,
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+            ),
+          ),
         ),
       ),
     );

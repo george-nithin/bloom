@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
@@ -67,12 +68,15 @@ class IrregularityAnalysisScreen extends StatelessWidget {
     return result;
   }
 
-  int get _missedPeriods => _deviations.where((d) => d.deviation > 10).length;
+  /// A period is considered IRREGULAR if actual start is more than 2 days
+  /// earlier or later than the predicted start date.
+  int get _missedPeriods => _deviations.where((d) => d.deviation > 7).length;
 
   double get _consistencyPercent {
     final lengths = _computedCycleLengths;
     if (lengths.isEmpty) return 1.0;
-    final onTime = lengths.where((l) => (l - _avgCycleLen).abs() <= 3).length;
+    // Consistent if within 2 days of average (matches 2-day irregularity window)
+    final onTime = lengths.where((l) => (l - _avgCycleLen).abs() <= 2).length;
     return onTime / lengths.length;
   }
 
@@ -112,6 +116,8 @@ class IrregularityAnalysisScreen extends StatelessWidget {
                       _buildConsistencyBar(),
                       const SizedBox(height: 28),
                       _buildCycleBarChart(),
+                      const SizedBox(height: 28),
+                      _buildDeviationLineChart(),
                       const SizedBox(height: 28),
                       _buildPredictedVsActualTable(),
                       const SizedBox(height: 28),
@@ -342,12 +348,13 @@ class IrregularityAnalysisScreen extends StatelessWidget {
 
   Widget _divider() => Container(width: 1, height: 32, color: const Color(0xFFEEEEEE));
 
-  // ── Cycle Bar Chart (pill bars) ───────────────────────────────────────────
+  // ── Cycle Bar Chart (fl_chart) ────────────────────────────────────────────
 
   Widget _buildCycleBarChart() {
     final lengths = _computedCycleLengths;
     if (lengths.isEmpty) return const SizedBox.shrink();
     final maxLen = lengths.reduce(max).toDouble();
+    final avgDouble = _avgCycleLen.toDouble();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -359,64 +366,15 @@ class IrregularityAnalysisScreen extends StatelessWidget {
             style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFFA89B94))),
         const SizedBox(height: 16),
         Container(
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 14),
+          padding: const EdgeInsets.fromLTRB(12, 20, 12, 12),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(22),
             boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 14, offset: const Offset(0, 4))],
           ),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Average line label
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  Container(width: 20, height: 1.5, color: const Color(0xFFB07FD4).withValues(alpha: 0.4)),
-                  const SizedBox(width: 5),
-                  Text('avg $_avgCycleLen d',
-                      style: GoogleFonts.inter(fontSize: 10, color: const Color(0xFFB07FD4))),
-                ],
-              ),
-              const SizedBox(height: 8),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: List.generate(lengths.length, (i) {
-                    final len = lengths[i];
-                    final isNormal = (len - _avgCycleLen).abs() <= 3;
-                    final color = isNormal ? const Color(0xFFB07FD4) : const Color(0xFFE8A035);
-                    final barH = max(18.0, (len / maxLen) * 100);
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          Text('$len',
-                              style: GoogleFonts.inter(
-                                  fontSize: 10, color: color, fontWeight: FontWeight.bold)),
-                          const SizedBox(height: 5),
-                          // Pill bar
-                          Container(
-                            width: 28,
-                            height: barH,
-                            decoration: BoxDecoration(
-                              color: color.withValues(alpha: isNormal ? 0.85 : 0.75),
-                              borderRadius: const BorderRadius.vertical(
-                                  top: Radius.circular(14), bottom: Radius.circular(6)),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text('C${i + 2}',
-                              style: GoogleFonts.inter(fontSize: 9, color: const Color(0xFFA89B94))),
-                        ],
-                      ),
-                    );
-                  }),
-                ),
-              ),
-              const SizedBox(height: 12),
               Row(
                 children: [
                   _legendDot(const Color(0xFFB07FD4)),
@@ -428,7 +386,105 @@ class IrregularityAnalysisScreen extends StatelessWidget {
                   const SizedBox(width: 5),
                   Text('Irregular',
                       style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF8A7B76))),
+                  const SizedBox(width: 16),
+                  Container(width: 20, height: 1.5,
+                      color: const Color(0xFFB07FD4).withValues(alpha: 0.5)),
+                  const SizedBox(width: 5),
+                  Text('avg', style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFFB07FD4))),
                 ],
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                height: 180,
+                child: BarChart(
+                  BarChartData(
+                    alignment: BarChartAlignment.spaceAround,
+                    maxY: (maxLen * 1.25).ceilToDouble(),
+                    extraLinesData: ExtraLinesData(
+                      horizontalLines: [
+                        HorizontalLine(
+                          y: avgDouble,
+                          color: const Color(0xFFB07FD4).withValues(alpha: 0.5),
+                          strokeWidth: 1.5,
+                          dashArray: [6, 4],
+                          label: HorizontalLineLabel(
+                            show: true,
+                            alignment: Alignment.topRight,
+                            style: GoogleFonts.inter(fontSize: 9, color: const Color(0xFFB07FD4)),
+                            labelResolver: (_) => 'avg ${_avgCycleLen}d',
+                          ),
+                        ),
+                      ],
+                    ),
+                    barTouchData: BarTouchData(
+                      enabled: true,
+                      touchTooltipData: BarTouchTooltipData(
+                        getTooltipItem: (group, _, rod, __) {
+                          final len = lengths[group.x];
+                          return BarTooltipItem(
+                            '${len}d',
+                            GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+                          );
+                        },
+                      ),
+                    ),
+                    titlesData: FlTitlesData(
+                      bottomTitles: AxisTitles(
+                        sideTitles: SideTitles(
+                          showTitles: true,
+                          getTitlesWidget: (v, meta) {
+                            final idx = v.round();
+                            if (idx < 0 || idx >= lengths.length) return const SizedBox.shrink();
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text('C${idx + 2}',
+                                  style: GoogleFonts.inter(fontSize: 9, color: const Color(0xFFA89B94))),
+                            );
+                          },
+                        ),
+                      ),
+                      leftTitles: AxisTitles(
+                        sideTitles: SideTitles(
+                          showTitles: true,
+                          reservedSize: 30,
+                          getTitlesWidget: (v, _) => Text(
+                            '${v.round()}',
+                            style: GoogleFonts.inter(fontSize: 9, color: const Color(0xFFA89B94)),
+                          ),
+                        ),
+                      ),
+                      topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                      rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                    ),
+                    gridData: FlGridData(
+                      show: true,
+                      drawVerticalLine: false,
+                      getDrawingHorizontalLine: (_) => FlLine(
+                          color: Colors.black.withValues(alpha: 0.05), strokeWidth: 1),
+                    ),
+                    borderData: FlBorderData(show: false),
+                    barGroups: lengths.asMap().entries.map((e) {
+                      final isNormal = (e.value - _avgCycleLen).abs() <= 3;
+                      final barColor = isNormal ? const Color(0xFFB07FD4) : const Color(0xFFE8A035);
+                      return BarChartGroupData(
+                        x: e.key,
+                        barRods: [
+                          BarChartRodData(
+                            toY: e.value.toDouble(),
+                            width: 18,
+                            borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(6), bottom: Radius.circular(2)),
+                            gradient: LinearGradient(
+                              begin: Alignment.bottomCenter,
+                              end: Alignment.topCenter,
+                              colors: [barColor.withValues(alpha: 0.6), barColor],
+                            ),
+                          ),
+                        ],
+                      );
+                    }).toList(),
+                  ),
+                ),
               ),
             ],
           ),
@@ -439,6 +495,151 @@ class IrregularityAnalysisScreen extends StatelessWidget {
 
   Widget _legendDot(Color color) => Container(
       width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle));
+
+  // ── Deviation Line Chart (fl_chart) ───────────────────────────────────────
+
+  Widget _buildDeviationLineChart() {
+    final devs = _deviations;
+    if (devs.isEmpty) return const SizedBox.shrink();
+
+    final spots = devs.asMap().entries.map((e) {
+      return FlSpot(e.key.toDouble(), e.value.deviation.toDouble());
+    }).toList();
+
+    final minY = spots.map((s) => s.y).reduce(min);
+    final maxY = spots.map((s) => s.y).reduce(max);
+    final padding = 5.0;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Deviation from Predicted',
+            style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
+        const SizedBox(height: 4),
+        Text('Days early (−) or late (+) vs prediction',
+            style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFFA89B94))),
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.fromLTRB(12, 20, 16, 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 14, offset: const Offset(0, 4))],
+          ),
+          child: SizedBox(
+            height: 180,
+            child: LineChart(
+              LineChartData(
+                minX: 0,
+                maxX: (devs.length - 1).toDouble(),
+                minY: minY - padding,
+                maxY: maxY + padding,
+                lineTouchData: LineTouchData(
+                  touchTooltipData: LineTouchTooltipData(
+                    getTooltipItems: (spots) => spots.map((s) {
+                      final d = devs[s.x.round()].deviation;
+                      final label = d == 0
+                          ? 'On time'
+                          : d < 0
+                              ? '${d.abs()}d early'
+                              : '${d}d late';
+                      return LineTooltipItem(
+                        label,
+                        GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                extraLinesData: ExtraLinesData(
+                  horizontalLines: [
+                    HorizontalLine(
+                      y: 0,
+                      color: const Color(0xFF6BAA5C).withValues(alpha: 0.5),
+                      strokeWidth: 1.5,
+                      dashArray: [6, 4],
+                      label: HorizontalLineLabel(
+                        show: true,
+                        alignment: Alignment.topRight,
+                        style: GoogleFonts.inter(fontSize: 9, color: const Color(0xFF6BAA5C)),
+                        labelResolver: (_) => 'on time',
+                      ),
+                    ),
+                  ],
+                ),
+                gridData: FlGridData(
+                  show: true,
+                  drawVerticalLine: false,
+                  getDrawingHorizontalLine: (_) => FlLine(
+                      color: Colors.black.withValues(alpha: 0.05), strokeWidth: 1),
+                ),
+                borderData: FlBorderData(show: false),
+                titlesData: FlTitlesData(
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      getTitlesWidget: (v, meta) {
+                        final idx = v.round();
+                        if (idx < 0 || idx >= devs.length) return const SizedBox.shrink();
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text('C${devs[idx].cycleNumber}',
+                              style: GoogleFonts.inter(fontSize: 9, color: const Color(0xFFA89B94))),
+                        );
+                      },
+                    ),
+                  ),
+                  leftTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: 32,
+                      getTitlesWidget: (v, _) => Text(
+                        '${v.round()}d',
+                        style: GoogleFonts.inter(fontSize: 9, color: const Color(0xFFA89B94)),
+                      ),
+                    ),
+                  ),
+                  topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                ),
+                lineBarsData: [
+                  LineChartBarData(
+                    spots: spots,
+                    isCurved: true,
+                    curveSmoothness: 0.3,
+                    color: const Color(0xFFFC5C82),
+                    barWidth: 2.5,
+                    dotData: FlDotData(
+                      show: true,
+                      getDotPainter: (spot, _, __, ___) {
+                        final d = devs[spot.x.round()].deviation;
+                        final Color c = d.abs() <= 2
+                            ? const Color(0xFF6BAA5C)
+                            : d.abs() <= 5
+                                ? const Color(0xFFE8A035)
+                                : const Color(0xFFE85D75);
+                        return FlDotCirclePainter(radius: 4, color: c, strokeWidth: 0);
+                      },
+                    ),
+                    belowBarData: BarAreaData(
+                      show: true,
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          const Color(0xFFFC5C82).withValues(alpha: 0.15),
+                          const Color(0xFFFC5C82).withValues(alpha: 0.0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 
   // ── Predicted vs Actual ───────────────────────────────────────────────────
 

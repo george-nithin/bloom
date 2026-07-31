@@ -3,6 +3,7 @@ import 'package:fl_chart/fl_chart.dart';
 import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
 import '../../models/daily_log.dart';
+import '../../widgets/whoop_analytics_card.dart';
 
 class WeightAnalyticsScreen extends StatefulWidget {
   final BloomState state;
@@ -82,7 +83,24 @@ class _WeightAnalyticsScreenState extends State<WeightAnalyticsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildRangeSelector(),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
+            WhoopWaveCard(
+              title: "Body Composition",
+              score: (widget.state.weight ?? 0) > 0 ? "${(widget.state.weight ?? 0).toStringAsFixed(1)}kg" : "60kg",
+              startTime: "Min",
+              startLabel: "lower\nbound",
+              endTime: "Max",
+              endLabel: "upper\nbound",
+              peakLabel: "optimal zone",
+              peakValue: "BMI 21.5",
+              buttonText: "log weight entry",
+              theme: WhoopCardTheme.cyanSleep,
+              showStackedHeaders: false,
+              onButtonPressed: () {
+                // Show modal or action
+              },
+            ),
+            const SizedBox(height: 28),
             if (filteredLogs.isEmpty)
               _buildEmptyState()
             else ...[

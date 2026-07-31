@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../models/yoga_models.dart';
+import '../../widgets/bloom_dialog.dart';
 import 'act_workout_completion.dart';
 
 class WorkoutSessionPlayerScreen extends StatefulWidget {
@@ -259,27 +260,19 @@ class _WorkoutSessionPlayerScreenState
           GestureDetector(
             onTap: () {
               _pauseSession();
-              showDialog(
+              showBloomDialog(
                 context: context,
-                builder: (_) => AlertDialog(
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20)),
-                  title: const Text('Leave workout?'),
-                  content:
-                      const Text('Your progress will not be saved.'),
-                  actions: [
-                    TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: const Text('Stay')),
-                    TextButton(
-                        onPressed: () {
-                          Navigator.pop(context);
-                          Navigator.pop(context);
-                        },
-                        child: const Text('Leave',
-                            style: TextStyle(color: Colors.red))),
-                  ],
-                ),
+                icon: Icons.fitness_center_rounded,
+                iconColor: const Color(0xFFFF7E98),
+                title: 'Leave workout?',
+                description: 'Your workout progress will not be saved.',
+                secondaryButtonLabel: 'Stay',
+                onSecondaryPressed: () => Navigator.pop(context),
+                primaryButtonLabel: 'Leave',
+                onPrimaryPressed: () {
+                  Navigator.pop(context);
+                  Navigator.pop(context);
+                },
               );
             },
             child: Container(

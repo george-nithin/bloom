@@ -57,28 +57,45 @@ class _PregnancyHubScreenState extends State<PregnancyHubScreen> {
     int day = _calculatePregnancyDay();
 
     return Scaffold(
-      backgroundColor: const Color.fromARGB(0, 255, 255, 255),
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        automaticallyImplyLeading: false,
-      ),
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            _buildArcCalendar(isPregnant, week, day),
-            if (isPregnant) ...[
-              const SizedBox(height: 12),
-              _buildBabyGrowthInfo(week, day),
+      // backgroundColor: const Color.fromARGB(255, 255, 253, 255),
+      // extendBodyBehindAppBar: true,
+      // appBar: AppBar(
+      //   backgroundColor: Colors.transparent,
+      //   elevation: 0,
+      //   automaticallyImplyLeading: false,
+      // ),
+      body: SafeArea(
+        child: Container(
+          padding: EdgeInsets.all(8),
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                Color(0xFFFFC0CC),
+                Color(0xFFE8B8FF),
+                Color(0xFFFFF0F5),
+                Color(0xFFFFFFFF),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              children: [
+                _buildArcCalendar(isPregnant, week, day),
+                if (isPregnant) ...[
+                  const SizedBox(height: 12),
+                  _buildBabyGrowthInfo(week, day),
 
-              const SizedBox(height: 16),
-              _buildActionCards(context),
-              const SizedBox(height: 28),
-              _buildKnowledgeBase(),
-              const SizedBox(height: 40),
-            ],
-          ],
+                  const SizedBox(height: 16),
+                  _buildActionCards(context),
+                  const SizedBox(height: 28),
+                  _buildKnowledgeBase(),
+                  const SizedBox(height: 40),
+                ],
+              ],
+            ),
+          ),
         ),
       ),
     );

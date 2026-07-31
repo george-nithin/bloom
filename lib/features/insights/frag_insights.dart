@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:animate_do/animate_do.dart';
 import '../../state/bloom_state.dart';
 import '../assessments/screens/assessment_intro_page.dart';
 import '../assessments/repository/pcos_assessment.dart';
 import '../assessments/repository/endometriosis_assessment.dart';
 import '../assessments/repository/pmdd_assessment.dart';
+import '../reports/act_lab_report_analyzer.dart';
+import '../../widgets/ad_banner_widget.dart';
+import '../../widgets/ad_video_button_widget.dart';
 
 class InsightsTab extends StatelessWidget {
   final BloomState state;
@@ -19,17 +23,53 @@ class InsightsTab extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildHeroCard(),
-          const SizedBox(height: 32),
-          _buildAssessmentSection(context),
+          FadeInDown(
+            duration: const Duration(milliseconds: 600),
+            child: _buildHeroCard(),
+          ),
+          const SizedBox(height: 20),
+          ZoomIn(
+            duration: const Duration(milliseconds: 600),
+            child: _buildLabReportBanner(context),
+          ),
+          const SizedBox(height: 16),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+            child: AdVideoButtonWidget(
+              title: "Watch Video Ad to Unlock All Health Reports 🎬",
+              onRewardUnlocked: () {},
+            ),
+          ),
+          const SizedBox(height: 16),
+          const AdBannerWidget(),
+          const SizedBox(height: 16),
+          FadeInUp(
+            duration: const Duration(milliseconds: 650),
+            child: _buildAssessmentSection(context),
+          ),
           const SizedBox(height: 32),
           _buildCategorySection(
             "Menstruation & Cycles",
             "Understand your body's natural rhythm",
             [
-              _ArticleData("Phases of the Menstrual Cycle", "Learn about the follicular, ovulatory, and luteal phases.", Icons.water_drop, const Color(0xFFFC5C82)),
-              _ArticleData("Managing Cramps & Pain", "Natural and medical ways to ease period discomfort.", Icons.healing, const Color(0xFFFC5C82)),
-              _ArticleData("Tracking Your Ovulation", "How to identify your most fertile days.", Icons.calendar_month, const Color(0xFFFC5C82)),
+              _ArticleData(
+                "Phases of the Menstrual Cycle",
+                "Learn about the follicular, ovulatory, and luteal phases.",
+                Icons.water_drop,
+                const Color(0xFFFC5C82),
+              ),
+              _ArticleData(
+                "Managing Cramps & Pain",
+                "Natural and medical ways to ease period discomfort.",
+                Icons.healing,
+                const Color(0xFFFC5C82),
+              ),
+              _ArticleData(
+                "Tracking Your Ovulation",
+                "How to identify your most fertile days.",
+                Icons.calendar_month,
+                const Color(0xFFFC5C82),
+              ),
             ],
           ),
           const SizedBox(height: 24),
@@ -37,9 +77,24 @@ class InsightsTab extends StatelessWidget {
             "Pregnancy Journey",
             "Everything from conception to birth",
             [
-              _ArticleData("First Trimester Symptoms", "What to expect in the early weeks.", Icons.pregnant_woman, const Color(0xFFFFA751)),
-              _ArticleData("Essential Nutrition", "Vitamins and foods for a healthy baby.", Icons.restaurant, const Color(0xFFFFA751)),
-              _ArticleData("Preparing for Labor", "Creating your birth plan.", Icons.favorite, const Color(0xFFFFA751)),
+              _ArticleData(
+                "First Trimester Symptoms",
+                "What to expect in the early weeks.",
+                Icons.pregnant_woman,
+                const Color(0xFFFFA751),
+              ),
+              _ArticleData(
+                "Essential Nutrition",
+                "Vitamins and foods for a healthy baby.",
+                Icons.restaurant,
+                const Color(0xFFFFA751),
+              ),
+              _ArticleData(
+                "Preparing for Labor",
+                "Creating your birth plan.",
+                Icons.favorite,
+                const Color(0xFFFFA751),
+              ),
             ],
           ),
           const SizedBox(height: 24),
@@ -47,9 +102,24 @@ class InsightsTab extends StatelessWidget {
             "Postpartum Care",
             "Taking care of yourself after birth",
             [
-              _ArticleData("Physical Recovery", "Healing timelines and what's normal.", Icons.accessibility_new, const Color(0xFF6B9BFA)),
-              _ArticleData("Postpartum Depression", "Recognizing the signs and getting help.", Icons.psychology, const Color(0xFF6B9BFA)),
-              _ArticleData("Breastfeeding Basics", "Tips for a successful nursing journey.", Icons.child_care, const Color(0xFF6B9BFA)),
+              _ArticleData(
+                "Physical Recovery",
+                "Healing timelines and what's normal.",
+                Icons.accessibility_new,
+                const Color(0xFF6B9BFA),
+              ),
+              _ArticleData(
+                "Postpartum Depression",
+                "Recognizing the signs and getting help.",
+                Icons.psychology,
+                const Color(0xFF6B9BFA),
+              ),
+              _ArticleData(
+                "Breastfeeding Basics",
+                "Tips for a successful nursing journey.",
+                Icons.child_care,
+                const Color(0xFF6B9BFA),
+              ),
             ],
           ),
           const SizedBox(height: 24),
@@ -57,9 +127,24 @@ class InsightsTab extends StatelessWidget {
             "Conditions & Challenges",
             "PCOS, Perimenopause, and other topics",
             [
-              _ArticleData("Living with PCOS", "Diet and lifestyle changes that can help.", Icons.bubble_chart, const Color(0xFF9575CD)),
-              _ArticleData("Perimenopause Explained", "Navigating the transition before menopause.", Icons.wb_twilight, const Color(0xFF9575CD)),
-              _ArticleData("Hormonal Imbalances", "How hormones affect your daily life.", Icons.balance, const Color(0xFF9575CD)),
+              _ArticleData(
+                "Living with PCOS",
+                "Diet and lifestyle changes that can help.",
+                Icons.bubble_chart,
+                const Color(0xFF9575CD),
+              ),
+              _ArticleData(
+                "Perimenopause Explained",
+                "Navigating the transition before menopause.",
+                Icons.wb_twilight,
+                const Color(0xFF9575CD),
+              ),
+              _ArticleData(
+                "Hormonal Imbalances",
+                "How hormones affect your daily life.",
+                Icons.balance,
+                const Color(0xFF9575CD),
+              ),
             ],
           ),
         ],
@@ -83,7 +168,7 @@ class InsightsTab extends StatelessWidget {
             color: const Color(0xFFFC5C82).withValues(alpha: 0.3),
             blurRadius: 15,
             offset: const Offset(0, 5),
-          )
+          ),
         ],
       ),
       child: Column(
@@ -119,7 +204,124 @@ class InsightsTab extends StatelessWidget {
     );
   }
 
-  Widget _buildCategorySection(String title, String subtitle, List<_ArticleData> articles) {
+  Widget _buildLabReportBanner(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFFFC5C82), Color(0xFFFF8DA9)],
+              ),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: const Icon(
+              Icons.document_scanner,
+              color: Colors.white,
+              size: 28,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      "Medical & Lab OCR",
+                      style: GoogleFonts.caveat(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: const Color(0xFF2D1B14),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF0F5),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Text(
+                        "AI REPORT",
+                        style: TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFFFC5C82),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  "Upload blood PDFs to extract markers & get actionable improvement plans.",
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFFA89B94),
+                    height: 1.3,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                GestureDetector(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => LabReportAnalyzerScreen(state: state),
+                      ),
+                    );
+                  },
+                  child: Row(
+                    children: const [
+                      Text(
+                        "Scan & Analyze Report",
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFFFC5C82),
+                        ),
+                      ),
+                      SizedBox(width: 4),
+                      Icon(
+                        Icons.arrow_forward,
+                        size: 14,
+                        color: Color(0xFFFC5C82),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCategorySection(
+    String title,
+    String subtitle,
+    List<_ArticleData> articles,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -139,10 +341,7 @@ class InsightsTab extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 subtitle,
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: Color(0xFFA89B94),
-                ),
+                style: const TextStyle(fontSize: 14, color: Color(0xFFA89B94)),
               ),
             ],
           ),
@@ -177,7 +376,7 @@ class InsightsTab extends StatelessWidget {
             color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 4),
-          )
+          ),
         ],
       ),
       child: Column(
@@ -208,10 +407,7 @@ class InsightsTab extends StatelessWidget {
             article.subtitle,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 12,
-              color: Color(0xFFA89B94),
-            ),
+            style: const TextStyle(fontSize: 12, color: Color(0xFFA89B94)),
           ),
         ],
       ),
@@ -238,10 +434,7 @@ class InsightsTab extends StatelessWidget {
               const SizedBox(height: 4),
               const Text(
                 "Take a deep dive into your symptoms securely.",
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Color(0xFFA89B94),
-                ),
+                style: TextStyle(fontSize: 14, color: Color(0xFFA89B94)),
               ),
             ],
           ),
@@ -257,7 +450,8 @@ class InsightsTab extends StatelessWidget {
               _buildAssessmentCard(
                 context: context,
                 title: "PCOS Assessment",
-                subtitle: "Evaluate symptoms related to Polycystic Ovary Syndrome.",
+                subtitle:
+                    "Evaluate symptoms related to Polycystic Ovary Syndrome.",
                 emoji: "✿",
                 backgroundGradient: const LinearGradient(
                   colors: [Color(0xFF9575CD), Color(0xFFB39DDB)],
@@ -265,9 +459,15 @@ class InsightsTab extends StatelessWidget {
                   end: Alignment.bottomRight,
                 ),
                 onTap: () {
-                  Navigator.push(context, MaterialPageRoute(
-                    builder: (context) => AssessmentIntroPage(config: pcosAssessmentConfig, state: state)
-                  ));
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => AssessmentIntroPage(
+                        config: pcosAssessmentConfig,
+                        state: state,
+                      ),
+                    ),
+                  );
                 },
               ),
               _buildAssessmentCard(
@@ -281,9 +481,15 @@ class InsightsTab extends StatelessWidget {
                   end: Alignment.bottomRight,
                 ),
                 onTap: () {
-                  Navigator.push(context, MaterialPageRoute(
-                    builder: (context) => AssessmentIntroPage(config: endometriosisAssessmentConfig, state: state)
-                  ));
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => AssessmentIntroPage(
+                        config: endometriosisAssessmentConfig,
+                        state: state,
+                      ),
+                    ),
+                  );
                 },
               ),
               _buildAssessmentCard(
@@ -297,9 +503,15 @@ class InsightsTab extends StatelessWidget {
                   end: Alignment.bottomRight,
                 ),
                 onTap: () {
-                  Navigator.push(context, MaterialPageRoute(
-                    builder: (context) => AssessmentIntroPage(config: pmddAssessmentConfig, state: state)
-                  ));
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => AssessmentIntroPage(
+                        config: pmddAssessmentConfig,
+                        state: state,
+                      ),
+                    ),
+                  );
                 },
               ),
             ],
@@ -331,7 +543,7 @@ class InsightsTab extends StatelessWidget {
               color: backgroundGradient.colors.first.withValues(alpha: 0.3),
               blurRadius: 12,
               offset: const Offset(0, 6),
-            )
+            ),
           ],
         ),
         child: Column(
@@ -350,7 +562,10 @@ class InsightsTab extends StatelessWidget {
                   child: Text(emoji, style: const TextStyle(fontSize: 28)),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(20),

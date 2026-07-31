@@ -28,7 +28,9 @@ class HeroHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool inPeriod = phaseLabel.toUpperCase().contains("MENSTRUAL");
-    final String mainTitle = tryingToConceive ? "Pregnancy Chance:" : (inPeriod ? "Period:" : "Phase:");
+    final String mainTitle = tryingToConceive
+        ? "Pregnancy Chance:"
+        : (inPeriod ? "Period:" : "Phase:");
     final String mainValue = tryingToConceive
         ? pregnancyChanceLabel.replaceAll(" chance of pregnancy", "")
         : (inPeriod ? "day $cycleDayNumber" : phaseLabel.toLowerCase());
@@ -67,7 +69,7 @@ class HeroHeader extends StatelessWidget {
               colors: [
                 Color.fromARGB(255, 250, 78, 156),
                 Color(0xFFFCAE68),
-                Color(0xFFD182F7),
+                Color.fromARGB(255, 205, 3, 155),
               ],
               stops: [0.0, 0.5, 1.0],
             ),
@@ -114,7 +116,7 @@ class HeroHeader extends StatelessWidget {
                       color: Colors.white.withOpacity(0.9),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  //const SizedBox(height: 12),
                   Row(
                     children: [
                       Text(
@@ -166,21 +168,21 @@ class HeroHeader extends StatelessWidget {
                 right: -20,
                 child: Row(
                   children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Center(
-                        child: Icon(
-                          Icons.water_drop_outlined,
-                          color: Color(0xFFFC5C82),
-                          size: 24,
-                        ),
-                      ),
-                    ),
+                    // Container(
+                    //   width: 48,
+                    //   height: 48,
+                    //   decoration: const BoxDecoration(
+                    //     color: Colors.white,
+                    //     shape: BoxShape.circle,
+                    //   ),
+                    //   child: const Center(
+                    //     child: Icon(
+                    //       Icons.water_drop_outlined,
+                    //       color: Color(0xFFFC5C82),
+                    //       size: 24,
+                    //     ),
+                    //   ),
+                    // ),
                     Transform.translate(
                       offset: const Offset(-16, 0),
                       child: Container(

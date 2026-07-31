@@ -1,5 +1,6 @@
 import '../../theme/bloom_theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import '../../state/bloom_state.dart';
 import '../../models/reminder.dart';
 import '../../models/self_care_log.dart';
@@ -257,20 +258,27 @@ class _SelfCareTabState extends State<SelfCareTab> {
         const SizedBox(height: 8),
 
         // Core Habits list
-        ListView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: CARE_HABITS.length,
-          itemBuilder: (context, idx) {
-            final c = CARE_HABITS[idx];
-            final todayStr = DateTime.now().toIso8601String().split('T')[0];
-            final isToggled = state.sc[c.id]?.contains(todayStr) ?? false;
-            final streak = state.getHabitStreak(c.id);
-            final iconBgColor = _parseHexColor(c.bg);
-            final iconColor = _parseHexColor(c.color);
+        AnimationLimiter(
+          child: ListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: CARE_HABITS.length,
+            itemBuilder: (context, idx) {
+              final c = CARE_HABITS[idx];
+              final todayStr = DateTime.now().toIso8601String().split('T')[0];
+              final isToggled = state.sc[c.id]?.contains(todayStr) ?? false;
+              final streak = state.getHabitStreak(c.id);
+              final iconBgColor = _parseHexColor(c.bg);
+              final iconColor = _parseHexColor(c.color);
 
-            return Container(
-              margin: const EdgeInsets.only(bottom: 8),
+              return AnimationConfiguration.staggeredList(
+                position: idx,
+                duration: const Duration(milliseconds: 350),
+                child: SlideAnimation(
+                  verticalOffset: 30.0,
+                  child: FadeInAnimation(
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: Colors.white,
@@ -369,9 +377,13 @@ class _SelfCareTabState extends State<SelfCareTab> {
                   ),
                 ],
               ),
-            );
-          },
+            ),
+          ),
         ),
+      );
+    },
+  ),
+),
         const SizedBox(height: 20),
 
         // Custom Routines Header Row

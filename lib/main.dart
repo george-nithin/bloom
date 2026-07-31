@@ -6,18 +6,23 @@ import 'state/bloom_state.dart';
 import './features/home/act_shell.dart';
 import './features/auth/act_login.dart';
 import './features/auth/act_onboarding.dart';
+import './features/partner/shell/act_partner_shell.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'services/push_notification_service.dart';
 import 'theme/bloom_theme.dart';
 import 'package:audio_service/audio_service.dart';
 import 'services/tts_audio_handler.dart';
+import 'services/ad_service.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 late AudioHandler audioHandler;
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize Google Mobile Ads
+  await AdService.instance.init();
 
   audioHandler = await AudioService.init(
     builder: () => TtsAudioHandler(),
@@ -122,6 +127,8 @@ class _BloomAppState extends State<BloomApp> {
           } else if (isLoggedIn || _continueAsGuest) {
             if (!_state.hasCompletedOnboarding) {
               activeWidget = OnboardingScreen(state: _state);
+            } else if (_state.isPartnerUser) {
+              activeWidget = PartnerShellScreen(state: _state);
             } else {
               activeWidget = ShellScreen(state: _state);
             }

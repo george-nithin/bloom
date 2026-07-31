@@ -7,8 +7,6 @@ import '../cycle/frag_cycle.dart';
 import '../shop/frag_shop.dart';
 import '../profile/act_profile.dart';
 import '../../widgets/global_gradient_background.dart';
-import '../pregnancy/act_pregnancy_hub.dart';
-import '../postpartum/act_postpartum_hub.dart';
 import '../bestie/act_ai_bestie_chat.dart';
 import '../insights/frag_insights.dart';
 
@@ -56,13 +54,7 @@ class _ShellScreenState extends State<ShellScreen> {
         Widget bodyContent;
         switch (_currentIndex) {
           case 0:
-            if (state.isPregnant) {
-              bodyContent = PregnancyHubScreen(state: state);
-            } else if (state.isPostpartum) {
-              bodyContent = PostpartumHubScreen(state: state, onTabSelect: _onTabSelect);
-            } else {
-              bodyContent = HomeTab(state: state, onTabSelect: _onTabSelect);
-            }
+            bodyContent = HomeTab(state: state, onTabSelect: _onTabSelect);
             break;
           case 1:
             bodyContent = CycleTab(state: state);
@@ -158,7 +150,7 @@ class _ShellScreenState extends State<ShellScreen> {
                 // Page Body Content
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
                     child: bodyContent,
                   ),
                 ),

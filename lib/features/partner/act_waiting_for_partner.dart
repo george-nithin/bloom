@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../state/bloom_state.dart';
+import '../../widgets/bloom_dialog.dart';
 import 'widgets/partner_connection_dialog.dart';
 import 'dart:ui';
 
@@ -64,25 +65,22 @@ class WaitingForPartnerScreen extends StatelessWidget {
                             const SizedBox(height: 24),
                             GestureDetector(
                               onTap: () {
-                                showDialog(
+                                showBloomDialog(
                                   context: context,
-                                  builder: (ctx) => AlertDialog(
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-                                    title: const Text('Cancel pairing?', style: TextStyle(fontWeight: FontWeight.bold)),
-                                    content: const Text("Your code will be removed and you'll need to generate a new one.", style: TextStyle(fontSize: 14)),
-                                    actions: [
-                                      TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Keep it', style: TextStyle(color: Color(0xFF7C3AED), fontWeight: FontWeight.bold))),
-                                      TextButton(
-                                        onPressed: () async {
-                                          await state.disconnectPartner();
-                                          if (!ctx.mounted) return;
-                                          Navigator.pop(ctx);
-                                          Navigator.pop(context);
-                                        },
-                                        child: const Text('Cancel pairing', style: TextStyle(color: Color(0xFFD94F4F), fontWeight: FontWeight.bold)),
-                                      ),
-                                    ],
-                                  ),
+                                  icon: Icons.link_off_rounded,
+                                  iconColor: const Color(0xFFFF7E98),
+                                  title: 'Cancel pairing?',
+                                  description:
+                                      "Your code will be removed and you'll need to generate a new one.",
+                                  secondaryButtonLabel: 'Keep it',
+                                  onSecondaryPressed: () => Navigator.pop(context),
+                                  primaryButtonLabel: 'Cancel pairing',
+                                  onPrimaryPressed: () async {
+                                    await state.disconnectPartner();
+                                    if (!context.mounted) return;
+                                    Navigator.pop(context);
+                                    Navigator.pop(context);
+                                  },
                                 );
                               },
                               child: const Text('Cancel pairing',

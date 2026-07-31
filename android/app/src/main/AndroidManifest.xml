@@ -9,6 +9,10 @@
         android:label="bloom"
         android:name="${applicationName}"
         android:icon="@mipmap/launcher_icon">
+        <!-- Google AdMob App ID (Production App ID) -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-2513150872120788~3504373537"/>
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
     xp INTEGER DEFAULT 0,
     level INTEGER DEFAULT 1,
     total_xp INTEGER DEFAULT 0,
+    gems INTEGER DEFAULT 0,
     unlocked_achievements JSONB DEFAULT '[]'::jsonb,
     achievement_progress JSONB DEFAULT '{}'::jsonb,
     journal_theme_id TEXT DEFAULT 'coquette',
@@ -417,6 +418,14 @@ DROP POLICY IF EXISTS "Users can view and manage their partner pairings" ON publ
 CREATE POLICY "Users can view and manage their partner pairings" ON public.partner_pairings
     FOR ALL USING (auth.uid()::text = creator_id::text OR auth.uid()::text = receiver_id::text);
 
+-- Allow users to lookup a waiting pairing by its code
+CREATE POLICY "Anyone can select waiting pairings" ON public.partner_pairings
+    FOR SELECT USING (status = 'waiting');
+
+-- Allow users to connect themselves to a waiting pairing
+CREATE POLICY "Users can pair themselves to a waiting code" ON public.partner_pairings
+    FOR UPDATE USING (status = 'waiting' AND receiver_id IS NULL);
+
 CREATE TABLE IF NOT EXISTS public.partner_privacy_settings (
     user_id TEXT PRIMARY KEY,
     share_period_dates BOOLEAN DEFAULT TRUE,
@@ -702,3 +711,23 @@ ALTER TABLE public.yoga_saved_sessions ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Users can read own yoga_saved_sessions" ON public.yoga_saved_sessions FOR SELECT USING (auth.uid()::text = user_id);
 CREATE POLICY "Users can modify own yoga_saved_sessions" ON public.yoga_saved_sessions FOR ALL USING (auth.uid()::text = user_id);
 CREATE POLICY "Dashboard admin access for saved" ON public.yoga_saved_sessions FOR ALL USING (true);
+
+-- ----------------------------------------------------------------------------
+-- PARTNER RLS POLICIES (ALLOW CONNECTED PARTNERS TO VIEW EACH OTHER'S DATA)
+-- ----------------------------------------------------------------------------
+
+CREATE POLICY "Partners can view profiles" ON public.profiles FOR SELECT USING (
+    EXISTS (SELECT 1 FROM public.partner_pairings WHERE status = 'connected' AND ( (creator_id::text = auth.uid()::text AND receiver_id::text = profiles.id::text) OR (receiver_id::text = auth.uid()::text AND creator_id::text = profiles.id::text) ))
+);
+
+CREATE POLICY "Partners can view period_logs" ON public.period_logs FOR SELECT USING (
+    EXISTS (SELECT 1 FROM public.partner_pairings WHERE status = 'connected' AND ( (creator_id::text = auth.uid()::text AND receiver_id::text = period_logs.user_id::text) OR (receiver_id::text = auth.uid()::text AND creator_id::text = period_logs.user_id::text) ))
+);
+
+CREATE POLICY "Partners can view daily_logs" ON public.daily_logs FOR SELECT USING (
+    EXISTS (SELECT 1 FROM public.partner_pairings WHERE status = 'connected' AND ( (creator_id::text = auth.uid()::text AND receiver_id::text = daily_logs.user_id::text) OR (receiver_id::text = auth.uid()::text AND creator_id::text = daily_logs.user_id::text) ))
+);
+
+CREATE POLICY "Partners can view privacy settings" ON public.partner_privacy_settings FOR SELECT USING (
+    EXISTS (SELECT 1 FROM public.partner_pairings WHERE status = 'connected' AND ( (creator_id::text = auth.uid()::text AND receiver_id::text = partner_privacy_settings.user_id::text) OR (receiver_id::text = auth.uid()::text AND creator_id::text = partner_privacy_settings.user_id::text) ))
+);

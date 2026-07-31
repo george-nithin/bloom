@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../theme/bloom_theme.dart';
 import '../../../state/bloom_state.dart';
+import '../../../widgets/bloom_dialog.dart';
 
 class BestieSettingsView extends StatefulWidget {
   final BloomState state;
@@ -143,84 +144,65 @@ class _BestieSettingsViewState extends State<BestieSettingsView> {
     showDialog(
       context: context,
       builder: (context) {
-        return AlertDialog(
-          title: const Text("Transfer Ownership", style: TextStyle(fontWeight: FontWeight.bold)),
+        return BloomDialog(
+          icon: Icons.workspace_premium_rounded,
+          iconColor: const Color(0xFFC752A5),
+          title: "Transfer Ownership",
+          description: "Select a member to transfer ownership of the Bestie Circle:",
           content: Column(
             mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text("Select a member to transfer ownership of the Bestie Circle to:"),
-              const SizedBox(height: 12),
-              ..._members.map((m) {
-                return ListTile(
-                  title: Text(m),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () {
-                    Navigator.pop(context);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text("Ownership transferred successfully to $m! 👑")),
-                    );
-                  },
-                );
-              }).toList(),
-            ],
+            children: _members.map((m) {
+              return ListTile(
+                title: Text(m),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text("Ownership transferred successfully to $m! 👑")),
+                  );
+                },
+              );
+            }).toList(),
           ),
+          secondaryButtonLabel: "Cancel",
+          onSecondaryPressed: () => Navigator.pop(context),
         );
       },
     );
   }
 
   void _showLeaveConfirmPopup(BuildContext context) {
-    showDialog(
+    showBloomDialog(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text("Leave Bestie Group?", style: TextStyle(fontWeight: FontWeight.bold)),
-          content: const Text(
-            "Leaving this Bestie Group will remove shared reminders, calendars, locations, chats, events, and shopping lists.\n\nYou'll need another invite to rejoin.",
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text("Stay", style: TextStyle(color: Colors.grey)),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(context);
-                widget.onGroupDissolved();
-              },
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE85D75)),
-              child: const Text("Leave", style: TextStyle(color: Colors.white)),
-            ),
-          ],
-        );
+      icon: Icons.exit_to_app_rounded,
+      iconColor: const Color(0xFFFF7E98),
+      title: "Leave Bestie Group?",
+      description:
+          "Leaving this Bestie Group will remove shared reminders, calendars, locations, chats, events, and shopping lists.\n\nYou'll need another invite to rejoin.",
+      secondaryButtonLabel: "Stay",
+      onSecondaryPressed: () => Navigator.pop(context),
+      primaryButtonLabel: "Leave",
+      onPrimaryPressed: () {
+        Navigator.pop(context);
+        widget.onGroupDissolved();
       },
     );
   }
 
   void _showDeleteConfirmPopup(BuildContext context) {
-    showDialog(
+    showBloomDialog(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text("Dissolve Bestie Group?", style: TextStyle(fontWeight: FontWeight.bold)),
-          content: const Text(
-            "Are you sure you want to permanently dissolve this Bestie Circle? This action cannot be undone, and will delete the group for all members.",
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text("Cancel", style: TextStyle(color: Colors.grey)),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(context);
-                widget.onGroupDissolved();
-              },
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFD94F4F)),
-              child: const Text("Delete & Dissolve", style: TextStyle(color: Colors.white)),
-            ),
-          ],
-        );
+      icon: Icons.delete_forever_rounded,
+      iconColor: const Color(0xFFFF7E98),
+      title: "Dissolve Bestie Group?",
+      description:
+          "Are you sure you want to permanently dissolve this Bestie Circle? This action cannot be undone, and will delete the group for all members.",
+      secondaryButtonLabel: "Cancel",
+      onSecondaryPressed: () => Navigator.pop(context),
+      primaryButtonLabel: "Dissolve",
+      onPrimaryPressed: () {
+        Navigator.pop(context);
+        widget.onGroupDissolved();
       },
     );
   }

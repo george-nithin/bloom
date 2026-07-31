@@ -1,4 +1,5 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -64,10 +65,22 @@ class PushNotificationService {
 
     // 7. (Optional) Get device token to save to your DB for targeting users
     try {
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        // Wait for APNs token before getting the FCM token on iOS
+        String? apnsToken = await _fcm.getAPNSToken();
+        if (apnsToken == null) {
+          print('APNS token not available. Push notifications might not work on this simulator/device.');
+          return;
+        }
+      }
       String? token = await _fcm.getToken();
       print('FCM Device Token: $token');
     } catch(e) {
-      print('Failed to get FCM token (is Firebase configured?): $e');
+      if (e.toString().contains('apns-token-not-set')) {
+        print('APNS token not set. This is normal on an iOS Simulator. Use a physical device for Push Notifications.');
+      } else {
+        print('Failed to get FCM token (is Firebase configured?): $e');
+      }
     }
   }
 

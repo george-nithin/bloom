@@ -15,9 +15,9 @@ import '../cycle/act_phase_intro.dart';
 import '../../services/analytics_service.dart';
 import '../postpartum/act_postpartum_hub.dart';
 import 'components/hero_header.dart';
+import 'components/pregnancy_hero_header.dart';
 import 'components/cycle_phases_row.dart';
 import 'components/partner_status_widget.dart';
-import 'sessions/pregnancy_session_card.dart';
 import 'sessions/postpartum_session_card.dart';
 import 'sessions/daily_check_in.dart';
 import 'package:bloom/features/widgets/yoga_widget.dart';
@@ -213,116 +213,105 @@ class HomeTab extends StatelessWidget {
       return "Evening";
     }
 
+    final publishedArticles = state.articles
+        .where((a) => a.isPublished)
+        .toList();
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: ListView(
         padding: const EdgeInsets.only(top: 0, bottom: 24),
         children: [
-          // ── Header + hero "Period in N days" card ──
-          HeroHeader(
-            userInitials: _initialsFor(state),
-            phaseLabel: phaseLabel,
-            daysUntilPeriod: daysUntilPeriod,
-            cycleDayNumber: cycleDayNumber,
-            pregnancyChanceLabel: pregnancyChanceLabel,
-            daysUntilOvulation: ovulationStart.difference(today).inDays,
-            phaseDescription: phaseDescription,
-            tryingToConceive: state.tryingToConceive,
-            onPhaseTap: () {
-              _navigateWithIntro(
-                CycleInsightsScreen(
-                  state: state,
-                  dayNumber: cycleDayNumber,
-                  phase: phaseLabel,
-                  phaseDateRange: phaseDateRange,
-                  pregnancyChanceLabel: pregnancyChanceLabel,
+          // ── Top Session: Mode-specific hero header ──
+          if (state.isPregnant) ...[
+            PregnancyHeroHeader(
+              state: state,
+              onTap: () {
+                AnalyticsService.logEvent(eventType: 'open_pregnancy_hub');
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => PregnancyHubScreen(state: state),
+                  ),
+                );
+              },
+            ),
+          ] else if (state.isPostpartum) ...[
+            PostpartumHeroHeader(
+              state: state,
+              onTap: () {
+                AnalyticsService.logEvent(eventType: 'open_postpartum_hub');
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => PostpartumHubScreen(
+                      state: state,
+                      onTabSelect: onTabSelect,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ] else ...[
+            HeroHeader(
+              userInitials: _initialsFor(state),
+              phaseLabel: phaseLabel,
+              daysUntilPeriod: daysUntilPeriod,
+              cycleDayNumber: cycleDayNumber,
+              pregnancyChanceLabel: pregnancyChanceLabel,
+              daysUntilOvulation: ovulationStart.difference(today).inDays,
+              phaseDescription: phaseDescription,
+              tryingToConceive: state.tryingToConceive,
+              onPhaseTap: () {
+                _navigateWithIntro(
+                  CycleInsightsScreen(
+                    state: state,
+                    dayNumber: cycleDayNumber,
+                    phase: phaseLabel,
+                    phaseDateRange: phaseDateRange,
+                    pregnancyChanceLabel: pregnancyChanceLabel,
+                  ),
+                  phaseLabel,
+                  daysUntilPeriod == 0
+                      ? "Period Today"
+                      : "$daysUntilPeriod Days Left",
+                );
+              },
+            ),
+            const SizedBox(height: 20),
+
+            // Cycle Phases section (only shown in cycle tracking mode)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Text(
+                "Your Cycle Phases",
+                style: GoogleFonts.inter(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF2D1B14),
+                  letterSpacing: -0.5,
                 ),
-                phaseLabel,
-                daysUntilPeriod == 0
-                    ? "Period Today"
-                    : "$daysUntilPeriod Days Left",
-              );
-            },
-          ),
-          const SizedBox(height: 20),
-
-          // // Decorative Separator
-          // Padding(
-          //   padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-          //   child: Row(
-          //     children: [
-          //       Expanded(
-          //         child: Container(
-          //           height: 2,
-          //           decoration: BoxDecoration(
-          //             gradient: LinearGradient(
-          //               colors: [
-          //                 BloomColors.primary.withValues(alpha: 0.0),
-          //                 BloomColors.primary.withValues(alpha: 0.5),
-          //               ],
-          //             ),
-          //             borderRadius: BorderRadius.circular(2),
-          //           ),
-          //         ),
-          //       ),
-          //       Padding(
-          //         padding: const EdgeInsets.symmetric(horizontal: 12),
-          //         child: Icon(
-          //           Icons.favorite_rounded,
-          //           size: 16,
-          //           color: BloomColors.primary,
-          //         ),
-          //       ),
-          //       Expanded(
-          //         child: Container(
-          //           height: 2,
-          //           decoration: BoxDecoration(
-          //             gradient: LinearGradient(
-          //               colors: [
-          //                 BloomColors.primary.withValues(alpha: 0.5),
-          //                 BloomColors.primary.withValues(alpha: 0.0),
-          //               ],
-          //             ),
-          //             borderRadius: BorderRadius.circular(2),
-          //           ),
-          //         ),
-          //       ),
-          //     ],
-          //   ),
-          // ),
-          // const SizedBox(height: 24),
-
-          // Cycle Phases section (always visible)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Text(
-              "Your Cycle Phases",
-              style: GoogleFonts.inter(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: const Color(0xFF2D1B14),
-                letterSpacing: -0.5,
               ),
             ),
-          ),
-          const SizedBox(height: 16),
+            const SizedBox(height: 16),
 
-          // Horizontal Phase Cards
-          CyclePhasesRow(
-            state: state,
-            today: today,
-            cycleStart: cycleStart,
-            menstruationStart: menstruationStart,
-            follicularStart: follicularStart,
-            ovulationStart: ovulationStart,
-            lutealStart: lutealStart,
-            menstruationActive: menstruationActive,
-            follicularActive: follicularActive,
-            ovulationActive: ovulationActive,
-            lutealActive: lutealActive,
-            daysUntilPeriod: daysUntilPeriod,
-            onNavigateWithIntro: _navigateWithIntro,
-          ),
+            // Horizontal Phase Cards
+            CyclePhasesRow(
+              state: state,
+              today: today,
+              cycleStart: cycleStart,
+              menstruationStart: menstruationStart,
+              follicularStart: follicularStart,
+              ovulationStart: ovulationStart,
+              lutealStart: lutealStart,
+              menstruationActive: menstruationActive,
+              follicularActive: follicularActive,
+              ovulationActive: ovulationActive,
+              lutealActive: lutealActive,
+              daysUntilPeriod: daysUntilPeriod,
+              onNavigateWithIntro: _navigateWithIntro,
+            ),
+          ],
           const SizedBox(height: 30),
 
           // Decorative Separator
@@ -410,29 +399,9 @@ class HomeTab extends StatelessWidget {
                 Expanded(
                   child: Builder(
                     builder: (context) {
-                      if (state.isPregnant) {
+                      if (state.isPostpartum) {
                         return SizedBox(
-                          height: 300,
-                          child: PregnancySessionCard(
-                            isPregnant: state.isPregnant,
-                            startDate: state.pregnancyStartDate,
-                            onTap: () {
-                              AnalyticsService.logEvent(
-                                eventType: 'open_pregnancy_hub',
-                              );
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) =>
-                                      PregnancyHubScreen(state: state),
-                                ),
-                              );
-                            },
-                          ),
-                        );
-                      } else if (state.isPostpartum) {
-                        return SizedBox(
-                          height: 300,
+                          height: 190,
                           child: PostpartumSessionCard(
                             onTap: () {
                               AnalyticsService.logEvent(
@@ -452,7 +421,6 @@ class HomeTab extends StatelessWidget {
                         );
                       } else {
                         return WorkoutPlanCard(
-                          completed: 0,
                           onTap: () {
                             AnalyticsService.logEvent(
                               eventType: 'open_yoga_home',
@@ -476,8 +444,6 @@ class HomeTab extends StatelessWidget {
 
           const SizedBox(height: 24),
 
-          // Smart Hydration Companion Card
-
           // Partner sharing status card
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -487,7 +453,7 @@ class HomeTab extends StatelessWidget {
           const SizedBox(height: 30),
 
           // Articles section
-          if (state.articles.where((a) => a.isPublished).isNotEmpty) ...[
+          if (publishedArticles.isNotEmpty) ...[
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Row(
@@ -527,11 +493,9 @@ class HomeTab extends StatelessWidget {
                 scrollDirection: Axis.horizontal,
                 physics: const BouncingScrollPhysics(),
                 padding: const EdgeInsets.symmetric(horizontal: 12),
-                itemCount: state.articles.where((a) => a.isPublished).length,
+                itemCount: publishedArticles.length,
                 itemBuilder: (context, index) {
-                  final article = state.articles
-                      .where((a) => a.isPublished)
-                      .toList()[index];
+                  final article = publishedArticles[index];
                   return GestureDetector(
                     onTap: () => Navigator.push(
                       context,
@@ -853,89 +817,7 @@ Widget _articleCardPlaceholder() {
 // A simple plush-toy-style blob mascot built from primitives, echoing the
 // squishy character illustration in the reference design.
 
-// ─────────────────────────────────────────────────────────────────
-// WORKOUT PLAN CARD — placeholder UI, no real workout data model yet.
-// ─────────────────────────────────────────────────────────────────
-class _WorkoutPlanCard extends StatelessWidget {
-  final VoidCallback onTap;
-  const _WorkoutPlanCard({required this.onTap});
 
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: const Color(0xFFFFF6F0), // Light peach background
-          borderRadius: BorderRadius.circular(24),
-        ),
-        child: Stack(
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  "Early Morning\nYoga",
-                  style: GoogleFonts.inter(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    height: 1.15,
-                    color: const Color(0xFF2D1B14),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  "30 mins Daily",
-                  style: GoogleFonts.inter(
-                    fontSize: 12,
-                    color: const Color(0xFF2D1B14).withOpacity(0.6),
-                  ),
-                ),
-                const Spacer(),
-                // Streak badge
-                Container(
-                  width: 50,
-                  height: 50,
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      colors: [Color(0xFFFF9A8B), Color(0xFFFF6A88)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                  ),
-                  child: const Center(
-                    child: Icon(Icons.bolt, color: Colors.white, size: 28),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  "Streak 4",
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFFFF6A88),
-                  ),
-                ),
-              ],
-            ),
-            // Decorative yoga person placeholder
-            Positioned(
-              right: -10,
-              bottom: -10,
-              child: Icon(
-                Icons.self_improvement,
-                size: 100,
-                color: const Color(0xFFFF9A8B).withOpacity(0.3),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 // ─────────────────────────────────────────────────────────────────
 // DAILY CARDIO CARD — placeholder UI, no real workout data model yet.

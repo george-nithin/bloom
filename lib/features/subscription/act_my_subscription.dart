@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../models/subscription_plan.dart';
 import '../../state/bloom_state.dart';
+import '../../widgets/bloom_dialog.dart';
 import 'act_subscription_plans.dart';
 
 class MySubscriptionScreen extends StatefulWidget {
@@ -353,34 +354,27 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
   }
 
   void _showCancelDialog(BuildContext context) {
-    showDialog(
+    showBloomDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('Cancel Subscription?',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-        content: Text(
+      icon: Icons.star_border_rounded,
+      iconColor: const Color(0xFFFF7E98),
+      title: 'Cancel Subscription?',
+      description:
           'You will lose access to all premium features at the end of your billing period. Are you sure?',
-          style: TextStyle(fontSize: 14, color: const Color(0xFF2D1B14)),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text('Keep Plan',
-                style: TextStyle(color: const Color(0xFF6BCB9B), fontWeight: FontWeight.bold)),
+      secondaryButtonLabel: 'Keep Plan',
+      onSecondaryPressed: () => Navigator.pop(context),
+      primaryButtonLabel: 'Cancel Plan',
+      onPrimaryPressed: () async {
+        await widget.state.cancelSubscription();
+        if (!mounted) return;
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Subscription canceled.'),
+            backgroundColor: Color(0xFF2D1B14),
           ),
-          TextButton(
-            onPressed: () async {
-              await widget.state.cancelSubscription();
-              if (!mounted) return;
-              Navigator.pop(ctx);
-              Navigator.pop(context);
-            },
-            child: Text('Cancel Subscription',
-                style: TextStyle(color: const Color(0xFFD94F4F), fontWeight: FontWeight.bold)),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

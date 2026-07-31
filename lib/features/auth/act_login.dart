@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
+import '../../widgets/bloom_components.dart';
 import '../../services/analytics_service.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -142,27 +143,24 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 const Spacer(),
 
-                // Sign In Button
-                if (_loading)
-                  const CircularProgressIndicator(
-                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                  )
-                else ...[
-                  BloomDarkButton(
-                    label: "Continue with Google",
-                    onPressed: _handleGoogleSignIn,
-                    height: 56,
-                    icon: Image.network(
-                      'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Google_%22G%22_logo.svg/1024px-Google_%22G%22_logo.svg.png',
-                      height: 18,
-                      errorBuilder: (context, error, stackTrace) => const Icon(
-                        Icons.login,
-                        size: 18,
-                        color: Colors.white,
-                      ),
+                // Sign In Button with Morphing Loading Animation
+                BloomMorphingLoadingButton(
+                  label: "Continue with Google",
+                  loading: _loading,
+                  onPressed: _handleGoogleSignIn,
+                  height: 56,
+                  backgroundColor: const Color(0xFF2D1B14),
+                  icon: Image.network(
+                    'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Google_%22G%22_logo.svg/1024px-Google_%22G%22_logo.svg.png',
+                    height: 18,
+                    errorBuilder: (context, error, stackTrace) => const Icon(
+                      Icons.login,
+                      size: 18,
+                      color: Colors.white,
                     ),
                   ),
-                  const SizedBox(height: 16),
+                ),
+                const SizedBox(height: 16),
 
                   // Guest Button
                   TextButton(
@@ -181,7 +179,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                   ),
-                ],
                 const SizedBox(height: 32),
               ],
             ),

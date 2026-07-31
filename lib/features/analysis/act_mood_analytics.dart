@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../theme/bloom_theme.dart';
 import '../../models/daily_log.dart';
+import '../../widgets/whoop_analytics_card.dart';
 
 class MoodAnalyticsScreen extends StatelessWidget {
   final List<DailyLog> allLogs;
@@ -135,6 +136,21 @@ class MoodAnalyticsScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            WhoopWaveCard(
+              title: "Mood Harmony",
+              score: "88%",
+              startTime: "Mon",
+              startLabel: "weekly\nstart",
+              endTime: "Sun",
+              endLabel: "weekly\nend",
+              peakLabel: "calm wave",
+              peakValue: "7.5h",
+              buttonText: "view insights",
+              theme: WhoopCardTheme.purpleMood,
+              showStackedHeaders: false,
+              onButtonPressed: () => _showInsightsSheet(context),
+            ),
+            const SizedBox(height: 28),
             Text(
               'Your Recent Moods',
               style: GoogleFonts.inter(
@@ -151,7 +167,7 @@ class MoodAnalyticsScreen extends StatelessWidget {
                 color: BloomColors.textMuted,
               ),
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 24),
             if (topMoods.isEmpty)
               Center(
                 child: Padding(

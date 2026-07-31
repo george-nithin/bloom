@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../../state/bloom_state.dart';
 import '../../models/pregnancy_models.dart';
 import '../../utils/calendar_utils.dart';
+import '../../widgets/bloom_dialog.dart';
 
 class DoctorDetailsScreen extends StatefulWidget {
   final BloomState state;
@@ -184,83 +185,82 @@ class _DoctorDetailsScreenState extends State<DoctorDetailsScreen> {
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setState) {
-            return AlertDialog(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-              title: Text("Add Visit for ${widget.doctorName}", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: _titleController,
-                      decoration: const InputDecoration(hintText: "Reason/Title (e.g. Checkup)"),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _notesController,
-                      decoration: const InputDecoration(hintText: "Remarks / Notes"),
-                      maxLines: 2,
-                    ),
-                    const SizedBox(height: 16),
-                    ElevatedButton.icon(
-                      icon: const Icon(Icons.date_range),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF6BCB9B),
-                        foregroundColor: Colors.white,
+            return BloomDialog(
+              icon: Icons.calendar_today_rounded,
+              iconColor: const Color(0xFFC752A5),
+              title: "Add Visit",
+              description: "Schedule a appointment for ${widget.doctorName}",
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: _titleController,
+                    decoration: const InputDecoration(hintText: "Reason/Title (e.g. Checkup)"),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _notesController,
+                    decoration: const InputDecoration(hintText: "Remarks / Notes"),
+                    maxLines: 2,
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton.icon(
+                    icon: const Icon(Icons.date_range),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFC752A5),
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
                       ),
-                      label: Text(_apptDate == null ? "Select Date & Time" : DateFormat('MMM d, h:mm a').format(_apptDate!)),
-                      onPressed: () async {
-                        final date = await showDatePicker(
-                          context: context,
-                          initialDate: DateTime.now(),
-                          firstDate: DateTime.now().subtract(const Duration(days: 365)),
-                          lastDate: DateTime.now().add(const Duration(days: 365)),
-                        );
-                        if (date != null) {
-                          final time = await showTimePicker(context: context, initialTime: TimeOfDay.now());
-                          if (time != null) {
-                            setState(() {
-                              _apptDate = DateTime(date.year, date.month, date.day, time.hour, time.minute);
-                            });
-                          }
-                        }
-                      },
-                    )
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(onPressed: () => Navigator.pop(context), child: const Text("CANCEL", style: TextStyle(color: Colors.grey))),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF6BCB9B)),
-                  onPressed: () async {
-                    if (_titleController.text.isNotEmpty && _apptDate != null) {
-                      final title = _titleController.text;
-                      final notes = _notesController.text;
-                      await widget.state.addDoctorAppointment(
-                        _apptDate!,
-                        title,
-                        widget.doctorName,
-                        widget.hospitalName,
-                        notes,
+                    ),
+                    label: Text(_apptDate == null ? "Select Date & Time" : DateFormat('MMM d, h:mm a').format(_apptDate!)),
+                    onPressed: () async {
+                      final date = await showDatePicker(
+                        context: context,
+                        initialDate: DateTime.now(),
+                        firstDate: DateTime.now().subtract(const Duration(days: 365)),
+                        lastDate: DateTime.now().add(const Duration(days: 365)),
                       );
-                      Navigator.pop(context);
-                      setState(() {}); // refresh list
-                      
-                      _syncToGoogleCalendar(DoctorAppointment(
-                        id: DateTime.now().millisecondsSinceEpoch.toString(),
-                        userId: widget.state.currentUser?.id ?? "unknown",
-                        date: _apptDate!,
-                        title: title,
-                        doctorName: widget.doctorName,
-                        hospitalName: widget.hospitalName,
-                        notes: notes,
-                      ));
-                    }
-                  },
-                  child: const Text("SAVE", style: TextStyle(color: Colors.white)),
-                )
-              ],
+                      if (date != null) {
+                        final time = await showTimePicker(context: context, initialTime: TimeOfDay.now());
+                        if (time != null) {
+                          setState(() {
+                            _apptDate = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+                          });
+                        }
+                      }
+                    },
+                  ),
+                ],
+              ),
+              secondaryButtonLabel: "Cancel",
+              onSecondaryPressed: () => Navigator.pop(context),
+              primaryButtonLabel: "Save",
+              onPrimaryPressed: () async {
+                if (_titleController.text.isNotEmpty && _apptDate != null) {
+                  final title = _titleController.text;
+                  final notes = _notesController.text;
+                  await widget.state.addDoctorAppointment(
+                    _apptDate!,
+                    title,
+                    widget.doctorName,
+                    widget.hospitalName,
+                    notes,
+                  );
+                  Navigator.pop(context);
+                  setState(() {}); // refresh list
+                  
+                  _syncToGoogleCalendar(DoctorAppointment(
+                    id: DateTime.now().millisecondsSinceEpoch.toString(),
+                    userId: widget.state.currentUser?.id ?? "unknown",
+                    date: _apptDate!,
+                    title: title,
+                    doctorName: widget.doctorName,
+                    hospitalName: widget.hospitalName,
+                    notes: notes,
+                  ));
+                }
+              },
             );
           }
         );

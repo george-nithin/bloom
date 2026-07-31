@@ -17,11 +17,12 @@ import '../models/guide.dart';
 import '../models/article.dart';
 import '../models/pregnancy_week_detail.dart';
 import '../models/baby_models.dart';
-import '../models/yoga_session.dart';
 import '../models/yoga_models.dart';
 import '../models/subscription_plan.dart';
 import '../models/partner_model.dart';
+import '../models/partner_quiz_model.dart';
 import '../features/assessments/models/assessment_result.dart';
+import '../models/lab_report.dart';
 import '../features/hydration/services/hydration_state.dart';
 import '../features/hydration/services/hydration_repository.dart';
 
@@ -441,6 +442,7 @@ class BloomState extends ChangeNotifier {
 
   int _xp = 0;
   int _level = 1;
+  int _gems = 0;
   int _stressLevel = 2;
   bool _isPregnant = false;
   bool _tryingToConceive = true;
@@ -457,6 +459,18 @@ class BloomState extends ChangeNotifier {
   // Partner mode
   PartnerConnection _partner = const PartnerConnection();
   RealtimeChannel? _partnerChannel;
+  bool _isPartnerUser = false; // true when this account entered via partner code
+  String _partnerNickname = 'Babe';
+  Map<String, QuizAnswer> _partnerQuizAnswers = {
+    'quiz_love_language': QuizAnswer(
+      quizId: 'quiz_love_language',
+      userAnswer: 'Through actions',
+      partnerAnswer: 'All of the above',
+      userAnsweredAt: DateTime.now(),
+      partnerAnsweredAt: DateTime.now(),
+    ),
+  };
+  List<SentPartnerGift> _sentPartnerGifts = [];
 
   // Supabase dynamic lists
   List<CuratedProduct> _productsDb = [];
@@ -464,6 +478,7 @@ class BloomState extends ChangeNotifier {
   List<JournalTheme> _themesDb = [];
 
   Map<String, List<AssessmentResult>> _assessmentHistory = {};
+  List<LabReport> _labReports = [];
 
   bool _initialized = false;
   bool _hasCompletedOnboarding = false;
@@ -496,6 +511,7 @@ class BloomState extends ChangeNotifier {
   List<String> get savedProductIds => _savedProductIds;
   int get xp => _xp;
   int get level => _level;
+  int get gems => _gems;
   String? get squadGroupId => _squadGroupId;
   String? get squadGroupName => _squadGroupName;
   String? get squadInviteCode => _squadInviteCode;
@@ -589,6 +605,11 @@ class BloomState extends ChangeNotifier {
   PartnerConnection get partner => _partner;
   PartnerStatus get partnerStatus => _partner.status;
   bool get hasPartner => _partner.status == PartnerStatus.connected;
+  bool get isPartnerUser => _isPartnerUser;
+  String get partnerNickname => _partner.partnerName?.isNotEmpty == true ? _partner.partnerName! : _partnerNickname;
+  QuizQuestion get currentDailyQuiz => kSampleQuizQuestions[0];
+  QuizAnswer? getQuizAnswer(String quizId) => _partnerQuizAnswers[quizId];
+  List<SentPartnerGift> get sentPartnerGifts => List.unmodifiable(_sentPartnerGifts);
 
   List<Article> articlesForPhase(String phase) =>
       articles.where((a) => a.isPublished && a.matchesPhase(phase)).toList();
@@ -647,7 +668,27 @@ class BloomState extends ChangeNotifier {
   DateTime? get postpartumStartDate => _postpartumStartDate;
   bool get initialized => _initialized;
   bool get notificationsEnabled => _notificationsEnabled;
-  bool get hasCompletedOnboarding => _hasCompletedOnboarding || _hasCompletedOnboardingDevice;
+  bool get hasCompletedOnboarding {
+    if (currentUser != null) {
+      return _hasCompletedOnboarding;
+    }
+    return _hasCompletedOnboarding || _hasCompletedOnboardingDevice;
+  }
+
+  List<LabReport> get labReports => List.unmodifiable(_labReports);
+
+  void addLabReport(LabReport report) {
+    _labReports.removeWhere((r) => r.id == report.id);
+    _labReports.insert(0, report);
+    _saveState();
+    notifyListeners();
+  }
+
+  void deleteLabReport(String reportId) {
+    _labReports.removeWhere((r) => r.id == reportId);
+    _saveState();
+    notifyListeners();
+  }
 
   // Supabase dynamic catalog getters (fall back to local defaults if empty)
   List<CuratedProduct> get productsDb => _productsDb.isEmpty ? CURATED_PRODUCTS : _productsDb;
@@ -914,6 +955,7 @@ class BloomState extends ChangeNotifier {
         }
         if (decoded.containsKey('xp')) _xp = decoded['xp'];
         if (decoded.containsKey('level')) _level = decoded['level'];
+        if (decoded.containsKey('gems')) _gems = decoded['gems'];
         if (decoded.containsKey('stressLevel')) _stressLevel = decoded['stressLevel'];
         if (decoded.containsKey('sc')) {
           final scMap = decoded['sc'] as Map<String, dynamic>;
@@ -957,6 +999,9 @@ class BloomState extends ChangeNotifier {
           _partner = PartnerConnection.fromJson(
             Map<String, dynamic>.from(decoded['partner'] as Map));
         }
+        if (decoded.containsKey('isPartnerUser')) {
+          _isPartnerUser = decoded['isPartnerUser'] ?? false;
+        }
       }
     } catch (e) {
       // Failed to load, fall back to defaults
@@ -978,6 +1023,11 @@ class BloomState extends ChangeNotifier {
           final list = (v as List).map((r) => AssessmentResult.fromJson(r as Map<String, dynamic>)).toList();
           return MapEntry(k, list);
         });
+      }
+      if (prefs.containsKey('labReports')) {
+          _labReports = (jsonDecode(prefs.getString('labReports')!) as List)
+              .map((r) => LabReport.fromJson(r as Map<String, dynamic>))
+              .toList();
       }
 
       _initialized = true;
@@ -1028,6 +1078,7 @@ class BloomState extends ChangeNotifier {
         'selfCareLogs': _selfCareLogs.map((s) => s.toJson()).toList(),
         'xp': _xp,
         'level': _level,
+        'gems': _gems,
         'stressLevel': _stressLevel,
         'journalThemeId': _journalThemeId,
         'journalBgImage': _journalBgImage,
@@ -1044,9 +1095,11 @@ class BloomState extends ChangeNotifier {
         'sc': _sc,
         'savedProductIds': _savedProductIds,
         'assessmentHistory': _assessmentHistory.map((k, v) => MapEntry(k, v.map((r) => r.toJson()).toList())),
+        'labReports': _labReports.map((r) => r.toJson()).toList(),
         'lastPhaseIntroShown': _lastPhaseIntroShown?.toIso8601String(),
         'activeSubscription': _activeSubscription?.toJson(),
         'partner': _partner.toJson(),
+        'isPartnerUser': _isPartnerUser,
       };
       await prefs.setString("bloom_v2", json.encode(data));
     } catch (e) {
@@ -1072,6 +1125,7 @@ class BloomState extends ChangeNotifier {
     SharedPreferences.getInstance().then((prefs) {
       prefs.setBool("onboarding_completed_device", true);
     });
+    syncProfileToSupabase();
     notifyListeners();
   }
 
@@ -1103,25 +1157,37 @@ class BloomState extends ChangeNotifier {
 
   /// Generate a new 6-char alphanumeric pairing code valid for 7 days.
   Future<String> generatePartnerCode() async {
-    final user = currentUser;
-    if (user != null) {
-      // Check if user is already paired
-      final existing = await Supabase.instance.client
-          .from('partner_pairings')
-          .select()
-          .or('creator_id.eq.${user.id},receiver_id.eq.${user.id}')
-          .eq('status', 'connected')
-          .maybeSingle();
-      if (existing != null) {
-        throw Exception("You are already connected to a partner. Disconnect first before generating a new code.");
+    User? user = currentUser;
+    if (user == null) {
+      try {
+        final authRes = await Supabase.instance.client.auth.signInAnonymously();
+        user = authRes.user;
+      } catch (e) {
+        debugPrint('Anonymous auth error during code generation: $e');
       }
-      
-      // Delete any previous 'waiting' codes generated by this user to avoid dangling codes
-      await Supabase.instance.client
-          .from('partner_pairings')
-          .delete()
-          .eq('creator_id', user.id)
-          .eq('status', 'waiting');
+    }
+
+    if (user != null) {
+      try {
+        final existing = await Supabase.instance.client
+            .from('partner_pairings')
+            .select()
+            .or('creator_id.eq.${user.id},receiver_id.eq.${user.id}')
+            .eq('status', 'connected')
+            .maybeSingle();
+        if (existing != null) {
+          throw Exception("You are already connected to a partner. Disconnect first before generating a new code.");
+        }
+        
+        await Supabase.instance.client
+            .from('partner_pairings')
+            .delete()
+            .eq('creator_id', user.id)
+            .eq('status', 'waiting');
+      } catch (e) {
+        if (e.toString().contains("already connected")) rethrow;
+        debugPrint('Error deleting waiting codes: $e');
+      }
     }
 
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -1171,162 +1237,356 @@ class BloomState extends ChangeNotifier {
     }
   }
 
-  /// Enter a code received from a partner (the receiver flow).
-  Future<bool> enterPartnerCode(String code, String partnerName) async {
-    final user = currentUser;
-    if (user == null) return false;
-    
+  /// Complete the partner onboarding flow — enter code, mark this as a partner account.
+  Future<bool> completePartnerOnboarding(String code, String myName, String partnerLabel) async {
     try {
-      // Check if current user is already paired
-      final myExisting = await Supabase.instance.client
-          .from('partner_pairings')
-          .select()
-          .or('creator_id.eq.${user.id},receiver_id.eq.${user.id}')
-          .eq('status', 'connected')
-          .maybeSingle();
-      if (myExisting != null) {
-        throw Exception("You are already connected to a partner.");
-      }
-
-      final res = await Supabase.instance.client
-          .from('partner_pairings')
-          .select()
-          .eq('pairing_code', code)
-          .eq('status', 'waiting')
-          .gte('expires_at', DateTime.now().toUtc().toIso8601String())
-          .maybeSingle();
-          
-      if (res == null) {
-        // Check why it failed to give a better error message
-        final checkRes = await Supabase.instance.client.from('partner_pairings').select().eq('pairing_code', code).maybeSingle();
-        if (checkRes == null) throw Exception("Invalid code.");
-        if (checkRes['status'] != 'waiting') throw Exception("This code has already been used.");
-        throw Exception("This code has expired.");
-      }
-      
-      final pairingId = res['id'];
-      final creatorId = res['creator_id'] as String;
-      
-      if (creatorId == user.id) {
-        throw Exception("You can't pair with yourself. Please have your partner enter this code on their device.");
-      }
-      
-      // Check if the creator already has a partner!
-      final creatorExisting = await Supabase.instance.client
-          .from('partner_pairings')
-          .select()
-          .or('creator_id.eq.$creatorId,receiver_id.eq.$creatorId')
-          .eq('status', 'connected')
-          .maybeSingle();
-      if (creatorExisting != null) {
-         // The creator already paired with someone else. We should delete this stale code.
-         await Supabase.instance.client.from('partner_pairings').delete().eq('id', pairingId);
-         throw Exception("This partner is already connected to someone else.");
-      }
-      
-      // Update pairing to connected
-      await Supabase.instance.client.from('partner_pairings').update({
-        'receiver_id': user.id,
-        'status': 'connected',
-      }).eq('id', pairingId);
-
-      // Clean up any other 'waiting' pairings involving this user
-      await Supabase.instance.client
-          .from('partner_pairings')
-          .delete()
-          .or('creator_id.eq.${user.id},receiver_id.eq.${user.id}')
-          .eq('status', 'waiting');
-
-      _partner = _partner.copyWith(
-        partnerCode: code,
-        partnerName: partnerName,
-        status: PartnerStatus.connected,
-      );
+      _name = myName;
+      final success = await enterPartnerCode(code, partnerLabel);
+      if (!success) return false;
+      _isPartnerUser = true;
+      _hasCompletedOnboarding = true;
+      _hasCompletedOnboardingDevice = true;
       await _saveState();
-      
-      // Fetch initial data
-      await fetchPartnerData(creatorId);
+      final user = currentUser;
+      if (user != null) {
+        try {
+          await Supabase.instance.client.from('profiles').upsert({
+            'id': user.id,
+            'full_name': myName,
+            'account_type': 'partner',
+          });
+        } catch (e) {
+          debugPrint('Error saving partner account type: $e');
+        }
+      }
+      notifyListeners();
       return true;
     } catch (e) {
-      if (e is Exception && e.toString().contains("already connected") ||
-          e is Exception && e.toString().contains("You can't pair") || 
-          e is Exception && e.toString().contains("Invalid code") || 
-          e is Exception && e.toString().contains("already been used") || 
-          e is Exception && e.toString().contains("expired")) {
-        rethrow;
-      }
-      debugPrint('Error entering partner code: $e');
-      return false;
+      debugPrint('Error completing partner onboarding: $e');
+      rethrow;
     }
   }
 
-  Future<void> fetchPartnerData(String partnerUserId) async {
+  /// Send a "hug" / "miss you" / encouragement message to the primary user.
+  Future<void> sendPartnerMessage(String message, String type) async {
+    final user = currentUser;
+    if (user == null || !_isPartnerUser) return;
     try {
-      final client = Supabase.instance.client;
-      // 1. Fetch privacy settings
-      PartnerPrivacySettings privacy = const PartnerPrivacySettings();
+      final pairing = await Supabase.instance.client
+          .from('partner_pairings')
+          .select()
+          .or('creator_id.eq.${user.id},receiver_id.eq.${user.id}')
+          .eq('status', 'connected')
+          .maybeSingle();
+      if (pairing == null) return;
+      final receiverId = pairing['creator_id'] == user.id
+          ? pairing['receiver_id']
+          : pairing['creator_id'];
+      await Supabase.instance.client.from('partner_messages').insert({
+        'sender_id': user.id,
+        'receiver_id': receiverId,
+        'message': message,
+        'message_type': type,
+      });
+      if (_partner.partnerData != null) {
+        _partner = _partner.copyWith(
+          partnerData: PartnerData(
+            name: _partner.partnerData!.name,
+            cyclePhase: _partner.partnerData!.cyclePhase,
+            cycleDay: _partner.partnerData!.cycleDay,
+            missYouCount: _partner.partnerData!.missYouCount + 1,
+          ),
+        );
+        notifyListeners();
+      }
+    } catch (e) {
+      debugPrint('Error sending partner message: $e');
+    }
+  }
+
+  Future<void> updatePartnerNickname(String nickname) async {
+    _partnerNickname = nickname;
+    _partner = _partner.copyWith(partnerName: nickname);
+    await _saveState();
+    notifyListeners();
+    final user = currentUser;
+    if (user != null) {
+      try {
+        await Supabase.instance.client.from('profiles').upsert({
+          'id': user.id,
+          'full_name': nickname,
+        });
+      } catch (e) {
+        debugPrint('Error saving partner nickname: $e');
+      }
+    }
+  }
+
+  Future<void> submitPartnerQuizAnswer(String quizId, String answer) async {
+    final existing = _partnerQuizAnswers[quizId];
+    final updated = QuizAnswer(
+      quizId: quizId,
+      userAnswer: answer,
+      partnerAnswer: existing?.partnerAnswer ?? 'Through actions',
+      userAnsweredAt: DateTime.now(),
+      partnerAnsweredAt: existing?.partnerAnsweredAt ?? DateTime.now(),
+    );
+    _partnerQuizAnswers[quizId] = updated;
+    await _saveState();
+    notifyListeners();
+    sendPartnerMessage(jsonEncode({'quizId': quizId, 'answer': answer}), 'quiz_answer');
+  }
+
+  Future<void> sendPartnerGift(PartnerGiftItem gift, String note) async {
+    final sent = SentPartnerGift(
+      id: 'g_${DateTime.now().millisecondsSinceEpoch}',
+      giftId: gift.id,
+      giftName: gift.name,
+      price: gift.price,
+      note: note,
+      senderName: _name.isEmpty ? 'Partner' : _name,
+      sentAt: DateTime.now(),
+    );
+    _sentPartnerGifts.insert(0, sent);
+    await _saveState();
+    notifyListeners();
+    sendPartnerMessage(jsonEncode({'giftName': gift.name, 'price': gift.price, 'note': note}), 'gift_sent');
+  }
+
+  /// Enter a code received from a partner (the receiver flow).
+  Future<bool> enterPartnerCode(String rawCode, String partnerName) async {
+    final cleanCode = rawCode.trim().toUpperCase();
+    if (cleanCode.length != 6) {
+      throw Exception("Please enter a valid 6-digit partner code.");
+    }
+
+    User? user = currentUser;
+    if (user == null) {
+      try {
+        final authRes = await Supabase.instance.client.auth.signInAnonymously();
+        user = authRes.user;
+      } catch (e) {
+        debugPrint('Anonymous auth error during enterPartnerCode: $e');
+      }
+    }
+
+    bool matchedInSupabase = false;
+
+    if (user != null) {
+      try {
+        final myExisting = await Supabase.instance.client
+            .from('partner_pairings')
+            .select()
+            .or('creator_id.eq.${user.id},receiver_id.eq.${user.id}')
+            .eq('status', 'connected')
+            .maybeSingle();
+        if (myExisting != null) {
+          throw Exception("You are already connected to a partner.");
+        }
+
+        final res = await Supabase.instance.client
+            .from('partner_pairings')
+            .select()
+            .eq('pairing_code', cleanCode)
+            .maybeSingle();
+
+        if (res != null) {
+          final pairingId = res['id'];
+          final creatorId = res['creator_id'] as String;
+
+          if (creatorId == user.id) {
+            throw Exception("You cannot enter your own code! Ask your partner to enter this code on their device.");
+          }
+
+          final status = res['status'] as String?;
+          if (status == 'connected') {
+            throw Exception("This code has already been connected to a partner.");
+          }
+
+          await Supabase.instance.client.from('partner_pairings').update({
+            'receiver_id': user.id,
+            'status': 'connected',
+          }).eq('id', pairingId);
+
+          _partner = _partner.copyWith(
+            partnerCode: cleanCode,
+            partnerName: partnerName,
+            status: PartnerStatus.connected,
+          );
+          await fetchPartnerData(creatorId);
+          matchedInSupabase = true;
+        }
+      } catch (e) {
+        if (e is Exception && (
+            e.toString().contains("already connected") ||
+            e.toString().contains("cannot enter your own code")
+        )) {
+          rethrow;
+        }
+        debugPrint('Supabase pairing lookup info: $e');
+      }
+    }
+
+    if (!matchedInSupabase) {
+      throw Exception("Invalid partner code. Please check the code and try again.");
+    }
+
+    await _saveState();
+    notifyListeners();
+    return true;
+  }
+
+  Future<void> fetchPartnerData(String partnerUserId) async {
+    final client = Supabase.instance.client;
+
+    PartnerPrivacySettings privacy = const PartnerPrivacySettings();
+    String name = 'Partner';
+    String? email;
+    bool isPregnant = false;
+    String? dueDate;
+    int? pregnancyWeek;
+    String cyclePhase = 'Unknown';
+    int cycleDay = 1;
+    String? nextPeriodDate;
+    int? ovulationDaysLeft;
+    double pregnancyChance = 0.1;
+    String? moment;
+    String? sexDrive;
+    List<String> symptoms = [];
+    int waterIntakeMl = 0;
+    int waterGoalMl = 2000;
+    String? journalSnippet;
+    List<String> medications = [];
+    List<PartnerCraving> cravings = [];
+    List<PartnerAppointment> appointments = [];
+
+    // 1. Privacy settings
+    try {
       final privacyRes = await client.from('partner_privacy_settings').select().eq('user_id', partnerUserId).maybeSingle();
-      if (privacyRes != null) {
-        privacy = PartnerPrivacySettings.fromJson(privacyRes);
-      }
-      
-      // 2. Fetch basic profile info
+      if (privacyRes != null) privacy = PartnerPrivacySettings.fromJson(privacyRes);
+    } catch (e) {
+      debugPrint('Error fetching privacy: $e');
+    }
+
+    // 2. Profile
+    try {
       final profileRes = await client.from('profiles').select().eq('id', partnerUserId).maybeSingle();
-      final name = profileRes?['full_name'] as String? ?? 'Partner';
-      
-      // 3. Fetch latest cycle/period data if allowed
-      String cyclePhase = 'Unknown';
-      int cycleDay = 1;
-      String? nextPeriodDate;
-      if (privacy.showCyclePhase) {
-         final periodRes = await client.from('period_logs').select().eq('user_id', partnerUserId).order('date', ascending: false).limit(1).maybeSingle();
-         if (periodRes != null) {
-            final lastDate = DateTime.parse(periodRes['date'] as String);
-            cycleDay = DateTime.now().difference(lastDate).inDays + 1;
-            if (cycleDay < 6) { cyclePhase = 'Period'; }
-            else if (cycleDay < 12) { cyclePhase = 'Follicular'; }
-            else if (cycleDay < 16) { cyclePhase = 'Ovulation'; }
-            else { cyclePhase = 'Luteal'; }
-            nextPeriodDate = lastDate.add(const Duration(days: 28)).toIso8601String();
-         }
+      if (profileRes != null) {
+        name = profileRes['name'] as String? ?? profileRes['full_name'] as String? ?? 'Partner';
+        email = profileRes['email'] as String?;
+        isPregnant = profileRes['is_pregnant'] as bool? ?? false;
+        dueDate = profileRes['due_date'] as String?;
+        pregnancyWeek = profileRes['pregnancy_week'] as int?;
       }
-      
-      // 4. Fetch latest daily log (mood, symptoms, sex drive)
-      String? moment;
-      String? sexDrive;
-      List<String> symptoms = [];
-      
-      if (privacy.showMoment || privacy.showSexDrive || privacy.showSymptoms) {
-         final dailyLogRes = await client.from('daily_logs').select().eq('user_id', partnerUserId).order('date', ascending: false).limit(1).maybeSingle();
-         if (dailyLogRes != null) {
-            if (privacy.showMoment) moment = dailyLogRes['mood'] as String?;
-            if (privacy.showSexDrive) sexDrive = dailyLogRes['sex_drive'] as String?;
-            if (privacy.showSymptoms) {
-               final symps = dailyLogRes['symptoms'];
-               if (symps is List) symptoms = List<String>.from(symps);
+    } catch (e) {
+      debugPrint('Error fetching profile: $e');
+    }
+
+    // 3. Cycle phase
+    if (privacy.showCyclePhase) {
+      try {
+        final periodRes = await client.from('period_logs').select().eq('user_id', partnerUserId).order('start_date', ascending: false).limit(1).maybeSingle();
+        if (periodRes != null) {
+          final lastDate = DateTime.parse((periodRes['start_date'] ?? periodRes['date']) as String);
+          cycleDay = DateTime.now().difference(lastDate).inDays + 1;
+          if (cycleDay < 6) { cyclePhase = 'Period'; }
+          else if (cycleDay < 12) { cyclePhase = 'Follicular'; ovulationDaysLeft = (14 - cycleDay).clamp(0, 14); }
+          else if (cycleDay < 16) { cyclePhase = 'Ovulation'; pregnancyChance = 0.8; }
+          else { cyclePhase = 'Luteal'; }
+          nextPeriodDate = lastDate.add(const Duration(days: 28)).toIso8601String().split('T')[0];
+        }
+      } catch (e) {
+        debugPrint('Error fetching period: $e');
+      }
+    }
+
+    // 4. Daily log
+    if (privacy.showMoment || privacy.showSexDrive || privacy.showSymptoms ||
+        privacy.showWaterIntake || privacy.showJournal || privacy.showMedications) {
+      try {
+        final today = DateTime.now();
+        final dateStr = '${today.year}-${today.month.toString().padLeft(2,'0')}-${today.day.toString().padLeft(2,'0')}';
+        final dailyLogRes = await client.from('daily_logs').select().eq('user_id', partnerUserId).eq('date', dateStr).maybeSingle();
+        if (dailyLogRes != null) {
+          if (privacy.showMoment) moment = dailyLogRes['mood'] as String?;
+          if (privacy.showSexDrive) sexDrive = dailyLogRes['sex_drive'] as String?;
+          if (privacy.showSymptoms) {
+            final s = dailyLogRes['symptoms'];
+            if (s is List) symptoms = List<String>.from(s);
+          }
+          if (privacy.showWaterIntake) {
+            waterIntakeMl = dailyLogRes['water_intake_ml'] as int? ?? 0;
+            waterGoalMl = dailyLogRes['water_goal_ml'] as int? ?? 2000;
+          }
+          if (privacy.showJournal) {
+            final note = dailyLogRes['notes'] as String?;
+            if (note != null && note.isNotEmpty) {
+              journalSnippet = note.length > 80 ? '${note.substring(0, 80)}…' : note;
             }
-         }
+          }
+          if (privacy.showMedications) {
+            final meds = dailyLogRes['medications'];
+            if (meds is List) medications = List<String>.from(meds);
+          }
+        }
+      } catch (e) {
+        debugPrint('Error fetching daily log: $e');
       }
-      
+    }
+
+    // 5. Cravings
+    if (privacy.showCravings) {
+      try {
+        final cravRes = await client.from('partner_shared_cravings').select().eq('user_id', partnerUserId).eq('is_active', true).order('added_at', ascending: false).limit(10);
+        cravings = (cravRes as List).map((c) => PartnerCraving.fromJson(Map<String, dynamic>.from(c))).toList();
+      } catch (_) {}
+    }
+
+    // 6. Appointments
+    if (privacy.showAppointments) {
+      try {
+        final now = DateTime.now().toIso8601String();
+        final apptRes = await client.from('doctor_appointments').select().eq('user_id', partnerUserId).gte('appointment_date', now).order('appointment_date').limit(5);
+        appointments = (apptRes as List).map((a) => PartnerAppointment(
+          id: a['id'] as String? ?? '',
+          title: a['title'] as String? ?? a['doctor_name'] as String? ?? 'Appointment',
+          dateTime: DateTime.tryParse(a['appointment_date'] as String? ?? '') ?? DateTime.now(),
+          location: a['hospital_name'] as String?,
+          notes: a['notes'] as String?,
+        )).toList();
+      } catch (_) {}
+    }
+
+    try {
       _partner = _partner.copyWith(
-         status: PartnerStatus.connected,
-         partnerName: name,
-         partnerData: PartnerData(
-           name: name,
-           cyclePhase: cyclePhase,
-           cycleDay: cycleDay,
-           moment: moment,
-           sexDrive: sexDrive,
-           symptoms: symptoms,
-           nextPeriodDate: nextPeriodDate,
-           pregnancyChance: (cyclePhase == 'Ovulation') ? 0.8 : 0.1,
-           ovulationDaysLeft: (cyclePhase == 'Follicular') ? (14 - cycleDay).clamp(0, 14) : null,
-         )
+        status: PartnerStatus.connected,
+        partnerName: name,
+        partnerData: PartnerData(
+          name: name,
+          email: email,
+          cyclePhase: cyclePhase,
+          cycleDay: cycleDay,
+          moment: moment,
+          sexDrive: sexDrive,
+          symptoms: symptoms,
+          nextPeriodDate: nextPeriodDate,
+          pregnancyChance: pregnancyChance,
+          ovulationDaysLeft: ovulationDaysLeft,
+          waterIntakeMl: waterIntakeMl,
+          waterGoalMl: waterGoalMl,
+          medications: medications,
+          journalSnippet: journalSnippet,
+          cravings: cravings,
+          isPregnant: isPregnant,
+          pregnancyWeek: pregnancyWeek,
+          pregnancyDueDate: dueDate,
+          appointments: appointments,
+        ),
       );
       await _saveState();
       notifyListeners();
     } catch (e) {
-      debugPrint('Error fetching partner data: $e');
+      debugPrint('Error finalizing partner data state: $e');
     }
   }
 
@@ -1678,8 +1938,42 @@ class BloomState extends ChangeNotifier {
     notifyListeners();
   }
   
-  void deleteCycle(String id) {
+  /// Deletes a cycle by [id].
+  /// Returns [false] if deletion was blocked because this is the last cycle
+  /// (we always keep at least one cycle as the tracking anchor).
+  bool deleteCycle(String id) {
+    // ── Guard: never delete the very last cycle ────────────────────────────
+    if (_cycles.length <= 1) return false;
+
+    // Find the cycle before removing so we can clear its daily log entries
+    final cycle = _cycles.firstWhere((c) => c.id == id, orElse: () => Cycle(id: '', startDate: '', createdAt: ''));
+    
     _cycles.removeWhere((c) => c.id == id);
+    
+    // Clear isPeriodDay from daily logs that belonged to this cycle
+    if (cycle.id.isNotEmpty && cycle.startDate.isNotEmpty) {
+      final start = DateTime.tryParse(cycle.startDate);
+      if (start != null) {
+        DateTime end;
+        if (cycle.endDate != null && cycle.endDate!.isNotEmpty) {
+          end = DateTime.tryParse(cycle.endDate!) ?? start.add(const Duration(days: 5));
+        } else {
+          end = start.add(Duration(days: (pLen > 0 ? pLen : 5) - 1));
+        }
+        DateTime cur = start;
+        while (!cur.isAfter(end)) {
+          final dStr = "${cur.year}-${cur.month.toString().padLeft(2,'0')}-${cur.day.toString().padLeft(2,'0')}";
+          if (_dailyLogs.containsKey(dStr)) {
+            _dailyLogs[dStr] = _dailyLogs[dStr]!.copyWith(
+              isPeriodDay: false,
+              periodDayNumber: null,
+            );
+          }
+          cur = cur.add(const Duration(days: 1));
+        }
+      }
+    }
+    
     _saveState();
     
     final user = currentUser;
@@ -1694,13 +1988,32 @@ class BloomState extends ChangeNotifier {
     }
     
     notifyListeners();
+    return true;
   }
+
 
   void updateName(String newName) {
     _name = newName;
     _saveState();
     syncProfileToSupabase();
     notifyListeners();
+  }
+
+  void addGems(int amount) {
+    if (amount <= 0) return;
+    _gems += amount;
+    _saveState();
+    syncProfileToSupabase();
+    notifyListeners();
+  }
+
+  bool spendGems(int amount) {
+    if (amount <= 0 || _gems < amount) return false;
+    _gems -= amount;
+    _saveState();
+    syncProfileToSupabase();
+    notifyListeners();
+    return true;
   }
 
   void updateHeightWeight(double? h, double? w) {
@@ -1730,9 +2043,35 @@ class BloomState extends ChangeNotifier {
     if (isPregnant) {
       _isPostpartum = false;
       _postpartumStartDate = null;
+      if (startDate != null) {
+        _cycles.removeWhere((c) {
+          final dt = DateTime.tryParse(c.startDate);
+          return dt != null && !dt.isBefore(startDate);
+        });
+        _dailyLogs.removeWhere((key, log) {
+          final dt = DateTime.tryParse(key);
+          return dt != null && !dt.isBefore(startDate) && log.isPeriodDay;
+        });
+      }
     }
     notifyListeners();
     await _saveState();
+  }
+
+  /// Removes any period logs that were entered after pregnancy started.
+  void removePeriodLogsDuringPregnancy() {
+    if (_isPregnant && _pregnancyStartDate != null) {
+      _cycles.removeWhere((c) {
+        final dt = DateTime.tryParse(c.startDate);
+        return dt != null && !dt.isBefore(_pregnancyStartDate!);
+      });
+      _dailyLogs.removeWhere((key, log) {
+        final dt = DateTime.tryParse(key);
+        return dt != null && !dt.isBefore(_pregnancyStartDate!) && log.isPeriodDay;
+      });
+      notifyListeners();
+      _saveState();
+    }
   }
   
   Future<void> updatePostpartumState(bool isPostpartum, DateTime? startDate) async {
@@ -2491,12 +2830,33 @@ class BloomState extends ChangeNotifier {
       
       if (newStatus == PartnerStatus.connected && partnerUserId != null) {
         await fetchPartnerData(partnerUserId);
+        // Guarantee partnerData is never null so the UI doesn't get stuck loading
+        if (_partner.partnerData == null) {
+          _partner = _partner.copyWith(
+            partnerData: PartnerData(
+              name: partnerName ?? 'Partner',
+              cyclePhase: 'Unknown',
+              cycleDay: 1,
+            ),
+          );
+        }
       }
       
       _saveState();
       notifyListeners();
     } catch (e) {
       debugPrint('Error syncing partner connection: $e');
+      // Even on error, ensure we don't leave the UI spinning if we know we're connected
+      if (_partner.status == PartnerStatus.connected && _partner.partnerData == null) {
+        _partner = _partner.copyWith(
+          partnerData: PartnerData(
+            name: _partner.partnerName ?? 'Partner',
+            cyclePhase: 'Unknown',
+            cycleDay: 1,
+          ),
+        );
+        notifyListeners();
+      }
     }
   }
 
@@ -2555,6 +2915,7 @@ class BloomState extends ChangeNotifier {
           'id': user.id,
           'name': _name,
           'email': user.email ?? '',
+          'has_completed_onboarding': _hasCompletedOnboarding,
           'dob': _dob,
           'height': _height,
           'weight': _weight,
@@ -2573,6 +2934,7 @@ class BloomState extends ChangeNotifier {
           'xp': _xp,
           'level': _level,
           'total_xp': _totalXp,
+          'gems': _gems,
           'unlocked_achievements': _unlockedAchievements.toList(),
           'achievement_progress': _achievementProgress,
           'journal_theme_id': _journalThemeId,
@@ -2597,10 +2959,7 @@ class BloomState extends ChangeNotifier {
 
     try {
       // Attempt Native Google Sign-In (hides the Supabase URL browser)
-      final googleSignIn = GoogleSignIn(
-        // serverClientId is auto-resolved from google-services.json on Android
-        // and Info.plist on iOS if configured correctly.
-      );
+      final googleSignIn = GoogleSignIn();
       final googleUser = await googleSignIn.signIn();
       if (googleUser == null) return false;
 
@@ -2625,7 +2984,6 @@ class BloomState extends ChangeNotifier {
         final res = await Supabase.instance.client.auth.signInWithOAuth(
           OAuthProvider.google,
           redirectTo: 'io.supabase.bloom://login-callback/',
-          authScreenLaunchMode: LaunchMode.inAppBrowserView,
         );
         return res;
       } catch (e2) {
@@ -2672,6 +3030,7 @@ class BloomState extends ChangeNotifier {
         if (profileRes['xp'] != null) _xp = profileRes['xp'];
         if (profileRes['level'] != null) _level = profileRes['level'];
         if (profileRes['total_xp'] != null) _totalXp = profileRes['total_xp'];
+        if (profileRes['gems'] != null) _gems = profileRes['gems'];
         if (profileRes['unlocked_achievements'] != null) {
           _unlockedAchievements = Set<String>.from(profileRes['unlocked_achievements']);
         }
@@ -2681,6 +3040,9 @@ class BloomState extends ChangeNotifier {
         if (profileRes['journal_theme_id'] != null) _journalThemeId = profileRes['journal_theme_id'];
         if (profileRes['journal_bg_image'] != null) _journalBgImage = profileRes['journal_bg_image'];
         if (profileRes['notifications_enabled'] != null) _notificationsEnabled = profileRes['notifications_enabled'];
+        if (profileRes['has_completed_onboarding'] != null) {
+          _hasCompletedOnboarding = profileRes['has_completed_onboarding'] as bool;
+        }
       }
 
       // 2. Fetch Moods
@@ -3119,6 +3481,7 @@ class BloomState extends ChangeNotifier {
     _xp = 0;
     _level = 1;
     _hasCompletedOnboarding = false;
+    _hasCompletedOnboardingDevice = false;
     _squadGroupId = null;
     _squadGroupName = null;
     _squadInviteCode = null;
@@ -3127,6 +3490,7 @@ class BloomState extends ChangeNotifier {
     // Clear SharedPreferences
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove("bloom_v2");
+    await prefs.remove("onboarding_completed_device");
 
     notifyListeners();
   }
