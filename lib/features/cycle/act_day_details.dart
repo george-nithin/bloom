@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
 import '../../utils/fertility_utils.dart';
 import 'act_cycle_insights.dart';
 import '../../models/daily_log.dart';
 import 'act_daily_health_log.dart';
-
+import '../../intelligence/health_intelligence_service.dart';
+import '../../intelligence/models/health_data_snapshot.dart';
+import 'act_fertility_chances.dart';
 class DayDetailsScreen extends StatelessWidget {
   final BloomState state;
   final String dateStr;
@@ -18,11 +21,11 @@ class DayDetailsScreen extends StatelessWidget {
     final log = state.getDailyLog(dateStr);
     final prediction = FertilityUtils.predictForDate(
       date: date,
-      cycles: state.cycles,
-      averageCycleLength: state.cyLen,
-      averagePeriodLength: state.pLen,
-      isLoggedPeriodDay: log.isPeriodDay,
+      state: state,
     );
+
+    final snapshot = HealthDataSnapshot.fromBloomState(state);
+    final intelligenceService = HealthIntelligenceService.fromSnapshot(snapshot);
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -52,6 +55,45 @@ class DayDetailsScreen extends StatelessWidget {
             const SizedBox(height: 24),
             if (!state.isPregnant) _buildFertilityCard(prediction),
             if (state.isPregnant) _buildPregnancyCard(),
+            const SizedBox(height: 12),
+            Center(
+              child: InkWell(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => FertilityChancesScreen(state: state),
+                    ),
+                  );
+                },
+                borderRadius: BorderRadius.circular(20),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF3EEFF),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: const Color(0xFFE8D5FF)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text('✨', style: TextStyle(fontSize: 14)),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Tap for AI Insights',
+                        style: GoogleFonts.inter(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF8A55C8),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.chevron_right, size: 16, color: Color(0xFF8A55C8)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
             const SizedBox(height: 24),
             _buildMorningTimeline(log),
             const SizedBox(height: 16),

@@ -4,6 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../state/bloom_state.dart';
 import '../../utils/fertility_utils.dart';
+import '../../intelligence/health_intelligence_service.dart';
+import '../../intelligence/models/health_data_snapshot.dart';
 
 class FertilityChancesScreen extends StatefulWidget {
   final BloomState state;
@@ -74,10 +76,7 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
     try {
       pred = FertilityUtils.predictForDate(
         date: date,
-        cycles: widget.state.cycles,
-        averageCycleLength: widget.state.cyLen > 0 ? widget.state.cyLen : 28,
-        averagePeriodLength: widget.state.pLen > 0 ? widget.state.pLen : 5,
-        isLoggedPeriodDay: log.isPeriodDay || inCycle,
+        state: widget.state,
       );
     } catch (_) {}
 
@@ -129,6 +128,9 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(height: 20),
+
+                  // ── AI Daily Insights ──
+                  _buildDailyInsights(),
 
                   // ── Week strip ──
                   _buildWeekStrip(),
@@ -293,6 +295,140 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
     final data = _getData(DateTime.now());
     if (data.cycleDay == null || data.cycleDay! <= 0) return '—';
     return 'Day ${data.cycleDay}';
+  }
+
+  // ── AI Daily Insights ──────────────────────────────────────────────────────
+
+  Widget _buildDailyInsights() {
+    final snapshot = HealthDataSnapshot.fromBloomState(widget.state);
+    final intelligence = HealthIntelligenceService.fromSnapshot(snapshot);
+
+    // Calculate cycle phase for the selected day
+    String phase = 'follicular';
+    if (widget.state.cycles.isNotEmpty) {
+      final cyLen = widget.state.cyLen > 0 ? widget.state.cyLen : 28;
+      final pLen = widget.state.pLen > 0 ? widget.state.pLen : 5;
+      final sorted = [...widget.state.cycles]
+        ..sort((a, b) => b.startDate.compareTo(a.startDate));
+      final lastStart = DateTime.tryParse(sorted.first.startDate);
+      if (lastStart != null) {
+        final day = _selectedDay.difference(lastStart).inDays + 1;
+        if (day <= pLen) phase = 'menstrual';
+        else if (day <= 13) phase = 'follicular';
+        else if (day <= 16) phase = 'ovulation';
+        else if (day <= cyLen) phase = 'luteal';
+      }
+    }
+
+    final insights = intelligence.insights(phase);
+    final recs = intelligence.recommendations(phase);
+    final stability = intelligence.stability.score;
+
+    if (insights.isEmpty && recs.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 24),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFE8D5FF), width: 1),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFFB07FD4).withValues(alpha: 0.05),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Text('✨', style: TextStyle(fontSize: 14)),
+                const SizedBox(width: 8),
+                Text(
+                  'Daily Intelligence',
+                  style: GoogleFonts.inter(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF1E1B2E),
+                  ),
+                ),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF8A55C8).withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    '${stability.toStringAsFixed(0)}% confident',
+                    style: GoogleFonts.inter(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF8A55C8),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (insights.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              ...insights.take(2).map((insight) => Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(insight.icon, style: const TextStyle(fontSize: 14)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        insight.text,
+                        style: GoogleFonts.inter(
+                          fontSize: 12,
+                          color: const Color(0xFF374151),
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              )),
+            ],
+            if (recs.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              ...recs.take(2).map((rec) => Container(
+                margin: const EdgeInsets.only(bottom: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFBF5FF),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  children: [
+                    Text(rec.icon, style: const TextStyle(fontSize: 13)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        rec.text,
+                        style: GoogleFonts.inter(
+                          fontSize: 12,
+                          color: const Color(0xFF374151),
+                          height: 1.3,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              )),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 
   // ── Week strip ─────────────────────────────────────────────────────────────
@@ -770,6 +906,8 @@ class _FertilityData {
       );
     }
 
+    final double dynamicGaugeValue = (pred.aiScore / 100.0).clamp(0.05, 1.0);
+
     switch (pred.status) {
       case FertilityStatus.ovulation:
         return _FertilityData(
@@ -784,7 +922,7 @@ class _FertilityData {
           textColor: Colors.white,
           gaugeColor: const Color(0xFFFC5C82),
           labelColor: Colors.white,
-          gaugeValue: 0.95,
+          gaugeValue: dynamicGaugeValue,
           cycleDay: pred.cycleDay,
         );
       case FertilityStatus.high:
@@ -800,7 +938,7 @@ class _FertilityData {
           textColor: const Color(0xFFD03060),
           gaugeColor: const Color(0xFFFC7FAB),
           labelColor: Colors.white,
-          gaugeValue: 0.72,
+          gaugeValue: dynamicGaugeValue,
           cycleDay: pred.cycleDay,
         );
       case FertilityStatus.medium:
@@ -816,7 +954,7 @@ class _FertilityData {
           textColor: const Color(0xFF8B6914),
           gaugeColor: const Color(0xFFFFB300),
           labelColor: const Color(0xFF8B6914),
-          gaugeValue: 0.42,
+          gaugeValue: dynamicGaugeValue,
           cycleDay: pred.cycleDay,
         );
       case FertilityStatus.loggedPeriod:
@@ -832,7 +970,7 @@ class _FertilityData {
           textColor: Colors.white,
           gaugeColor: const Color(0xFFAB47BC),
           labelColor: Colors.white,
-          gaugeValue: 0.05,
+          gaugeValue: dynamicGaugeValue,
           cycleDay: pred.cycleDay,
         );
       case FertilityStatus.predictedPeriod:
@@ -848,7 +986,7 @@ class _FertilityData {
           textColor: const Color(0xFF7B1FA2),
           gaugeColor: const Color(0xFFCE93D8),
           labelColor: const Color(0xFF7B1FA2),
-          gaugeValue: 0.05,
+          gaugeValue: dynamicGaugeValue,
           cycleDay: pred.cycleDay,
         );
       default:
@@ -864,7 +1002,7 @@ class _FertilityData {
           textColor: const Color(0xFF616161),
           gaugeColor: const Color(0xFFBDBDBD),
           labelColor: const Color(0xFF424242),
-          gaugeValue: 0.15,
+          gaugeValue: dynamicGaugeValue,
           cycleDay: pred.cycleDay,
         );
     }

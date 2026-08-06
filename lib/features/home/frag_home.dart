@@ -21,7 +21,9 @@ import 'components/partner_status_widget.dart';
 import 'sessions/postpartum_session_card.dart';
 import 'sessions/daily_check_in.dart';
 import 'package:bloom/features/widgets/yoga_widget.dart';
-
+import '../../intelligence/health_intelligence_service.dart';
+import '../../intelligence/models/health_data_snapshot.dart';
+import '../cycle/act_fertility_chances.dart';
 const List<String> _monthAbbr = [
   'Jan',
   'Feb',
@@ -61,11 +63,11 @@ class HomeTab extends StatelessWidget {
 
     final ci = FertilityUtils.predictForDate(
       date: DateTime.now(),
-      cycles: state.cycles,
-      averageCycleLength: state.cyLen,
-      averagePeriodLength: state.pLen,
-      isLoggedPeriodDay: activePeriod != null,
+      state: state,
     );
+
+    final snapshot = HealthDataSnapshot.fromBloomState(state);
+    final intelligenceService = HealthIntelligenceService.fromSnapshot(snapshot);
 
     // ── Shared cycle-date math, used by both the hero header and the
     // phase cards below, so both reflect the exact same phase windows. ──
@@ -266,6 +268,45 @@ class HomeTab extends StatelessWidget {
                       : "$daysUntilPeriod Days Left",
                 );
               },
+            ),
+            const SizedBox(height: 12),
+            Center(
+              child: InkWell(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => FertilityChancesScreen(state: state),
+                    ),
+                  );
+                },
+                borderRadius: BorderRadius.circular(20),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF3EEFF),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: const Color(0xFFE8D5FF)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text('✨', style: TextStyle(fontSize: 14)),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Tap for AI Insights',
+                        style: GoogleFonts.inter(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF8A55C8),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.chevron_right, size: 16, color: Color(0xFF8A55C8)),
+                    ],
+                  ),
+                ),
+              ),
             ),
             const SizedBox(height: 20),
 

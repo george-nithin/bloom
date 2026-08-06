@@ -1,4 +1,9 @@
 
+import '../state/bloom_state.dart';
+import '../intelligence/health_intelligence_service.dart';
+import '../intelligence/models/health_data_snapshot.dart';
+import '../intelligence/models/prediction.dart';
+
 enum FertilityStatus {
   low,
   medium,
@@ -18,6 +23,7 @@ class FertilityPrediction {
   final int daysUntilNextPeriod;
   final int daysSinceLastPeriod;
   final int? pregnancyWeek; // Added for pregnancy tracking
+  final int aiScore;
 
   FertilityPrediction({
     required this.status,
@@ -27,151 +33,150 @@ class FertilityPrediction {
     required this.daysUntilNextPeriod,
     required this.daysSinceLastPeriod,
     this.pregnancyWeek,
+    required this.aiScore,
   });
 }
 
 class FertilityUtils {
   /// Analyzes a specific date against a user's cycle history to determine
-  /// the fertility prediction and cycle details for that day.
+  /// the fertility prediction and cycle details for that day, using the
+  /// AI-powered HealthIntelligenceService.
   static FertilityPrediction predictForDate({
     required DateTime date,
-    required List<dynamic> cycles, // Expects List<Cycle>
-    required int averageCycleLength,
-    required int averagePeriodLength,
-    required bool isLoggedPeriodDay,
-    DateTime? pregnancyStartDate,
+    required BloomState state,
   }) {
     int? pregnancyWeek;
-    if (pregnancyStartDate != null && !date.isBefore(pregnancyStartDate)) {
-      pregnancyWeek = (date.difference(pregnancyStartDate).inDays / 7).floor();
+    if (state.pregnancyStartDate != null && !date.isBefore(state.pregnancyStartDate!)) {
+      pregnancyWeek = (date.difference(state.pregnancyStartDate!).inDays / 7).floor();
     }
 
-    if (cycles.isEmpty) {
-      return FertilityPrediction(
-        status: isLoggedPeriodDay ? FertilityStatus.loggedPeriod : FertilityStatus.unknown,
-        pregnancyChance: "Unknown",
-        daysUntilNextPeriod: -1,
-        daysSinceLastPeriod: -1,
-        pregnancyWeek: pregnancyWeek,
-      );
-    }
-
-    // Sort cycles by start date (descending)
-    final sortedCycles = List.from(cycles)..sort((a, b) => b.startDate.compareTo(a.startDate));
-
-    // Find the cycle that the given date belongs to
-    dynamic currentCycle;
-    for (var cycle in sortedCycles) {
-      final start = DateTime.parse(cycle.startDate);
-      if (date.isAfter(start.subtract(const Duration(days: 1)))) {
-        currentCycle = cycle;
-        break;
-      }
-    }
-
-    // If date is before all cycles, return unknown
-    if (currentCycle == null) {
+    if (state.cycles.isEmpty) {
       return FertilityPrediction(
         status: FertilityStatus.unknown,
         pregnancyChance: "Unknown",
         daysUntilNextPeriod: -1,
         daysSinceLastPeriod: -1,
         pregnancyWeek: pregnancyWeek,
+        aiScore: 5,
       );
     }
 
-    final cycleStart = DateTime.parse(currentCycle.startDate);
-    
-    // Project the cycle start date forward to the cycle containing the queried date
-    int daysSinceLastRealCycleStart = date.difference(cycleStart).inDays;
-    
-    // If we're past the average cycle length, we project future cycles
-    DateTime projectedCycleStart = cycleStart;
-    if (daysSinceLastRealCycleStart >= averageCycleLength) {
-      int cyclesBetween = daysSinceLastRealCycleStart ~/ averageCycleLength;
-      projectedCycleStart = cycleStart.add(Duration(days: cyclesBetween * averageCycleLength));
+    // Build a lightweight snapshot and intelligence service for the prediction.
+    final snapshot = HealthDataSnapshot(
+      cycles: state.cycles,
+      averageCycleLength: state.cyLen > 0 ? state.cyLen : 28,
+      averagePeriodLength: state.pLen > 0 ? state.pLen : 5,
+      dailyLogs: state.dailyLogs,
+      moodLogs: state.moods,
+      events: state.events,
+      userAge: state.age,
+      height: state.height,
+      weight: state.weight,
+      stressLevel: state.stressLevel,
+      dob: state.dob,
+      isPregnant: state.isPregnant,
+      pregnancyStartDate: state.pregnancyStartDate,
+      isPostpartum: state.isPostpartum,
+      postpartumStartDate: state.postpartumStartDate,
+      tryingToConceive: state.tryingToConceive,
+      createdAt: DateTime.now(),
+    );
+    final intelligenceService = HealthIntelligenceService.fromSnapshot(snapshot);
+
+    final score = intelligenceService.fertilityForDate(date);
+    final nextPeriod = intelligenceService.cyclePrediction?.predictedStartDate;
+    final ovulation = intelligenceService.ovulationPrediction?.peakDay;
+
+    // We also need `daysSinceLastPeriod`, `daysUntilNextPeriod`, and `cycleDay`.
+    final sortedCycles = List.from(state.cycles)..sort((a, b) => b.startDate.compareTo(a.startDate));
+    DateTime? lastRealCycleStart;
+    for (var cycle in sortedCycles) {
+      final start = DateTime.parse(cycle.startDate);
+      if (!date.isBefore(start)) {
+        lastRealCycleStart = start;
+        break;
+      }
     }
-    
-    // Cycle Day relative to the projected cycle start
-    final cycleDay = date.difference(projectedCycleStart).inDays + 1;
-    
-    // Days since last real period (user might want to know this, or relative to projected)
-    // We'll keep it relative to the projected one for consistency in the UI
-    final daysSinceLastPeriod = date.difference(cycleStart).inDays; // Actually, maybe keep this absolute
 
-    // Estimate the end of this projected cycle based on average cycle length
-    final expectedNextPeriodStart = projectedCycleStart.add(Duration(days: averageCycleLength));
-    
-    // Days until next period
-    final daysUntilNextPeriod = expectedNextPeriodStart.difference(date).inDays;
+    int daysSinceLastPeriod = -1;
+    int cycleDay = -1;
+    if (lastRealCycleStart != null) {
+      daysSinceLastPeriod = date.difference(lastRealCycleStart).inDays;
+      final avg = snapshot.averageCycleLength;
+      DateTime projectedStart = lastRealCycleStart;
+      if (daysSinceLastPeriod >= avg) {
+        int cyclesBetween = daysSinceLastPeriod ~/ avg;
+        projectedStart = lastRealCycleStart.add(Duration(days: cyclesBetween * avg));
+      }
+      cycleDay = date.difference(projectedStart).inDays + 1;
+    }
 
-    // Ovulation is typically 14 days before the start of the next period
-    final expectedOvulation = expectedNextPeriodStart.subtract(const Duration(days: 14));
-    
-    // Fertile window: Ovulation day + 5 days before
-    final fertileWindowStart = expectedOvulation.subtract(const Duration(days: 5));
-    final fertileWindowEnd = expectedOvulation;
+    int daysUntilNextPeriod = -1;
+    if (nextPeriod != null) {
+      daysUntilNextPeriod = nextPeriod.difference(date).inDays;
+    }
 
+    // Map AI FertilityLevel back to the UI's FertilityStatus
     FertilityStatus status;
     String pregnancyChance;
-
+    
+    // First check if it's a logged period day
+    final isLoggedPeriodDay = state.getDailyLog(date.toIso8601String().split('T').first).isPeriodDay;
+    
     if (isLoggedPeriodDay) {
       status = FertilityStatus.loggedPeriod;
       pregnancyChance = "Low";
-    } else if (date.isAfter(expectedNextPeriodStart.subtract(const Duration(days: 1))) && 
-               date.isBefore(expectedNextPeriodStart.add(Duration(days: averagePeriodLength)))) {
-      // It's in the predicted period window of the next cycle
-      status = FertilityStatus.predictedPeriod;
-      pregnancyChance = "Low";
-    } else if (date.year == expectedOvulation.year && 
-               date.month == expectedOvulation.month && 
-               date.day == expectedOvulation.day) {
-      status = FertilityStatus.ovulation;
-      pregnancyChance = "High";
-    } else if (date.isAfter(fertileWindowStart.subtract(const Duration(days: 1))) && 
-               date.isBefore(fertileWindowEnd.add(const Duration(days: 1)))) {
-      status = FertilityStatus.high;
-      pregnancyChance = "High";
-    } else if (date.isAfter(fertileWindowStart.subtract(const Duration(days: 3))) && 
-               date.isBefore(fertileWindowStart)) {
-      status = FertilityStatus.medium;
-      pregnancyChance = "Medium";
     } else {
-      status = FertilityStatus.low;
-      pregnancyChance = "Low";
-    }
-
-    // Overrides if it's the current cycle but the date is within the average period length
-    // and hasn't been logged yet.
-    if (!isLoggedPeriodDay && cycleDay <= averagePeriodLength) {
-       status = FertilityStatus.predictedPeriod;
-       pregnancyChance = "Low";
+      switch (score.level) {
+        case FertilityLevel.peak:
+          status = FertilityStatus.ovulation;
+          pregnancyChance = "High";
+          break;
+        case FertilityLevel.high:
+          status = FertilityStatus.high;
+          pregnancyChance = "High";
+          break;
+        case FertilityLevel.medium:
+          status = FertilityStatus.medium;
+          pregnancyChance = "Medium";
+          break;
+        case FertilityLevel.low:
+          // Check if it's in predicted period
+          if (nextPeriod != null && !date.isBefore(nextPeriod) && 
+              date.isBefore(nextPeriod.add(Duration(days: snapshot.averagePeriodLength)))) {
+            status = FertilityStatus.predictedPeriod;
+          } else {
+            status = FertilityStatus.low;
+          }
+          pregnancyChance = "Low";
+          break;
+      }
     }
 
     return FertilityPrediction(
       status: status,
       pregnancyChance: pregnancyChance,
       cycleDay: cycleDay,
-      expectedOvulation: expectedOvulation,
+      expectedOvulation: ovulation,
       daysUntilNextPeriod: daysUntilNextPeriod,
       daysSinceLastPeriod: daysSinceLastPeriod,
       pregnancyWeek: pregnancyWeek,
+      aiScore: score.score,
     );
   }
 
-  /// Predicts the start date of the next period based on cycle history.
+  /// Predicts the start date of the next period based on AI cycle prediction.
   static DateTime? predictNextPeriodStart({
     required List<dynamic> cycles,
     required int averageCycleLength,
   }) {
+    // We can leave this fallback as is, since it's mostly a backup if the state is missing.
     if (cycles.isEmpty) return null;
     
     final sortedCycles = List.from(cycles)..sort((a, b) => b.startDate.compareTo(a.startDate));
     final lastCycle = sortedCycles.first;
     final cycleStart = DateTime.parse(lastCycle.startDate);
     
-    // Simplistic projection based on last cycle + average length
-    // For a more advanced engine, we project forward if we're past the average length
     int daysSinceLastRealCycleStart = DateTime.now().difference(cycleStart).inDays;
     DateTime projectedCycleStart = cycleStart;
     

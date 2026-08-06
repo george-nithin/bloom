@@ -25,6 +25,7 @@ import '../features/assessments/models/assessment_result.dart';
 import '../models/lab_report.dart';
 import '../features/hydration/services/hydration_state.dart';
 import '../features/hydration/services/hydration_repository.dart';
+import '../models/pregnancy_outcome.dart';
 
 
 class CareHabit {
@@ -447,6 +448,10 @@ class BloomState extends ChangeNotifier {
   bool _isPregnant = false;
   bool _tryingToConceive = true;
   DateTime? _pregnancyStartDate;
+  DateTime? _pregnancyConfirmationDate;
+  DateTime? _estimatedDueDate;
+  String? _pregnancyConfirmationMethod;
+  List<PregnancyOutcome> _pregnancyOutcomes = [];
   
   bool _isPostpartum = false;
   DateTime? _postpartumStartDate;
@@ -624,6 +629,10 @@ class BloomState extends ChangeNotifier {
   bool get isPregnant => _isPregnant;
   bool get tryingToConceive => _tryingToConceive;
   DateTime? get pregnancyStartDate => _pregnancyStartDate;
+  DateTime? get pregnancyConfirmationDate => _pregnancyConfirmationDate;
+  DateTime? get estimatedDueDate => _estimatedDueDate;
+  String? get pregnancyConfirmationMethod => _pregnancyConfirmationMethod;
+  List<PregnancyOutcome> get pregnancyOutcomes => _pregnancyOutcomes;
 
   void setTryingToConceive(bool val) {
     _tryingToConceive = val;
@@ -979,6 +988,20 @@ class BloomState extends ChangeNotifier {
         if (decoded.containsKey('pregnancyStartDate') && decoded['pregnancyStartDate'] != null) {
           _pregnancyStartDate = DateTime.tryParse(decoded['pregnancyStartDate']);
         }
+        if (decoded.containsKey('pregnancyConfirmationDate') && decoded['pregnancyConfirmationDate'] != null) {
+          _pregnancyConfirmationDate = DateTime.tryParse(decoded['pregnancyConfirmationDate']);
+        }
+        if (decoded.containsKey('estimatedDueDate') && decoded['estimatedDueDate'] != null) {
+          _estimatedDueDate = DateTime.tryParse(decoded['estimatedDueDate']);
+        }
+        if (decoded.containsKey('pregnancyConfirmationMethod')) {
+          _pregnancyConfirmationMethod = decoded['pregnancyConfirmationMethod'];
+        }
+        if (decoded.containsKey('pregnancyOutcomes')) {
+          _pregnancyOutcomes = (decoded['pregnancyOutcomes'] as List)
+              .map((e) => PregnancyOutcome.fromJson(e))
+              .toList();
+        }
         
         if (decoded.containsKey('lastPhaseIntroShown') && decoded['lastPhaseIntroShown'] != null) {
           _lastPhaseIntroShown = DateTime.tryParse(decoded['lastPhaseIntroShown']);
@@ -1090,6 +1113,10 @@ class BloomState extends ChangeNotifier {
         'isPregnant': _isPregnant,
         'tryingToConceive': _tryingToConceive,
         'pregnancyStartDate': _pregnancyStartDate?.toIso8601String(),
+        'pregnancyConfirmationDate': _pregnancyConfirmationDate?.toIso8601String(),
+        'estimatedDueDate': _estimatedDueDate?.toIso8601String(),
+        'pregnancyConfirmationMethod': _pregnancyConfirmationMethod,
+        'pregnancyOutcomes': _pregnancyOutcomes.map((e) => e.toJson()).toList(),
         'isPostpartum': _isPostpartum,
         'postpartumStartDate': _postpartumStartDate?.toIso8601String(),
         'sc': _sc,
@@ -1881,6 +1908,11 @@ class BloomState extends ChangeNotifier {
           'activity': log.activity,
           'notes': log.notes.map((n) => n.toJson()).toList(),
           'updated_at': DateTime.now().toIso8601String(),
+          'cervical_mucus': log.cervicalMucus,
+          'libido': log.libido,
+          'lh_test_result': log.lhTestResult,
+          'travel_status': log.travelStatus,
+          'illness_status': log.illnessStatus,
         }, onConflict: 'user_id, date');
       } catch (e) {
         debugPrint("DailyLog Supabase Sync Error: $e");
@@ -2037,25 +2069,67 @@ class BloomState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> updatePregnancyState(bool isPregnant, DateTime? startDate) async {
-    _isPregnant = isPregnant;
+  Future<void> startPregnancy({
+    required DateTime startDate,
+    required DateTime confirmationDate,
+    DateTime? estimatedDueDate,
+    String? confirmationMethod,
+  }) async {
+    _isPregnant = true;
     _pregnancyStartDate = startDate;
-    if (isPregnant) {
-      _isPostpartum = false;
-      _postpartumStartDate = null;
-      if (startDate != null) {
-        _cycles.removeWhere((c) {
-          final dt = DateTime.tryParse(c.startDate);
-          return dt != null && !dt.isBefore(startDate);
-        });
-        _dailyLogs.removeWhere((key, log) {
-          final dt = DateTime.tryParse(key);
-          return dt != null && !dt.isBefore(startDate) && log.isPeriodDay;
-        });
-      }
-    }
+    _pregnancyConfirmationDate = confirmationDate;
+    _estimatedDueDate = estimatedDueDate;
+    _pregnancyConfirmationMethod = confirmationMethod;
+    
+    _isPostpartum = false;
+    _postpartumStartDate = null;
+    
+    _cycles.removeWhere((c) {
+      final dt = DateTime.tryParse(c.startDate);
+      return dt != null && !dt.isBefore(startDate);
+    });
+    _dailyLogs.removeWhere((key, log) {
+      final dt = DateTime.tryParse(key);
+      return dt != null && !dt.isBefore(startDate) && log.isPeriodDay;
+    });
+
     notifyListeners();
     await _saveState();
+  }
+
+  Future<void> endPregnancy(PregnancyOutcome outcome) async {
+    _pregnancyOutcomes.add(outcome);
+    _isPregnant = false;
+    _pregnancyStartDate = null;
+    _pregnancyConfirmationDate = null;
+    _estimatedDueDate = null;
+    _pregnancyConfirmationMethod = null;
+
+    if (outcome.postpartumJourneyStarted) {
+      _isPostpartum = true;
+      _postpartumStartDate = DateTime.now();
+    }
+
+    notifyListeners();
+    await _saveState();
+  }
+
+  // Deprecated: Kept for backward compatibility, use startPregnancy / endPregnancy where possible
+  Future<void> updatePregnancyState(bool isPregnant, DateTime? startDate) async {
+    if (isPregnant) {
+      await startPregnancy(
+        startDate: startDate ?? DateTime.now(),
+        confirmationDate: DateTime.now(),
+      );
+    } else {
+      _isPregnant = false;
+      _pregnancyStartDate = null;
+      _pregnancyConfirmationDate = null;
+      _estimatedDueDate = null;
+      _pregnancyConfirmationMethod = null;
+      notifyListeners();
+      await _saveState();
+    }
   }
 
   /// Removes any period logs that were entered after pregnancy started.

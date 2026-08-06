@@ -393,6 +393,15 @@ class _CalendarWidgetState extends State<CalendarWidget> {
                       ),
                     ),
                   ),
+                if (dayState.isIrregular && dayState.isLoggedPeriod)
+                  Positioned(
+                    bottom: 1,
+                    left: 1,
+                    child: Text(
+                      '⚠️',
+                      style: GoogleFonts.inter(fontSize: 7),
+                    ),
+                  ),
               ],
             ),
             if (statusIcon.isNotEmpty)
@@ -421,6 +430,8 @@ class _CalendarWidgetState extends State<CalendarWidget> {
         _legendItem('Week start', color: CycleColors.lightPurple),
       ]);
     }
+    // Check if any cycles are irregular for the legend
+    final hasIrregular = widget.state.cycles.any((c) => c.isIrregular == true);
     return Column(
       children: [
         _legendRow([
@@ -443,6 +454,12 @@ class _CalendarWidgetState extends State<CalendarWidget> {
           ),
           _legendItem('PMS', color: CycleColors.lightOrange),
         ]),
+        if (hasIrregular) ...[
+          const SizedBox(height: 6),
+          _legendRow([
+            _legendItem('Irregular ⚠️', color: CycleColors.coral),
+          ]),
+        ],
       ],
     );
   }

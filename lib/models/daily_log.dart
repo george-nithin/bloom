@@ -38,6 +38,24 @@ class DailyLog {
   final String createdAt;
   final String updatedAt;
 
+  // ── Health Intelligence Fields ──────────────────────────────────────────
+  // These are optional and backward-compatible — older data will have nulls.
+
+  /// Cervical mucus observation: 'dry', 'sticky', 'creamy', 'watery', 'egg_white'.
+  final String? cervicalMucus;
+
+  /// Libido level: 'low', 'normal', 'high'.
+  final String? libido;
+
+  /// LH (Luteinizing Hormone) test result: 'negative', 'positive', 'peak'.
+  final String? lhTestResult;
+
+  /// Travel status: 'none', 'short_trip', 'long_trip', 'timezone_change'.
+  final String? travelStatus;
+
+  /// Illness status: 'none', 'mild', 'moderate', 'severe'.
+  final String? illnessStatus;
+
   DailyLog({
     required this.date,
     this.cycleId,
@@ -57,6 +75,11 @@ class DailyLog {
     this.notes = const [],
     required this.createdAt,
     required this.updatedAt,
+    this.cervicalMucus,
+    this.libido,
+    this.lhTestResult,
+    this.travelStatus,
+    this.illnessStatus,
   });
 
   Map<String, dynamic> toJson() => {
@@ -78,6 +101,11 @@ class DailyLog {
         'notes': notes.map((n) => n.toJson()).toList(),
         'createdAt': createdAt,
         'updatedAt': updatedAt,
+        'cervicalMucus': cervicalMucus,
+        'libido': libido,
+        'lhTestResult': lhTestResult,
+        'travelStatus': travelStatus,
+        'illnessStatus': illnessStatus,
       };
 
   factory DailyLog.fromJson(Map<String, dynamic> json) => DailyLog(
@@ -102,6 +130,11 @@ class DailyLog {
             [],
         createdAt: json['createdAt'] ?? DateTime.now().toIso8601String(),
         updatedAt: json['updatedAt'] ?? DateTime.now().toIso8601String(),
+        cervicalMucus: json['cervicalMucus'],
+        libido: json['libido'],
+        lhTestResult: json['lhTestResult'],
+        travelStatus: json['travelStatus'],
+        illnessStatus: json['illnessStatus'],
       );
 
   DailyLog copyWith({
@@ -123,6 +156,11 @@ class DailyLog {
     List<NoteEntry>? notes,
     String? createdAt,
     String? updatedAt,
+    String? cervicalMucus,
+    String? libido,
+    String? lhTestResult,
+    String? travelStatus,
+    String? illnessStatus,
   }) {
     return DailyLog(
       date: date ?? this.date,
@@ -143,6 +181,11 @@ class DailyLog {
       notes: notes ?? this.notes,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      cervicalMucus: cervicalMucus ?? this.cervicalMucus,
+      libido: libido ?? this.libido,
+      lhTestResult: lhTestResult ?? this.lhTestResult,
+      travelStatus: travelStatus ?? this.travelStatus,
+      illnessStatus: illnessStatus ?? this.illnessStatus,
     );
   }
 }

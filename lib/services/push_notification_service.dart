@@ -6,6 +6,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import '../state/bloom_state.dart';
 import '../widgets/journal_dialog.dart';
 import '../features/cycle/act_cycle_insights.dart';
+import '../intelligence/health_intelligence_service.dart';
+import '../intelligence/models/health_data_snapshot.dart';
 
 // Important: Background message handler must be a top-level function
 @pragma('vm:entry-point')
@@ -173,6 +175,63 @@ class PushNotificationService {
       );
     } else {
       print('Unknown push route: $route');
+    }
+  }
+
+  Future<void> generateLocalReminders() async {
+    // Generate AI-powered notifications
+    final snapshot = HealthDataSnapshot(
+      cycles: appState.cycles,
+      averageCycleLength: appState.cyLen > 0 ? appState.cyLen : 28,
+      averagePeriodLength: appState.pLen > 0 ? appState.pLen : 5,
+      dailyLogs: appState.dailyLogs,
+      moodLogs: appState.moods,
+      events: appState.events,
+      userAge: appState.age,
+      height: appState.height,
+      weight: appState.weight,
+      stressLevel: appState.stressLevel,
+      dob: appState.dob,
+      isPregnant: appState.isPregnant,
+      pregnancyStartDate: appState.pregnancyStartDate,
+      isPostpartum: appState.isPostpartum,
+      postpartumStartDate: appState.postpartumStartDate,
+      tryingToConceive: appState.tryingToConceive,
+      createdAt: DateTime.now(),
+    );
+
+    final intelligenceService = HealthIntelligenceService.fromSnapshot(snapshot);
+    final notifications = intelligenceService.notificationEngine.generateForToday();
+
+    print('PushNotificationService: AI generated ${notifications.length} smart notifications for today.');
+
+    final now = DateTime.now();
+    int idCounter = 1000;
+
+    for (final notif in notifications) {
+      final delay = notif.scheduledTime.difference(now);
+      
+      // If it's in the past for today, we skip it or show immediately if it's very recent.
+      // For demonstration, if it's in the future, we use Future.delayed.
+      if (!delay.isNegative) {
+        Future.delayed(delay, () {
+          _localNotifications.show(
+            id: idCounter++,
+            title: notif.title,
+            body: notif.body,
+            notificationDetails: const NotificationDetails(
+              android: AndroidNotificationDetails(
+                'bloom_smart_reminders',
+                'Smart Reminders',
+                importance: Importance.defaultImportance,
+                priority: Priority.defaultPriority,
+              ),
+              iOS: DarwinNotificationDetails(),
+            ),
+            payload: notif.actionRoute != null ? '{"page": "${notif.actionRoute!.replaceAll('/', '')}"}' : null,
+          );
+        });
+      }
     }
   }
 }

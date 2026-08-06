@@ -6,6 +6,8 @@ import '../../theme/bloom_theme.dart';
 import '../../state/bloom_state.dart';
 import '../../models/partner_model.dart';
 import '../shop/act_saved_products.dart';
+import 'act_pregnancy_onboarding.dart';
+import 'act_pregnancy_offboarding.dart';
 import '../self_care/act_habits.dart';
 import '../reminders/act_reminders.dart';
 import '../journal/frag_journal.dart'; // Ensure it's imported for My Diary
@@ -1275,10 +1277,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 leading: const Icon(Icons.loop, color: BloomColors.primary),
                 onTap: () {
-                  state.updatePregnancyState(false, null);
-                  state.updatePostpartumState(false, null);
-                  Navigator.pop(ctx);
-                  setState(() {});
+                  if (state.isPregnant) {
+                    Navigator.pop(ctx);
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => PregnancyOffboardingScreen(state: state))).then((_) => setState(() {}));
+                  } else {
+                    state.updatePregnancyState(false, null);
+                    state.updatePostpartumState(false, null);
+                    Navigator.pop(ctx);
+                    setState(() {});
+                  }
                 },
               ),
               ListTile(
@@ -1291,10 +1298,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   color: BloomColors.primary,
                 ),
                 onTap: () {
-                  state.updatePregnancyState(true, DateTime.now());
-                  state.updatePostpartumState(false, null);
-                  Navigator.pop(ctx);
-                  setState(() {});
+                  if (!state.isPregnant) {
+                    Navigator.pop(ctx);
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => PregnancyOnboardingScreen(state: state))).then((_) => setState(() {}));
+                  } else {
+                    Navigator.pop(ctx);
+                  }
                 },
               ),
               ListTile(
@@ -1307,10 +1316,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   color: BloomColors.primary,
                 ),
                 onTap: () {
-                  state.updatePostpartumState(true, DateTime.now());
-                  state.updatePregnancyState(false, null);
-                  Navigator.pop(ctx);
-                  setState(() {});
+                  if (state.isPregnant) {
+                    Navigator.pop(ctx);
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => PregnancyOffboardingScreen(state: state))).then((_) => setState(() {}));
+                  } else {
+                    state.updatePostpartumState(true, DateTime.now());
+                    state.updatePregnancyState(false, null);
+                    Navigator.pop(ctx);
+                    setState(() {});
+                  }
                 },
               ),
               const SizedBox(height: 16),

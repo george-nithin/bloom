@@ -21,7 +21,7 @@ import 'dialogs/delete_period_dialog.dart';
 import 'dialogs/confirmation_dialog.dart';
 import 'calendar_widget.dart';
 import 'cycle_repository.dart';
-
+import '../../intelligence/health_intelligence_service.dart';
 class CycleTab extends StatefulWidget {
   final BloomState state;
   const CycleTab({Key? key, required this.state}) : super(key: key);
@@ -288,6 +288,7 @@ class _CycleTabState extends State<CycleTab> {
                     child: _EventAnalysisCard(state: widget.state),
                   ),
                   const SizedBox(height: 16),
+
                 ],
 
                 // ── Action Buttons Section ──
@@ -716,7 +717,10 @@ class _CycleTabState extends State<CycleTab> {
         onTap: () => Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) => PeriodAnalyticsScreen(state: widget.state),
+            builder: (_) => PeriodAnalyticsScreen(
+              state: widget.state,
+              intelligenceService: _cycleRepository.intelligenceService,
+            ),
           ),
         ),
       ),
@@ -2019,3 +2023,4 @@ class _InsightTile extends StatelessWidget {
     );
   }
 }
+

@@ -8,11 +8,17 @@ import '../../models/cycle.dart';
 import '../../models/daily_log.dart';
 import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
+import '../../intelligence/health_intelligence_service.dart';
 
 class PeriodAnalyticsScreen extends StatefulWidget {
   final BloomState state;
-  const PeriodAnalyticsScreen({Key? key, required this.state})
-      : super(key: key);
+  final HealthIntelligenceService? intelligenceService;
+
+  const PeriodAnalyticsScreen({
+    Key? key,
+    required this.state,
+    this.intelligenceService,
+  }) : super(key: key);
 
   @override
   State<PeriodAnalyticsScreen> createState() => _PeriodAnalyticsScreenState();
@@ -111,9 +117,10 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
     final periodLens = _periodLengths;
     final cycles = _sortedCycles;
     final irregCount = cycles.asMap().entries.where((e) => _isIrregular(e.key, cycles)).length;
-    final consistency = cycles.length > 1
+    final stabilityResult = widget.intelligenceService?.stabilityEngine.compute();
+    final consistency = stabilityResult?.score ?? (cycles.length > 1
         ? ((cycles.length - 1 - irregCount) / (cycles.length - 1) * 100).round()
-        : 100;
+        : 100);
 
     return SizedBox(
       height: 110,

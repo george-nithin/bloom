@@ -4,8 +4,8 @@ import '../../models/daily_log.dart';
 import '../../models/shared_event.dart';
 import '../../utils/date_extensions.dart';
 import '../../theme/cycle_colors.dart';
-import '../../utils/fertility_utils.dart';
 import 'package:intl/intl.dart';
+
 
 enum CycleStatus {
   none,
@@ -26,6 +26,7 @@ class CalendarDayState {
   final bool isPregnancy;
   final bool hasEvent;
   final bool hasLog;
+  final bool isIrregular;
   final String icon;
   final Color? color;
 
@@ -39,6 +40,7 @@ class CalendarDayState {
     this.isPregnancy = false,
     this.hasEvent = false,
     this.hasLog = false,
+    this.isIrregular = false,
     this.icon = '',
     this.color,
   });
@@ -60,11 +62,13 @@ class CycleEngine {
   final int averageCycleLength;
   final int averagePeriodLength;
   final bool isPregnancyMode;
-  
-  // Caches
+  DateTime? smartNextPeriodStart;
+  DateTime? smartOvulationDay;
+
   final Map<String, CycleStatus> _statusCache = {};
   final Map<String, bool> _hasEventCache = {};
   final Map<String, bool> _hasLogCache = {};
+  final Map<String, bool> _isIrregularCache = {};
   final DateFormat _formatter = DateFormat('yyyy-MM-dd');
 
   CycleEngine({
@@ -74,26 +78,21 @@ class CycleEngine {
     this.averageCycleLength = 28,
     this.averagePeriodLength = 5,
     this.isPregnancyMode = false,
+    this.smartNextPeriodStart,
+    this.smartOvulationDay,
   }) {
     _buildCaches();
   }
 
   void _buildCaches() {
-    // 1. Cache Events
     for (final event in events) {
-      if (event.event_date.isNotEmpty) {
-        _hasEventCache[event.event_date] = true;
-      }
+      if (event.event_date.isNotEmpty) _hasEventCache[event.event_date] = true;
     }
 
-    // 2. Cache Logs
     for (final log in logs) {
-      if (log.date.isNotEmpty) {
-        _hasLogCache[log.date] = true;
-      }
+      if (log.date.isNotEmpty) _hasLogCache[log.date] = true;
     }
 
-    // 3. Cache Cycle Status
     if (isPregnancyMode) return;
 
     for (final cycle in cycles) {
@@ -105,82 +104,60 @@ class CycleEngine {
           ? DateTime.tryParse(cycle.endDate!)?.dateOnly
           : start.add(Duration(days: averagePeriodLength - 1));
       
-      final effectiveEnd = end ?? start.add(Duration(days: averagePeriodLength - 1));
+      final irregular = cycle.isIrregular ?? false;
 
-      // Mark Logged Period
       var current = start;
-      while (!current.isAfter(effectiveEnd)) {
-        _statusCache[_formatter.format(current)] = CycleStatus.loggedPeriod;
+      while (!current.isAfter(end!)) {
+        final key = _formatter.format(current);
+        _statusCache[key] = CycleStatus.loggedPeriod;
+        if (irregular) _isIrregularCache[key] = true;
         current = current.add(const Duration(days: 1));
       }
-
-      // Mark predicted next period, fertile window, ovulation, PMS based on this cycle
-      // If cycle is not active/current, maybe we don't predict for the future.
-      // But for simplicity, we predict the immediate next cycle if it's the latest.
     }
-    
-    // Add Predictions
     _addPredictions();
   }
-  
+
   void _addPredictions() {
-    // Only predict based on the latest cycle
     if (cycles.isEmpty) return;
-    
-    // Find latest cycle
+
     var latestCycle = cycles.first;
     for (final c in cycles) {
       final sd1 = DateTime.tryParse(c.startDate)?.dateOnly;
       final sd2 = DateTime.tryParse(latestCycle.startDate)?.dateOnly;
-      if (sd1 != null && sd2 != null && sd1.isAfter(sd2)) {
-        latestCycle = c;
-      }
+      if (sd1 != null && sd2 != null && sd1.isAfter(sd2)) latestCycle = c;
     }
-    
     final start = DateTime.tryParse(latestCycle.startDate)?.dateOnly;
     if (start == null) return;
-    
-    final nextPeriodStart = start.add(Duration(days: averageCycleLength));
+
+    final nextPeriodStart = smartNextPeriodStart ?? start.add(Duration(days: averageCycleLength));
     final nextPeriodEnd = nextPeriodStart.add(Duration(days: averagePeriodLength - 1));
-    
-    // Mark predicted period
+
     var current = nextPeriodStart;
     while (!current.isAfter(nextPeriodEnd)) {
       final key = _formatter.format(current);
-      if (_statusCache[key] == null) {
-        _statusCache[key] = CycleStatus.predictedPeriod;
-      }
+      if (_statusCache[key] == null) _statusCache[key] = CycleStatus.predictedPeriod;
       current = current.add(const Duration(days: 1));
     }
-    
-    // Fertility & Ovulation (using FertilityUtils if available, else simple estimation)
-    final ovulationDay = start.add(Duration(days: averageCycleLength - 14));
+
+    final ovulationDay = smartOvulationDay ?? start.add(Duration(days: averageCycleLength - 14));
     final fertileStart = ovulationDay.subtract(const Duration(days: 5));
     final fertileEnd = ovulationDay.add(const Duration(days: 1));
-    
+
     current = fertileStart;
     while (!current.isAfter(fertileEnd)) {
       final key = _formatter.format(current);
       if (_statusCache[key] == null) {
-        if (current.isSameDay(ovulationDay)) {
-          _statusCache[key] = CycleStatus.ovulation;
-        } else {
-          _statusCache[key] = CycleStatus.fertile;
-        }
+        _statusCache[key] = current.isSameDay(ovulationDay) ? CycleStatus.ovulation : CycleStatus.fertile;
       }
       current = current.add(const Duration(days: 1));
     }
-    
-    // PMS
+
     final pmsStart = nextPeriodStart.subtract(const Duration(days: 4));
     final pmsEnd = nextPeriodStart.subtract(const Duration(days: 1));
-    
     current = pmsStart;
     while (!current.isAfter(pmsEnd)) {
       final key = _formatter.format(current);
-      if (_statusCache[key] == null) {
-        _statusCache[key] = CycleStatus.pms;
-      }
+      if (_statusCache[key] == null) _statusCache[key] = CycleStatus.pms;
       current = current.add(const Duration(days: 1));
     }
   }
@@ -188,57 +165,50 @@ class CycleEngine {
   CalendarDayState getDayState(DateTime date) {
     final dateOnly = date.dateOnly;
     final key = _formatter.format(dateOnly);
-    final isToday = dateOnly.isSameDay(DateTime.now().dateOnly);
     final status = _statusCache[key] ?? CycleStatus.none;
     
-    final hasEvent = _hasEventCache[key] ?? false;
-    final hasLog = _hasLogCache[key] ?? false;
-
-    // Resolve color and icon based on status
     Color? color;
     String icon = '';
 
     if (isPregnancyMode) {
       color = CycleColors.veryLightPink;
-      // You can add more pregnancy specific logic here
     } else {
       switch (status) {
-        case CycleStatus.loggedPeriod:
-          color = CycleColors.primary;
-          icon = '💧';
-          break;
-        case CycleStatus.predictedPeriod:
-          color = CycleColors.borderGray; // Or predicted color
-          icon = '💧';
-          break;
-        case CycleStatus.ovulation:
-          color = CycleColors.purple;
-          icon = '🌸';
-          break;
-        case CycleStatus.fertile:
-          color = CycleColors.lightPink;
-          break;
-        case CycleStatus.pms:
-          color = CycleColors.bgLightCream;
-          icon = '☁️';
-          break;
-        case CycleStatus.none:
-          break;
+        case CycleStatus.loggedPeriod: color = CycleColors.primary; icon = '💧'; break;
+        case CycleStatus.predictedPeriod: color = CycleColors.borderGray; icon = '💧'; break;
+        case CycleStatus.ovulation: color = CycleColors.purple; icon = '🌸'; break;
+        case CycleStatus.fertile: color = CycleColors.lightPink; break;
+        case CycleStatus.pms: color = CycleColors.bgLightCream; icon = '☁️'; break;
+        case CycleStatus.none: break;
       }
     }
 
     return CalendarDayState(
-      isToday: isToday,
+      isToday: dateOnly.isSameDay(DateTime.now().dateOnly),
       isLoggedPeriod: status == CycleStatus.loggedPeriod,
       isPredictedPeriod: status == CycleStatus.predictedPeriod,
       isOvulation: status == CycleStatus.ovulation,
       isFertile: status == CycleStatus.fertile,
       isPMS: status == CycleStatus.pms,
       isPregnancy: isPregnancyMode,
-      hasEvent: hasEvent,
-      hasLog: hasLog,
+      hasEvent: _hasEventCache[key] ?? false,
+      hasLog: _hasLogCache[key] ?? false,
+      isIrregular: _isIrregularCache[key] ?? false,
       icon: icon,
       color: color,
     );
+  }
+
+  /// Re-runs prediction marking after [smartNextPeriodStart] or
+  /// [smartOvulationDay] have been updated externally.
+  /// Only clears predicted/fertile/ovulation/PMS entries so logged period
+  /// days (set in _buildCaches) are preserved.
+  void rebuildPredictions() {
+    _statusCache.removeWhere((_, v) =>
+        v == CycleStatus.predictedPeriod ||
+        v == CycleStatus.fertile ||
+        v == CycleStatus.ovulation ||
+        v == CycleStatus.pms);
+    _addPredictions();
   }
 }

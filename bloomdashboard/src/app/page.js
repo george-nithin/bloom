@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '../lib/supabase';
+import { adminConfig } from '../components/adminConfig';
+import DynamicAdminView from '../components/DynamicAdminView';
 
 // Icons as SVG components for clean performance without dependencies
 const Icon = {
@@ -967,6 +969,19 @@ export default function BloomDashboard() {
             <Icon.Client />
             Analytics
           </li>
+
+          <div style={{ marginTop: '16px', marginBottom: '8px', paddingLeft: '8px', fontSize: '11px', fontWeight: 'bold', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+            Data Tables
+          </div>
+          {Object.values(adminConfig).map((conf) => (
+            <li 
+              key={conf.tableName} 
+              className={`nav-item ${activeTab === conf.tableName ? 'active' : ''}`} 
+              onClick={() => setActiveTab(conf.tableName)}
+            >
+              <Icon.Overview /> {conf.title}
+            </li>
+          ))}
         </ul>
 
         <div className="sidebar-footer">
@@ -2124,6 +2139,10 @@ export default function BloomDashboard() {
               </table>
             </div>
           </div>
+        )}
+
+        {adminConfig[activeTab] && (
+          <DynamicAdminView config={adminConfig[activeTab]} supabase={supabase} />
         )}
 
         {activeTab === 'analytics' && (
