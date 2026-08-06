@@ -16,6 +16,11 @@ import 'act_period_history.dart';
 import 'act_period_analytics.dart';
 import '../pcos/screens/intro_page.dart';
 import '../../widgets/bloom_dialog.dart';
+import 'dialogs/log_period_dialog.dart';
+import 'dialogs/delete_period_dialog.dart';
+import 'dialogs/confirmation_dialog.dart';
+import 'calendar_widget.dart';
+import 'cycle_repository.dart';
 
 class CycleTab extends StatefulWidget {
   final BloomState state;
@@ -32,10 +37,12 @@ class _CycleTabState extends State<CycleTab> {
   // Tracks whether the period prompt was dismissed today
   bool _periodPromptDismissedToday = false;
   String _todayKey = '';
+  late final CycleRepository _cycleRepository;
 
   @override
   void initState() {
     super.initState();
+    _cycleRepository = CycleRepository(widget.state);
     _todayKey = DateFormat('yyyy-MM-dd').format(DateTime.now());
     _loadPromptDismissState();
   }
@@ -43,8 +50,12 @@ class _CycleTabState extends State<CycleTab> {
   Future<void> _loadPromptDismissState() async {
     final prefs = await SharedPreferences.getInstance();
     final dismissed = prefs.getString('period_prompt_dismissed_date');
-    if (dismissed == _todayKey) {
-      if (mounted) setState(() => _periodPromptDismissedToday = true);
+    final confDismissed = prefs.getString('period_confirmation_dismissed_date');
+    if (mounted) {
+      setState(() {
+        if (dismissed == _todayKey) _periodPromptDismissedToday = true;
+        if (confDismissed == _todayKey) _periodConfirmationDismissed = true;
+      });
     }
   }
 
@@ -52,6 +63,12 @@ class _CycleTabState extends State<CycleTab> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('period_prompt_dismissed_date', _todayKey);
     if (mounted) setState(() => _periodPromptDismissedToday = true);
+  }
+
+  Future<void> _dismissPeriodConfirmation() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('period_confirmation_dismissed_date', _todayKey);
+    if (mounted) setState(() => _periodConfirmationDismissed = true);
   }
 
   // ─── Helpers ────────────────────────────────────────────────────────────
@@ -164,875 +181,17 @@ class _CycleTabState extends State<CycleTab> {
   // ─── Delete Period Dialog ─────────────────────────────────────────────────
 
   void _showDeletePeriodDialog() {
-    final cycles = List<Cycle>.from(widget.state.cycles)
-      ..sort((a, b) => b.startDate.compareTo(a.startDate));
-
-    // Also collect any orphaned period days in dailyLogs not covered by a cycle
-    final Set<String> coveredDates = {};
-    for (final c in cycles) {
-      if (c.startDate.isEmpty) continue;
-      final s = DateTime.tryParse(c.startDate);
-      if (s == null) continue;
-      final e = c.endDate != null && c.endDate!.isNotEmpty
-          ? DateTime.tryParse(c.endDate!) ?? s.add(const Duration(days: 5))
-          : s.add(
-              Duration(
-                days: (widget.state.pLen > 0 ? widget.state.pLen : 5) - 1,
-              ),
-            );
-      DateTime cur = s;
-      while (!cur.isAfter(e)) {
-        coveredDates.add(
-          '${cur.year}-${cur.month.toString().padLeft(2, '0')}-${cur.day.toString().padLeft(2, '0')}',
-        );
-        cur = cur.add(const Duration(days: 1));
-      }
-    }
-
-    // Build synthetic cycles from consecutive orphaned period dates
-    final List<Cycle> orphanedCycles = [];
-    final orphanedPeriodDates =
-        widget.state.dailyLogs.entries
-            .where((e) => e.value.isPeriodDay && !coveredDates.contains(e.key))
-            .map((e) => e.key)
-            .toList()
-          ..sort();
-
-    if (orphanedPeriodDates.isNotEmpty) {
-      String? groupStart = orphanedPeriodDates.first;
-      String? groupEnd = orphanedPeriodDates.first;
-      for (int i = 1; i < orphanedPeriodDates.length; i++) {
-        final prev = DateTime.parse(orphanedPeriodDates[i - 1]);
-        final curr = DateTime.parse(orphanedPeriodDates[i]);
-        if (curr.difference(prev).inDays == 1) {
-          groupEnd = orphanedPeriodDates[i];
-        } else {
-          orphanedCycles.add(
-            Cycle(
-              id: 'orphan_${groupStart}_$groupEnd',
-              startDate: groupStart!,
-              endDate: groupEnd,
-              createdAt: DateTime.now().toIso8601String(),
-            ),
-          );
-          groupStart = orphanedPeriodDates[i];
-          groupEnd = orphanedPeriodDates[i];
-        }
-      }
-      orphanedCycles.add(
-        Cycle(
-          id: 'orphan_${groupStart}_$groupEnd',
-          startDate: groupStart!,
-          endDate: groupEnd,
-          createdAt: DateTime.now().toIso8601String(),
-        ),
-      );
-    }
-
-    final allCycles = [...cycles, ...orphanedCycles]
-      ..sort((a, b) => b.startDate.compareTo(a.startDate));
-
-    if (allCycles.isEmpty) {
-      showBloomDialog(
-        context: context,
-        icon: Icons.info_outline_rounded,
-        iconColor: const Color(0xFFA89B94),
-        title: 'No Periods Logged',
-        description: 'You haven\'t logged any periods yet.',
-        primaryButtonLabel: 'OK',
-        onPrimaryPressed: () => Navigator.pop(context),
-      );
-      return;
-    }
-
-    showDialog(
-      context: context,
-      builder: (ctx) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        child: Container(
-          constraints: const BoxConstraints(maxHeight: 480),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(28),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF2D1B14).withValues(alpha: 0.15),
-                blurRadius: 30,
-                offset: const Offset(0, 10),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Header
-              Container(
-                padding: const EdgeInsets.all(22),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFFF6B6B), Color(0xFFFC5C82)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(28),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.22),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.delete_sweep_rounded,
-                        color: Colors.white,
-                        size: 24,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Remove Period',
-                            style: GoogleFonts.inter(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Tap a period to remove it',
-                            style: GoogleFonts.inter(
-                              fontSize: 12,
-                              color: Colors.white.withValues(alpha: 0.9),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: () => Navigator.pop(ctx),
-                      child: Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.2),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.close_rounded,
-                          color: Colors.white,
-                          size: 18,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              // Cycle list
-              Flexible(
-                child: ListView.separated(
-                  shrinkWrap: true,
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  itemCount: allCycles.length,
-                  separatorBuilder: (_, __) => Divider(
-                    height: 1,
-                    indent: 20,
-                    endIndent: 20,
-                    color: const Color(0xFFF2E6E1),
-                  ),
-                  itemBuilder: (_, i) {
-                    final cycle = allCycles[i];
-                    final start = DateTime.parse(cycle.startDate);
-                    final end =
-                        cycle.endDate != null && cycle.endDate!.isNotEmpty
-                        ? DateTime.tryParse(cycle.endDate!)
-                        : null;
-                    final label = end != null
-                        ? '${DateFormat("MMM d").format(start)} – ${DateFormat("MMM d, yyyy").format(end)}'
-                        : DateFormat("MMM d, yyyy").format(start);
-                    final dayCount =
-                        cycle.periodLength ??
-                        (end != null ? end.difference(start).inDays + 1 : 1);
-                    final isOrphan = cycle.id.startsWith('orphan_');
-
-                    return ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 6,
-                      ),
-                      leading: Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFC5C82).withValues(alpha: 0.1),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.water_drop_rounded,
-                          color: Color(0xFFFC5C82),
-                          size: 20,
-                        ),
-                      ),
-                      title: Text(
-                        label,
-                        style: GoogleFonts.inter(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: const Color(0xFF2D1B14),
-                        ),
-                      ),
-                      subtitle: Text(
-                        '$dayCount day${dayCount != 1 ? 's' : ''}',
-                        style: GoogleFonts.inter(
-                          fontSize: 12,
-                          color: const Color(0xFFA89B94),
-                        ),
-                      ),
-                      trailing: Builder(
-                        builder: (context) {
-                          final realCycles = allCycles
-                              .where((c) => !c.id.startsWith('orphan_'))
-                              .toList();
-                          final isLastRealCycle =
-                              !isOrphan &&
-                              realCycles.length == 1 &&
-                              cycle.id == realCycles.first.id;
-
-                          if (isLastRealCycle) {
-                            return Tooltip(
-                              message: 'Anchor period — cannot be removed',
-                              child: Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: const Color(
-                                    0xFFA89B94,
-                                  ).withValues(alpha: 0.12),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.lock_outline_rounded,
-                                  color: Color(0xFFA89B94),
-                                  size: 18,
-                                ),
-                              ),
-                            );
-                          }
-
-                          return GestureDetector(
-                            onTap: () {
-                              Navigator.pop(ctx);
-
-                              if (!isOrphan) {
-                                final remainingReal =
-                                    widget.state.cycles.length;
-                                if (remainingReal <= 1) {
-                                  showBloomDialog(
-                                    context: context,
-                                    icon: Icons.lock_outline_rounded,
-                                    iconColor: const Color(0xFFA89B94),
-                                    title: 'Can\'t Remove Last Period',
-                                    description:
-                                        'Bloom needs at least one period entry to predict your cycle, fertility windows, and next period date.\n\nYou can edit this period\'s dates instead.',
-                                    primaryButtonLabel: 'Got It',
-                                    onPrimaryPressed: () =>
-                                        Navigator.pop(context),
-                                  );
-                                  return;
-                                }
-                              }
-
-                              showBloomDialog(
-                                context: context,
-                                icon: Icons.delete_forever_rounded,
-                                iconColor: const Color(0xFFFF6B6B),
-                                title: 'Remove This Period?',
-                                description:
-                                    'Remove the period logged from $label? This cannot be undone.',
-                                primaryButtonLabel: 'Remove',
-                                onPrimaryPressed: () {
-                                  if (isOrphan) {
-                                    if (cycle.startDate.isNotEmpty) {
-                                      final s = DateTime.tryParse(
-                                        cycle.startDate,
-                                      );
-                                      final e =
-                                          cycle.endDate != null &&
-                                              cycle.endDate!.isNotEmpty
-                                          ? DateTime.tryParse(cycle.endDate!) ??
-                                                s
-                                          : s;
-                                      if (s != null && e != null) {
-                                        DateTime cur = s;
-                                        while (!cur.isAfter(e)) {
-                                          final dStr =
-                                              '${cur.year}-${cur.month.toString().padLeft(2, '0')}-${cur.day.toString().padLeft(2, '0')}';
-                                          final log = widget.state.getDailyLog(
-                                            dStr,
-                                          );
-                                          if (log.isPeriodDay) {
-                                            widget.state.addOrUpdateDailyLog(
-                                              log.copyWith(
-                                                isPeriodDay: false,
-                                                periodDayNumber: null,
-                                              ),
-                                            );
-                                          }
-                                          cur = cur.add(
-                                            const Duration(days: 1),
-                                          );
-                                        }
-                                      }
-                                    }
-                                    Navigator.pop(context);
-                                    setState(() {});
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          'Period removed 🗑️',
-                                          style: GoogleFonts.inter(
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                        backgroundColor: const Color(
-                                          0xFFFF6B6B,
-                                        ),
-                                        behavior: SnackBarBehavior.floating,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            14,
-                                          ),
-                                        ),
-                                      ),
-                                    );
-                                  } else {
-                                    final removed = widget.state.deleteCycle(
-                                      cycle.id,
-                                    );
-                                    Navigator.pop(context);
-                                    if (removed) {
-                                      setState(() {});
-                                      ScaffoldMessenger.of(
-                                        context,
-                                      ).showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            'Period removed 🗑️',
-                                            style: GoogleFonts.inter(
-                                              color: Colors.white,
-                                            ),
-                                          ),
-                                          backgroundColor: const Color(
-                                            0xFFFF6B6B,
-                                          ),
-                                          behavior: SnackBarBehavior.floating,
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              14,
-                                            ),
-                                          ),
-                                        ),
-                                      );
-                                    } else {
-                                      showBloomDialog(
-                                        context: context,
-                                        icon: Icons.lock_outline_rounded,
-                                        iconColor: const Color(0xFFA89B94),
-                                        title: 'Can\'t Remove Last Period',
-                                        description:
-                                            'Bloom needs at least one period entry to predict your cycle, fertility windows, and next period date.',
-                                        primaryButtonLabel: 'Got It',
-                                        onPrimaryPressed: () =>
-                                            Navigator.pop(context),
-                                      );
-                                    }
-                                  }
-                                },
-                                secondaryButtonLabel: 'Cancel',
-                                onSecondaryPressed: () =>
-                                    Navigator.pop(context),
-                              );
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: const Color(
-                                  0xFFFF6B6B,
-                                ).withValues(alpha: 0.1),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.delete_outline_rounded,
-                                color: Color(0xFFFF6B6B),
-                                size: 18,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ).then((_) => setState(() {}));
+    showDeletePeriodDialog(context, widget.state, () {
+      if (mounted) setState(() {});
+    });
   }
 
   // ─── Log Period Dialog ─────────────────────────────────────────────────────
 
   void _showLogPeriodDialog() {
-    DateTime? selectedStart;
-    DateTime? selectedEnd;
-    DateTime dialogMonth = DateTime.now();
-
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setDialogState) {
-            int daysInMonth = DateUtils.getDaysInMonth(
-              dialogMonth.year,
-              dialogMonth.month,
-            );
-            DateTime firstDay = DateTime(
-              dialogMonth.year,
-              dialogMonth.month,
-              1,
-            );
-            int firstOffset = firstDay.weekday == 7 ? 0 : firstDay.weekday;
-
-            return Dialog(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(28),
-              ),
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Title
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: const Color(
-                                    0xFFFC5C82,
-                                  ).withValues(alpha: 0.12),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.water_drop_rounded,
-                                  color: Color(0xFFFC5C82),
-                                  size: 20,
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Text(
-                                'Log Period',
-                                style: GoogleFonts.inter(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: const Color(0xFF2D1B14),
-                                ),
-                              ),
-                            ],
-                          ),
-                          GestureDetector(
-                            onTap: () => Navigator.pop(ctx),
-                            child: Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: const BoxDecoration(
-                                color: Color(0xFFF7F2EF),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.close_rounded,
-                                color: Color(0xFFA89B94),
-                                size: 18,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFF0F5),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          selectedStart == null
-                              ? 'Tap the start date of your period'
-                              : selectedEnd == null
-                              ? 'Now tap the end date'
-                              : '${DateFormat("MMM d").format(selectedStart!)} → ${DateFormat("MMM d").format(selectedEnd!)}',
-                          textAlign: TextAlign.center,
-                          style: GoogleFonts.inter(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: const Color(0xFFFC5C82),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      // Month navigation
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          GestureDetector(
-                            onTap: () => setDialogState(() {
-                              dialogMonth = DateTime(
-                                dialogMonth.year,
-                                dialogMonth.month - 1,
-                              );
-                            }),
-                            child: Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF7F2EF),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Icon(
-                                Icons.chevron_left_rounded,
-                                color: Color(0xFF2D1B14),
-                                size: 20,
-                              ),
-                            ),
-                          ),
-                          Text(
-                            DateFormat('MMMM yyyy').format(dialogMonth),
-                            style: GoogleFonts.inter(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFF2D1B14),
-                            ),
-                          ),
-                          GestureDetector(
-                            onTap: () => setDialogState(() {
-                              dialogMonth = DateTime(
-                                dialogMonth.year,
-                                dialogMonth.month + 1,
-                              );
-                            }),
-                            child: Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF7F2EF),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Icon(
-                                Icons.chevron_right_rounded,
-                                color: Color(0xFF2D1B14),
-                                size: 20,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      // Weekday headers
-                      Row(
-                        children: ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) {
-                          return Expanded(
-                            child: Center(
-                              child: Text(
-                                d,
-                                style: GoogleFonts.inter(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: (d == 'S')
-                                      ? const Color(0xFFFC5C82)
-                                      : const Color(0xFFA89B94),
-                                ),
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                      const SizedBox(height: 8),
-                      // Grid
-                      GridView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: daysInMonth + firstOffset,
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 7,
-                              mainAxisSpacing: 6,
-                              crossAxisSpacing: 3,
-                              childAspectRatio: 1.0,
-                            ),
-                        itemBuilder: (_, index) {
-                          if (index < firstOffset)
-                            return const SizedBox.shrink();
-                          final day = index - firstOffset + 1;
-                          final date = DateTime(
-                            dialogMonth.year,
-                            dialogMonth.month,
-                            day,
-                          );
-                          final isSelected =
-                              selectedStart != null &&
-                              selectedEnd != null &&
-                              !date.isBefore(selectedStart!) &&
-                              !date.isAfter(selectedEnd!);
-                          final isStart =
-                              selectedStart != null &&
-                              date.year == selectedStart!.year &&
-                              date.month == selectedStart!.month &&
-                              date.day == selectedStart!.day;
-                          final isEnd =
-                              selectedEnd != null &&
-                              date.year == selectedEnd!.year &&
-                              date.month == selectedEnd!.month &&
-                              date.day == selectedEnd!.day;
-                          final isToday =
-                              date.year == DateTime.now().year &&
-                              date.month == DateTime.now().month &&
-                              date.day == DateTime.now().day;
-
-                          Color bg = Colors.transparent;
-                          Color textC = const Color(0xFF2D1B14);
-                          BoxBorder? border;
-
-                          if (isStart || isEnd) {
-                            bg = const Color(0xFFFC5C82);
-                            textC = Colors.white;
-                          } else if (isSelected) {
-                            bg = const Color(0xFFFFE4EC);
-                            textC = const Color(0xFFFC5C82);
-                          }
-                          if (isToday && !isStart && !isEnd) {
-                            border = Border.all(
-                              color: const Color(0xFFFC5C82),
-                              width: 1.8,
-                            );
-                          }
-
-                          // Restrict future dates
-                          final today = DateTime.now();
-                          final isFuture = date.isAfter(
-                            DateTime(today.year, today.month, today.day),
-                          );
-
-                          if (isFuture) {
-                            return Container(
-                              alignment: Alignment.center,
-                              child: Text(
-                                '$day',
-                                style: GoogleFonts.inter(
-                                  fontSize: 13,
-                                  color: const Color(0xFFD0C8C4),
-                                ),
-                              ),
-                            );
-                          }
-
-                          return GestureDetector(
-                            onTap: () {
-                              setDialogState(() {
-                                if (selectedStart == null) {
-                                  selectedStart = date;
-                                } else if (selectedEnd == null) {
-                                  if (date.isBefore(selectedStart!)) {
-                                    selectedEnd = selectedStart;
-                                    selectedStart = date;
-                                  } else {
-                                    selectedEnd = date;
-                                  }
-                                } else {
-                                  selectedStart = date;
-                                  selectedEnd = null;
-                                }
-                              });
-                            },
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 180),
-                              decoration: BoxDecoration(
-                                color: bg,
-                                borderRadius: BorderRadius.circular(10),
-                                border: border,
-                                boxShadow: (isStart || isEnd)
-                                    ? [
-                                        BoxShadow(
-                                          color: const Color(
-                                            0xFFFC5C82,
-                                          ).withValues(alpha: 0.3),
-                                          blurRadius: 6,
-                                          offset: const Offset(0, 2),
-                                        ),
-                                      ]
-                                    : null,
-                              ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                '$day',
-                                style: GoogleFonts.inter(
-                                  fontSize: 13,
-                                  fontWeight: (isStart || isEnd || isSelected)
-                                      ? FontWeight.bold
-                                      : FontWeight.w500,
-                                  color: textC,
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 18),
-                      // Buttons
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton(
-                              onPressed: () => Navigator.pop(ctx),
-                              style: OutlinedButton.styleFrom(
-                                side: const BorderSide(
-                                  color: Color(0xFFF0E0DA),
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 12,
-                                ),
-                              ),
-                              child: Text(
-                                'Cancel',
-                                style: GoogleFonts.inter(
-                                  color: const Color(0xFFA89B94),
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Container(
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(16),
-                                boxShadow:
-                                    (selectedStart != null &&
-                                        selectedEnd != null)
-                                    ? [
-                                        BoxShadow(
-                                          color: const Color(
-                                            0xFFFC5C82,
-                                          ).withValues(alpha: 0.35),
-                                          blurRadius: 10,
-                                          offset: const Offset(0, 4),
-                                        ),
-                                      ]
-                                    : null,
-                              ),
-                              child: ElevatedButton(
-                                onPressed:
-                                    (selectedStart != null &&
-                                        selectedEnd != null)
-                                    ? () {
-                                        final diff =
-                                            selectedEnd!
-                                                .difference(selectedStart!)
-                                                .inDays +
-                                            1;
-                                        widget.state.addOrUpdateCycle(
-                                          Cycle(
-                                            id: DateTime.now()
-                                                .millisecondsSinceEpoch
-                                                .toString(),
-                                            startDate: selectedStart!
-                                                .toIso8601String()
-                                                .split('T')[0],
-                                            endDate: selectedEnd!
-                                                .toIso8601String()
-                                                .split('T')[0],
-                                            periodLength: diff,
-                                            createdAt: DateTime.now()
-                                                .toIso8601String(),
-                                          ),
-                                        );
-                                        Navigator.pop(ctx);
-                                        setState(() {});
-                                        ScaffoldMessenger.of(
-                                          context,
-                                        ).showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                              'Period logged! 🩸',
-                                              style: GoogleFonts.inter(
-                                                color: Colors.white,
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                            ),
-                                            backgroundColor: const Color(
-                                              0xFFFC5C82,
-                                            ),
-                                            behavior: SnackBarBehavior.floating,
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(14),
-                                            ),
-                                          ),
-                                        );
-                                      }
-                                    : null,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFFFC5C82),
-                                  disabledBackgroundColor: const Color(
-                                    0xFFFFD6E3,
-                                  ),
-                                  elevation: 0,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 12,
-                                  ),
-                                ),
-                                child: Text(
-                                  'Save Period',
-                                  style: GoogleFonts.inter(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
-        );
-      },
-    ).then((_) => setState(() {}));
+    showLogPeriodDialog(context, widget.state, () {
+      if (mounted) setState(() {});
+    });
   }
 
   // ─── Build ───────────────────────────────────────────────────────────────
@@ -1042,95 +201,126 @@ class _CycleTabState extends State<CycleTab> {
     return Scaffold(
       backgroundColor: BloomColors.scaffoldBg,
       body: SafeArea(
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 8),
+        child: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Color.fromARGB(255, 254, 231, 231),
+                Color(0xFFFBEFF6),
+                Color(0xFFF5F1FB),
+              ],
+            ),
+          ),
 
-              // ── Header Title & Status Bar ──
-              _buildTopHeader(),
-              const SizedBox(height: 10),
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 8),
 
-              // ── Active period prompt (rotating snackbar-style question) ──
-              if (!_isPregnancyMode && _activePeriodPrompt != null)
-                FadeInDown(
-                  duration: const Duration(milliseconds: 480),
+                // ── Header Title & Status Bar ──
+                _buildTopHeader(),
+                const SizedBox(height: 10),
+
+                // ── Active period prompt (rotating snackbar-style question) ──
+                if (!_isPregnancyMode && _activePeriodPrompt != null)
+                  FadeInDown(
+                    duration: const Duration(milliseconds: 480),
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _buildPeriodPromptCard(_activePeriodPrompt!),
+                    ),
+                  ),
+
+                // ── Upcoming period banner ──
+                if (!_isPregnancyMode && _shouldShowPeriodConfirmation)
+                  FadeInDown(
+                    duration: const Duration(milliseconds: 600),
+                    delay: const Duration(milliseconds: 100),
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 24),
+                      child: PeriodConfirmationCard(
+                        onDismiss: _dismissPeriodConfirmation,
+                        onConfirm: _showLogPeriodDialog,
+                      ),
+                    ),
+                  ),
+
+                // ── Calendar Card ──
+                FadeInUp(
+                  duration: const Duration(milliseconds: 600),
                   child: Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: _buildPeriodPromptCard(_activePeriodPrompt!),
+                    padding: const EdgeInsets.only(bottom: 24),
+                    child: CalendarWidget(
+                      state: widget.state,
+                      repository: _cycleRepository,
+                      onStateChanged: () {
+                        _cycleRepository.refresh();
+                        if (mounted) setState(() {});
+                      },
+                      isPregnancyMode: _isPregnancyMode,
+                    ),
                   ),
                 ),
 
-              // ── Upcoming period banner ──
-              if (!_isPregnancyMode)
-                FadeInDown(
-                  duration: const Duration(milliseconds: 550),
-                  child: _buildUpcomingPeriodBanner(),
-                ),
+                // ── Upcoming period banner ──
+                if (!_isPregnancyMode)
+                  FadeInDown(
+                    duration: const Duration(milliseconds: 550),
+                    child: _buildUpcomingPeriodBanner(),
+                  ),
 
-              // ── Period confirmation prompt ──
-              if (_shouldShowPeriodConfirmation) ...[
-                FadeInDown(
-                  duration: const Duration(milliseconds: 500),
-                  child: _buildPeriodConfirmationCard(),
-                ),
-                const SizedBox(height: 12),
-              ],
 
-              // ── Calendar Card ──
-              FadeInUp(
-                duration: const Duration(milliseconds: 600),
-                child: _buildCalendarCard(),
-              ),
-              const SizedBox(height: 14),
 
-              // ── Irregular Cycle & Event Analysis Cards (hidden in pregnancy mode) ──
-              if (!_isPregnancyMode) ...[
+                // ── Irregular Cycle & Event Analysis Cards (hidden in pregnancy mode) ──
+                if (!_isPregnancyMode) ...[
+                  FadeInUp(
+                    duration: const Duration(milliseconds: 620),
+                    child: _IrregularCycleCard(state: widget.state),
+                  ),
+                  const SizedBox(height: 16),
+                  FadeInUp(
+                    duration: const Duration(milliseconds: 640),
+                    child: _EventAnalysisCard(state: widget.state),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+
+                // ── Action Buttons Section ──
                 FadeInUp(
-                  duration: const Duration(milliseconds: 620),
-                  child: _IrregularCycleCard(state: widget.state),
+                  duration: const Duration(milliseconds: 650),
+                  child: _buildActionButtons(),
                 ),
                 const SizedBox(height: 16),
+
+                // ── Filters (non-pregnancy) ──
+                if (!_isPregnancyMode) ...[
+                  FadeInUp(
+                    duration: const Duration(milliseconds: 700),
+                    child: _buildFilters(),
+                  ),
+                  const SizedBox(height: 14),
+                ],
+
+                // ── Stats Section ──
                 FadeInUp(
-                  duration: const Duration(milliseconds: 640),
-                  child: _EventAnalysisCard(state: widget.state),
+                  duration: const Duration(milliseconds: 750),
+                  child: _buildCycleStats(),
                 ),
                 const SizedBox(height: 16),
-              ],
 
-              // ── Action Buttons Section ──
-              FadeInUp(
-                duration: const Duration(milliseconds: 650),
-                child: _buildActionButtons(),
-              ),
-              const SizedBox(height: 16),
-
-              // ── Filters (non-pregnancy) ──
-              if (!_isPregnancyMode) ...[
+                // ── Recent Log History Preview ──
                 FadeInUp(
-                  duration: const Duration(milliseconds: 700),
-                  child: _buildFilters(),
+                  duration: const Duration(milliseconds: 800),
+                  child: _buildRecentLogHistory(),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 20),
               ],
-
-              // ── Stats Section ──
-              FadeInUp(
-                duration: const Duration(milliseconds: 750),
-                child: _buildCycleStats(),
-              ),
-              const SizedBox(height: 16),
-
-              // ── Recent Log History Preview ──
-              FadeInUp(
-                duration: const Duration(milliseconds: 800),
-                child: _buildRecentLogHistory(),
-              ),
-              const SizedBox(height: 20),
-            ],
+            ),
           ),
         ),
       ),
@@ -1468,702 +658,7 @@ class _CycleTabState extends State<CycleTab> {
     );
   }
 
-  // ─── Period Confirmation Prompt ───────────────────────────────────────────
-
-  Widget _buildPeriodConfirmationCard() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFFE8F0), Color(0xFFFFF0F5)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFFFB3C8)),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFFFC5C82).withValues(alpha: 0.1),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                ),
-                child: const Text('🩸', style: TextStyle(fontSize: 16)),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Did your period start?',
-                      style: GoogleFonts.inter(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFF8B1A38),
-                      ),
-                    ),
-                    Text(
-                      'Your period was predicted for around now.',
-                      style: GoogleFonts.inter(
-                        fontSize: 11,
-                        color: const Color(0xFF9B3A55),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              GestureDetector(
-                onTap: () =>
-                    setState(() => _periodConfirmationDismissed = true),
-                child: Container(
-                  padding: const EdgeInsets.all(5),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.6),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.close_rounded,
-                    size: 14,
-                    color: Color(0xFFA89B94),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: GestureDetector(
-                  onTap: () {
-                    setState(() => _periodConfirmationDismissed = true);
-                    _showLogPeriodDialog();
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFC5C82),
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFFFC5C82).withValues(alpha: 0.3),
-                          blurRadius: 8,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: Text(
-                      'Yes, it started',
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.inter(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: GestureDetector(
-                  onTap: () =>
-                      setState(() => _periodConfirmationDismissed = true),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFFC5C82)),
-                    ),
-                    child: Text(
-                      'No, not yet',
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.inter(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFFFC5C82),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
   // ─── Calendar Hero Card ──────────────────────────────────────────────────
-
-  Widget _buildCalendarCard() {
-    int daysInMonth = DateUtils.getDaysInMonth(
-      _currentMonth.year,
-      _currentMonth.month,
-    );
-    DateTime firstDay = DateTime(_currentMonth.year, _currentMonth.month, 1);
-    int firstOffset = firstDay.weekday % 7;
-
-    final isCurrentMonthNow =
-        _currentMonth.year == DateTime.now().year &&
-        _currentMonth.month == DateTime.now().month;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFF2E6E1)),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF2D1B14).withValues(alpha: 0.04),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          // Month navigation header
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Text(
-                    DateFormat('MMMM').format(_currentMonth),
-                    style: GoogleFonts.inter(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF2D1B14),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    DateFormat('yyyy').format(_currentMonth),
-                    style: GoogleFonts.inter(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: const Color(0xFFA89B94),
-                    ),
-                  ),
-                ],
-              ),
-              Row(
-                children: [
-                  if (!isCurrentMonthNow)
-                    GestureDetector(
-                      onTap: () =>
-                          setState(() => _currentMonth = DateTime.now()),
-                      child: Container(
-                        margin: const EdgeInsets.only(right: 8),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFF0F5),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFFFC0D3)),
-                        ),
-                        child: Text(
-                          'Today',
-                          style: GoogleFonts.inter(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: const Color(0xFFFC5C82),
-                          ),
-                        ),
-                      ),
-                    ),
-                  GestureDetector(
-                    onTap: () => setState(
-                      () => _currentMonth = DateTime(
-                        _currentMonth.year,
-                        _currentMonth.month - 1,
-                      ),
-                    ),
-                    child: Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF7F2EF),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(
-                        Icons.chevron_left_rounded,
-                        color: Color(0xFF2D1B14),
-                        size: 20,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  GestureDetector(
-                    onTap: () => setState(
-                      () => _currentMonth = DateTime(
-                        _currentMonth.year,
-                        _currentMonth.month + 1,
-                      ),
-                    ),
-                    child: Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF7F2EF),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(
-                        Icons.chevron_right_rounded,
-                        color: Color(0xFF2D1B14),
-                        size: 20,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-
-          // Weekday labels capsule bar
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 4),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFAF5F3),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) {
-                return Expanded(
-                  child: Center(
-                    child: Text(
-                      d,
-                      style: GoogleFonts.inter(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: (d == 'S')
-                            ? const Color(0xFFFC5C82)
-                            : const Color(0xFF6E5E58),
-                      ),
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
-          const SizedBox(height: 8),
-
-          // Month grid (childAspectRatio: 0.78 gives ample vertical space to prevent bottom overflow)
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: daysInMonth + firstOffset,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 7,
-              mainAxisSpacing: 4,
-              crossAxisSpacing: 2,
-              childAspectRatio: 0.78,
-            ),
-            itemBuilder: (context, index) {
-              if (index < firstOffset) return const SizedBox.shrink();
-              final day = index - firstOffset + 1;
-              return _buildDayCell(day);
-            },
-          ),
-
-          const SizedBox(height: 14),
-          const Divider(height: 1, color: Color(0xFFF2E6E1)),
-          const SizedBox(height: 12),
-
-          // Legend inside the card
-          _buildCalendarLegend(),
-        ],
-      ),
-    );
-  }
-
-  // ─── Calendar Day Cell ────────────────────────────────────────────────────
-
-  Widget _buildDayCell(int day) {
-    final date = DateTime(_currentMonth.year, _currentMonth.month, day);
-    final dateStr =
-        "${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}";
-
-    bool isDateInLoggedCycle = false;
-    if (!_isPregnancyMode) {
-      for (var c in widget.state.cycles) {
-        if (c.startDate.isEmpty) continue;
-        final start = DateTime.tryParse(c.startDate);
-        if (start == null) continue;
-        final startN = DateTime(start.year, start.month, start.day);
-        final DateTime endN;
-        if (c.endDate != null && c.endDate!.isNotEmpty) {
-          final e = DateTime.tryParse(c.endDate!);
-          endN = e != null
-              ? DateTime(e.year, e.month, e.day)
-              : startN.add(
-                  Duration(
-                    days: widget.state.pLen > 0 ? widget.state.pLen - 1 : 4,
-                  ),
-                );
-        } else {
-          endN = startN.add(
-            Duration(days: widget.state.pLen > 0 ? widget.state.pLen - 1 : 4),
-          );
-        }
-        final nd = DateTime(date.year, date.month, date.day);
-        if (!nd.isBefore(startN) && !nd.isAfter(endN)) {
-          isDateInLoggedCycle = true;
-          break;
-        }
-      }
-    }
-
-    final dailyLog = widget.state.getDailyLog(dateStr);
-    final isLoggedPeriodDayFinal =
-        !_isPregnancyMode && (dailyLog.isPeriodDay || isDateInLoggedCycle);
-
-    FertilityPrediction? prediction;
-    try {
-      prediction = FertilityUtils.predictForDate(
-        date: date,
-        cycles: widget.state.cycles,
-        averageCycleLength: widget.state.cyLen > 0 ? widget.state.cyLen : 28,
-        averagePeriodLength: widget.state.pLen > 0 ? widget.state.pLen : 5,
-        isLoggedPeriodDay: isLoggedPeriodDayFinal,
-        pregnancyStartDate: widget.state.pregnancyStartDate,
-      );
-    } catch (_) {
-      // ignore prediction errors
-    }
-
-    Color bgColor = Colors.transparent;
-    Gradient? bgGradient;
-    Color textColor = const Color(0xFF2D1B14);
-    BoxBorder? border;
-    List<BoxShadow>? shadows;
-
-    final isToday =
-        date.year == DateTime.now().year &&
-        date.month == DateTime.now().month &&
-        date.day == DateTime.now().day;
-
-    final isLoggedPeriod =
-        prediction?.status == FertilityStatus.loggedPeriod ||
-        isLoggedPeriodDayFinal;
-    final isPredictedPeriod =
-        prediction?.status == FertilityStatus.predictedPeriod;
-    final isFertile = prediction?.status == FertilityStatus.high;
-    final isOvulation = prediction?.status == FertilityStatus.ovulation;
-    final cyLen = widget.state.cyLen > 0 ? widget.state.cyLen : 28;
-    final isPMS =
-        (prediction?.cycleDay ?? 0) > cyLen - 5 &&
-        (prediction?.cycleDay ?? 0) <= cyLen;
-
-    bool isIrregularPeriod = false;
-    if (!_isPregnancyMode) {
-      for (var c in widget.state.cycles) {
-        if (c.isIrregular == true && c.endDate != null) {
-          final cS = DateTime.tryParse(c.startDate);
-          final cE = DateTime.tryParse(c.endDate!);
-          if (cS != null &&
-              cE != null &&
-              !date.isBefore(cS) &&
-              !date.isAfter(cE)) {
-            isIrregularPeriod = true;
-            break;
-          }
-        }
-      }
-    }
-
-    if (!_isPregnancyMode) {
-      if (isOvulation) {
-        bgGradient = const LinearGradient(
-          colors: [Color(0xFFFF4081), Color(0xFFFF6E40)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        );
-        textColor = Colors.white;
-        shadows = [
-          BoxShadow(
-            color: const Color(0xFFFF4081).withValues(alpha: 0.35),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ];
-      } else if (isFertile) {
-        bgColor = const Color(0xFFFFF0F5);
-        textColor = const Color(0xFFFC5C82);
-        border = Border.all(color: const Color(0xFFFFC0D3), width: 1);
-      } else if (isLoggedPeriod) {
-        if (isIrregularPeriod) {
-          bgGradient = const LinearGradient(
-            colors: [Color(0xFFFFB067), Color(0xFFFF9233)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          );
-        } else {
-          bgGradient = const LinearGradient(
-            colors: [Color(0xFFFC5C82), Color(0xFFFF7597)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          );
-        }
-        textColor = Colors.white;
-        shadows = [
-          BoxShadow(
-            color:
-                (isIrregularPeriod
-                        ? const Color(0xFFFFB067)
-                        : const Color(0xFFFC5C82))
-                    .withValues(alpha: 0.3),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ];
-      } else if (isPredictedPeriod) {
-        bgColor = const Color(0xFFF4EDF9);
-        border = Border.all(
-          color: const Color(0xFFB07FD4).withValues(alpha: 0.8),
-          width: 1.5,
-        );
-        textColor = const Color(0xFF8A55C8);
-      } else if (isPMS) {
-        bgColor = const Color(0xFFFFF4F0);
-        textColor = const Color(0xFFE85D75);
-      }
-    } else {
-      if (prediction?.pregnancyWeek != null &&
-          prediction!.pregnancyWeek! >= 0) {
-        final isWeekStart =
-            widget.state.pregnancyStartDate != null &&
-            date.difference(widget.state.pregnancyStartDate!).inDays % 7 == 0;
-        bgColor = isWeekStart
-            ? const Color(0xFFB07FD4)
-            : const Color(0xFFF1E9FA);
-        if (isWeekStart) textColor = Colors.white;
-      }
-    }
-
-    if (isToday) {
-      border = Border.all(color: const Color(0xFFFC5C82), width: 2.0);
-    }
-
-    // Status icon
-    String statusIcon = '';
-    if (!_isPregnancyMode) {
-      if (isOvulation)
-        statusIcon = '🥚';
-      else if (isFertile)
-        statusIcon = '💗';
-      else if (isLoggedPeriod)
-        statusIcon = isIrregularPeriod ? '⚠️' : '🩸';
-      else if (isPMS)
-        statusIcon = '⚡';
-      else if (isPredictedPeriod)
-        statusIcon = '🩸';
-    } else if (prediction?.pregnancyWeek != null &&
-        prediction!.pregnancyWeek! >= 0) {
-      if (widget.state.pregnancyStartDate != null &&
-          date.difference(widget.state.pregnancyStartDate!).inDays % 7 == 0)
-        statusIcon = '👶';
-      else if (date.day % 14 == 0)
-        statusIcon = '🩺';
-    }
-
-    final hasLog =
-        dailyLog.medicines.isNotEmpty ||
-        (dailyLog.waterIntake != null && dailyLog.waterIntake! > 0) ||
-        dailyLog.mood != null ||
-        dailyLog.symptoms.isNotEmpty ||
-        dailyLog.notes.isNotEmpty;
-
-    return GestureDetector(
-      onTap: () {
-        if (!_isPregnancyMode && isLoggedPeriodDayFinal) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) =>
-                  PeriodSymptomLogScreen(state: widget.state, date: date),
-            ),
-          ).then((_) => setState(() {}));
-        } else {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) =>
-                  DayDetailsScreen(state: widget.state, dateStr: dateStr),
-            ),
-          ).then((_) => setState(() {}));
-        }
-      },
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Stack(
-              alignment: Alignment.center,
-              children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: bgGradient == null ? bgColor : null,
-                    gradient: bgGradient,
-                    borderRadius: BorderRadius.circular(10),
-                    border: border,
-                    boxShadow: shadows,
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    '$day',
-                    style: GoogleFonts.inter(
-                      fontSize: 12,
-                      fontWeight:
-                          (bgColor != Colors.transparent ||
-                              bgGradient != null ||
-                              isToday)
-                          ? FontWeight.bold
-                          : FontWeight.w500,
-                      color: textColor,
-                    ),
-                  ),
-                ),
-                if (hasLog)
-                  Positioned(
-                    top: 2,
-                    right: 2,
-                    child: Container(
-                      width: 5,
-                      height: 5,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFFC5C82),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-                if (widget.state.events.any((e) => e.event_date == dateStr))
-                  Positioned(
-                    top: 2,
-                    left: 2,
-                    child: Container(
-                      width: 5,
-                      height: 5,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFF09E54),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            if (statusIcon.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 1),
-                child: Text(
-                  statusIcon,
-                  style: GoogleFonts.inter(fontSize: 8),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ─── Calendar Legend ─────────────────────────────────────────────────────
-
-  Widget _buildCalendarLegend() {
-    if (_isPregnancyMode) {
-      return _legendRow([
-        _legendItem(
-          'Today',
-          border: Border.all(color: const Color(0xFFFC5C82), width: 2),
-        ),
-        _legendItem('Preg. day', color: const Color(0xFFF1E9FA)),
-        _legendItem('Week start', color: const Color(0xFFB07FD4)),
-      ]);
-    }
-    return Column(
-      children: [
-        _legendRow([
-          _legendItem(
-            'Today',
-            border: Border.all(color: const Color(0xFFFC5C82), width: 2),
-          ),
-          _legendItem('Ovulation', color: const Color(0xFFFF4081)),
-          _legendItem('Fertile', color: const Color(0xFFFFE4EC)),
-        ]),
-        const SizedBox(height: 6),
-        _legendRow([
-          _legendItem('Logged period', color: const Color(0xFFFC5C82)),
-          _legendItem(
-            'Predicted',
-            border: Border.all(
-              color: const Color(0xFFB07FD4).withValues(alpha: 0.8),
-              width: 1.5,
-            ),
-          ),
-          _legendItem('PMS', color: const Color(0xFFFFF4F0)),
-        ]),
-      ],
-    );
-  }
-
-  Widget _legendRow(List<Widget> items) {
-    return Wrap(
-      alignment: WrapAlignment.center,
-      spacing: 12,
-      runSpacing: 6,
-      children: items,
-    );
-  }
-
-  Widget _legendItem(String label, {Color? color, BoxBorder? border}) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 9,
-          height: 9,
-          decoration: BoxDecoration(
-            color: color ?? Colors.transparent,
-            shape: BoxShape.circle,
-            border: border,
-          ),
-        ),
-        const SizedBox(width: 4),
-        Text(
-          label,
-          style: GoogleFonts.inter(
-            fontSize: 10,
-            fontWeight: FontWeight.w500,
-            color: const Color(0xFF6E5E58),
-          ),
-        ),
-      ],
-    );
-  }
 
   // ─── Quick Actions ─────────────────────────────────────────────────────────
 

@@ -52,11 +52,7 @@ class PregnancyHeroHeader extends StatelessWidget {
           gradient: const LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFFB392F0),
-              Color(0xFF9672E4),
-              Color(0xFFFF7E98),
-            ],
+            colors: [Color(0xFFB392F0), Color(0xFF9672E4), Color(0xFFFF7E98)],
           ),
           boxShadow: [
             BoxShadow(
@@ -115,9 +111,7 @@ class PregnancyHeroHeader extends StatelessWidget {
                   /// Arc Painter for Curved Pregnancy Week Numbers
                   Positioned.fill(
                     child: CustomPaint(
-                      painter: _PregnancyArcPainter(
-                        currentWeek: week,
-                      ),
+                      painter: _PregnancyArcPainter(currentWeek: week),
                     ),
                   ),
 
@@ -126,7 +120,10 @@ class PregnancyHeroHeader extends StatelessWidget {
                     width: double.infinity,
                     height: 165,
                     margin: const EdgeInsets.symmetric(horizontal: 12),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFF6541D8),
                       borderRadius: const BorderRadius.vertical(
@@ -246,9 +243,7 @@ class PregnancyHeroHeader extends StatelessWidget {
 class _PregnancyArcPainter extends CustomPainter {
   final int currentWeek;
 
-  _PregnancyArcPainter({
-    required this.currentWeek,
-  });
+  _PregnancyArcPainter({required this.currentWeek});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -357,11 +352,7 @@ class PostpartumHeroHeader extends StatelessWidget {
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [
-                Color(0xFF91A6FF),
-                Color(0xFF788BFF),
-                Color(0xFF5F6FFF),
-              ],
+              colors: [Color(0xFF91A6FF), Color(0xFF788BFF), Color(0xFF5F6FFF)],
             ),
             borderRadius: BorderRadius.circular(24),
             boxShadow: [
@@ -379,7 +370,10 @@ class PostpartumHeroHeader extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.25),
                       borderRadius: BorderRadius.circular(12),

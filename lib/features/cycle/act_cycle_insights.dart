@@ -29,13 +29,68 @@ class CycleInsightsScreen extends StatefulWidget {
 
 enum _IllustrationStyle { moon, bloom, sun, leaf }
 
-class _CycleInsightsScreenState extends State<CycleInsightsScreen> {
-  // Assume a standard 28-day cycle for the journey / progress visuals.
+/// Every drawn motif used by `_IllustratedIcon` across the whole screen —
+/// mood, physical symptoms, the hero illustration, and the toolkit grid all
+/// pull from this single shared set so the whole page reads as one
+/// consistent illustration system instead of mixed emoji/system icons.
+enum _Motif {
+  cramp,
+  backPain,
+  tenderness,
+  fatigue,
+  bloating,
+  acne,
+  headache,
+  cravings,
+  glow,
+  resilience,
+  digestion,
+  libido,
+  moonRest,
+  leafCalm,
+  sunBurst,
+  sparkle,
+  waterDrop,
+  bolt,
+  heart,
+  journal,
+  breath,
+  meal,
+}
+
+class _CycleInsightsScreenState extends State<CycleInsightsScreen>
+    with TickerProviderStateMixin {
   static const int _cycleLength = 28;
 
-  // Phase Data mapped from the educational guide, extended with the
-  // extra bits the visual design needs (gauge %, chips, hormone note,
-  // illustration style).
+  late final AnimationController _entranceController;
+  late final AnimationController _floatController;
+  late final AnimationController _pulseController;
+
+  @override
+  void initState() {
+    super.initState();
+    _entranceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..forward();
+    _floatController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 4200),
+    )..repeat();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _entranceController.dispose();
+    _floatController.dispose();
+    _pulseController.dispose();
+    super.dispose();
+  }
+
   final Map<String, Map<String, dynamic>> _phaseData = {
     'menstruation': {
       'title': 'The Menstrual Phase',
@@ -64,6 +119,12 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen> {
           "Estrogen and progesterone are both at their lowest — that drop is what triggers your period.",
       'journeyGroup': 0,
       'illustrationStyle': _IllustrationStyle.moon,
+      'moodMotifs': [_Motif.fatigue, _Motif.moonRest, _Motif.breath],
+      'physicalIcons': [
+        {'motif': _Motif.cramp, 'label': 'Cramping'},
+        {'motif': _Motif.backPain, 'label': 'Lower Back'},
+        {'motif': _Motif.tenderness, 'label': 'Tenderness'},
+      ],
     },
     'follicular phase': {
       'title': 'The Follicular Phase',
@@ -92,6 +153,12 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen> {
           "Estrogen is beginning to rise, helping improve energy, focus, and mood while preparing your body for ovulation.",
       'journeyGroup': 1,
       'illustrationStyle': _IllustrationStyle.bloom,
+      'moodMotifs': [_Motif.sparkle, _Motif.leafCalm, _Motif.glow],
+      'physicalIcons': [
+        {'motif': _Motif.glow, 'label': 'Clearer Skin'},
+        {'motif': _Motif.resilience, 'label': 'Resilience'},
+        {'motif': _Motif.bolt, 'label': 'Strength'},
+      ],
     },
     'ovulation': {
       'title': 'The Ovulation Phase',
@@ -119,6 +186,12 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen> {
           "Estrogen has peaked and triggered an LH surge — this is your fertile window.",
       'journeyGroup': 2,
       'illustrationStyle': _IllustrationStyle.sun,
+      'moodMotifs': [_Motif.sparkle, _Motif.heart, _Motif.sunBurst],
+      'physicalIcons': [
+        {'motif': _Motif.libido, 'label': 'Libido Up'},
+        {'motif': _Motif.waterDrop, 'label': 'Fertile Signs'},
+        {'motif': _Motif.sunBurst, 'label': 'Peak Glow'},
+      ],
     },
     'luteal phase': {
       'title': 'The Luteal Phase',
@@ -148,6 +221,12 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen> {
           "Progesterone rises to stabilize the uterine lining, then falls sharply if you don't conceive.",
       'journeyGroup': 3,
       'illustrationStyle': _IllustrationStyle.leaf,
+      'moodMotifs': [_Motif.fatigue, _Motif.breath, _Motif.tenderness],
+      'physicalIcons': [
+        {'motif': _Motif.bloating, 'label': 'Bloating'},
+        {'motif': _Motif.tenderness, 'label': 'Tenderness'},
+        {'motif': _Motif.headache, 'label': 'Headaches'},
+      ],
     },
     'early luteal phase': {
       'title': 'The Early Luteal Phase',
@@ -176,6 +255,12 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen> {
           "Progesterone is climbing, gently settling your energy and mood inward.",
       'journeyGroup': 3,
       'illustrationStyle': _IllustrationStyle.leaf,
+      'moodMotifs': [_Motif.leafCalm, _Motif.journal, _Motif.breath],
+      'physicalIcons': [
+        {'motif': _Motif.digestion, 'label': 'Digestion Shift'},
+        {'motif': _Motif.tenderness, 'label': 'Tenderness Begins'},
+        {'motif': _Motif.leafCalm, 'label': 'Grounding'},
+      ],
     },
     'late luteal phase': {
       'title': 'The Late Luteal Phase',
@@ -203,6 +288,12 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen> {
           "Progesterone drops sharply now, which is what brings on PMS symptoms.",
       'journeyGroup': 3,
       'illustrationStyle': _IllustrationStyle.leaf,
+      'moodMotifs': [_Motif.fatigue, _Motif.moonRest, _Motif.tenderness],
+      'physicalIcons': [
+        {'motif': _Motif.bloating, 'label': 'Bloating'},
+        {'motif': _Motif.acne, 'label': 'Breakouts'},
+        {'motif': _Motif.cravings, 'label': 'Cravings'},
+      ],
     },
   };
 
@@ -232,6 +323,12 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen> {
       'hormoneNote': "Every cycle is a little different — tune in today.",
       'journeyGroup': 0,
       'illustrationStyle': _IllustrationStyle.bloom,
+      'moodMotifs': [_Motif.leafCalm, _Motif.heart, _Motif.sunBurst],
+      'physicalIcons': [
+        {'motif': _Motif.breath, 'label': 'Listen In'},
+        {'motif': _Motif.heart, 'label': 'Self Care'},
+        {'motif': _Motif.waterDrop, 'label': 'Stay Hydrated'},
+      ],
     };
   }
 
@@ -264,13 +361,10 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen> {
               const SizedBox(height: 24),
               Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: data['accent'].withOpacity(0.1),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Text("🥗", style: TextStyle(fontSize: 24)),
+                  _IllustratedIcon(
+                    motif: _Motif.meal,
+                    color: data['accent'],
+                    size: 48,
                   ),
                   const SizedBox(width: 16),
                   Expanded(
@@ -350,42 +444,77 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen> {
             children: [
               _buildTopBar(context),
               const SizedBox(height: 20),
-              _buildHeroCard(
-                context,
-                data,
-                gradient,
-                accent,
-                fertilityLabel,
-                nextPeriodIn,
+              _FadeSlideIn(
+                controller: _entranceController,
+                start: 0.0,
+                end: 0.45,
+                child: _buildHeroCard(
+                  context,
+                  data,
+                  gradient,
+                  accent,
+                  fertilityLabel,
+                  nextPeriodIn,
+                ),
               ),
               const SizedBox(height: 32),
-              _sectionHeader(
-                "How You Might Feel",
-                Icons.favorite_rounded,
-                const Color(0xFFCB6FA9),
-                "Insights based on your current phase",
+              _FadeSlideIn(
+                controller: _entranceController,
+                start: 0.1,
+                end: 0.55,
+                child: _sectionHeader(
+                  "How You Might Feel",
+                  Icons.favorite_rounded,
+                  const Color(0xFFCB6FA9),
+                  "Insights based on your current phase",
+                ),
               ),
               const SizedBox(height: 16),
-              _buildFeelSection(data),
+              _FadeSlideIn(
+                controller: _entranceController,
+                start: 0.15,
+                end: 0.6,
+                child: _buildFeelSection(data),
+              ),
               const SizedBox(height: 32),
-              _sectionHeader(
-                "What's Happening Inside",
-                Icons.biotech_rounded,
-                const Color(0xFF7B5EA7),
-                "A quick look at your body's inner world",
+              _FadeSlideIn(
+                controller: _entranceController,
+                start: 0.25,
+                end: 0.7,
+                child: _sectionHeader(
+                  "What's Happening Inside",
+                  Icons.biotech_rounded,
+                  const Color(0xFF7B5EA7),
+                  "A quick look at your body's inner world",
+                ),
               ),
               const SizedBox(height: 16),
-              _buildInsideSection(data, progressPercent, nextPeriodIn),
+              _FadeSlideIn(
+                controller: _entranceController,
+                start: 0.3,
+                end: 0.75,
+                child: _buildInsideSection(data, progressPercent, nextPeriodIn),
+              ),
               _buildRecommendedYoga(data['title']),
               const SizedBox(height: 32),
-              _sectionHeader(
-                "Your Toolkit",
-                Icons.auto_awesome_rounded,
-                const Color(0xFFE07A3E),
-                "Resources to support you every day",
+              _FadeSlideIn(
+                controller: _entranceController,
+                start: 0.4,
+                end: 0.85,
+                child: _sectionHeader(
+                  "Your Toolkit",
+                  Icons.auto_awesome_rounded,
+                  const Color(0xFFE07A3E),
+                  "Resources to support you every day",
+                ),
               ),
               const SizedBox(height: 16),
-              _buildToolkitGrid(context, data),
+              _FadeSlideIn(
+                controller: _entranceController,
+                start: 0.45,
+                end: 0.95,
+                child: _buildToolkitGrid(context, data),
+              ),
               const SizedBox(height: 24),
               _buildFooterNote(),
             ],
@@ -546,6 +675,7 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen> {
                       child: _HeroIllustration(
                         accent: accent,
                         style: data['illustrationStyle'],
+                        floatAnimation: _floatController,
                       ),
                     ),
                   ],
@@ -554,32 +684,47 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: _heroChip(
-                        icon: Icons.calendar_today_rounded,
-                        iconColor: accent,
-                        label: "Today · Day ${widget.dayNumber}",
-                        value: data['title'].toString().replaceFirst(
-                          'The ',
-                          '',
+                      child: _FadeSlideIn(
+                        controller: _entranceController,
+                        start: 0.15,
+                        end: 0.5,
+                        child: _heroChip(
+                          icon: Icons.calendar_today_rounded,
+                          iconColor: accent,
+                          label: "Today · Day ${widget.dayNumber}",
+                          value: data['title'].toString().replaceFirst(
+                            'The ',
+                            '',
+                          ),
                         ),
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: _heroChip(
-                        icon: Icons.favorite_rounded,
-                        iconColor: const Color(0xFF7B5EA7),
-                        label: "Fertility Chance",
-                        value: fertilityLabel,
+                      child: _FadeSlideIn(
+                        controller: _entranceController,
+                        start: 0.22,
+                        end: 0.57,
+                        child: _heroChip(
+                          icon: Icons.favorite_rounded,
+                          iconColor: const Color(0xFF7B5EA7),
+                          label: "Fertility Chance",
+                          value: fertilityLabel,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: _heroChip(
-                        icon: Icons.water_drop_rounded,
-                        iconColor: const Color(0xFFE85D75),
-                        label: "Next Period In",
-                        value: "$nextPeriodIn days",
+                      child: _FadeSlideIn(
+                        controller: _entranceController,
+                        start: 0.29,
+                        end: 0.64,
+                        child: _heroChip(
+                          icon: Icons.water_drop_rounded,
+                          iconColor: const Color(0xFFE85D75),
+                          label: "Next Period In",
+                          value: "$nextPeriodIn days",
+                        ),
                       ),
                     ),
                   ],
@@ -688,6 +833,10 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen> {
   // "How You Might Feel" section — 2 cards on row one, 1 full-width below
   // ---------------------------------------------------------------------
   Widget _buildFeelSection(Map<String, dynamic> data) {
+    final List<_Motif> moodMotifs = List<_Motif>.from(data['moodMotifs']);
+    final List<Map<String, dynamic>> physicalIcons =
+        List<Map<String, dynamic>>.from(data['physicalIcons']);
+
     return Column(
       children: [
         IntrinsicHeight(
@@ -701,9 +850,10 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen> {
                   description: data['energy'],
                   chipLabel: data['energyChip'],
                   baseColor: const Color(0xFFF2895A),
-                  visual: _GaugeVisual(
+                  visual: _EnergyMeter(
                     percent: data['energyPercent'],
                     color: const Color(0xFFF2895A),
+                    pulse: _pulseController,
                   ),
                   chipIcon: Icons.bolt_rounded,
                 ),
@@ -716,7 +866,11 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen> {
                   description: data['mood'],
                   chipLabel: data['moodChip'],
                   baseColor: const Color(0xFFCB6FA9),
-                  visual: const _DotWaveVisual(),
+                  visual: _MoodIllustrationRow(
+                    motifs: moodMotifs,
+                    color: const Color(0xFFCB6FA9),
+                    floatAnimation: _floatController,
+                  ),
                   chipIcon: Icons.favorite_rounded,
                 ),
               ),
@@ -730,7 +884,16 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen> {
           description: data['physical'],
           chipLabel: data['physicalChip'],
           baseColor: const Color(0xFF3F9E96),
-          visual: const _WaveVisual(),
+          visual: _PulseMotif(
+            motif: physicalIcons.first['motif'] as _Motif,
+            color: const Color(0xFF3F9E96),
+            pulse: _pulseController,
+          ),
+          footer: _PhysicalIconGrid(
+            items: physicalIcons,
+            color: const Color(0xFF3F9E96),
+            entrance: _entranceController,
+          ),
           chipIcon: Icons.eco_rounded,
           wide: true,
         ),
@@ -846,10 +1009,10 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              const SizedBox(
+              SizedBox(
                 height: 100,
                 width: double.infinity,
-                child: _HormoneChart(),
+                child: _HormoneChart(pulse: _pulseController),
               ),
               const SizedBox(height: 10),
               Row(
@@ -913,7 +1076,7 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen> {
         title: "Move With\nYour Body",
         description:
             "Choose workouts designed for your current hormone levels and energy.",
-        icon: Icons.directions_run_rounded,
+        motif: _Motif.resilience,
         color: const Color(0xFF6BAA5C),
         buttonLabel: "Explore Yoga",
         onTap: () {
@@ -929,7 +1092,7 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen> {
         title: "Fuel Your\nCycle",
         description:
             "Foods rich in iron, magnesium, and healthy fats can help reduce symptoms and improve recovery.",
-        icon: Icons.restaurant_rounded,
+        motif: _Motif.meal,
         color: const Color(0xFFE07A3E),
         buttonLabel: "View Nutrition",
         onTap: () => _showNutritionSheet(context, data),
@@ -938,7 +1101,7 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen> {
         title: "Reflect\nToday",
         description:
             "Track your mood, symptoms, and thoughts to better understand your cycle over time.",
-        icon: Icons.menu_book_rounded,
+        motif: _Motif.journal,
         color: const Color(0xFF7B5EA7),
         buttonLabel: "Open Journal",
         onTap: () {
@@ -954,7 +1117,7 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen> {
         title: "Self-Care\nIdeas",
         description:
             "Simple activities designed to help you feel calmer, more rested, and emotionally balanced.",
-        icon: Icons.favorite_rounded,
+        motif: _Motif.heart,
         color: const Color(0xFF4A76D4),
         buttonLabel: "View Tips",
         onTap: () => _showComingSoon(context, "Self-care tips"),
@@ -963,7 +1126,7 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen> {
         title: "Take a Deep\nBreath",
         description:
             "2-minute guided breathing exercises to reduce stress and improve relaxation.",
-        icon: Icons.self_improvement_rounded,
+        motif: _Motif.breath,
         color: const Color(0xFF9B7FD4),
         buttonLabel: "Start Exercise",
         onTap: () => _showComingSoon(context, "Breathing exercises"),
@@ -971,7 +1134,7 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen> {
       _ToolkitItem(
         title: "Stay\nHydrated",
         description: "Hydration supports hormone balance and reduces fatigue.",
-        icon: Icons.water_drop_rounded,
+        motif: _Motif.waterDrop,
         color: const Color(0xFF3FA9B0),
         buttonLabel: "Track Water",
         onTap: () => _showComingSoon(context, "Water tracking"),
@@ -988,96 +1151,7 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen> {
         mainAxisSpacing: 12,
         childAspectRatio: 0.92,
       ),
-      itemBuilder: (context, index) => _buildToolkitCard(items[index]),
-    );
-  }
-
-  Widget _buildToolkitCard(_ToolkitItem item) {
-    return GestureDetector(
-      onTap: item.onTap,
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: item.color.withOpacity(0.07),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: item.color.withOpacity(0.15)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: item.color.withOpacity(0.2),
-                    blurRadius: 6,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: Icon(item.icon, size: 16, color: item.color),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              item.title,
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 14.5,
-                height: 1.15,
-                color: BloomColors.textDark,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Expanded(
-              child: Text(
-                item.description,
-                style: TextStyle(
-                  fontSize: 10.5,
-                  height: 1.3,
-                  color: Colors.grey.shade600,
-                ),
-                maxLines: 4,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              decoration: BoxDecoration(
-                color: item.color,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Flexible(
-                    child: Text(
-                      item.buttonLabel,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  const Icon(
-                    Icons.arrow_forward_rounded,
-                    size: 12,
-                    color: Colors.white,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
+      itemBuilder: (context, index) => _ToolkitCard(item: items[index]),
     );
   }
 
@@ -1237,7 +1311,7 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen> {
 class _ToolkitItem {
   final String title;
   final String description;
-  final IconData icon;
+  final _Motif motif;
   final Color color;
   final String buttonLabel;
   final VoidCallback onTap;
@@ -1245,34 +1319,444 @@ class _ToolkitItem {
   _ToolkitItem({
     required this.title,
     required this.description,
-    required this.icon,
+    required this.motif,
     required this.color,
     required this.buttonLabel,
     required this.onTap,
   });
 }
 
-/// Creative, phase-specific hero illustration. Each cycle "season" gets its
-/// own icon + hand-drawn decorative motif instead of one generic icon:
-///  - Menstrual  → crescent moon + soft stars (Winter / rest)
-///  - Follicular → blossom + drifting petals (Spring / growth)
-///  - Ovulation   → sun + radiating rays (Summer / peak energy)
-///  - Luteal      → tree + falling leaves (Autumn / wind-down)
+/// Fades in and slides up a child, driven by a shared entrance controller
+/// and an `Interval` so sections can stagger in one after another instead
+/// of all popping in at once.
+class _FadeSlideIn extends StatelessWidget {
+  final Animation<double> controller;
+  final double start;
+  final double end;
+  final Widget child;
+
+  const _FadeSlideIn({
+    required this.controller,
+    required this.child,
+    this.start = 0.0,
+    this.end = 1.0,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final curved = CurvedAnimation(
+      parent: controller,
+      curve: Interval(start, end, curve: Curves.easeOutCubic),
+    );
+    return AnimatedBuilder(
+      animation: curved,
+      child: child,
+      builder: (context, child) {
+        return Opacity(
+          opacity: curved.value.clamp(0.0, 1.0),
+          child: Transform.translate(
+            offset: Offset(0, (1 - curved.value) * 22),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// ---------------------------------------------------------------------
+/// Illustrated icon system — a soft gradient blob badge with a small
+/// hand-drawn motif inside. Used for mood, physical symptoms, the hero
+/// illustration, and the toolkit grid so the whole page shares one
+/// consistent illustration language instead of mixed emoji/system icons.
+/// ---------------------------------------------------------------------
+class _IllustratedIcon extends StatelessWidget {
+  final _Motif motif;
+  final Color color;
+  final double size;
+  const _IllustratedIcon({
+    required this.motif,
+    required this.color,
+    this.size = 44,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(
+          colors: [color.withOpacity(0.24), color.withOpacity(0.1)],
+        ),
+      ),
+      padding: EdgeInsets.all(size * 0.24),
+      child: CustomPaint(
+        painter: _MotifPainter(motif: motif, color: color),
+      ),
+    );
+  }
+}
+
+class _MotifPainter extends CustomPainter {
+  final _Motif motif;
+  final Color color;
+  _MotifPainter({required this.motif, required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.width * 0.11
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final fill = Paint()..color = color;
+    final w = size.width;
+    final h = size.height;
+    final c = Offset(w / 2, h / 2);
+
+    switch (motif) {
+      case _Motif.cramp:
+        final path = Path()
+          ..moveTo(0, h * 0.5)
+          ..lineTo(w * 0.2, h * 0.25)
+          ..lineTo(w * 0.4, h * 0.7)
+          ..lineTo(w * 0.6, h * 0.25)
+          ..lineTo(w * 0.8, h * 0.7)
+          ..lineTo(w, h * 0.5);
+        canvas.drawPath(path, stroke);
+        break;
+
+      case _Motif.backPain:
+        final path = Path();
+        for (double t = 0; t <= 1; t += 0.02) {
+          final angle = t * math.pi * 3.2;
+          final r = (w * 0.42) * (1 - t * 0.85);
+          final x = c.dx + r * math.cos(angle);
+          final y = c.dy + r * math.sin(angle);
+          if (t == 0) {
+            path.moveTo(x, y);
+          } else {
+            path.lineTo(x, y);
+          }
+        }
+        canvas.drawPath(path, stroke);
+        break;
+
+      case _Motif.tenderness:
+      case _Motif.heart:
+        _drawHeart(canvas, c, w * 0.34, fill);
+        break;
+
+      case _Motif.fatigue:
+        final eye = Path()
+          ..moveTo(w * 0.15, h * 0.55)
+          ..quadraticBezierTo(w * 0.28, h * 0.4, w * 0.4, h * 0.55);
+        canvas.drawPath(eye, stroke);
+        final zPaint = Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = size.width * 0.09
+          ..strokeCap = StrokeCap.round;
+        final zPath = Path()
+          ..moveTo(w * 0.58, h * 0.3)
+          ..lineTo(w * 0.82, h * 0.3)
+          ..lineTo(w * 0.58, h * 0.55)
+          ..lineTo(w * 0.82, h * 0.55);
+        canvas.drawPath(zPath, zPaint);
+        break;
+
+      case _Motif.bloating:
+        final rect = Rect.fromCenter(
+          center: c,
+          width: w * 0.7,
+          height: h * 0.7,
+        );
+        canvas.drawArc(rect, math.pi * 0.15, math.pi * 1.7, false, stroke);
+        final wave = Path()
+          ..moveTo(w * 0.25, h * 0.55)
+          ..quadraticBezierTo(w * 0.4, h * 0.4, w * 0.5, h * 0.55)
+          ..quadraticBezierTo(w * 0.6, h * 0.7, w * 0.75, h * 0.55);
+        canvas.drawPath(wave, stroke);
+        break;
+
+      case _Motif.acne:
+        final dots = [
+          Offset(w * 0.35, h * 0.35),
+          Offset(w * 0.62, h * 0.3),
+          Offset(w * 0.45, h * 0.6),
+          Offset(w * 0.68, h * 0.62),
+        ];
+        for (final d in dots) {
+          canvas.drawCircle(d, w * 0.06, fill);
+        }
+        break;
+
+      case _Motif.headache:
+        canvas.drawCircle(c, w * 0.36, stroke);
+        _drawBolt(canvas, size, fill);
+        break;
+
+      case _Motif.cravings:
+        final base = Path()
+          ..addOval(Rect.fromCircle(center: c, radius: w * 0.32));
+        final bite = Path()
+          ..addOval(
+            Rect.fromCircle(
+              center: Offset(c.dx + w * 0.26, c.dy - h * 0.2),
+              radius: w * 0.16,
+            ),
+          );
+        final result = Path.combine(PathOperation.difference, base, bite);
+        canvas.drawPath(result, fill);
+        break;
+
+      case _Motif.glow:
+      case _Motif.sunBurst:
+        canvas.drawCircle(c, w * 0.2, fill);
+        for (int i = 0; i < 8; i++) {
+          final angle = (i / 8) * 2 * math.pi;
+          final start = Offset(
+            c.dx + w * 0.3 * math.cos(angle),
+            c.dy + w * 0.3 * math.sin(angle),
+          );
+          final end = Offset(
+            c.dx + w * 0.44 * math.cos(angle),
+            c.dy + w * 0.44 * math.sin(angle),
+          );
+          canvas.drawLine(start, end, stroke);
+        }
+        break;
+
+      case _Motif.resilience:
+        final path = Path()
+          ..moveTo(w * 0.15, h * 0.7)
+          ..lineTo(w * 0.4, h * 0.35)
+          ..lineTo(w * 0.55, h * 0.55)
+          ..lineTo(w * 0.85, h * 0.25);
+        canvas.drawPath(path, stroke);
+        break;
+
+      case _Motif.digestion:
+        final path = Path()
+          ..moveTo(w * 0.15, h * 0.5)
+          ..quadraticBezierTo(w * 0.35, h * 0.3, w * 0.5, h * 0.5)
+          ..quadraticBezierTo(w * 0.65, h * 0.7, w * 0.85, h * 0.5);
+        canvas.drawPath(path, stroke);
+        _drawArrowHead(canvas, Offset(w * 0.85, h * 0.5), w * 0.08, fill);
+        break;
+
+      case _Motif.libido:
+        _drawHeart(
+          canvas,
+          Offset(c.dx - w * 0.1, c.dy + h * 0.02),
+          w * 0.2,
+          fill,
+        );
+        _drawHeart(
+          canvas,
+          Offset(c.dx + w * 0.14, c.dy - h * 0.06),
+          w * 0.2,
+          Paint()..color = color.withOpacity(0.55),
+        );
+        break;
+
+      case _Motif.moonRest:
+        final outer = Path()
+          ..addOval(Rect.fromCircle(center: c, radius: w * 0.32));
+        final innerCircle = Path()
+          ..addOval(
+            Rect.fromCircle(
+              center: Offset(c.dx + w * 0.14, c.dy - h * 0.05),
+              radius: w * 0.28,
+            ),
+          );
+        final moon = Path.combine(PathOperation.difference, outer, innerCircle);
+        canvas.drawPath(moon, fill);
+        break;
+
+      case _Motif.leafCalm:
+        final leaf = Path()
+          ..moveTo(c.dx, h * 0.78)
+          ..quadraticBezierTo(w * 0.15, h * 0.4, c.dx, h * 0.2)
+          ..quadraticBezierTo(w * 0.85, h * 0.4, c.dx, h * 0.78)
+          ..close();
+        canvas.drawPath(leaf, fill);
+        canvas.drawLine(
+          Offset(c.dx, h * 0.75),
+          Offset(c.dx, h * 0.28),
+          Paint()
+            ..color = Colors.white.withOpacity(0.6)
+            ..strokeWidth = w * 0.03,
+        );
+        break;
+
+      case _Motif.sparkle:
+        _drawStar4(canvas, c, w * 0.34, fill);
+        break;
+
+      case _Motif.waterDrop:
+        final drop = Path()
+          ..moveTo(c.dx, h * 0.18)
+          ..quadraticBezierTo(w * 0.82, h * 0.55, c.dx, h * 0.85)
+          ..quadraticBezierTo(w * 0.18, h * 0.55, c.dx, h * 0.18)
+          ..close();
+        canvas.drawPath(drop, fill);
+        break;
+
+      case _Motif.bolt:
+        _drawBolt(canvas, size, fill);
+        break;
+
+      case _Motif.journal:
+        final rect = RRect.fromRectAndRadius(
+          Rect.fromCenter(center: c, width: w * 0.56, height: h * 0.7),
+          Radius.circular(w * 0.06),
+        );
+        canvas.drawRRect(rect, stroke);
+        canvas.drawLine(
+          Offset(w * 0.36, h * 0.42),
+          Offset(w * 0.64, h * 0.42),
+          stroke,
+        );
+        canvas.drawLine(
+          Offset(w * 0.36, h * 0.56),
+          Offset(w * 0.58, h * 0.56),
+          stroke,
+        );
+        break;
+
+      case _Motif.breath:
+        canvas.drawCircle(c, w * 0.2, stroke);
+        canvas.drawCircle(
+          c,
+          w * 0.32,
+          Paint()
+            ..color = color.withOpacity(0.35)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = w * 0.05,
+        );
+        break;
+
+      case _Motif.meal:
+        final bowl = Path()
+          ..moveTo(w * 0.2, h * 0.55)
+          ..quadraticBezierTo(w * 0.5, h * 0.85, w * 0.8, h * 0.55)
+          ..lineTo(w * 0.72, h * 0.55)
+          ..quadraticBezierTo(w * 0.5, h * 0.72, w * 0.28, h * 0.55)
+          ..close();
+        canvas.drawPath(bowl, fill);
+        final steam1 = Path()
+          ..moveTo(w * 0.4, h * 0.42)
+          ..quadraticBezierTo(w * 0.34, h * 0.28, w * 0.42, h * 0.16);
+        final steam2 = Path()
+          ..moveTo(w * 0.58, h * 0.42)
+          ..quadraticBezierTo(w * 0.64, h * 0.28, w * 0.56, h * 0.16);
+        canvas.drawPath(steam1, stroke);
+        canvas.drawPath(steam2, stroke);
+        break;
+    }
+  }
+
+  void _drawHeart(Canvas canvas, Offset center, double r, Paint paint) {
+    final path = Path();
+    path.moveTo(center.dx, center.dy + r * 0.6);
+    path.cubicTo(
+      center.dx - r * 1.3,
+      center.dy - r * 0.4,
+      center.dx - r * 0.4,
+      center.dy - r * 1.2,
+      center.dx,
+      center.dy - r * 0.4,
+    );
+    path.cubicTo(
+      center.dx + r * 0.4,
+      center.dy - r * 1.2,
+      center.dx + r * 1.3,
+      center.dy - r * 0.4,
+      center.dx,
+      center.dy + r * 0.6,
+    );
+    path.close();
+    canvas.drawPath(path, paint);
+  }
+
+  void _drawStar4(Canvas canvas, Offset center, double r, Paint paint) {
+    final path = Path();
+    for (int i = 0; i < 4; i++) {
+      final angle = i * math.pi / 2;
+      final outer = Offset(
+        center.dx + r * math.cos(angle),
+        center.dy + r * math.sin(angle),
+      );
+      final innerAngle = angle + math.pi / 4;
+      final inner = Offset(
+        center.dx + r * 0.35 * math.cos(innerAngle),
+        center.dy + r * 0.35 * math.sin(innerAngle),
+      );
+      if (i == 0) {
+        path.moveTo(outer.dx, outer.dy);
+      } else {
+        path.lineTo(outer.dx, outer.dy);
+      }
+      path.lineTo(inner.dx, inner.dy);
+    }
+    path.close();
+    canvas.drawPath(path, paint);
+  }
+
+  void _drawBolt(Canvas canvas, Size size, Paint paint) {
+    final w = size.width, h = size.height;
+    final path = Path()
+      ..moveTo(w * 0.55, h * 0.15)
+      ..lineTo(w * 0.3, h * 0.55)
+      ..lineTo(w * 0.46, h * 0.55)
+      ..lineTo(w * 0.4, h * 0.85)
+      ..lineTo(w * 0.68, h * 0.42)
+      ..lineTo(w * 0.5, h * 0.42)
+      ..close();
+    canvas.drawPath(path, paint);
+  }
+
+  void _drawArrowHead(Canvas canvas, Offset tip, double size, Paint paint) {
+    final path = Path()
+      ..moveTo(tip.dx, tip.dy)
+      ..lineTo(tip.dx - size, tip.dy - size * 0.7)
+      ..lineTo(tip.dx - size * 0.5, tip.dy + size * 0.2)
+      ..close();
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _MotifPainter oldDelegate) =>
+      oldDelegate.motif != motif || oldDelegate.color != color;
+}
+
+/// Creative, phase-specific hero illustration — the center icon is now one
+/// of the illustrated motifs (moon / bloom / sun / leaf), and the whole
+/// thing floats and gently rocks instead of sitting static.
 class _HeroIllustration extends StatelessWidget {
   final Color accent;
   final _IllustrationStyle style;
-  const _HeroIllustration({required this.accent, required this.style});
+  final Animation<double> floatAnimation;
+  const _HeroIllustration({
+    required this.accent,
+    required this.style,
+    required this.floatAnimation,
+  });
 
-  IconData get _centerIcon {
+  _Motif get _centerMotif {
     switch (style) {
       case _IllustrationStyle.moon:
-        return Icons.nightlight_round;
+        return _Motif.moonRest;
       case _IllustrationStyle.bloom:
-        return Icons.local_florist_rounded;
+        return _Motif.sparkle;
       case _IllustrationStyle.sun:
-        return Icons.wb_sunny_rounded;
+        return _Motif.sunBurst;
       case _IllustrationStyle.leaf:
-        return Icons.park_rounded;
+        return _Motif.leafCalm;
     }
   }
 
@@ -1280,21 +1764,33 @@ class _HeroIllustration extends StatelessWidget {
   Widget build(BuildContext context) {
     return AspectRatio(
       aspectRatio: 1,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Container(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.white.withOpacity(0.35),
+      child: AnimatedBuilder(
+        animation: floatAnimation,
+        builder: (context, child) {
+          final t = floatAnimation.value * 2 * math.pi;
+          final dy = math.sin(t) * 4;
+          final rot = math.sin(t) * 0.045;
+          return Transform.translate(
+            offset: Offset(0, dy),
+            child: Transform.rotate(angle: rot, child: child),
+          );
+        },
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withOpacity(0.35),
+              ),
             ),
-          ),
-          CustomPaint(
-            size: Size.infinite,
-            painter: _IllustrationMotifPainter(style: style, color: accent),
-          ),
-          Icon(_centerIcon, size: 50, color: accent.withOpacity(0.9)),
-        ],
+            CustomPaint(
+              size: Size.infinite,
+              painter: _IllustrationMotifPainter(style: style, color: accent),
+            ),
+            _IllustratedIcon(motif: _centerMotif, color: accent, size: 66),
+          ],
+        ),
       ),
     );
   }
@@ -1425,7 +1921,8 @@ class _IllustrationMotifPainter extends CustomPainter {
 
 /// A single "how you might feel" card with a small decorative visual,
 /// a description, and a pill chip. Supports a `wide` (full-width, horizontal
-/// layout) variant for the standalone third card in the 2-then-1 grid.
+/// layout) variant, plus an optional `footer` row shown under the chip
+/// (used by the Physical card for its illustrated symptom icons).
 class _FeelCard extends StatelessWidget {
   final String label;
   final String title;
@@ -1435,6 +1932,7 @@ class _FeelCard extends StatelessWidget {
   final Widget visual;
   final IconData chipIcon;
   final bool wide;
+  final Widget? footer;
 
   const _FeelCard({
     required this.label,
@@ -1445,6 +1943,7 @@ class _FeelCard extends StatelessWidget {
     required this.visual,
     required this.chipIcon,
     this.wide = false,
+    this.footer,
   });
 
   @override
@@ -1504,34 +2003,40 @@ class _FeelCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(24),
           border: Border.all(color: baseColor.withOpacity(0.15)),
         ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(width: 76, height: 76, child: visual),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  labelText,
-                  const SizedBox(height: 4),
-                  titleText,
-                  const SizedBox(height: 4),
-                  Text(
-                    description,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      height: 1.35,
-                      color: Colors.grey.shade600,
-                    ),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                SizedBox(width: 56, height: 56, child: visual),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      labelText,
+                      const SizedBox(height: 4),
+                      titleText,
+                      const SizedBox(height: 4),
+                      Text(
+                        description,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          height: 1.35,
+                          color: Colors.grey.shade600,
+                        ),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 8),
+                      chip,
+                    ],
                   ),
-                  const SizedBox(height: 8),
-                  chip,
-                ],
-              ),
+                ),
+              ],
             ),
+            if (footer != null) ...[const SizedBox(height: 14), footer!],
           ],
         ),
       );
@@ -1571,168 +2076,215 @@ class _FeelCard extends StatelessWidget {
   }
 }
 
-/// Circular dial visual used for the Energy card.
-class _GaugeVisual extends StatelessWidget {
+/// Energy visual: five lightning-bolt bars that light up in sequence based
+/// on the energy percent (like a signal-strength meter), each popping in
+/// with its own delay, plus a gently pulsing percentage readout.
+class _EnergyMeter extends StatelessWidget {
   final double percent;
   final Color color;
-  const _GaugeVisual({required this.percent, required this.color});
+  final Animation<double> pulse;
+  const _EnergyMeter({
+    required this.percent,
+    required this.color,
+    required this.pulse,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      painter: _GaugePainter(percent: percent, color: color),
-      child: Center(
-        child: Text(
-          "${(percent * 100).round()}%",
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
+    final lit = (percent * 5).clamp(0, 5).round();
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        for (int i = 0; i < 5; i++)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 1.5),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: i < lit ? 1.0 : 0.0),
+              duration: Duration(milliseconds: 500 + i * 120),
+              curve: Curves.easeOutBack,
+              builder: (context, value, child) {
+                return Transform.scale(
+                  scale: 0.6 + 0.4 * value,
+                  child: Icon(
+                    Icons.bolt_rounded,
+                    size: 13.0 + i * 2.6,
+                    color: i < lit
+                        ? color.withOpacity(0.45 + 0.55 * value)
+                        : color.withOpacity(0.15),
+                  ),
+                );
+              },
+            ),
           ),
+        const SizedBox(width: 8),
+        AnimatedBuilder(
+          animation: pulse,
+          builder: (context, _) {
+            final scale = 1.0 + pulse.value * 0.07;
+            return Transform.scale(
+              scale: scale,
+              child: Text(
+                "${(percent * 100).round()}%",
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.bold,
+                  color: color,
+                ),
+              ),
+            );
+          },
         ),
-      ),
+      ],
     );
   }
 }
 
-class _GaugePainter extends CustomPainter {
-  final double percent;
+/// Mood visual: a row of illustrated icon badges (phase-specific motifs),
+/// each bobbing up and down out of phase with the others.
+class _MoodIllustrationRow extends StatelessWidget {
+  final List<_Motif> motifs;
   final Color color;
-  _GaugePainter({required this.percent, required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = math.min(size.width, size.height) / 2;
-
-    // dashed outer ring
-    final dotPaint = Paint()..color = color.withOpacity(0.25);
-    for (int i = 0; i < 20; i++) {
-      final angle = (i / 20) * 2 * math.pi;
-      final dx = center.dx + (radius - 2) * math.cos(angle);
-      final dy = center.dy + (radius - 2) * math.sin(angle);
-      canvas.drawCircle(Offset(dx, dy), 1.4, dotPaint);
-    }
-
-    // filled circle
-    final circlePaint = Paint()..color = color;
-    canvas.drawCircle(center, radius - 9, circlePaint);
-
-    // needle: sweeps from -120deg to +120deg based on percent
-    final needleAngleDeg = -120 + 240 * percent.clamp(0.0, 1.0);
-    final needleAngle = needleAngleDeg * math.pi / 180;
-    final needleLength = radius - 16;
-    final needleEnd = Offset(
-      center.dx + needleLength * math.cos(needleAngle),
-      center.dy + needleLength * math.sin(needleAngle),
-    );
-    final needlePaint = Paint()
-      ..color = Colors.white
-      ..strokeWidth = 2.5
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(center, needleEnd, needlePaint);
-    canvas.drawCircle(center, 3, Paint()..color = Colors.white);
-  }
-
-  @override
-  bool shouldRepaint(covariant _GaugePainter oldDelegate) =>
-      oldDelegate.percent != percent || oldDelegate.color != color;
-}
-
-/// Scattered dot-cloud visual used for the Mood card.
-class _DotWaveVisual extends StatelessWidget {
-  const _DotWaveVisual();
+  final Animation<double> floatAnimation;
+  const _MoodIllustrationRow({
+    required this.motifs,
+    required this.color,
+    required this.floatAnimation,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(painter: _DotWavePainter());
+    return AnimatedBuilder(
+      animation: floatAnimation,
+      builder: (context, _) {
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: List.generate(motifs.length, (i) {
+            final t = floatAnimation.value * 2 * math.pi + i * 2.1;
+            final dy = math.sin(t) * 6;
+            return Transform.translate(
+              offset: Offset(0, dy),
+              child: _IllustratedIcon(motif: motifs[i], color: color, size: 34),
+            );
+          }),
+        );
+      },
+    );
   }
 }
 
-class _DotWavePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final colorA = const Color(0xFFCB6FA9);
-    final colorB = const Color(0xFF9B7FD4);
-    const dotCount = 26;
-    for (int i = 0; i < dotCount; i++) {
-      final t = i / dotCount;
-      final x = t * size.width;
-      final wave = math.sin(t * math.pi * 3) * (size.height * 0.28);
-      final jitter = math.sin(i * 12.9898) * 4;
-      final y = size.height / 2 + wave + jitter;
-      final isA = i % 2 == 0;
-      final r = 2.0 + (i % 3);
-      canvas.drawCircle(
-        Offset(x, y),
-        r,
-        Paint()..color = (isA ? colorA : colorB).withOpacity(0.75),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-/// Simple sine-wave line visual used for the Physical card.
-class _WaveVisual extends StatelessWidget {
-  const _WaveVisual();
+/// A single softly pulsing illustrated icon — used as the compact
+/// "physical changes" visual next to the icon-grid footer.
+class _PulseMotif extends StatelessWidget {
+  final _Motif motif;
+  final Color color;
+  final Animation<double> pulse;
+  const _PulseMotif({
+    required this.motif,
+    required this.color,
+    required this.pulse,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(painter: _WavePainter());
-  }
-}
-
-class _WavePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final color = const Color(0xFF3F9E96);
-    final path = Path();
-    final midY = size.height / 2;
-    path.moveTo(0, midY);
-    for (double x = 0; x <= size.width; x++) {
-      final y =
-          midY +
-          math.sin((x / size.width) * math.pi * 2) * (size.height * 0.22);
-      path.lineTo(x, y);
-    }
-    final linePaint = Paint()
-      ..color = color.withOpacity(0.6)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
-    canvas.drawPath(path, linePaint);
-
-    // center marker
-    final centerX = size.width / 2;
-    final centerY = midY + math.sin(0.5 * math.pi * 2) * (size.height * 0.22);
-    canvas.drawCircle(Offset(centerX, centerY), 5, Paint()..color = color);
-    canvas.drawCircle(
-      Offset(centerX, centerY),
-      8,
-      Paint()
-        ..color = color.withOpacity(0.25)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
+    return AnimatedBuilder(
+      animation: pulse,
+      builder: (context, _) {
+        final scale = 1.0 + pulse.value * 0.08;
+        return Transform.scale(
+          scale: scale,
+          child: _IllustratedIcon(motif: motif, color: color, size: 56),
+        );
+      },
     );
   }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Decorative dual-curve "hormone activity" chart (Estrogen / Progesterone).
+/// Grid of illustrated symptom icons with a label underneath each — one
+/// pops in after another as the section enters, similar to a symptom
+/// picker layout but built from Bloom's own illustration set.
+class _PhysicalIconGrid extends StatelessWidget {
+  final List<Map<String, dynamic>> items;
+  final Color color;
+  final Animation<double> entrance;
+  const _PhysicalIconGrid({
+    required this.items,
+    required this.color,
+    required this.entrance,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceAround,
+      children: List.generate(items.length, (i) {
+        final startT = (0.5 + i * 0.14).clamp(0.0, 1.0);
+        final endT = (0.85 + i * 0.14).clamp(0.0, 1.0);
+        final curved = CurvedAnimation(
+          parent: entrance,
+          curve: Interval(startT, endT, curve: Curves.easeOutBack),
+        );
+        return AnimatedBuilder(
+          animation: curved,
+          builder: (context, _) {
+            final v = curved.value.clamp(0.0, 1.0);
+            return Opacity(
+              opacity: v,
+              child: Transform.scale(
+                scale: 0.7 + 0.3 * v,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _IllustratedIcon(
+                      motif: items[i]['motif'] as _Motif,
+                      color: color,
+                      size: 46,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      items[i]['label'] as String,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        color: color,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      }),
+    );
+  }
+}
+
+/// Decorative dual-curve "hormone activity" chart (Estrogen / Progesterone),
+/// with a softly pulsing "today" marker on the estrogen curve.
 class _HormoneChart extends StatelessWidget {
-  const _HormoneChart();
+  final Animation<double> pulse;
+  const _HormoneChart({required this.pulse});
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(painter: _HormoneChartPainter());
+    return AnimatedBuilder(
+      animation: pulse,
+      builder: (context, _) {
+        return CustomPaint(
+          painter: _HormoneChartPainter(pulseValue: pulse.value),
+        );
+      },
+    );
   }
 }
 
 class _HormoneChartPainter extends CustomPainter {
+  final double pulseValue;
+  _HormoneChartPainter({required this.pulseValue});
+
   @override
   void paint(Canvas canvas, Size size) {
     final estrogenColor = const Color(0xFFE85D75);
@@ -1782,20 +2334,25 @@ class _HormoneChartPainter extends CustomPainter {
     canvas.drawPath(buildCurve(estrogenPoints), estrogenPaint);
     canvas.drawPath(buildCurve(progesteronePoints), progesteronePaint);
 
-    // highlight "today" marker on estrogen curve
-    canvas.drawCircle(estrogenPoints[2], 4.5, Paint()..color = estrogenColor);
+    final pulseRadius = 4.5 + pulseValue * 1.5;
     canvas.drawCircle(
       estrogenPoints[2],
-      8,
+      pulseRadius,
+      Paint()..color = estrogenColor,
+    );
+    canvas.drawCircle(
+      estrogenPoints[2],
+      8 + pulseValue * 3,
       Paint()
-        ..color = estrogenColor.withOpacity(0.25)
+        ..color = estrogenColor.withOpacity(0.25 - pulseValue * 0.1)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2,
     );
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _HormoneChartPainter oldDelegate) =>
+      oldDelegate.pulseValue != pulseValue;
 }
 
 /// Vertical stepper showing the four broad cycle phases with the current
@@ -1947,4 +2504,105 @@ class _ProgressRingPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _ProgressRingPainter oldDelegate) =>
       oldDelegate.percent != percent || oldDelegate.color != color;
+}
+
+/// Toolkit card with an illustrated icon badge and a tactile tap-down
+/// scale animation.
+class _ToolkitCard extends StatefulWidget {
+  final _ToolkitItem item;
+  const _ToolkitCard({required this.item});
+
+  @override
+  State<_ToolkitCard> createState() => _ToolkitCardState();
+}
+
+class _ToolkitCardState extends State<_ToolkitCard> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final item = widget.item;
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapCancel: () => setState(() => _pressed = false),
+      onTapUp: (_) => setState(() => _pressed = false),
+      onTap: item.onTap,
+      child: AnimatedScale(
+        scale: _pressed ? 0.95 : 1.0,
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOut,
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: item.color.withOpacity(0.07),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: item.color.withOpacity(0.15)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _IllustratedIcon(motif: item.motif, color: item.color, size: 40),
+              const SizedBox(height: 8),
+              Text(
+                item.title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14.5,
+                  height: 1.15,
+                  color: BloomColors.textDark,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Expanded(
+                child: Text(
+                  item.description,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    height: 1.3,
+                    color: Colors.grey.shade600,
+                  ),
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: item.color,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        item.buttonLabel,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    const Icon(
+                      Icons.arrow_forward_rounded,
+                      size: 12,
+                      color: Colors.white,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

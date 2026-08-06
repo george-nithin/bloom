@@ -7,7 +7,6 @@ import '../../theme/bloom_theme.dart';
 import '../../utils/fertility_utils.dart';
 import '../cycle/act_cycle_insights.dart';
 import '../cycle/act_mood_checkin.dart';
-import '../pregnancy/act_pregnancy_hub.dart';
 import '../yoga/act_yoga_home.dart';
 import '../guides/act_article_view.dart';
 import '../guides/act_article_list.dart';
@@ -15,7 +14,8 @@ import '../cycle/act_phase_intro.dart';
 import '../../services/analytics_service.dart';
 import '../postpartum/act_postpartum_hub.dart';
 import 'components/hero_header.dart';
-import 'components/pregnancy_hero_header.dart';
+import 'components/pregnancy_home_section.dart';
+import 'components/postpartum_hero_header.dart';
 import 'components/cycle_phases_row.dart';
 import 'components/partner_status_widget.dart';
 import 'sessions/postpartum_session_card.dart';
@@ -224,18 +224,7 @@ class HomeTab extends StatelessWidget {
         children: [
           // ── Top Session: Mode-specific hero header ──
           if (state.isPregnant) ...[
-            PregnancyHeroHeader(
-              state: state,
-              onTap: () {
-                AnalyticsService.logEvent(eventType: 'open_pregnancy_hub');
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => PregnancyHubScreen(state: state),
-                  ),
-                );
-              },
-            ),
+            PregnancyHomeSection(state: state),
           ] else if (state.isPostpartum) ...[
             PostpartumHeroHeader(
               state: state,
