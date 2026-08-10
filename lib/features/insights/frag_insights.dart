@@ -199,11 +199,17 @@ class _InsightsTabState extends State<InsightsTab> {
         // Phase filtering: the category's phases array must contain the user's current phase.
         // If the array is null / empty we treat it as "show to all".
         final rawPhases = cat['phases'];
-        final List<String> catPhases = rawPhases is List
-            ? rawPhases.map((e) => e.toString()).toList()
-            : <String>[];
-        final bool phaseMatches =
-            catPhases.isEmpty || catPhases.contains(_userPhase);
+        List<String> catPhases = [];
+        if (rawPhases is List) {
+          catPhases = rawPhases.map((e) => e.toString()).toList();
+        } else if (rawPhases is String) {
+          final clean = rawPhases.replaceAll(RegExp(r'[\{\}\[\]"]'), '');
+          catPhases = clean.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+        }
+        
+        // If phases is completely null, default to showing to everyone (fallback).
+        // If phases is an empty list, it means the admin unchecked all phases, so show to no one.
+        final bool phaseMatches = rawPhases == null ? true : catPhases.contains(_userPhase);
         if (!phaseMatches) continue;
 
         if (photoByCategory.containsKey(catId)) {
