@@ -425,7 +425,56 @@ class _WeightAnalyticsScreenState extends State<WeightAnalyticsScreen> {
   Widget _buildInsights(List<DailyLog> logs) {
     if (logs.length < 3) return const SizedBox.shrink();
     
-    // Very simple mock correlations
+    // Calculate real correlations
+    double periodWeightSum = 0;
+    int periodDaysCount = 0;
+    double nonPeriodWeightSum = 0;
+    int nonPeriodDaysCount = 0;
+
+    for (var log in logs) {
+      if (log.weight != null) {
+        if (log.isPeriodDay) {
+          periodWeightSum += log.weight!;
+          periodDaysCount++;
+        } else {
+          nonPeriodWeightSum += log.weight!;
+          nonPeriodDaysCount++;
+        }
+      }
+    }
+
+    String periodInsight = "";
+    if (periodDaysCount > 0 && nonPeriodDaysCount > 0) {
+      final periodAvg = periodWeightSum / periodDaysCount;
+      final nonPeriodAvg = nonPeriodWeightSum / nonPeriodDaysCount;
+      final diff = periodAvg - nonPeriodAvg;
+      if (diff > 0.5) {
+        periodInsight = "Your weight typically increases by about ${diff.toStringAsFixed(1)} kg during your period, likely due to water retention.";
+      } else if (diff < -0.5) {
+        periodInsight = "Your weight typically decreases by about ${diff.abs().toStringAsFixed(1)} kg during your period.";
+      } else {
+        periodInsight = "Your weight remains relatively stable during your period compared to other days.";
+      }
+    }
+
+    String trendInsight = "";
+    if (logs.length >= 4) {
+      final firstHalf = logs.sublist(0, logs.length ~/ 2);
+      final secondHalf = logs.sublist(logs.length ~/ 2);
+      
+      final firstAvg = firstHalf.map((l) => l.weight!).reduce((a, b) => a + b) / firstHalf.length;
+      final secondAvg = secondHalf.map((l) => l.weight!).reduce((a, b) => a + b) / secondHalf.length;
+      
+      final diff = secondAvg - firstAvg;
+      if (diff > 1.0) {
+        trendInsight = "You're seeing an upward trend in your average weight recently.";
+      } else if (diff < -1.0) {
+        trendInsight = "You're seeing a downward trend in your average weight recently.";
+      } else {
+        trendInsight = "You have maintained a very stable average weight over this period.";
+      }
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -438,8 +487,8 @@ class _WeightAnalyticsScreenState extends State<WeightAnalyticsScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        _buildInsightItem(Icons.water_drop, "Your weight typically increases slightly during your period due to water retention."),
-        _buildInsightItem(Icons.show_chart, "You have maintained a very stable average weight over the past 3 months."),
+        if (periodInsight.isNotEmpty) _buildInsightItem(Icons.water_drop, periodInsight),
+        if (trendInsight.isNotEmpty) _buildInsightItem(Icons.show_chart, trendInsight),
       ],
     );
   }

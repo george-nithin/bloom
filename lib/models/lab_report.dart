@@ -48,15 +48,15 @@ class LabBiomarker {
       id: json['id'] as String? ?? '',
       name: json['name'] as String? ?? '',
       value: (json['value'] as num? ?? 0).toDouble(),
-      valueDisplay: json['valueDisplay'] as String? ?? '',
+      valueDisplay: (json['valueDisplay'] ?? json['value_display']) as String? ?? '',
       unit: json['unit'] as String? ?? '',
-      referenceRange: json['referenceRange'] as String? ?? '',
+      referenceRange: (json['referenceRange'] ?? json['reference_range']) as String? ?? '',
       status: BiomarkerStatus.values.firstWhere(
         (e) => e.name == json['status'],
         orElse: () => BiomarkerStatus.normal,
       ),
       category: json['category'] as String? ?? 'General',
-      clinicalInsight: json['clinicalInsight'] as String? ?? '',
+      clinicalInsight: (json['clinicalInsight'] ?? json['clinical_insight']) as String? ?? '',
     );
   }
 }
@@ -75,6 +75,7 @@ class LabReport {
   final List<String> lifestyleRecommendations;
   final List<String> questionsForDoctor;
   final String rawExtractedText;
+  final String? fileUrl;
   final DateTime createdAt;
 
   const LabReport({
@@ -91,6 +92,7 @@ class LabReport {
     required this.lifestyleRecommendations,
     required this.questionsForDoctor,
     required this.rawExtractedText,
+    this.fileUrl,
     required this.createdAt,
   });
 
@@ -109,6 +111,7 @@ class LabReport {
       'lifestyleRecommendations': lifestyleRecommendations,
       'questionsForDoctor': questionsForDoctor,
       'rawExtractedText': rawExtractedText,
+      'file_url': fileUrl,
       'createdAt': createdAt.toIso8601String(),
     };
   }
@@ -116,26 +119,27 @@ class LabReport {
   factory LabReport.fromJson(Map<String, dynamic> json) {
     return LabReport(
       id: json['id'] as String? ?? '',
-      fileName: json['fileName'] as String? ?? 'Medical Report.pdf',
-      reportDate: json['reportDate'] != null
-          ? DateTime.parse(json['reportDate'])
+      fileName: (json['fileName'] ?? json['file_name']) as String? ?? 'Medical Report.pdf',
+      reportDate: (json['reportDate'] ?? json['report_date']) != null
+          ? DateTime.parse(json['reportDate'] ?? json['report_date'])
           : DateTime.now(),
       title: json['title'] as String? ?? 'Lab Analysis Report',
-      overallScore: json['overallScore'] as int? ?? 85,
-      overallStatus: json['overallStatus'] as String? ?? 'Optimal',
+      overallScore: (json['overallScore'] ?? json['overall_score']) as int? ?? 85,
+      overallStatus: (json['overallStatus'] ?? json['overall_status']) as String? ?? 'Optimal',
       biomarkers: (json['biomarkers'] as List? ?? [])
           .map((b) => LabBiomarker.fromJson(b as Map<String, dynamic>))
           .toList(),
-      keyFindings: List<String>.from(json['keyFindings'] ?? []),
-      dietRecommendations: List<String>.from(json['dietRecommendations'] ?? []),
+      keyFindings: List<String>.from(json['keyFindings'] ?? json['key_findings'] ?? []),
+      dietRecommendations: List<String>.from(json['dietRecommendations'] ?? json['diet_recommendations'] ?? []),
       supplementRecommendations:
-          List<String>.from(json['supplementRecommendations'] ?? []),
+          List<String>.from(json['supplementRecommendations'] ?? json['supplement_recommendations'] ?? []),
       lifestyleRecommendations:
-          List<String>.from(json['lifestyleRecommendations'] ?? []),
-      questionsForDoctor: List<String>.from(json['questionsForDoctor'] ?? []),
-      rawExtractedText: json['rawExtractedText'] as String? ?? '',
-      createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'])
+          List<String>.from(json['lifestyleRecommendations'] ?? json['lifestyle_recommendations'] ?? []),
+      questionsForDoctor: List<String>.from(json['questionsForDoctor'] ?? json['questions_for_doctor'] ?? []),
+      rawExtractedText: (json['rawExtractedText'] ?? json['raw_extracted_text']) as String? ?? '',
+      fileUrl: json['file_url'] as String?,
+      createdAt: (json['createdAt'] ?? json['created_at']) != null
+          ? DateTime.parse(json['createdAt'] ?? json['created_at'])
           : DateTime.now(),
     );
   }

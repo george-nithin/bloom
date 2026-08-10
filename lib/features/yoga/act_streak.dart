@@ -2,17 +2,46 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 
+import '../../state/bloom_state.dart';
+
 class StreakScreen extends StatelessWidget {
-  const StreakScreen({Key? key}) : super(key: key);
+  final BloomState state;
+  const StreakScreen({Key? key, required this.state}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    // Current dummy values based on mockup
-    const int streakDays = 3;
-    const int challengeDays = 14;
-    const int currentChallengeDay = 8;
-    const int recordDays = 11;
-    final DateTime startDate = DateTime(2025, 11, 15);
+    // Extract unique dates from history
+    final Set<String> uniqueDatesStr = state.yogaHistory
+        .map((h) => h.completedAt.toIso8601String().split('T')[0])
+        .toSet();
+    final List<DateTime> historyDates = uniqueDatesStr
+        .map((s) => DateTime.parse(s))
+        .toList()
+      ..sort((a, b) => b.compareTo(a));
+
+    int currentStreak = _calculateCurrentStreak(historyDates);
+    int longestStreak = _calculateLongestStreak(historyDates);
+    DateTime? startDate = historyDates.isNotEmpty ? historyDates.last : null;
+
+    final challenge = state.yogaWeeklyChallenges;
+    int challengeDays = 7;
+    int currentChallengeDay = 0;
+    
+    // Calculate current weekly challenge completion
+    if (challenge.isNotEmpty) {
+      final currentWeek = challenge.first.weekNumber;
+      final weekDays = challenge.where((c) => c.weekNumber == currentWeek).toList();
+      challengeDays = weekDays.length;
+      for (var day in weekDays) {
+        if (state.yogaHistory.any((h) => h.sessionId == day.sessionId)) {
+          currentChallengeDay++;
+        }
+      }
+    }
+
+    final int streakDays = currentStreak;
+    final int recordDays = longestStreak;
+    final DateTime displayStartDate = startDate ?? DateTime.now();
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -249,7 +278,7 @@ class StreakScreen extends StatelessWidget {
                           child: Column(
                             children: [
                               Text(
-                                DateFormat('MMM d, yyyy').format(startDate),
+                                DateFormat('MMM d, yyyy').format(displayStartDate),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 15,
@@ -474,4 +503,55 @@ class StreakScreen extends StatelessWidget {
       ),
     );
   }
+
+  int _calculateCurrentStreak(List<DateTime> sortedDatesDesc) {
+    if (sortedDatesDesc.isEmpty) return 0;
+    
+    final today = DateTime.now();
+    final todayStr = today.toIso8601String().split('T')[0];
+    final yesterdayStr = today.subtract(const Duration(days: 1)).toIso8601String().split('T')[0];
+    
+    final datesStr = sortedDatesDesc.map((d) => d.toIso8601String().split('T')[0]).toList();
+    
+    if (!datesStr.contains(todayStr) && !datesStr.contains(yesterdayStr)) {
+      return 0;
+    }
+    
+    int streak = 0;
+    DateTime currentCheck = datesStr.contains(todayStr) ? today : today.subtract(const Duration(days: 1));
+    
+    while (true) {
+      final checkStr = currentCheck.toIso8601String().split('T')[0];
+      if (datesStr.contains(checkStr)) {
+        streak++;
+        currentCheck = currentCheck.subtract(const Duration(days: 1));
+      } else {
+        break;
+      }
+    }
+    return streak;
+  }
+
+  int _calculateLongestStreak(List<DateTime> sortedDatesDesc) {
+    if (sortedDatesDesc.isEmpty) return 0;
+    
+    int maxStreak = 1;
+    int currentRun = 1;
+    
+    for (int i = 0; i < sortedDatesDesc.length - 1; i++) {
+      final d1 = sortedDatesDesc[i];
+      final d2 = sortedDatesDesc[i + 1]; // earlier date since it's sorted descending
+      
+      final diff = d1.difference(d2).inDays;
+      if (diff == 1) {
+        currentRun++;
+        if (currentRun > maxStreak) maxStreak = currentRun;
+      } else {
+        currentRun = 1;
+      }
+    }
+    
+    return maxStreak;
+  }
 }
+

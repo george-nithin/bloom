@@ -69,3 +69,32 @@ CREATE POLICY "Enable read access for all users" ON public.community_insight FOR
 CREATE POLICY "Enable read access for all users" ON public.insight_photo_card FOR SELECT USING (true);
 CREATE POLICY "Enable read access for all users" ON public.insight_article FOR SELECT USING (true);
 CREATE POLICY "Enable read access for all users" ON public.doctor_qna FOR SELECT USING (true);
+
+-- Allow authenticated users (admins) to insert, update and delete insight data
+CREATE POLICY "Enable insert for authenticated users" ON public.insight_category FOR INSERT WITH CHECK (auth.role() = 'authenticated');
+CREATE POLICY "Enable update for authenticated users" ON public.insight_category FOR UPDATE USING (auth.role() = 'authenticated');
+CREATE POLICY "Enable delete for authenticated users" ON public.insight_category FOR DELETE USING (auth.role() = 'authenticated');
+
+CREATE POLICY "Enable insert for authenticated users" ON public.community_insight FOR INSERT WITH CHECK (auth.role() = 'authenticated');
+CREATE POLICY "Enable update for authenticated users" ON public.community_insight FOR UPDATE USING (auth.role() = 'authenticated');
+CREATE POLICY "Enable delete for authenticated users" ON public.community_insight FOR DELETE USING (auth.role() = 'authenticated');
+
+CREATE POLICY "Enable insert for authenticated users" ON public.insight_photo_card FOR INSERT WITH CHECK (auth.role() = 'authenticated');
+CREATE POLICY "Enable update for authenticated users" ON public.insight_photo_card FOR UPDATE USING (auth.role() = 'authenticated');
+CREATE POLICY "Enable delete for authenticated users" ON public.insight_photo_card FOR DELETE USING (auth.role() = 'authenticated');
+
+CREATE POLICY "Enable insert for authenticated users" ON public.insight_article FOR INSERT WITH CHECK (auth.role() = 'authenticated');
+CREATE POLICY "Enable update for authenticated users" ON public.insight_article FOR UPDATE USING (auth.role() = 'authenticated');
+CREATE POLICY "Enable delete for authenticated users" ON public.insight_article FOR DELETE USING (auth.role() = 'authenticated');
+
+CREATE POLICY "Enable insert for authenticated users" ON public.doctor_qna FOR INSERT WITH CHECK (auth.role() = 'authenticated');
+CREATE POLICY "Enable update for authenticated users" ON public.doctor_qna FOR UPDATE USING (auth.role() = 'authenticated');
+CREATE POLICY "Enable delete for authenticated users" ON public.doctor_qna FOR DELETE USING (auth.role() = 'authenticated');
+
+
+-- Add block editor and image columns to insight tables (migration 002)
+ALTER TABLE public.insight_photo_card ADD COLUMN IF NOT EXISTS featured_image text;
+ALTER TABLE public.insight_photo_card ADD COLUMN IF NOT EXISTS content_blocks jsonb DEFAULT '[]';
+
+ALTER TABLE public.insight_article ADD COLUMN IF NOT EXISTS featured_image text;
+ALTER TABLE public.insight_article ADD COLUMN IF NOT EXISTS content_blocks jsonb DEFAULT '[]';

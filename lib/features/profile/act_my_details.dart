@@ -86,6 +86,79 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
     );
   }
 
+  void _showCycleLengthEdit() {
+    int selected = widget.state.cyLen;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+      ),
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            return Container(
+              height: 400,
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                children: [
+                  const Text(
+                    "Cycle Length",
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: BloomColors.textDark,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Expanded(
+                    child: ArcDial(
+                      value: selected,
+                      min: 15,
+                      max: 45,
+                      pulseAnim: const AlwaysStoppedAnimation(1.0),
+                      onChanged: (val) {
+                        setSheetState(() => selected = val);
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: BloomColors.primary,
+                      minimumSize: const Size(double.infinity, 54),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    onPressed: () {
+                      widget.state.updateCycleLength(selected);
+                      Navigator.pop(context);
+                      setState(() {});
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Cycle length marked and changed!'),
+                        ),
+                      );
+                    },
+                    child: const Text(
+                      'Save',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   void _showHeightEdit() {
     double selected = widget.state.height ?? 160.0;
     final ScrollController scrollCtrl = ScrollController(
@@ -469,6 +542,13 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
             title: "Period Length",
             subtitle: "${widget.state.pLen} days",
             onTap: _showPeriodLengthEdit,
+          ),
+          _buildDetailItem(
+            icon: Icons.sync,
+            iconColor: const Color(0xFF2A9D8F),
+            title: "Cycle Length",
+            subtitle: "${widget.state.cyLen} days",
+            onTap: _showCycleLengthEdit,
           ),
           _buildDetailItem(
             icon: Icons.cake,

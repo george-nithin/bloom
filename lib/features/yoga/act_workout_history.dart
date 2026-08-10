@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../models/yoga_models.dart';
-import '../../data/mock_yoga_data.dart';
+
 import 'act_workout_session_player.dart';
 import '../../state/bloom_state.dart';
 import 'package:intl/intl.dart';

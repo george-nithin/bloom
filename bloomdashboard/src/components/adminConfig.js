@@ -1,8 +1,9 @@
 // Auto-generated configuration for dynamic admin panels
 export const adminConfig = {
   lab_biomarker: {
-    title: 'LabBiomarker',
+    title: 'Lab Biomarker',
     tableName: 'lab_biomarker',
+    group: 'Lab Reports',
     columns: [
       { key: 'name', label: 'Name', type: 'text' },
       { key: 'value', label: 'Value', type: 'number' },
@@ -15,8 +16,9 @@ export const adminConfig = {
     ]
   },
   lab_report: {
-    title: 'LabReport',
+    title: 'Lab Report',
     tableName: 'lab_report',
+    group: 'Lab Reports',
     columns: [
       { key: 'fileName', label: 'Filename', type: 'text' },
       { key: 'reportDate', label: 'Reportdate', type: 'datetime' },
@@ -33,79 +35,10 @@ export const adminConfig = {
       { key: 'createdAt', label: 'Createdat', type: 'datetime' },
     ]
   },
-  partner_craving: {
-    title: 'PartnerCraving',
-    tableName: 'partner_craving',
-    columns: [
-      { key: 'foodName', label: 'Foodname', type: 'text' },
-      { key: 'foodEmoji', label: 'Foodemoji', type: 'text' },
-      { key: 'addedAt', label: 'Addedat', type: 'datetime' },
-    ]
-  },
-  partner_appointment: {
-    title: 'PartnerAppointment',
-    tableName: 'partner_appointment',
-    columns: [
-      { key: 'title', label: 'Title', type: 'text' },
-      { key: 'dateTime', label: 'Datetime', type: 'datetime' },
-      { key: 'location', label: 'Location', type: 'text' },
-      { key: 'notes', label: 'Notes', type: 'text' },
-    ]
-  },
-  partner_data: {
-    title: 'PartnerData',
-    tableName: 'partner_data',
-    columns: [
-      { key: 'name', label: 'Name', type: 'text' },
-      { key: 'email', label: 'Email', type: 'text' },
-      { key: 'cyclePhase', label: 'Cyclephase', type: 'text' },
-      { key: 'cycleDay', label: 'Cycleday', type: 'number' },
-      { key: 'nextPeriodDate', label: 'Nextperioddate', type: 'text' },
-      { key: 'pregnancyChance', label: 'Pregnancychance', type: 'number' },
-      { key: 'ovulationDaysLeft', label: 'Ovulationdaysleft', type: 'number' },
-      { key: 'moment', label: 'Moment', type: 'text' },
-      { key: 'sexDrive', label: 'Sexdrive', type: 'text' },
-      { key: 'symptoms', label: 'Symptoms', type: 'array' },
-      { key: 'waterIntakeMl', label: 'Waterintakeml', type: 'number' },
-      { key: 'waterGoalMl', label: 'Watergoalml', type: 'number' },
-      { key: 'medications', label: 'Medications', type: 'array' },
-      { key: 'journalSnippet', label: 'Journalsnippet', type: 'text' },
-      { key: 'cravings', label: 'Cravings', type: 'array' },
-      { key: 'isPregnant', label: 'Ispregnant', type: 'boolean' },
-      { key: 'pregnancyWeek', label: 'Pregnancyweek', type: 'number' },
-      { key: 'pregnancyDueDate', label: 'Pregnancyduedate', type: 'text' },
-      { key: 'babySizeComparison', label: 'Babysizecomparison', type: 'text' },
-      { key: 'appointments', label: 'Appointments', type: 'number' },
-      { key: 'missYouCount', label: 'Missyoucount', type: 'number' },
-    ]
-  },
-  partner_connection: {
-    title: 'PartnerConnection',
-    tableName: 'partner_connection',
-    columns: [
-      { key: 'status', label: 'Status', type: 'json' },
-      { key: 'myCode', label: 'Mycode', type: 'text' },
-      { key: 'codeExpiresAt', label: 'Codeexpiresat', type: 'datetime' },
-      { key: 'partnerCode', label: 'Partnercode', type: 'text' },
-      { key: 'partnerName', label: 'Partnername', type: 'text' },
-      { key: 'privacy', label: 'Privacy', type: 'json' },
-      { key: 'partnerData', label: 'Partnerdata', type: 'json' },
-    ]
-  },
-  bestie: {
-    title: 'Bestie',
-    tableName: 'bestie',
-    columns: [
-      { key: 'name', label: 'Name', type: 'text' },
-      { key: 'color', label: 'Color', type: 'text' },
-      { key: 'status', label: 'Status', type: 'text' },
-      { key: 'st', label: 'St', type: 'text' },
-      { key: 'on', label: 'On', type: 'boolean' },
-    ]
-  },
   yoga_workout: {
-    title: 'YogaWorkout',
+    title: 'Yoga Workout',
     tableName: 'yoga_workout',
+    group: 'Yoga & Health',
     columns: [
       { key: 'title', label: 'Title', type: 'text' },
       { key: 'durationMinutes', label: 'Durationminutes', type: 'number' },
@@ -120,9 +53,22 @@ export const adminConfig = {
       { key: 'exercises', label: 'Exercises', type: 'array' },
     ]
   },
+  yoga_exercise: {
+    title: 'Yoga Exercise',
+    tableName: 'yoga_exercise',
+    group: 'Yoga & Health',
+    columns: [
+      { key: 'title', label: 'Title', type: 'text' },
+      { key: 'durationSeconds', label: 'Durationseconds', type: 'number' },
+      { key: 'instructions', label: 'Instructions', type: 'text' },
+      { key: 'illustration', label: 'Illustration', type: 'text' },
+      { key: 'reps', label: 'Reps', type: 'number' },
+    ]
+  },
   pregnancy_week_data: {
-    title: 'PregnancyWeekData',
+    title: 'Pregnancy Week Data',
     tableName: 'pregnancy_week_data',
+    group: 'Pregnancy & Tracking',
     columns: [
       { key: 'week', label: 'Week', type: 'number' },
       { key: 'title', label: 'Title', type: 'text' },
@@ -132,46 +78,10 @@ export const adminConfig = {
       { key: 'illustration', label: 'Illustration', type: 'text' },
     ]
   },
-  yoga_exercise: {
-    title: 'YogaExercise',
-    tableName: 'yoga_exercise',
-    columns: [
-      { key: 'title', label: 'Title', type: 'text' },
-      { key: 'durationSeconds', label: 'Durationseconds', type: 'number' },
-      { key: 'instructions', label: 'Instructions', type: 'text' },
-      { key: 'illustration', label: 'Illustration', type: 'text' },
-      { key: 'reps', label: 'Reps', type: 'number' },
-    ]
-  },
-  bloom_plan: {
-    title: 'BloomPlan',
-    tableName: 'bloom_plan',
-    columns: [
-      { key: 'tier', label: 'Tier', type: 'json' },
-      { key: 'name', label: 'Name', type: 'text' },
-      { key: 'tagline', label: 'Tagline', type: 'text' },
-      { key: 'emoji', label: 'Emoji', type: 'text' },
-      { key: 'monthlyPriceINR', label: 'Monthlypriceinr', type: 'number' },
-      { key: 'yearlyPriceINR', label: 'Yearlypriceinr', type: 'number' },
-      { key: 'primaryColor', label: 'Primarycolor', type: 'json' },
-      { key: 'secondaryColor', label: 'Secondarycolor', type: 'json' },
-      { key: 'features', label: 'Features', type: 'array' },
-      { key: 'restrictions', label: 'Restrictions', type: 'array' },
-    ]
-  },
-  user_subscription: {
-    title: 'UserSubscription',
-    tableName: 'user_subscription',
-    columns: [
-      { key: 'tier', label: 'Tier', type: 'json' },
-      { key: 'isYearly', label: 'Isyearly', type: 'boolean' },
-      { key: 'startDate', label: 'Startdate', type: 'datetime' },
-      { key: 'renewalDate', label: 'Renewaldate', type: 'datetime' },
-    ]
-  },
   pregnancy_outcome: {
-    title: 'PregnancyOutcome',
+    title: 'Pregnancy Outcome',
     tableName: 'pregnancy_outcome',
+    group: 'Pregnancy & Tracking',
     columns: [
       { key: 'startDate', label: 'Startdate', type: 'datetime' },
       { key: 'endDate', label: 'Enddate', type: 'datetime' },
@@ -185,83 +95,31 @@ export const adminConfig = {
       { key: 'timestamp', label: 'Timestamp', type: 'datetime' },
     ]
   },
+  bestie: {
+    title: 'Bestie Companion',
+    tableName: 'bestie',
+    group: 'Pregnancy & Tracking',
+    columns: [
+      { key: 'name', label: 'Name', type: 'text' },
+      { key: 'color', label: 'Color', type: 'text', description: 'Hex code for the primary accent color, e.g., #FF7B8B.' },
+      { key: 'status', label: 'Status', type: 'text' },
+      { key: 'st', label: 'St', type: 'text' },
+      { key: 'on', label: 'On', type: 'boolean' },
+    ]
+  },
   note_entry: {
-    title: 'NoteEntry',
+    title: 'Note Entry',
     tableName: 'note_entry',
+    group: 'Pregnancy & Tracking',
     columns: [
       { key: 'text', label: 'Text', type: 'text' },
       { key: 'timestamp', label: 'Timestamp', type: 'text' },
     ]
   },
-  quiz_question: {
-    title: 'QuizQuestion',
-    tableName: 'quiz_question',
-    columns: [
-      { key: 'question', label: 'Question', type: 'text' },
-      { key: 'options', label: 'Options', type: 'array' },
-      { key: 'category', label: 'Category', type: 'text' },
-    ]
-  },
-  quiz_answer: {
-    title: 'QuizAnswer',
-    tableName: 'quiz_answer',
-    columns: [
-      { key: 'quizId', label: 'Quizid', type: 'text' },
-      { key: 'userAnswer', label: 'Useranswer', type: 'text' },
-      { key: 'partnerAnswer', label: 'Partneranswer', type: 'text' },
-      { key: 'userAnsweredAt', label: 'Useransweredat', type: 'datetime' },
-      { key: 'partnerAnsweredAt', label: 'Partneransweredat', type: 'datetime' },
-    ]
-  },
-  partner_gift_item: {
-    title: 'PartnerGiftItem',
-    tableName: 'partner_gift_item',
-    columns: [
-      { key: 'name', label: 'Name', type: 'text' },
-      { key: 'brand', label: 'Brand', type: 'text' },
-      { key: 'price', label: 'Price', type: 'text' },
-      { key: 'icon', label: 'Icon', type: 'json' },
-      { key: 'accentColor', label: 'Accentcolor', type: 'json' },
-      { key: 'bgColor', label: 'Bgcolor', type: 'json' },
-      { key: 'category', label: 'Category', type: 'text' },
-      { key: 'phaseTag', label: 'Phasetag', type: 'text' },
-      { key: 'description', label: 'Description', type: 'text' },
-    ]
-  },
-  sent_partner_gift: {
-    title: 'SentPartnerGift',
-    tableName: 'sent_partner_gift',
-    columns: [
-      { key: 'giftId', label: 'Giftid', type: 'text' },
-      { key: 'giftName', label: 'Giftname', type: 'text' },
-      { key: 'price', label: 'Price', type: 'text' },
-      { key: 'note', label: 'Note', type: 'text' },
-      { key: 'senderName', label: 'Sendername', type: 'text' },
-      { key: 'sentAt', label: 'Sentat', type: 'datetime' },
-    ]
-  },
-  answer_option: {
-    title: 'AnswerOption',
-    tableName: 'answer_option',
-    columns: [
-      { key: 'label', label: 'Label', type: 'text' },
-      { key: 'emoji', label: 'Emoji', type: 'text' },
-      { key: 'imageAsset', label: 'Imageasset', type: 'text' },
-      { key: 'riskScore', label: 'Riskscore', type: 'number' },
-    ]
-  },
-  info_card: {
-    title: 'InfoCard',
-    tableName: 'info_card',
-    columns: [
-      { key: 'title', label: 'Title', type: 'text' },
-      { key: 'body', label: 'Body', type: 'text' },
-      { key: 'emoji', label: 'Emoji', type: 'text' },
-    ]
-  },
   question: {
     title: 'Question',
     tableName: 'question',
+    group: 'Quizzes & Info',
     columns: [
       { key: 'question', label: 'Question', type: 'text' },
       { key: 'description', label: 'Description', type: 'text' },
@@ -276,19 +134,64 @@ export const adminConfig = {
       { key: 'sliderUnit', label: 'Sliderunit', type: 'text' },
     ]
   },
+  answer_option: {
+    title: 'Answer Option',
+    tableName: 'answer_option',
+    group: 'Quizzes & Info',
+    columns: [
+      { key: 'label', label: 'Label', type: 'text' },
+      { key: 'emoji', label: 'Emoji', type: 'text' },
+      { key: 'imageAsset', label: 'Imageasset', type: 'text' },
+      { key: 'riskScore', label: 'Riskscore', type: 'number' },
+    ]
+  },
+  info_card: {
+    title: 'Info Card',
+    tableName: 'info_card',
+    group: 'Quizzes & Info',
+    columns: [
+      { key: 'title', label: 'Title', type: 'text' },
+      { key: 'body', label: 'Body', type: 'text' },
+      { key: 'emoji', label: 'Emoji', type: 'text' },
+    ]
+  },
+  quiz_question: {
+    title: 'Quiz Question',
+    tableName: 'quiz_question',
+    group: 'Quizzes & Info',
+    columns: [
+      { key: 'question', label: 'Question', type: 'text' },
+      { key: 'options', label: 'Options', type: 'array' },
+      { key: 'category', label: 'Category', type: 'text' },
+    ]
+  },
+  quiz_answer: {
+    title: 'Quiz Answer',
+    tableName: 'quiz_answer',
+    group: 'Quizzes & Info',
+    columns: [
+      { key: 'quizId', label: 'Quizid', type: 'text' },
+      { key: 'userAnswer', label: 'Useranswer', type: 'text' },
+      { key: 'partnerAnswer', label: 'Partneranswer', type: 'text' },
+      { key: 'userAnsweredAt', label: 'Useransweredat', type: 'datetime' },
+      { key: 'partnerAnsweredAt', label: 'Partneransweredat', type: 'datetime' },
+    ]
+  },
   insight_category: {
     title: 'Insight Category',
     tableName: 'insight_category',
+    group: 'Insights',
     columns: [
       { key: 'title', label: 'Title', type: 'text' },
-      { key: 'subtitle', label: 'Subtitle', type: 'text' },
-      { key: 'section_type', label: 'Section Type', type: 'text' },
-      { key: 'order_index', label: 'Order Index', type: 'number' },
+      { key: 'subtitle', label: 'Subtitle', type: 'text', description: 'A short description displayed below the category title.' },
+      { key: 'section_type', label: 'Section Type', type: 'text', description: 'Defines the UI layout (e.g. grid, list, carousel).' },
+      { key: 'order_index', label: 'Order Index', type: 'number', description: 'Controls the display order on the Insights screen (lower appears first).' },
     ]
   },
   community_insight: {
     title: 'Community Insight',
     tableName: 'community_insight',
+    group: 'Insights',
     columns: [
       { key: 'name', label: 'Name', type: 'text' },
       { key: 'role', label: 'Role', type: 'text' },
@@ -296,34 +199,37 @@ export const adminConfig = {
       { key: 'answers_count', label: 'Answers Count', type: 'text' },
       { key: 'views_count', label: 'Views Count', type: 'text' },
       { key: 'tags', label: 'Tags', type: 'array' },
-      { key: 'gradient', label: 'Gradient', type: 'array' },
+      { key: 'gradient', label: 'Gradient', type: 'array', description: 'JSON array of two hex colors for background gradient, e.g., ["#FF7B8B", "#FFA66E"].' },
       { key: 'category_id', label: 'Category ID', type: 'text' },
     ]
   },
   insight_photo_card: {
     title: 'Insight Photo Card',
     tableName: 'insight_photo_card',
+    group: 'Insights',
     columns: [
       { key: 'title', label: 'Title', type: 'text' },
       { key: 'icon_name', label: 'Icon Name', type: 'text' },
-      { key: 'gradient', label: 'Gradient', type: 'array' },
+      { key: 'gradient', label: 'Gradient', type: 'array', description: 'JSON array of two hex colors for background gradient, e.g., ["#FF7B8B", "#FFA66E"].' },
       { key: 'category_id', label: 'Category ID', type: 'text' },
     ]
   },
   insight_article: {
     title: 'Insight Article',
     tableName: 'insight_article',
+    group: 'Insights',
     columns: [
       { key: 'title', label: 'Title', type: 'text' },
-      { key: 'subtitle', label: 'Subtitle', type: 'text' },
+      { key: 'subtitle', label: 'Subtitle', type: 'text', description: 'A short description displayed below the category title.' },
       { key: 'icon_name', label: 'Icon Name', type: 'text' },
-      { key: 'color', label: 'Color', type: 'text' },
+      { key: 'color', label: 'Color', type: 'text', description: 'Hex code for the primary accent color, e.g., #FF7B8B.' },
       { key: 'category_id', label: 'Category ID', type: 'text' },
     ]
   },
   doctor_qna: {
     title: 'Doctor Q&A',
     tableName: 'doctor_qna',
+    group: 'Insights',
     columns: [
       { key: 'doctor_name', label: 'Doctor Name', type: 'text' },
       { key: 'specialty', label: 'Specialty', type: 'text' },
@@ -332,4 +238,32 @@ export const adminConfig = {
       { key: 'category_id', label: 'Category ID', type: 'text' },
     ]
   },
-}; 
+  bloom_plan: {
+    title: 'Bloom Plan',
+    tableName: 'bloom_plan',
+    group: 'Billing & Subscriptions',
+    columns: [
+      { key: 'tier', label: 'Tier', type: 'json' },
+      { key: 'name', label: 'Name', type: 'text' },
+      { key: 'tagline', label: 'Tagline', type: 'text' },
+      { key: 'emoji', label: 'Emoji', type: 'text' },
+      { key: 'monthlyPriceINR', label: 'Monthlypriceinr', type: 'number' },
+      { key: 'yearlyPriceINR', label: 'Yearlypriceinr', type: 'number' },
+      { key: 'primaryColor', label: 'Primarycolor', type: 'json' },
+      { key: 'secondaryColor', label: 'Secondarycolor', type: 'json' },
+      { key: 'features', label: 'Features', type: 'array' },
+      { key: 'restrictions', label: 'Restrictions', type: 'array' },
+    ]
+  },
+  user_subscription: {
+    title: 'User Subscription',
+    tableName: 'user_subscription',
+    group: 'Billing & Subscriptions',
+    columns: [
+      { key: 'tier', label: 'Tier', type: 'json' },
+      { key: 'isYearly', label: 'Isyearly', type: 'boolean' },
+      { key: 'startDate', label: 'Startdate', type: 'datetime' },
+      { key: 'renewalDate', label: 'Renewaldate', type: 'datetime' },
+    ]
+  },
+};

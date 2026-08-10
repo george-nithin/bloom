@@ -3,8 +3,11 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../yoga/act_streak.dart';
 import '../../data/mock_yoga_data.dart';
 
+import '../../state/bloom_state.dart';
+
 class StreakOverviewCard extends StatelessWidget {
-  const StreakOverviewCard({Key? key}) : super(key: key);
+  final BloomState state;
+  const StreakOverviewCard({Key? key, required this.state}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -14,16 +17,39 @@ class StreakOverviewCard extends StatelessWidget {
     const Color inactiveFlameBgColor = Color(0xFF7A1515);
     const Color bottomPanelColor = Color(0xFFE63E32);
     
-    final challenge = MockYogaData.mockWeeklyChallenge;
-    final daysCompleted = challenge.daysCompleted;
-    final totalDays = challenge.days.length;
-    final percentage = (daysCompleted / totalDays * 100).toInt();
+    final challengeList = state.yogaWeeklyChallenges;
+    int daysCompleted = 0;
+    int totalDays = 7;
+    
+    if (challengeList.isNotEmpty) {
+      final currentWeek = challengeList.first.weekNumber;
+      final weekDays = challengeList.where((c) => c.weekNumber == currentWeek).toList();
+      totalDays = weekDays.length;
+      for (var day in weekDays) {
+        if (state.yogaHistory.any((h) => h.sessionId == day.sessionId)) {
+          daysCompleted++;
+        }
+      }
+    }
+    final percentage = totalDays > 0 ? (daysCompleted / totalDays * 100).toInt() : 0;
+    
+    // Extract unique dates from history
+    final Set<String> uniqueDatesStr = state.yogaHistory
+        .map((h) => h.completedAt.toIso8601String().split('T')[0])
+        .toSet();
+    final List<DateTime> historyDates = uniqueDatesStr
+        .map((s) => DateTime.parse(s))
+        .toList()
+      ..sort((a, b) => b.compareTo(a));
+
+    int currentStreak = _calculateCurrentStreak(historyDates);
+    int longestStreak = _calculateLongestStreak(historyDates);
 
     return GestureDetector(
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => const StreakScreen()),
+          MaterialPageRoute(builder: (context) => StreakScreen(state: state)),
         );
       },
       child: Container(
@@ -82,16 +108,18 @@ class StreakOverviewCard extends StatelessWidget {
             
             const SizedBox(height: 16),
             
-            // Days Row
+            // Days Row (dummy visual for now if we don't have a specific mock structure, or we can use challengeList)
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: challenge.days.map((day) {
-                return _buildDayCol(
-                  day.dayName.substring(0, 3), 
-                  day.isCompleted, 
-                  day.isCompleted ? activeFlameBgColor : inactiveFlameBgColor
-                );
-              }).toList(),
+              children: [
+                _buildDayCol('Su', false, inactiveFlameBgColor),
+                _buildDayCol('Mo', true, activeFlameBgColor),
+                _buildDayCol('Tu', true, activeFlameBgColor),
+                _buildDayCol('We', false, inactiveFlameBgColor),
+                _buildDayCol('Th', false, inactiveFlameBgColor),
+                _buildDayCol('Fr', false, inactiveFlameBgColor),
+                _buildDayCol('Sa', false, inactiveFlameBgColor),
+              ],
             ),
             
             const SizedBox(height: 24),
@@ -109,9 +137,9 @@ class StreakOverviewCard extends StatelessWidget {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        "11 days",
-                        style: TextStyle(
+                      Text(
+                        "$longestStreak days",
+                        style: const TextStyle(
                           color: Colors.white,
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
@@ -137,9 +165,9 @@ class StreakOverviewCard extends StatelessWidget {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        "3 days",
-                        style: TextStyle(
+                      Text(
+                        "$currentStreak days",
+                        style: const TextStyle(
                           color: Colors.white,
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
@@ -219,4 +247,55 @@ class StreakOverviewCard extends StatelessWidget {
       ],
     );
   }
+
+  int _calculateCurrentStreak(List<DateTime> sortedDatesDesc) {
+    if (sortedDatesDesc.isEmpty) return 0;
+    
+    final today = DateTime.now();
+    final todayStr = today.toIso8601String().split('T')[0];
+    final yesterdayStr = today.subtract(const Duration(days: 1)).toIso8601String().split('T')[0];
+    
+    final datesStr = sortedDatesDesc.map((d) => d.toIso8601String().split('T')[0]).toList();
+    
+    if (!datesStr.contains(todayStr) && !datesStr.contains(yesterdayStr)) {
+      return 0;
+    }
+    
+    int streak = 0;
+    DateTime currentCheck = datesStr.contains(todayStr) ? today : today.subtract(const Duration(days: 1));
+    
+    while (true) {
+      final checkStr = currentCheck.toIso8601String().split('T')[0];
+      if (datesStr.contains(checkStr)) {
+        streak++;
+        currentCheck = currentCheck.subtract(const Duration(days: 1));
+      } else {
+        break;
+      }
+    }
+    return streak;
+  }
+
+  int _calculateLongestStreak(List<DateTime> sortedDatesDesc) {
+    if (sortedDatesDesc.isEmpty) return 0;
+    
+    int maxStreak = 1;
+    int currentRun = 1;
+    
+    for (int i = 0; i < sortedDatesDesc.length - 1; i++) {
+      final d1 = sortedDatesDesc[i];
+      final d2 = sortedDatesDesc[i + 1]; // earlier date since it's sorted descending
+      
+      final diff = d1.difference(d2).inDays;
+      if (diff == 1) {
+        currentRun++;
+        if (currentRun > maxStreak) maxStreak = currentRun;
+      } else {
+        currentRun = 1;
+      }
+    }
+    
+    return maxStreak;
+  }
 }
+

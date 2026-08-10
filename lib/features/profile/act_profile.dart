@@ -1036,21 +1036,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
 
                 _buildMenuItem(
-                  icon: Icons.check_circle_rounded,
-                  title: "Habits",
-                  subtitle: "Track your daily care",
-                  iconColor: const Color(0xFF6BCB9B),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => HabitsScreen(state: widget.state),
-                      ),
-                    );
-                  },
-                ),
-
-                _buildMenuItem(
                   icon: Icons.book_rounded,
                   iconColor: const Color(0xFFB07FD4),
                   title: "My Diary",
@@ -1078,6 +1063,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   },
                 ),
 
+                // TODO: Squad feature hidden for now
+                /*
                 _buildMenuItem(
                   icon: Icons.group_rounded,
                   iconColor: const Color(0xFF3B82F6),
@@ -1093,7 +1080,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     );
                   },
                 ),
-
+                */
                 _buildMenuItem(
                   icon: Icons.monitor_weight_rounded,
                   iconColor: const Color(0xFF9333EA),
@@ -1279,7 +1266,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 onTap: () {
                   if (state.isPregnant) {
                     Navigator.pop(ctx);
-                    Navigator.push(context, MaterialPageRoute(builder: (_) => PregnancyOffboardingScreen(state: state))).then((_) => setState(() {}));
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            PregnancyOffboardingScreen(state: state),
+                      ),
+                    ).then((_) => setState(() {}));
                   } else {
                     state.updatePregnancyState(false, null);
                     state.updatePostpartumState(false, null);
@@ -1300,7 +1293,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 onTap: () {
                   if (!state.isPregnant) {
                     Navigator.pop(ctx);
-                    Navigator.push(context, MaterialPageRoute(builder: (_) => PregnancyOnboardingScreen(state: state))).then((_) => setState(() {}));
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => PregnancyOnboardingScreen(state: state),
+                      ),
+                    ).then((_) => setState(() {}));
                   } else {
                     Navigator.pop(ctx);
                   }
@@ -1318,7 +1316,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 onTap: () {
                   if (state.isPregnant) {
                     Navigator.pop(ctx);
-                    Navigator.push(context, MaterialPageRoute(builder: (_) => PregnancyOffboardingScreen(state: state))).then((_) => setState(() {}));
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            PregnancyOffboardingScreen(state: state),
+                      ),
+                    ).then((_) => setState(() {}));
                   } else {
                     state.updatePostpartumState(true, DateTime.now());
                     state.updatePregnancyState(false, null);

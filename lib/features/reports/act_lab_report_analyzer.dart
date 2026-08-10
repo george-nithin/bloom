@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
+import 'dart:io';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:animate_do/animate_do.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../models/lab_report.dart';
 import '../../services/lab_ocr_service.dart';
 import '../../state/bloom_state.dart';
@@ -75,12 +78,47 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen>
           _processingMessage = "Extracting OCR text & analyzing with Gemini AI...";
         });
 
-        final report = await LabOcrService.processMedicalReport(
+        var report = await LabOcrService.processMedicalReport(
           fileName: file.name,
           fileBytes: file.bytes,
           filePath: file.path,
           geminiApiKey: _geminiApiKey,
         );
+
+        // Upload file to Supabase if it exists locally
+        if (widget.state.currentUser != null && file.path != null) {
+          try {
+            final String ext = file.name.split('.').last;
+            final String storagePath = '${widget.state.currentUser!.id}/${DateTime.now().millisecondsSinceEpoch}.$ext';
+            await Supabase.instance.client.storage
+                .from('lab-report-pdf')
+                .upload(storagePath, File(file.path!));
+            final publicUrl = Supabase.instance.client.storage
+                .from('lab-report-pdf')
+                .getPublicUrl(storagePath);
+            
+            // update report with file URL
+            report = LabReport(
+              id: report.id,
+              fileName: report.fileName,
+              reportDate: report.reportDate,
+              title: report.title,
+              overallScore: report.overallScore,
+              overallStatus: report.overallStatus,
+              biomarkers: report.biomarkers,
+              keyFindings: report.keyFindings,
+              dietRecommendations: report.dietRecommendations,
+              supplementRecommendations: report.supplementRecommendations,
+              lifestyleRecommendations: report.lifestyleRecommendations,
+              questionsForDoctor: report.questionsForDoctor,
+              rawExtractedText: report.rawExtractedText,
+              fileUrl: publicUrl,
+              createdAt: report.createdAt,
+            );
+          } catch (e) {
+            debugPrint("Failed to upload lab report to storage: $e");
+          }
+        }
 
         widget.state.addLabReport(report);
 
@@ -805,47 +843,111 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen>
                       width: isSelected ? 2 : 1,
                     ),
                   ),
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.all(16),
-                    leading: CircleAvatar(
-                      backgroundColor: r.overallScore >= 80
-                          ? Colors.teal
-                          : r.overallScore >= 65
-                              ? Colors.orange
-                              : Colors.redAccent,
-                      child: Text(
-                        "${r.overallScore}",
-                        style: const TextStyle(
-                            color: Colors.white, fontWeight: FontWeight.bold),
-                      ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            CircleAvatar(
+                              backgroundColor: r.overallScore >= 80
+                                  ? Colors.teal
+                                  : r.overallScore >= 65
+                                      ? Colors.orange
+                                      : Colors.redAccent,
+                              child: Text(
+                                "${r.overallScore}",
+                                style: const TextStyle(
+                                    color: Colors.white, fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    r.title,
+                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    "${r.fileName} • ${r.biomarkers.length} markers • ${r.reportDate.toString().split(' ')[0]}",
+                                    style: const TextStyle(fontSize: 12, color: Color(0xFFA89B94)),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                              onPressed: () {
+                                widget.state.deleteLabReport(r.id);
+                                setState(() {
+                                  if (_currentReport?.id == r.id) {
+                                    _currentReport = widget.state.labReports.isNotEmpty
+                                        ? widget.state.labReports.first
+                                        : null;
+                                  }
+                                });
+                              },
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  side: BorderSide(color: isSelected ? BloomColors.primary : const Color(0xFFD4CBC6)),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                ),
+                                icon: Icon(Icons.analytics_rounded, size: 16, color: isSelected ? BloomColors.primary : const Color(0xFF2D1B14)),
+                                label: Text(
+                                  "View Analysis",
+                                  style: TextStyle(color: isSelected ? BloomColors.primary : const Color(0xFF2D1B14), fontSize: 13),
+                                ),
+                                onPressed: () {
+                                  setState(() {
+                                    _currentReport = r;
+                                  });
+                                  _tabController.animateTo(1);
+                                },
+                              ),
+                            ),
+                            if (r.fileUrl != null) ...[
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    side: const BorderSide(color: Color(0xFFD4CBC6)),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                  ),
+                                  icon: const Icon(Icons.picture_as_pdf_rounded, size: 16, color: Color(0xFF2D1B14)),
+                                  label: const Text(
+                                    "Open PDF",
+                                    style: TextStyle(color: Color(0xFF2D1B14), fontSize: 13),
+                                  ),
+                                  onPressed: () async {
+                                    final Uri url = Uri.parse(r.fileUrl!);
+                                    if (await canLaunchUrl(url)) {
+                                      await launchUrl(url);
+                                    } else {
+                                      if (mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(content: Text("Could not open PDF")),
+                                        );
+                                      }
+                                    }
+                                  },
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ],
                     ),
-                    title: Text(
-                      r.title,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                    ),
-                    subtitle: Text(
-                      "${r.fileName} • ${r.biomarkers.length} markers • ${r.reportDate.toString().split(' ')[0]}",
-                      style: const TextStyle(fontSize: 12, color: Color(0xFFA89B94)),
-                    ),
-                    trailing: IconButton(
-                      icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
-                      onPressed: () {
-                        widget.state.deleteLabReport(r.id);
-                        setState(() {
-                          if (_currentReport?.id == r.id) {
-                            _currentReport = widget.state.labReports.isNotEmpty
-                                ? widget.state.labReports.first
-                                : null;
-                          }
-                        });
-                      },
-                    ),
-                    onTap: () {
-                      setState(() {
-                        _currentReport = r;
-                      });
-                      _tabController.animateTo(1);
-                    },
                   ),
                 ),
               ),

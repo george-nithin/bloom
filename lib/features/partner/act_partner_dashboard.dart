@@ -132,6 +132,36 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                                     Text(name, style: GoogleFonts.plusJakartaSans(fontSize: 26, fontWeight: FontWeight.w900, color: Colors.white)),
                                     Text("You're synced securely. 💕",
                                         style: GoogleFonts.plusJakartaSans(fontSize: 14, color: Colors.white.withValues(alpha: 0.85))),
+                                    const SizedBox(height: 16),
+                                    GestureDetector(
+                                      onTap: () async {
+                                        await widget.state.sendMissYou();
+                                        if (mounted) {
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            const SnackBar(
+                                              content: Text('Nudge sent! 💕', style: TextStyle(color: Colors.white)),
+                                              backgroundColor: Color(0xFFFC5C82),
+                                              duration: Duration(seconds: 2),
+                                            ),
+                                          );
+                                        }
+                                      },
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white.withValues(alpha: 0.25),
+                                          borderRadius: BorderRadius.circular(20),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const Icon(Icons.favorite_rounded, color: Colors.white, size: 16),
+                                            const SizedBox(width: 6),
+                                            Text('Send "Miss You" nudge', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white)),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),

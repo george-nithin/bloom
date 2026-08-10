@@ -802,7 +802,7 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const StreakOverviewCard(),
+          StreakOverviewCard(state: widget.state),
           SizedBox(height: 12),
           const Text(
             "Your Activity",
@@ -844,7 +844,7 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        "${MockYogaData.totalYogaMinutes}",
+                        "${widget.state.yogaHistory.fold<int>(0, (sum, record) => sum + record.durationMinutes)}",
                         style: const TextStyle(
                           fontSize: 32,
                           fontWeight: FontWeight.bold,
@@ -951,11 +951,11 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
                       monthDate.month,
                       dayNumber,
                     );
-                    isDone = MockYogaData.mockCompletedDates.any(
-                      (d) =>
-                          d.year == date.year &&
-                          d.month == date.month &&
-                          d.day == date.day,
+                    isDone = widget.state.yogaHistory.any(
+                      (h) =>
+                          h.completedAt.year == date.year &&
+                          h.completedAt.month == date.month &&
+                          h.completedAt.day == date.day,
                     );
                   }
 
