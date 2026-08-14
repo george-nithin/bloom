@@ -608,7 +608,12 @@ class BloomState extends ChangeNotifier {
 
   // Partner getters
   PartnerConnection get partner => _partner;
-  PartnerStatus get partnerStatus => _partner.status;
+  PartnerStatus get partnerStatus {
+    if (_partner.status == PartnerStatus.waitingForPartner && _partner.isCodeExpired) {
+      return PartnerStatus.notConnected;
+    }
+    return _partner.status;
+  }
   bool get hasPartner => _partner.status == PartnerStatus.connected;
   bool get isPartnerUser => _isPartnerUser;
   String get partnerNickname => _partner.partnerName?.isNotEmpty == true ? _partner.partnerName! : _partnerNickname;

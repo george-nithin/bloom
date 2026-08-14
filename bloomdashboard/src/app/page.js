@@ -818,7 +818,10 @@ export default function BloomDashboard() {
     return (
       <div className="modal-overlay" style={{ background: 'var(--bg-primary)', display: 'flex', flexDirection: 'column' }}>
         <div className="modal-content" style={{ maxWidth: '420px', padding: '32px', textAlign: 'center', background: 'var(--bg-secondary)', border: '1px solid var(--card-border)' }}>
-          <h1 className="logo-text" style={{ fontSize: '48px', marginBottom: '8px' }}>Bloom</h1>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16, marginBottom: '8px' }}>
+            <img src="/logo.svg" alt="Bloom Logo" style={{ width: 48, height: 48, borderRadius: 8 }} />
+            <h1 className="logo-text" style={{ fontSize: '48px', margin: 0 }}>Bloom</h1>
+          </div>
           <h2 style={{ fontSize: '18px', fontWeight: '800', marginBottom: '12px' }}>Admin Database Portal</h2>
           <p style={{ color: 'var(--text-muted)', fontSize: '13px', lineHeight: '1.5', marginBottom: '28px' }}>
             A secure dashboard to modify skincare products catalog, upload hardcover templates, and manage client habits.
@@ -878,7 +881,8 @@ export default function BloomDashboard() {
       {/* Sidebar Navigation */}
       <aside className="sidebar-wrapper">
         <div className="sidebar-glass">
-          <div className="sidebar-header">
+          <div className="sidebar-header" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <img src="/logo.svg" alt="Bloom Logo" style={{ width: 28, height: 28, borderRadius: 6 }} />
             <span className="logo-text">Bloom</span>
             <span className="logo-badge">Admin</span>
           </div>

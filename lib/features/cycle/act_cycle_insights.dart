@@ -425,10 +425,45 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
       0,
       _cycleLength,
     );
-    final double progressPercent = (widget.dayNumber / _cycleLength).clamp(
-      0.0,
-      1.0,
-    );
+    // Typical 28-day hormone levels (0 to 1 normalized)
+    const List<double> estrogenData = [
+      0.15, 0.15, 0.15, 0.16, 0.17, // 1-5
+      0.20, 0.25, 0.35, 0.50, 0.70, // 6-10
+      0.90, 1.00, 0.60, 0.30, 0.25, // 11-15
+      0.30, 0.35, 0.40, 0.50, 0.60, // 16-20
+      0.65, 0.60, 0.50, 0.40, 0.30, // 21-25
+      0.20, 0.15, 0.15              // 26-28
+    ];
+    const List<double> progesteroneData = [
+      0.05, 0.05, 0.05, 0.05, 0.05, // 1-5
+      0.05, 0.05, 0.05, 0.05, 0.05, // 6-10
+      0.06, 0.08, 0.10, 0.15, 0.25, // 11-15
+      0.40, 0.60, 0.80, 0.95, 1.00, // 16-20
+      0.95, 0.85, 0.70, 0.50, 0.30, // 21-25
+      0.15, 0.08, 0.05              // 26-28
+    ];
+
+    int safeDayIndex = (widget.dayNumber - 1).clamp(0, 27);
+    double estrogenLevel = estrogenData[safeDayIndex];
+    double progesteroneLevel = progesteroneData[safeDayIndex];
+    // Energy level based on estrogen and progesterone balance
+    double energyLevel = ((estrogenLevel * 0.7) + ((1 - progesteroneLevel) * 0.3)).clamp(0.0, 1.0);
+
+    // Map the cycle progress into 4 equal percentage sections (0-25%, 25-50%, 50-75%, 75-100%)
+    double progressPercent = 0.0;
+    if (widget.dayNumber <= 5) {
+      // Menstrual (1-5)
+      progressPercent = 0.0 + ((widget.dayNumber) / 5.0) * 0.25;
+    } else if (widget.dayNumber <= 13) {
+      // Follicular (6-13)
+      progressPercent = 0.25 + ((widget.dayNumber - 5) / 8.0) * 0.25;
+    } else if (widget.dayNumber <= 17) {
+      // Ovulation (14-17)
+      progressPercent = 0.50 + ((widget.dayNumber - 13) / 4.0) * 0.25;
+    } else {
+      // Luteal (18-28)
+      progressPercent = 0.75 + ((widget.dayNumber - 17) / 11.0) * 0.25;
+    }
     final String fertilityLabel = widget.pregnancyChanceLabel.isNotEmpty
         ? widget.pregnancyChanceLabel
         : data['fertilityDefault'];
@@ -473,8 +508,8 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
               _FadeSlideIn(
                 controller: _entranceController,
                 start: 0.15,
-                end: 0.6,
-                child: _buildFeelSection(data),
+                end: 0.7,
+                child: _buildFeelSection(data, energyLevel),
               ),
               const SizedBox(height: 32),
               _FadeSlideIn(
@@ -832,7 +867,7 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
   // ---------------------------------------------------------------------
   // "How You Might Feel" section — 2 cards on row one, 1 full-width below
   // ---------------------------------------------------------------------
-  Widget _buildFeelSection(Map<String, dynamic> data) {
+  Widget _buildFeelSection(Map<String, dynamic> data, double energyLevel) {
     final List<_Motif> moodMotifs = List<_Motif>.from(data['moodMotifs']);
     final List<Map<String, dynamic>> physicalIcons =
         List<Map<String, dynamic>>.from(data['physicalIcons']);
@@ -844,18 +879,9 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
-                child: _FeelCard(
-                  label: "ENERGY",
-                  title: "Energy Levels",
+                child: _EnergyBankCard(
+                  percent: energyLevel,
                   description: data['energy'],
-                  chipLabel: data['energyChip'],
-                  baseColor: const Color(0xFFF2895A),
-                  visual: _EnergyMeter(
-                    percent: data['energyPercent'],
-                    color: const Color(0xFFF2895A),
-                    pulse: _pulseController,
-                  ),
-                  chipIcon: Icons.bolt_rounded,
                 ),
               ),
               const SizedBox(width: 12),
@@ -922,69 +948,10 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: _insideCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        "Cycle Progress",
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Center(
-                        child: SizedBox(
-                          height: 88,
-                          width: 88,
-                          child: _ProgressRing(
-                            percent: progressPercent,
-                            color: const Color(0xFFE85D75),
-                            centerText: "${(progressPercent * 100).round()}%",
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade100,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.calendar_today_rounded, size: 13),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    "Day ${widget.dayNumber}",
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                  Text(
-                                    "$nextPeriodIn days until next period",
-                                    style: TextStyle(
-                                      fontSize: 9,
-                                      color: Colors.grey.shade600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+                child: _CycleProgressCard(
+                  percent: progressPercent,
+                  nextPeriodIn: nextPeriodIn,
+                  dayNumber: widget.dayNumber,
                 ),
               ),
             ],
@@ -995,9 +962,31 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                "Today's Hormonal Activity",
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    "Today's Hormonal Activity",
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  ),
+                  GestureDetector(
+                    onTap: () {
+                      _showHormoneInfoSheet(context);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade100,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.question_mark_rounded,
+                        size: 14,
+                        color: Colors.grey.shade700,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 6),
               Text(
@@ -2602,6 +2591,572 @@ class _ToolkitCardState extends State<_ToolkitCard> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+void _showHormoneInfoSheet(BuildContext context) {
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (context) {
+      return Container(
+        height: MediaQuery.of(context).size.height * 0.85,
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+            const Text(
+              "Hormonal Guide",
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              "Understanding how Estrogen and Progesterone impact your body.",
+              style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+            ),
+            const SizedBox(height: 32),
+            Expanded(
+              child: ListView(
+                physics: const BouncingScrollPhysics(),
+                padding: EdgeInsets.zero,
+                children: [
+                  _buildHormoneSection(
+                    title: "Estrogen",
+                    color: const Color(0xFF6B4EE0),
+                    values: [0.1, 0.15, 0.25, 0.6, 0.85, 0.4, 0.2, 0.1],
+                    highText:
+                        "High Energy, Glowing Skin, High Libido, Sharp Focus",
+                    mediumText: "Balanced Mood, Steady Energy, Feeling Social",
+                    lowText: "Fatigue, Headaches, Low Mood, Dry Skin",
+                  ),
+                  const SizedBox(height: 24),
+                  _buildHormoneSection(
+                    title: "Progesterone",
+                    color: const Color(0xFFF2895A),
+                    values: [0.05, 0.1, 0.1, 0.15, 0.4, 0.8, 0.9, 0.2],
+                    highText: "Calm, Sleepy, Increased Appetite, Bloating",
+                    mediumText: "Relaxed, Grounded, Steady Heart Rate",
+                    lowText: "Anxiety, Spotting, Sleep Issues, Irritability",
+                  ),
+                  const SizedBox(height: 40),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+Widget _buildHormoneSection({
+  required String title,
+  required Color color,
+  required List<double> values,
+  required String highText,
+  required String mediumText,
+  required String lowText,
+}) {
+  return Container(
+    padding: const EdgeInsets.all(24),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: Colors.grey.shade100),
+      boxShadow: [
+        BoxShadow(
+          color: color.withOpacity(0.08),
+          blurRadius: 20,
+          offset: const Offset(0, 8),
+        ),
+      ],
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.auto_awesome, color: color, size: 16),
+            ),
+          ],
+        ),
+        const SizedBox(height: 32),
+        SizedBox(
+          height: 100,
+          width: double.infinity,
+          child: CustomPaint(
+            painter: _SymmetricalFunnelChartPainter(values, color),
+          ),
+        ),
+        const SizedBox(height: 40),
+        _buildLevelIndicator("High", highText, color),
+        const SizedBox(height: 16),
+        _buildLevelIndicator("Medium", mediumText, color.withOpacity(0.6)),
+        const SizedBox(height: 16),
+        _buildLevelIndicator("Low", lowText, color.withOpacity(0.3)),
+      ],
+    ),
+  );
+}
+
+Widget _buildLevelIndicator(String level, String description, Color color) {
+  return Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Container(
+        width: 10,
+        height: 10,
+        margin: const EdgeInsets.only(top: 4),
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      ),
+      const SizedBox(width: 14),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              level,
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              description,
+              style: TextStyle(
+                color: Colors.grey.shade700,
+                fontSize: 12,
+                height: 1.4,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+class _SymmetricalFunnelChartPainter extends CustomPainter {
+  final List<double> values;
+  final Color baseColor;
+
+  _SymmetricalFunnelChartPainter(this.values, this.baseColor);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (values.isEmpty) return;
+
+    final double stepX = size.width / (values.length - 1);
+    final double centerY = size.height / 2;
+
+    void drawFunnel(Color color, double scaleY) {
+      final path = Path();
+      path.moveTo(0, centerY - (values[0] * centerY * scaleY));
+      for (int i = 0; i < values.length - 1; i++) {
+        final x1 = i * stepX;
+        final y1 = centerY - (values[i] * centerY * scaleY);
+        final x2 = (i + 1) * stepX;
+        final y2 = centerY - (values[i + 1] * centerY * scaleY);
+
+        path.cubicTo(x1 + stepX / 2, y1, x1 + stepX / 2, y2, x2, y2);
+      }
+
+      path.lineTo(size.width, centerY + (values.last * centerY * scaleY));
+      for (int i = values.length - 2; i >= 0; i--) {
+        final x1 = (i + 1) * stepX;
+        final y1 = centerY + (values[i + 1] * centerY * scaleY);
+        final x2 = i * stepX;
+        final y2 = centerY + (values[i] * centerY * scaleY);
+
+        path.cubicTo(x1 - stepX / 2, y1, x1 - stepX / 2, y2, x2, y2);
+      }
+      path.close();
+
+      final paint = Paint()
+        ..color = color
+        ..style = PaintingStyle.fill;
+
+      canvas.drawPath(path, paint);
+    }
+
+    // Outer glow layer
+    drawFunnel(baseColor.withOpacity(0.15), 1.0);
+    // Middle layer
+    drawFunnel(baseColor.withOpacity(0.4), 0.65);
+    // Inner solid core
+    drawFunnel(baseColor, 0.3);
+
+    // Draw vertical marker lines like in the reference
+    final markerPaint = Paint()
+      ..color = Colors.white.withOpacity(0.6)
+      ..strokeWidth = 1.5
+      ..style = PaintingStyle.stroke;
+
+    final indices = [2, 4, 6]; // Add a few vertical lines
+    for (var idx in indices) {
+      if (idx < values.length) {
+        final x = idx * stepX;
+        final yOffset = values[idx] * centerY * 1.0;
+        canvas.drawLine(
+          Offset(x, centerY - yOffset),
+          Offset(x, centerY + yOffset),
+          markerPaint,
+        );
+
+        // Draw tiny dots at the end of the lines
+        canvas.drawCircle(
+          Offset(x, centerY - yOffset),
+          2.5,
+          Paint()..color = Colors.white,
+        );
+        canvas.drawCircle(
+          Offset(x, centerY + yOffset),
+          2.5,
+          Paint()..color = Colors.white,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+}
+
+class _CycleProgressCard extends StatelessWidget {
+  final double percent;
+  final int nextPeriodIn;
+  final int dayNumber;
+
+  const _CycleProgressCard({
+    required this.percent,
+    required this.nextPeriodIn,
+    required this.dayNumber,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    Color mainColor;
+
+    if (percent <= 0.35) {
+      mainColor = const Color(0xFFE85D75); // Red/Pink
+    } else if (percent <= 0.65) {
+      mainColor = const Color(0xFFF2A65A); // Orange
+    } else {
+      mainColor = const Color(0xFF6BAA5C); // Green
+    }
+
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.grey.shade100),
+        boxShadow: [
+          BoxShadow(
+            color: mainColor.withOpacity(0.12),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(24),
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: const Alignment(0.0, 0.2),
+                    radius: 0.85,
+                    colors: [
+                      mainColor.withOpacity(0.85),
+                      mainColor.withOpacity(0.3),
+                      Colors.white.withOpacity(0.0),
+                    ],
+                    stops: const [0.0, 0.45, 1.0],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      "Cycle Progress",
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                        color: Colors.white,
+                      ),
+                    ),
+                    Container(
+                      width: 24,
+                      height: 24,
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(Icons.add, size: 16, color: mainColor),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Center(
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Container(
+                        width: 90,
+                        height: 90,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.4),
+                            width: 1,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        width: 66,
+                        height: 66,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.6),
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        height: 88,
+                        width: 88,
+                        child: _ProgressRing(
+                          percent: percent,
+                          color: Colors.white,
+                          centerText: "",
+                        ),
+                      ),
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: mainColor.withOpacity(0.3),
+                              blurRadius: 4,
+                            ),
+                          ],
+                        ),
+                        child: Center(
+                          child: Text(
+                            "${(percent * 100).round()}%",
+                            style: TextStyle(
+                              color: mainColor,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.85),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.calendar_today_rounded, size: 13),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              "Day $dayNumber",
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 11,
+                              ),
+                            ),
+                            Text(
+                              "$nextPeriodIn days until next period",
+                              style: TextStyle(
+                                fontSize: 9,
+                                color: Colors.grey.shade700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EnergyBankCard extends StatelessWidget {
+  final double percent;
+  final String description;
+
+  const _EnergyBankCard({required this.percent, required this.description});
+
+  @override
+  Widget build(BuildContext context) {
+    Color mainColor;
+    Color lightColor;
+    Color textColor = Colors.white;
+
+    if (percent <= 0.35) {
+      mainColor = const Color(0xFFE85D75); // Red
+      lightColor = const Color(0xFFFCF0F1);
+    } else if (percent <= 0.65) {
+      mainColor = const Color(0xFFF2A65A); // Orange
+      lightColor = const Color(0xFFFFF9EE);
+      textColor = Colors.white;
+    } else {
+      mainColor = const Color(0xFF6BAA5C); // Green
+      lightColor = const Color(0xFFF1F8EC);
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [mainColor, lightColor],
+          stops: const [0.3, 1.0],
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.bolt_rounded,
+                color: textColor.withOpacity(0.9),
+                size: 16,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                "Energy Bank",
+                style: TextStyle(
+                  color: textColor.withOpacity(0.9),
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            "${(percent * 100).round()}%",
+            style: TextStyle(
+              color: textColor,
+              fontWeight: FontWeight.w800,
+              fontSize: 38,
+              height: 1.0,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Expanded(
+            child: Text(
+              description,
+              style: TextStyle(
+                color: Colors.black87.withOpacity(0.65),
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                height: 1.3,
+              ),
+              maxLines: 4,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            height: 22,
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: mainColor.withOpacity(0.2),
+                  blurRadius: 4,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Row(
+              children: List.generate(20, (index) {
+                bool active = (index / 20) < percent;
+                return Expanded(
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                    decoration: BoxDecoration(
+                      color: active ? mainColor : mainColor.withOpacity(0.15),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
       ),
     );
   }

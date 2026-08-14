@@ -17,6 +17,8 @@ import 'act_insight_search.dart';
 import '../reports/act_lab_report_analyzer.dart';
 import '../../widgets/ad_banner_widget.dart';
 import '../../widgets/ad_video_button_widget.dart';
+import 'package:shimmer/shimmer.dart';
+import 'act_category_grid.dart';
 
 class InsightsTab extends StatefulWidget {
   final BloomState state;
@@ -27,7 +29,17 @@ class InsightsTab extends StatefulWidget {
   State<InsightsTab> createState() => _InsightsTabState();
 }
 
-class _InsightsTabState extends State<InsightsTab> {
+class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  // ── Static Cache ────────────────────────────────────────────────
+  static List<_CommunityInsight>? _cachedCommunityInsights;
+  static List<Map<String, dynamic>>? _cachedPhotoCardSections;
+  static List<Map<String, dynamic>>? _cachedArticleSections;
+  static List<_DoctorQna>? _cachedDoctorQnas;
+  static String? _cachedUserPhase;
+
   // ── Supabase data ────────────────────────────────────────────────
   List<_CommunityInsight> _communityInsights = [];
   List<Map<String, dynamic>> _photoCardSections = []; // [{category, items}]
@@ -48,7 +60,21 @@ class _InsightsTabState extends State<InsightsTab> {
   void initState() {
     super.initState();
     _userPhase = _getUserPhase();
-    _fetchInsightData();
+    
+    // Use cache if available and phase hasn't changed
+    if (_cachedUserPhase == _userPhase &&
+        _cachedCommunityInsights != null &&
+        _cachedPhotoCardSections != null &&
+        _cachedArticleSections != null &&
+        _cachedDoctorQnas != null) {
+      _communityInsights = _cachedCommunityInsights!;
+      _photoCardSections = _cachedPhotoCardSections!;
+      _articleSections = _cachedArticleSections!;
+      _doctorQnas = _cachedDoctorQnas!;
+      _loading = false;
+    } else {
+      _fetchInsightData();
+    }
   }
 
   Future<void> _fetchInsightData() async {
@@ -115,9 +141,9 @@ class _InsightsTabState extends State<InsightsTab> {
                   _hexToColor(rawGrad[0].toString()),
                   _hexToColor(rawGrad[1].toString()),
                 ]
-              : [const Color(0xFFEAF6F1), const Color(0xFFDDEFE8)];
+              : [const Color(0xFFFF7E98), const Color(0xFFB07FD4)];
         } catch (_) {
-          grad = [const Color(0xFFEAF6F1), const Color(0xFFDDEFE8)];
+          grad = [const Color(0xFFFF7E98), const Color(0xFFB07FD4)];
         }
         final rawTags = d['tags'] as List?;
         return _CommunityInsight(
@@ -145,9 +171,9 @@ class _InsightsTabState extends State<InsightsTab> {
                   _hexToColor(rawGrad[0].toString()),
                   _hexToColor(rawGrad[1].toString()),
                 ]
-              : [const Color(0xFFE0B49A), const Color(0xFFF3D3BC)];
+              : [const Color(0xFFFC5C82), const Color(0xFFFF7E98)];
         } catch (_) {
-          grad = [const Color(0xFFE0B49A), const Color(0xFFF3D3BC)];
+          grad = [const Color(0xFFFC5C82), const Color(0xFFFF7E98)];
         }
         photoByCategory
             .putIfAbsent(catId, () => [])
@@ -170,9 +196,9 @@ class _InsightsTabState extends State<InsightsTab> {
         final catId = rawCatId.isEmpty ? 'uncategorised' : rawCatId;
         Color accent;
         try {
-          accent = _hexToColor(item['color']?.toString() ?? '#FC5C82');
+          accent = _hexToColor(item['color']?.toString() ?? '#FF7E98');
         } catch (_) {
-          accent = const Color(0xFFFC5C82);
+          accent = const Color(0xFFFF7E98);
         }
         articleByCategory
             .putIfAbsent(catId, () => [])
@@ -268,6 +294,13 @@ class _InsightsTabState extends State<InsightsTab> {
               ? parsedDoctors
               : _seedDoctorQna();
           _loading = false;
+          
+          // Update static cache
+          _cachedCommunityInsights = _communityInsights;
+          _cachedPhotoCardSections = _photoCardSections;
+          _cachedArticleSections = _articleSections;
+          _cachedDoctorQnas = _doctorQnas;
+          _cachedUserPhase = _userPhase;
         });
       }
     } catch (e) {
@@ -291,15 +324,99 @@ class _InsightsTabState extends State<InsightsTab> {
     return const Color(0xFFFC5C82);
   }
 
+  Widget _buildShimmer() {
+    return SingleChildScrollView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.only(bottom: 150, top: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+            child: Shimmer.fromColors(
+              baseColor: Colors.grey.shade200,
+              highlightColor: Colors.grey.shade100,
+              child: Container(
+                height: 50,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 22),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+            child: Shimmer.fromColors(
+              baseColor: Colors.grey.shade200,
+              highlightColor: Colors.grey.shade100,
+              child: Container(
+                height: 180,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 32),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+            child: Shimmer.fromColors(
+              baseColor: Colors.grey.shade200,
+              highlightColor: Colors.grey.shade100,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      height: 220,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Container(
+                      height: 220,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 32),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+            child: Shimmer.fromColors(
+              baseColor: Colors.grey.shade200,
+              highlightColor: Colors.grey.shade100,
+              child: Container(
+                height: 120,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    super.build(context);
+    
     if (_loading) {
-      return const Center(
-        child: CircularProgressIndicator(
-          color: Color(0xFFFC5C82),
-          strokeWidth: 2,
-        ),
-      );
+      return _buildShimmer();
     }
 
     return Stack(
@@ -422,7 +539,7 @@ class _InsightsTabState extends State<InsightsTab> {
                   _PhotoCardData(
                     "What happens post-C-section?",
                     Icons.pregnant_woman_rounded,
-                    const [Color(0xFFE0B49A), Color(0xFFF3D3BC)],
+                    const [Color(0xFFFC5C82), Color(0xFFFF7E98)],
                     {
                       'featured_image':
                           'https://images.unsplash.com/photo-1555252333-9f8e92e65df9?q=80&w=1400&auto=format&fit=crop',
@@ -433,7 +550,7 @@ class _InsightsTabState extends State<InsightsTab> {
                   _PhotoCardData(
                     "How to birth your placenta",
                     Icons.medical_information_rounded,
-                    const [Color(0xFF9AC1E0), Color(0xFFBFD9F0)],
+                    const [Color(0xFFFF7E98), Color(0xFFB07FD4)],
                     {
                       'featured_image':
                           'https://images.unsplash.com/photo-1519689680058-324335c77eba?q=80&w=1400&auto=format&fit=crop',
@@ -444,7 +561,7 @@ class _InsightsTabState extends State<InsightsTab> {
                   _PhotoCardData(
                     "Pregnancy discharge decoded",
                     Icons.water_drop_rounded,
-                    const [Color(0xFFA8D5BA), Color(0xFFCBEBD6)],
+                    const [Color(0xFFB07FD4), Color(0xFFFC5C82)],
                     {
                       'featured_image':
                           'https://images.unsplash.com/photo-1531983412531-1f49a365ffed?q=80&w=1400&auto=format&fit=crop',
@@ -804,18 +921,59 @@ class _InsightsTabState extends State<InsightsTab> {
   }
 
   Widget _buildPhotoSection(String title, List<_PhotoCardData> items) {
+    final int displayCount = items.length > 10 ? 11 : items.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0),
-          child: Text(
-            title,
-            style: GoogleFonts.inter(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: const Color(0xFF2D1B14),
-            ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                title,
+                style: GoogleFonts.inter(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF2D1B14),
+                ),
+              ),
+              if (items.length > 10)
+                TextButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => CategoryGridScreen<dynamic>(
+                          title: title,
+                          items: items,
+                          isGrid: true,
+                          searchMatcher: (item) {
+                            if (item is _PhotoCardData) return item.title;
+                            if (item is _ArticleData) return item.title;
+                            return "";
+                          },
+                          itemBuilder: (ctx, item, idx, currentList) {
+                            if (item is _PhotoCardData) return _buildPhotoCard(item, index: idx, allItems: currentList.cast<_PhotoCardData>());
+                            if (item is _ArticleData) return _buildArticleCard(item, index: idx, allItems: currentList.cast<_ArticleData>());
+                            return const SizedBox();
+                          },
+                        ),
+                      ),
+                    );
+                  },
+                  child: Row(
+                    children: [
+                      Text(
+                        "View all",
+                        style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFFFC5C82)),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.arrow_forward_rounded, size: 16, color: Color(0xFFFC5C82)),
+                    ],
+                  ),
+                ),
+            ],
           ),
         ),
         const SizedBox(height: 14),
@@ -826,105 +984,103 @@ class _InsightsTabState extends State<InsightsTab> {
             physics: const BouncingScrollPhysics(),
             padding: const EdgeInsets.symmetric(horizontal: 16.0),
             clipBehavior: Clip.none,
-            itemCount: items.length,
+            itemCount: displayCount,
             itemBuilder: (ctx, i) {
-              final item = items[i];
-              return GestureDetector(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          InsightViewScreen(insightData: item.rawData),
-                    ),
-                  );
-                },
-                child: Container(
-                  width: 168,
-                  margin: const EdgeInsets.only(right: 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(20),
-                        child: Container(
-                          height: 132,
-                          width: double.infinity,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: item.gradient,
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                          ),
-                          child:
-                              item.featuredImage != null &&
-                                  item.featuredImage!.isNotEmpty
-                              ? (item.featuredImage!.toLowerCase().endsWith(
-                                      '.svg',
-                                    )
-                                    ? SvgPicture.network(
-                                        item.featuredImage!,
-                                        fit: BoxFit.cover,
-                                        placeholderBuilder: (_) => Center(
-                                          child: Icon(
-                                            item.icon,
-                                            size: 44,
-                                            color: Colors.white.withValues(
-                                              alpha: 0.9,
-                                            ),
-                                          ),
-                                        ),
-                                      )
-                                    : CachedNetworkImage(
-                                        imageUrl: item.featuredImage!,
-                                        fit: BoxFit.cover,
-                                        placeholder: (context, url) => Center(
-                                          child: CircularProgressIndicator(
-                                            color: Colors.white.withValues(
-                                              alpha: 0.7,
-                                            ),
-                                          ),
-                                        ),
-                                        errorWidget: (_, __, ___) => Center(
-                                          child: Icon(
-                                            item.icon,
-                                            size: 44,
-                                            color: Colors.white.withValues(
-                                              alpha: 0.9,
-                                            ),
-                                          ),
-                                        ),
-                                      ))
-                              : Center(
-                                  child: Icon(
-                                    item.icon,
-                                    size: 44,
-                                    color: Colors.white.withValues(alpha: 0.9),
-                                  ),
-                                ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        item.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.inter(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFF2D1B14),
-                          height: 1.25,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
+              if (i == 10) {
+                return _buildViewAllCard(title, items, isGrid: true);
+              }
+              return _buildPhotoCard(items[i], index: i, allItems: items);
             },
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildPhotoCard(_PhotoCardData item, {int index = 0, List<_PhotoCardData>? allItems}) {
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => InsightViewScreen(
+              allInsights: allItems?.map((e) => e.rawData).toList() ?? [item.rawData],
+              initialIndex: index,
+            ),
+          ),
+        );
+      },
+      child: Container(
+        width: 168,
+        margin: const EdgeInsets.only(right: 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: Container(
+                height: 132,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: item.gradient,
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                ),
+                child: item.featuredImage != null && item.featuredImage!.isNotEmpty
+                    ? (item.featuredImage!.toLowerCase().endsWith('.svg')
+                        ? SvgPicture.network(
+                            item.featuredImage!,
+                            fit: BoxFit.cover,
+                            placeholderBuilder: (_) => Center(
+                              child: Icon(
+                                item.icon,
+                                size: 44,
+                                color: Colors.white.withValues(alpha: 0.9),
+                              ),
+                            ),
+                          )
+                        : CachedNetworkImage(
+                            imageUrl: item.featuredImage!,
+                            fit: BoxFit.cover,
+                            placeholder: (context, url) => Center(
+                              child: CircularProgressIndicator(
+                                color: Colors.white.withValues(alpha: 0.7),
+                              ),
+                            ),
+                            errorWidget: (_, __, ___) => Center(
+                              child: Icon(
+                                item.icon,
+                                size: 44,
+                                color: Colors.white.withValues(alpha: 0.9),
+                              ),
+                            ),
+                          ))
+                    : Center(
+                        child: Icon(
+                          item.icon,
+                          size: 44,
+                          color: Colors.white.withValues(alpha: 0.9),
+                        ),
+                      ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              item.title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.inter(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF2D1B14),
+                height: 1.25,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -933,32 +1089,73 @@ class _InsightsTabState extends State<InsightsTab> {
     String subtitle,
     List<_ArticleData> articles,
   ) {
+    final int displayCount = articles.length > 10 ? 11 : articles.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF2D1B14),
-                ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF2D1B14),
+                    ),
+                  ),
+                  if (subtitle.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: Color(0xFFA89B94),
+                      ),
+                    ),
+                  ],
+                ],
               ),
-              if (subtitle.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(
-                  subtitle,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: Color(0xFFA89B94),
+              if (articles.length > 10)
+                TextButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => CategoryGridScreen<dynamic>(
+                          title: title,
+                          items: articles,
+                          isGrid: false,
+                          searchMatcher: (item) {
+                            if (item is _PhotoCardData) return item.title;
+                            if (item is _ArticleData) return item.title;
+                            return "";
+                          },
+                          itemBuilder: (ctx, item, idx, currentList) {
+                            if (item is _PhotoCardData) return _buildPhotoCard(item, index: idx, allItems: currentList.cast<_PhotoCardData>());
+                            if (item is _ArticleData) return _buildArticleCard(item, index: idx, allItems: currentList.cast<_ArticleData>());
+                            return const SizedBox();
+                          },
+                        ),
+                      ),
+                    );
+                  },
+                  child: Row(
+                    children: [
+                      Text(
+                        "View all",
+                        style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFFFC5C82)),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.arrow_forward_rounded, size: 16, color: Color(0xFFFC5C82)),
+                    ],
                   ),
                 ),
-              ],
             ],
           ),
         ),
@@ -970,21 +1167,83 @@ class _InsightsTabState extends State<InsightsTab> {
             physics: const BouncingScrollPhysics(),
             padding: const EdgeInsets.symmetric(horizontal: 16.0),
             clipBehavior: Clip.none,
-            itemCount: articles.length,
-            itemBuilder: (context, index) => _buildArticleCard(articles[index]),
+            itemCount: displayCount,
+            itemBuilder: (context, index) {
+              if (index == 10) {
+                return _buildViewAllCard(title, articles, isGrid: false);
+              }
+              return _buildArticleCard(articles[index], index: index, allItems: articles);
+            },
           ),
         ),
       ],
     );
   }
 
-  Widget _buildArticleCard(_ArticleData article) {
+  Widget _buildViewAllCard(String title, List<dynamic> items, {required bool isGrid}) {
     return GestureDetector(
       onTap: () {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) => InsightViewScreen(insightData: article.rawData),
+            builder: (_) => CategoryGridScreen<dynamic>(
+              title: title,
+              items: items,
+              isGrid: isGrid,
+              searchMatcher: (item) {
+                if (item is _PhotoCardData) return item.title;
+                if (item is _ArticleData) return item.title;
+                return "";
+              },
+              itemBuilder: (ctx, item, idx, currentList) {
+                if (item is _PhotoCardData) return _buildPhotoCard(item, index: idx, allItems: currentList.cast<_PhotoCardData>());
+                if (item is _ArticleData) return _buildArticleCard(item, index: idx, allItems: currentList.cast<_ArticleData>());
+                return const SizedBox();
+              },
+            ),
+          ),
+        );
+      },
+      child: Container(
+        width: 100,
+        margin: EdgeInsets.only(right: 14, bottom: isGrid ? 0 : 8),
+        alignment: Alignment.center,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: const BoxDecoration(
+                color: Color(0xFFFFEAF0),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.arrow_forward_rounded, color: Color(0xFFFC5C82)),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              "View All",
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                color: const Color(0xFFFC5C82),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildArticleCard(_ArticleData article, {int index = 0, List<_ArticleData>? allItems}) {
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => InsightViewScreen(
+              allInsights: allItems?.map((e) => e.rawData).toList() ?? [article.rawData],
+              initialIndex: index,
+            ),
           ),
         );
       },

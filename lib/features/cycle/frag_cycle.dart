@@ -314,12 +314,7 @@ class _CycleTabState extends State<CycleTab> {
                 ),
                 const SizedBox(height: 16),
 
-                // ── Recent Log History Preview ──
-                FadeInUp(
-                  duration: const Duration(milliseconds: 800),
-                  child: _buildRecentLogHistory(),
-                ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
               ],
             ),
           ),
@@ -337,7 +332,16 @@ class _CycleTabState extends State<CycleTab> {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        const SizedBox.shrink(), // "Calendar" text removed
+        IconButton(
+          icon: const Icon(Icons.history_rounded, color: Color(0xFF2D1B14)),
+          tooltip: 'Recent Logs',
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => LogHistoryScreen(state: widget.state),
+            ),
+          ),
+        ),
         if (!_isPregnancyMode && daysSince != 'Unknown')
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),

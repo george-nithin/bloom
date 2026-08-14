@@ -247,7 +247,11 @@ class PartnerConnection {
   });
 
   bool get isCodeExpired => codeExpiresAt == null || DateTime.now().isAfter(codeExpiresAt!);
-  int get codeExpiryDaysLeft => codeExpiresAt == null ? 0 : codeExpiresAt!.difference(DateTime.now()).inDays;
+  int get codeExpiryDaysLeft {
+    if (codeExpiresAt == null) return 0;
+    final d = codeExpiresAt!.difference(DateTime.now()).inDays;
+    return d < 0 ? 0 : d;
+  }
 
   PartnerConnection copyWith({
     PartnerStatus? status, String? myCode, DateTime? codeExpiresAt,

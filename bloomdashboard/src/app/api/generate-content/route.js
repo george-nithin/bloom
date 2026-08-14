@@ -36,26 +36,26 @@ Write each description with 2-5 rich informative sentences. Plain text only. Add
 
 function buildPhotoCardPrompt(topic) {
   return `You are a professional women's health content writer for the Bloom healthcare app.
-Create a photo card — a visual, scannable card-based explainer about:
+Research and write a comprehensive, medically accurate, and content-rich photo insight explainer about:
 
 TOPIC: "${topic}"
 
 Return ONLY valid JSON (no markdown, no backticks, no extra text):
 {
-  "title": "<short punchy title, max 8 words>",
+  "title": "<clear engaging title>",
   "icon_name": "<a single relevant emoji>",
   "content_blocks": [
-    { "heading": "What You Need to Know", "description": "<2-3 key sentences — the hook>" },
-    { "heading": "The Basics", "description": "<simple explanation for someone new>" },
-    { "heading": "Why It Happens", "description": "<clear simple cause explanation>" },
-    { "heading": "What It Feels Like", "description": "<relatable description of symptoms>" },
-    { "heading": "What Helps", "description": "<3-5 tips, each on new line starting with arrow>" },
-    { "heading": "When to Get Help", "description": "<clear simple guidance on seeing a doctor>" },
-    { "heading": "Quick Fact", "description": "<one surprising or empowering fact>" }
+    { "heading": "What You Need to Know", "description": "<2-3 rich paragraphs — engaging introduction and hook>" },
+    { "heading": "Understanding the Basics", "description": "<comprehensive explanation for someone new>" },
+    { "heading": "Why It Happens", "description": "<detailed, in-depth explanation of the causes>" },
+    { "heading": "What It Feels Like", "description": "<relatable, highly detailed description of symptoms>" },
+    { "heading": "Effective Solutions & Tips", "description": "<5-7 rich tips, each explained in detail>" },
+    { "heading": "When to Get Professional Help", "description": "<clear, detailed guidance on seeing a doctor and red flags>" },
+    { "heading": "Key Takeaways & Facts", "description": "<2-3 paragraphs of surprising, empowering, or informative facts>" }
   ]
 }
 
-Keep descriptions SHORT — 1-3 sentences per block. Plain text only.`;
+Write each description with 3-5 rich informative sentences or detailed bullet points. Make the content big and rich, just like a full article. Plain text only. Address the reader as you.`;
 }
 
 function parseJSON(text) {
@@ -70,7 +70,7 @@ function parseJSON(text) {
 
 async function callOpenAICompatible({ baseURL, apiKey, model, prompt, providerName }) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 60000); // 60s timeout
+  const timeout = setTimeout(() => controller.abort(), 150000); // 150s timeout
 
   try {
     const response = await fetch(`${baseURL}/chat/completions`, {

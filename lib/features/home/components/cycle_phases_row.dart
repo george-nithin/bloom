@@ -78,7 +78,9 @@ class CyclePhasesRow extends StatelessWidget {
               onNavigateWithIntro(
                 CycleInsightsScreen(
                   state: state,
-                  dayNumber: today.difference(cycleStart).inDays + 1,
+                  dayNumber: menstruationActive
+                      ? today.difference(cycleStart).inDays + 1
+                      : menstruationStart.difference(cycleStart).inDays + 1,
                   phase: "Menstruation",
                 ),
                 "Menstruation",
@@ -103,7 +105,9 @@ class CyclePhasesRow extends StatelessWidget {
               onNavigateWithIntro(
                 CycleInsightsScreen(
                   state: state,
-                  dayNumber: today.difference(cycleStart).inDays + 1,
+                  dayNumber: menstruationActive
+                      ? today.difference(cycleStart).inDays + 1
+                      : menstruationStart.difference(cycleStart).inDays + 1,
                   phase: "Follicular Phase",
                 ),
                 "Follicular Phase",
@@ -128,7 +132,9 @@ class CyclePhasesRow extends StatelessWidget {
               onNavigateWithIntro(
                 CycleInsightsScreen(
                   state: state,
-                  dayNumber: today.difference(cycleStart).inDays + 1,
+                  dayNumber: menstruationActive
+                      ? today.difference(cycleStart).inDays + 1
+                      : menstruationStart.difference(cycleStart).inDays + 1,
                   phase: "Ovulation",
                 ),
                 "Ovulation",
@@ -153,7 +159,9 @@ class CyclePhasesRow extends StatelessWidget {
               onNavigateWithIntro(
                 CycleInsightsScreen(
                   state: state,
-                  dayNumber: today.difference(cycleStart).inDays + 1,
+                  dayNumber: menstruationActive
+                      ? today.difference(cycleStart).inDays + 1
+                      : menstruationStart.difference(cycleStart).inDays + 1,
                   phase: "Luteal Phase",
                 ),
                 "Luteal Phase",

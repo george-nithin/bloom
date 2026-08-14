@@ -1,0 +1,16 @@
+{
+  "Description": "Remove the plus/minus stat chips from the Energy Bank card",
+  "Instruction": "Remove the Row containing the `+40%` and `-7%` stat chips and the `_buildStatChip` helper method from `_EnergyBankCard` in `act_cycle_insights.dart`.",
+  "ReplacementChunks": [
+    {
+      "AllowMultiple": false,
+      "EndLine": 2220,
+      "ReplacementContent": "          const SizedBox(height: 12),\n        ],\n      ),\n    );\n  }\n}",
+      "StartLine": 2196,
+      "TargetContent": "          const SizedBox(height: 12),\n          Row(\n            children: [\n              _buildStatChip(\"+${(percent * 40).round()}%\", const Color(0xFF6BAA5C)),\n              const SizedBox(width: 8),\n              _buildStatChip(\"-${((1 - percent) * 15).round()}%\", const Color(0xFFE85D75)),\n            ],\n          ),\n        ],\n      ),\n    );\n  }\n\n  Widget _buildStatChip(String label, Color color) {\n    return Container(\n      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),\n      decoration: BoxDecoration(\n        color: Colors.white,\n        borderRadius: BorderRadius.circular(6),\n        boxShadow: [\n          BoxShadow(\n            color: Colors.black.withOpacity(0.04),\n            blurRadius: 2,\n            offset: const Offset(0, 1),\n          ),\n        ],\n      ),\n      child: Text(\n        label,\n        style: TextStyle(\n          color: color,\n          fontWeight: FontWeight.bold,\n          fontSize: 11,\n        ),\n      ),\n    );\n  }\n}"
+    }
+  ],
+  "TargetFile": "/Users/nithin/bloom/lib/features/cycle/act_cycle_insights.dart",
+  "toolAction": "Removing stat chips",
+  "toolSummary": "File edit"
+}

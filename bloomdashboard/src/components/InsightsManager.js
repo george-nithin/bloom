@@ -219,40 +219,63 @@ function BulkAIGenerateModal({ supabase, currentTab, onClose, onComplete }) {
       setProgress(p => ({ ...p, current: i + 1 }));
       addLog(`[${i+1}/${topics.length}] Generating: "${topic}"...`);
 
-      try {
-        const typeParam = targetType === 'insight_photo_card' ? 'photo_card' : 'article';
-        const res = await fetch('/api/generate-content', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ topic, type: typeParam })
-        });
+      let success = false;
+      let attempt = 0;
+      let lastErr = null;
 
-        if (!res.ok) {
-          const err = await res.json().catch(()=>({}));
-          throw new Error(err.error || res.statusText);
+      while (!success && attempt < 3) {
+        attempt++;
+        try {
+          if (attempt > 1) {
+            addLog(` [Retry ${attempt}/3] Retrying "${topic}" after a 10s cooldown...`);
+            await new Promise(resolve => setTimeout(resolve, 10000));
+          }
+
+          const typeParam = targetType === 'insight_photo_card' ? 'photo_card' : 'article';
+          const res = await fetch('/api/generate-content', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ topic, type: typeParam })
+          });
+
+          if (!res.ok) {
+            const err = await res.json().catch(()=>({}));
+            throw new Error(err.error || res.statusText || 'Failed to fetch');
+          }
+
+          const { data: aiData, provider } = await res.json();
+          addLog(` ✓ Generated via ${provider}`);
+
+          // Prepare payload
+          const payload = { ...aiData, category_id: categoryId };
+          if (targetType === 'insight_article') {
+            payload.color = '#FF7B8B';
+            if (!payload.content_blocks) payload.content_blocks = [];
+          } else if (targetType === 'insight_photo_card') {
+            payload.gradient = ['#FF7B8B', '#FFA66E'];
+            if (!payload.content_blocks) payload.content_blocks = [];
+          }
+
+          const { error } = await supabase.from(targetType).insert([payload]);
+          if (error) throw error;
+          
+          addLog(` ✓ Saved to database!`);
+          setSuccessTopics(prev => [...prev, topic]);
+          success = true;
+        } catch (err) {
+          lastErr = err;
+          // If it fails on the last attempt, it will be logged below
         }
+      }
 
-        const { data: aiData, provider } = await res.json();
-        addLog(` ✓ Generated via ${provider}`);
-
-        // Prepare payload
-        const payload = { ...aiData, category_id: categoryId };
-        if (targetType === 'insight_article') {
-          payload.color = '#FF7B8B';
-          if (!payload.content_blocks) payload.content_blocks = [];
-        } else if (targetType === 'insight_photo_card') {
-          payload.gradient = ['#FF7B8B', '#FFA66E'];
-          if (!payload.content_blocks) payload.content_blocks = [];
-        }
-
-        const { error } = await supabase.from(targetType).insert([payload]);
-        if (error) throw error;
-        
-        addLog(` ✓ Saved to database!`);
-        setSuccessTopics(prev => [...prev, topic]);
-      } catch (err) {
-        addLog(` ✗ Error on "${topic}": ${err.message}`, true);
+      if (!success) {
+        addLog(` ✗ Error on "${topic}": ${lastErr.message}`, true);
         setFailedTopics(prev => [...prev, topic]);
+      }
+
+      // Add a 3.5 second delay between requests to avoid free API rate limits and queue dropouts
+      if (i < topics.length - 1) {
+        await new Promise(resolve => setTimeout(resolve, 3500));
       }
     }
 
@@ -627,6 +650,7 @@ const TABS = [
 export default function InsightsManager({ supabase, initialTab }) {
   const [tab, setTab] = useState(TABS.find(t=>t.key===initialTab)?.key||'insight_category');
   const [data, setData] = useState([]);
+  const [selectedItems, setSelectedItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [bulkModalOpen, setBulkModalOpen] = useState(false);
@@ -770,12 +794,37 @@ export default function InsightsManager({ supabase, initialTab }) {
 
   const cur = TABS.find(t=>t.key===tab);
 
+  const toggleSelection = (id) => {
+    setSelectedItems(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedItems.length === filteredData.length && filteredData.length > 0) {
+      setSelectedItems([]);
+    } else {
+      setSelectedItems(filteredData.map(item => item.id));
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedItems.length === 0) return;
+    if (!confirm(`Are you sure you want to delete ${selectedItems.length} selected items?`)) return;
+    try {
+      const { error } = await supabase.from(tab).delete().in('id', selectedItems);
+      if (error) throw error;
+      setSelectedItems([]);
+      load();
+    } catch (err) {
+      alert(`Bulk delete failed: ${err.message}`);
+    }
+  };
+
   return (
     <div className="insights-manager">
       {/* Sub-tabs */}
       <div className="insights-sub-tabs">
         {TABS.map(t=>(
-          <button key={t.key} className={`insights-sub-tab ${tab===t.key?'active':''}`} onClick={()=>setTab(t.key)}>
+          <button key={t.key} className={`insights-sub-tab ${tab===t.key?'active':''}`} onClick={()=>{setTab(t.key); setSelectedItems([]);}}>
             {t.icon} {t.label}
           </button>
         ))}
@@ -788,6 +837,14 @@ export default function InsightsManager({ supabase, initialTab }) {
             <h2 style={{fontSize:16,fontWeight:600,color:'var(--text-primary)',margin:0}}>{cur?.icon} {cur?.label}</h2>
           </div>
           <div className="table-toolbar-right" style={{display:'flex', gap:'8px', alignItems:'center'}}>
+            {selectedItems.length > 0 && (
+              <button className="btn" style={{ background: '#ef4444', color: 'white', padding: '6px 12px', fontSize: '12px', fontWeight: 600, border: 'none', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }} onClick={handleBulkDelete}>
+                <Trash2 size={14}/> Delete {selectedItems.length}
+              </button>
+            )}
+            <button className="btn" style={{ background: 'transparent', border: '1px solid #e2e8f0', color: '#475569', padding: '6px 12px', fontSize: '12px', fontWeight: 600, borderRadius: '6px', cursor: 'pointer' }} onClick={toggleSelectAll}>
+              {selectedItems.length === filteredData.length && filteredData.length > 0 ? 'Deselect All' : 'Select All'}
+            </button>
             <button className="btn" style={{ background: 'var(--accent)', color: 'white', padding: '6px 12px', fontSize: '12px', fontWeight: 600, border: 'none', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }} onClick={() => setBulkModalOpen(true)}>
               ✨ Bulk AI Generate
             </button>
@@ -860,12 +917,21 @@ export default function InsightsManager({ supabase, initialTab }) {
             <div className="premium-grid">
               {filteredData.map(item=>(
                 <div key={item.id} className="insight-card" onClick={(e) => {
-                  if (e.target.closest('.action-icon-btn')) return;
+                  if (e.target.closest('.action-icon-btn') || e.target.tagName === 'INPUT') return;
                   open(item);
                 }}>
                   <div className="insight-card-header">
-                    <div className="insight-card-icon">
-                      {item.icon_name || (tab === 'insight_category' ? '🗂️' : cur?.icon)}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <input 
+                        type="checkbox" 
+                        checked={selectedItems.includes(item.id)} 
+                        onChange={(e) => { e.stopPropagation(); toggleSelection(item.id); }} 
+                        onClick={(e) => e.stopPropagation()}
+                        style={{ width: 16, height: 16, cursor: 'pointer' }} 
+                      />
+                      <div className="insight-card-icon">
+                        {item.icon_name || (tab === 'insight_category' ? '🗂️' : cur?.icon)}
+                      </div>
                     </div>
                     <div className="insight-card-actions">
                       <button className="action-icon-btn view" style={{ color: 'var(--accent-blue)' }} title="View Details" onClick={(e)=>{e.stopPropagation();setViewing(item)}}><Eye size={14}/></button>

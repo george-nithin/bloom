@@ -13,8 +13,8 @@
   --glass-hover: rgba(255, 255, 255, 0.9);
   
   /* Gradients */
-  --grad-primary: linear-gradient(135deg, #FF7B8B 0%, #FFA66E 100%);
-  --grad-hover: linear-gradient(135deg, #FF8C99 0%, #FFB280 100%);
+  --grad-primary: linear-gradient(135deg, #0A44FF 0%, #4D7BFF 100%);
+  --grad-hover: linear-gradient(135deg, #2B5CFF 0%, #6B91FF 100%);
   
   /* Text */
   --text-primary: #111827; /* Deep charcoal */
@@ -60,7 +60,7 @@
     /* Shadows */
   --shadow-sm: 0 2px 8px rgba(0,0,0,0.04);
   --shadow-md: 0 8px 24px rgba(0,0,0,0.08);
-  --shadow-glow: 0 8px 32px rgba(255, 123, 139, 0.15);
+  --shadow-glow: 0 8px 32px rgba(10, 68, 255, 0.15);
 }
 
 * {

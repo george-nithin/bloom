@@ -924,13 +924,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 const SizedBox(height: 22),
 
-                // ── Premium / Subscription card ──────────────────────
-                _buildSubscriptionCard(context),
-                const SizedBox(height: 14),
 
-                // ── Gems & Rewards ────────────────────────────────────
-                _buildGemsCard(context),
-                const SizedBox(height: 22),
 
                 _buildMenuItem(
                   icon: Icons.star_rounded,
@@ -1164,6 +1158,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                 ),
+
+                // ── Premium / Subscription card ──────────────────────
+                _buildSubscriptionCard(context),
+                const SizedBox(height: 14),
+
+                // ── Gems & Rewards ────────────────────────────────────
+                _buildGemsCard(context),
+                const SizedBox(height: 22),
 
                 // ── Partner Sharing — special, always last ───────────
                 if (widget.state.hasPartner)
