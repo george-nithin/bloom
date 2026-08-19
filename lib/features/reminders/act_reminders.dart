@@ -4,11 +4,11 @@ import '../../state/bloom_state.dart';
 import '../../widgets/generic_modals.dart';
 import '../../models/reminder.dart';
 import '../../utils/calendar_utils.dart';
+import 'package:provider/provider.dart';
 
 class RemindersScreen extends StatefulWidget {
-  final BloomState state;
 
-  const RemindersScreen({Key? key, required this.state}) : super(key: key);
+  const RemindersScreen({Key? key}) : super(key: key);
 
   @override
   State<RemindersScreen> createState() => _RemindersScreenState();
@@ -47,7 +47,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = widget.state;
+      final state = context.watch<BloomState>();
     final List<Reminder> list = state.reminders;
 
     return Scaffold(
@@ -92,7 +92,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
                       context: context,
                       isScrollControlled: true,
                       backgroundColor: Colors.transparent,
-                      builder: (context) => AddReminderDialog(state: state),
+                      builder: (context) => AddReminderDialog(),
                     ).then((_) => setState(() {}));
                   },
                   icon: const Icon(Icons.add, size: 14),

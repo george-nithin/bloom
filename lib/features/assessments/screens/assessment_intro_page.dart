@@ -6,15 +6,16 @@ import '../models/assessment_config.dart';
 import 'assessment_disclaimer_page.dart';
 import 'act_assessment_history.dart';
 import '../widgets/wellness_gauge.dart';
+import 'package:provider/provider.dart';
 
 class AssessmentIntroPage extends StatelessWidget {
   final AssessmentConfig config;
-  final BloomState state;
 
-  const AssessmentIntroPage({Key? key, required this.config, required this.state}) : super(key: key);
+  const AssessmentIntroPage({Key? key, required this.config}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -107,7 +108,7 @@ class AssessmentIntroPage extends StatelessWidget {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => AssessmentDisclaimerPage(config: config, state: state),
+                            builder: (context) => AssessmentDisclaimerPage(config: config, ),
                           ),
                         );
                       },
@@ -118,7 +119,7 @@ class AssessmentIntroPage extends StatelessWidget {
                       onTap: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (context) => AssessmentHistoryPage(config: config, state: state)),
+                          MaterialPageRoute(builder: (context) => AssessmentHistoryPage(config: config, )),
                         );
                       },
                       child: Container(
@@ -180,7 +181,7 @@ class AssessmentIntroPage extends StatelessWidget {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => AssessmentDisclaimerPage(config: config, state: state),
+                            builder: (context) => AssessmentDisclaimerPage(config: config, ),
                           ),
                         );
                       },
@@ -205,11 +206,11 @@ class _FeatureRow extends StatelessWidget {
   const _FeatureRow({
     required this.icon,
     required this.text,
-    required this.isDark,
-  });
+    required this.isDark});
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [

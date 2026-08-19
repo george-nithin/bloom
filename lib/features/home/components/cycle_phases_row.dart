@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import '../../../state/bloom_state.dart';
 import '../../cycle/act_cycle_insights.dart';
 import 'phase_card.dart';
+import 'package:provider/provider.dart';
 
 class CyclePhasesRow extends StatelessWidget {
-  final BloomState state;
   final DateTime today;
   final DateTime cycleStart;
   final DateTime menstruationStart;
@@ -20,7 +20,6 @@ class CyclePhasesRow extends StatelessWidget {
 
   const CyclePhasesRow({
     super.key,
-    required this.state,
     required this.today,
     required this.cycleStart,
     required this.menstruationStart,
@@ -32,8 +31,7 @@ class CyclePhasesRow extends StatelessWidget {
     required this.ovulationActive,
     required this.lutealActive,
     required this.daysUntilPeriod,
-    required this.onNavigateWithIntro,
-  });
+    required this.onNavigateWithIntro});
 
   String _fmtDate(DateTime d) {
     const months = [
@@ -55,6 +53,7 @@ class CyclePhasesRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       physics: const BouncingScrollPhysics(),
@@ -77,7 +76,6 @@ class CyclePhasesRow extends StatelessWidget {
             onTap: () {
               onNavigateWithIntro(
                 CycleInsightsScreen(
-                  state: state,
                   dayNumber: menstruationActive
                       ? today.difference(cycleStart).inDays + 1
                       : menstruationStart.difference(cycleStart).inDays + 1,
@@ -104,7 +102,6 @@ class CyclePhasesRow extends StatelessWidget {
             onTap: () {
               onNavigateWithIntro(
                 CycleInsightsScreen(
-                  state: state,
                   dayNumber: menstruationActive
                       ? today.difference(cycleStart).inDays + 1
                       : menstruationStart.difference(cycleStart).inDays + 1,
@@ -131,7 +128,6 @@ class CyclePhasesRow extends StatelessWidget {
             onTap: () {
               onNavigateWithIntro(
                 CycleInsightsScreen(
-                  state: state,
                   dayNumber: menstruationActive
                       ? today.difference(cycleStart).inDays + 1
                       : menstruationStart.difference(cycleStart).inDays + 1,
@@ -158,7 +154,6 @@ class CyclePhasesRow extends StatelessWidget {
             onTap: () {
               onNavigateWithIntro(
                 CycleInsightsScreen(
-                  state: state,
                   dayNumber: menstruationActive
                       ? today.difference(cycleStart).inDays + 1
                       : menstruationStart.difference(cycleStart).inDays + 1,

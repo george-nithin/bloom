@@ -4,18 +4,16 @@ import '../../state/bloom_state.dart';
 import '../../models/pregnancy_models.dart';
 import '../../utils/calendar_utils.dart';
 import '../../widgets/bloom_dialog.dart';
+import 'package:provider/provider.dart';
 
 class DoctorDetailsScreen extends StatefulWidget {
-  final BloomState state;
   final String doctorName;
   final String hospitalName;
 
   const DoctorDetailsScreen({
     Key? key,
-    required this.state,
     required this.doctorName,
-    required this.hospitalName,
-  }) : super(key: key);
+    required this.hospitalName}) : super(key: key);
 
   @override
   State<DoctorDetailsScreen> createState() => _DoctorDetailsScreenState();
@@ -24,7 +22,8 @@ class DoctorDetailsScreen extends StatefulWidget {
 class _DoctorDetailsScreenState extends State<DoctorDetailsScreen> {
   @override
   Widget build(BuildContext context) {
-    final appts = widget.state.doctorAppointments
+      final state = context.watch<BloomState>();
+    final appts = context.read<BloomState>().doctorAppointments
         .where((a) => (a.doctorName ?? "Unknown Doctor") == widget.doctorName)
         .toList();
     appts.sort((a, b) => b.date.compareTo(a.date)); // Newest first
@@ -240,7 +239,7 @@ class _DoctorDetailsScreenState extends State<DoctorDetailsScreen> {
                 if (_titleController.text.isNotEmpty && _apptDate != null) {
                   final title = _titleController.text;
                   final notes = _notesController.text;
-                  await widget.state.addDoctorAppointment(
+                  await context.read<BloomState>().addDoctorAppointment(
                     _apptDate!,
                     title,
                     widget.doctorName,
@@ -252,7 +251,7 @@ class _DoctorDetailsScreenState extends State<DoctorDetailsScreen> {
                   
                   _syncToGoogleCalendar(DoctorAppointment(
                     id: DateTime.now().millisecondsSinceEpoch.toString(),
-                    userId: widget.state.currentUser?.id ?? "unknown",
+                    userId: context.read<BloomState>().currentUser?.id ?? "unknown",
                     date: _apptDate!,
                     title: title,
                     doctorName: widget.doctorName,

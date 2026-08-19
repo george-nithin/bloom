@@ -3,16 +3,14 @@ import '../../models/subscription_plan.dart';
 import '../../state/bloom_state.dart';
 import 'act_plan_detail.dart';
 import 'act_my_subscription.dart';
+import 'package:provider/provider.dart';
 
 class SubscriptionPlansScreen extends StatefulWidget {
-  final BloomState state;
   final bool isUpgrade;
 
   const SubscriptionPlansScreen({
     Key? key,
-    required this.state,
-    this.isUpgrade = false,
-  }) : super(key: key);
+    this.isUpgrade = false}) : super(key: key);
 
   @override
   State<SubscriptionPlansScreen> createState() => _SubscriptionPlansScreenState();
@@ -40,7 +38,8 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final currentTier = widget.state.currentTier;
+      final state = context.watch<BloomState>();
+    final currentTier = context.read<BloomState>().currentTier;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F0FF),
@@ -157,7 +156,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                           const Spacer(),
                           GestureDetector(
                             onTap: () => Navigator.push(context,
-                              MaterialPageRoute(builder: (_) => MySubscriptionScreen(state: widget.state))),
+                              MaterialPageRoute(builder: (_) => MySubscriptionScreen())),
                             child: Text('Manage', style: TextStyle(
                               color: const Color(0xFF6BCB9B),
                               fontWeight: FontWeight.bold,
@@ -188,7 +187,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                     onDetail: () => Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => PlanDetailScreen(plan: plan, state: widget.state),
+                        builder: (_) => PlanDetailScreen(plan: plan, ),
                       ),
                     ),
                   )),
@@ -213,8 +212,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
       // Sticky CTA
       bottomNavigationBar: _StickyCtaBar(
         plan: BloomPlans.fromTier(_highlighted),
-        state: widget.state,
-      ),
+        ),
     );
   }
 }
@@ -234,8 +232,7 @@ class _PlanCard extends StatelessWidget {
     required this.isSelected,
     required this.isCurrent,
     required this.onTap,
-    required this.onDetail,
-  });
+    required this.onDetail});
 
   IconData _getPlanIcon(BloomPlanTier tier) {
     switch (tier) {
@@ -249,6 +246,7 @@ class _PlanCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
@@ -442,6 +440,7 @@ class _FreePlanComparison extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final comparisons = [
       ('Ads', false, true),
       ('AI Insights', false, true),
@@ -526,6 +525,7 @@ class _StatsBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -568,9 +568,8 @@ class _StatsBanner extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────────────────
 class _StickyCtaBar extends StatelessWidget {
   final BloomPlan plan;
-  final BloomState state;
 
-  const _StickyCtaBar({required this.plan, required this.state});
+  const _StickyCtaBar({required this.plan});
 
   IconData _getPlanIcon(BloomPlanTier tier) {
     switch (tier) {
@@ -584,6 +583,7 @@ class _StickyCtaBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final isCurrent = state.currentTier == plan.tier;
 
     return Container(
@@ -603,9 +603,9 @@ class _StickyCtaBar extends StatelessWidget {
           GestureDetector(
             onTap: isCurrent
                 ? () => Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => MySubscriptionScreen(state: state)))
+                    MaterialPageRoute(builder: (_) => MySubscriptionScreen()))
                 : () => Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => PlanDetailScreen(plan: plan, state: state))),
+                    MaterialPageRoute(builder: (_) => PlanDetailScreen(plan: plan, ))),
             child: Container(
               width: double.infinity,
               height: 52,
@@ -658,6 +658,7 @@ class _Sparkle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Padding(
       padding: EdgeInsets.only(left: left < 0 ? 0 : left, right: left > 0 ? 0 : -left, top: top > 0 ? top : 0),
       child: Icon(Icons.auto_awesome, size: size, color: color),

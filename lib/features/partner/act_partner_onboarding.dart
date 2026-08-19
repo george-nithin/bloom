@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
+import 'package:provider/provider.dart';
+import '../../state/partner_state.dart';
 
 class PartnerOnboardingScreen extends StatefulWidget {
-  final BloomState state;
-  const PartnerOnboardingScreen({Key? key, required this.state}) : super(key: key);
+  const PartnerOnboardingScreen({Key? key}) : super(key: key);
 
   @override
   State<PartnerOnboardingScreen> createState() => _PartnerOnboardingScreenState();
@@ -41,7 +42,7 @@ class _PartnerOnboardingScreenState extends State<PartnerOnboardingScreen> {
     if (_code.length != 6) { setState(() => _error = 'Please enter the full 6-digit code.'); return; }
     setState(() { _loading = true; _error = null; });
     try {
-      final ok = await widget.state.completePartnerOnboarding(_code, _myNameCtrl.text.trim(), _herNameCtrl.text.trim());
+      final ok = await context.read<PartnerState>().completePartnerOnboarding(_code, _myNameCtrl.text.trim(), _herNameCtrl.text.trim());
       if (!mounted) return;
       if (!ok) { setState(() { _loading = false; _error = 'Invalid code. Please check and try again.'; }); return; }
     } catch (e) {
@@ -58,6 +59,7 @@ class _PartnerOnboardingScreenState extends State<PartnerOnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return BloomGradientScaffold(
       soft: true, // Use soft screen gradient like other content screens
       child: SafeArea(
@@ -116,97 +118,113 @@ class _PartnerOnboardingScreenState extends State<PartnerOnboardingScreen> {
   }
 
   Widget _buildStep1() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 28),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 48),
-          Text('Hey there! 💙', style: GoogleFonts.plusJakartaSans(fontSize: 32, fontWeight: FontWeight.w900, color: BloomColors.textDark)),
-          const SizedBox(height: 8),
-          Text("Let's set up your partner view", style: GoogleFonts.plusJakartaSans(fontSize: 16, color: BloomColors.textMuted)),
-          const SizedBox(height: 48),
-          _ModernInput(controller: _myNameCtrl, hint: 'Your name', icon: Icons.person_outline_rounded),
-          const SizedBox(height: 16),
-          _ModernInput(controller: _herNameCtrl, hint: "Her name (your partner's name)", icon: Icons.favorite_border_rounded),
-          if (_error != null) ...[
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFE8ED),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.error_outline_rounded, color: Color(0xFFD94F4F), size: 18),
-                  const SizedBox(width: 8),
-                  Expanded(child: Text(_error!, style: const TextStyle(fontSize: 13, color: Color(0xFFD94F4F)))),
+    return CustomScrollView(
+      physics: const BouncingScrollPhysics(),
+      slivers: [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 28),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 48),
+                Text('Hey there! 💙', style: GoogleFonts.plusJakartaSans(fontSize: 32, fontWeight: FontWeight.w900, color: BloomColors.textDark)),
+                const SizedBox(height: 8),
+                Text("Let's set up your partner view", style: GoogleFonts.plusJakartaSans(fontSize: 16, color: BloomColors.textMuted)),
+                const SizedBox(height: 48),
+                _ModernInput(controller: _myNameCtrl, hint: 'Your name', icon: Icons.person_outline_rounded),
+                const SizedBox(height: 16),
+                _ModernInput(controller: _herNameCtrl, hint: "Her name (your partner's name)", icon: Icons.favorite_border_rounded),
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFE8ED),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.error_outline_rounded, color: Color(0xFFD94F4F), size: 18),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(_error!, style: const TextStyle(fontSize: 13, color: Color(0xFFD94F4F)))),
+                      ],
+                    ),
+                  ),
                 ],
-              ),
+                const Spacer(),
+                BloomDarkButton(
+                  label: 'Continue',
+                  onPressed: () {
+                    if (_myNameCtrl.text.trim().isEmpty) { setState(() => _error = 'Please enter your name.'); return; }
+                    if (_herNameCtrl.text.trim().isEmpty) { setState(() => _error = "Please enter your partner's name."); return; }
+                    setState(() => _error = null);
+                    _page.nextPage(duration: const Duration(milliseconds: 400), curve: Curves.easeInOut);
+                  },
+                ),
+                const SizedBox(height: 32),
+              ],
             ),
-          ],
-          const Spacer(),
-          BloomDarkButton(
-            label: 'Continue',
-            onPressed: () {
-              if (_myNameCtrl.text.trim().isEmpty) { setState(() => _error = 'Please enter your name.'); return; }
-              if (_herNameCtrl.text.trim().isEmpty) { setState(() => _error = "Please enter your partner's name."); return; }
-              setState(() => _error = null);
-              _page.nextPage(duration: const Duration(milliseconds: 400), curve: Curves.easeInOut);
-            },
           ),
-          const SizedBox(height: 32),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
   Widget _buildStep2() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 28),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 48),
-          Text('Enter her code 🔑', style: GoogleFonts.plusJakartaSans(fontSize: 32, fontWeight: FontWeight.w900, color: BloomColors.textDark)),
-          const SizedBox(height: 8),
-          Text('Ask her to share her 6-digit partner code from the Bloom app', style: GoogleFonts.plusJakartaSans(fontSize: 15, color: BloomColors.textMuted, height: 1.5)),
-          const SizedBox(height: 48),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: List.generate(6, (i) => _CodeBox(ctrl: _codeCtrl[i], focus: _codeFocus[i], onChanged: (v) {
-              if (v.isNotEmpty && i < 5) _codeFocus[i + 1].requestFocus();
-              setState(() {});
-            })),
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFE8ED),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.error_outline_rounded, color: Color(0xFFD94F4F), size: 18),
-                  const SizedBox(width: 8),
-                  Expanded(child: Text(_error!, style: const TextStyle(fontSize: 13, color: Color(0xFFD94F4F)))),
+    return CustomScrollView(
+      physics: const BouncingScrollPhysics(),
+      slivers: [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 28),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 48),
+                Text('Enter her code 🔑', style: GoogleFonts.plusJakartaSans(fontSize: 32, fontWeight: FontWeight.w900, color: BloomColors.textDark)),
+                const SizedBox(height: 8),
+                Text('Ask her to share her 6-digit partner code from the Bloom app', style: GoogleFonts.plusJakartaSans(fontSize: 15, color: BloomColors.textMuted, height: 1.5)),
+                const SizedBox(height: 48),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(6, (i) => _CodeBox(ctrl: _codeCtrl[i], focus: _codeFocus[i], onChanged: (v) {
+                    if (v.isNotEmpty && i < 5) _codeFocus[i + 1].requestFocus();
+                    setState(() {});
+                  })),
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFE8ED),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.error_outline_rounded, color: Color(0xFFD94F4F), size: 18),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(_error!, style: const TextStyle(fontSize: 13, color: Color(0xFFD94F4F)))),
+                      ],
+                    ),
+                  ),
                 ],
-              ),
+                const Spacer(),
+                _loading 
+                  ? const Center(child: CircularProgressIndicator(color: BloomColors.primary))
+                  : BloomDarkButton(
+                      label: 'Connect & Enter',
+                      onPressed: _connect,
+                    ),
+                const SizedBox(height: 32),
+              ],
             ),
-          ],
-          const Spacer(),
-          _loading 
-            ? const Center(child: CircularProgressIndicator(color: BloomColors.primary))
-            : BloomDarkButton(
-                label: 'Connect & Enter',
-                onPressed: _connect,
-              ),
-          const SizedBox(height: 32),
-        ],
-      ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -219,6 +237,7 @@ class _ModernInput extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       decoration: BoxDecoration(
         color: BloomColors.surface,
@@ -250,6 +269,7 @@ class _CodeBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Container(

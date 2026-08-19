@@ -5,6 +5,7 @@ import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
 import '../../utils/calendar_utils.dart';
 import 'dart:math';
+import 'package:provider/provider.dart';
 
 // ─────────────────────────────────────────────────────────────────
 // Category model
@@ -52,10 +53,9 @@ const List<_Repeat> _repeats = [
 // SCREEN
 // ─────────────────────────────────────────────────────────────────
 class AddReminderScreen extends StatefulWidget {
-  final BloomState state;
   final Reminder? editReminder;
 
-  const AddReminderScreen({Key? key, required this.state, this.editReminder}) : super(key: key);
+  const AddReminderScreen({Key? key, this.editReminder}) : super(key: key);
 
   @override
   State<AddReminderScreen> createState() => _AddReminderScreenState();
@@ -155,7 +155,7 @@ class _AddReminderScreenState extends State<AddReminderScreen>
       created_at:            _isEdit ? widget.editReminder!.created_at      : DateTime.now().toIso8601String(),
     );
 
-    widget.state.addReminder(reminder);
+    context.read<BloomState>().addReminder(reminder);
 
     _syncReminderToGoogleCalendar(reminder);
 
@@ -215,6 +215,7 @@ class _AddReminderScreenState extends State<AddReminderScreen>
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Scaffold(
       backgroundColor: BloomColors.scaffoldBg,
       body: SafeArea(

@@ -10,14 +10,12 @@ import 'components/bestie_calendar.dart';
 import 'components/bestie_shopping.dart';
 import 'components/bestie_location.dart';
 import 'components/bestie_settings.dart';
+import 'package:provider/provider.dart';
 
 class BestieCircleScreen extends StatefulWidget {
-  final BloomState state;
 
   const BestieCircleScreen({
-    Key? key,
-    required this.state,
-  }) : super(key: key);
+    Key? key}) : super(key: key);
 
   @override
   State<BestieCircleScreen> createState() => _BestieCircleScreenState();
@@ -28,7 +26,7 @@ class _BestieCircleScreenState extends State<BestieCircleScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = widget.state;
+      final state = context.watch<BloomState>();
     final hasGroup = state.squadGroupId != null;
 
     if (!hasGroup) {
@@ -48,7 +46,6 @@ class _BestieCircleScreenState extends State<BestieCircleScreen> {
           centerTitle: true,
         ),
         body: BestieOnboardingView(
-          state: state,
           onGroupCreated: (name, emoji, code) {
             setState(() {
               state.setSquadGroup("BG-${DateTime.now().millisecondsSinceEpoch}", name, code);
@@ -145,7 +142,6 @@ class _BestieCircleScreenState extends State<BestieCircleScreen> {
     switch (_currentTab) {
       case 0:
         return BestieFeedView(
-          state: widget.state,
           onTabSelect: (idx) {
             setState(() {
               _currentTab = idx;
@@ -153,30 +149,28 @@ class _BestieCircleScreenState extends State<BestieCircleScreen> {
           },
         );
       case 1:
-        return BestieCalendarView(state: widget.state);
+        return BestieCalendarView();
       case 2:
-        return BestieLocationView(state: widget.state);
+        return BestieLocationView();
       case 3:
-        return BestieProductsView(state: widget.state);
+        return BestieProductsView();
       case 4:
-        return BestieChatView(state: widget.state);
+        return BestieChatView();
       case 5:
-        return BestieShoppingView(state: widget.state);
+        return BestieShoppingView();
       case 6:
-        return BestieMembersView(state: widget.state);
+        return BestieMembersView();
       case 7:
         return BestieSettingsView(
-          state: widget.state,
           onGroupDissolved: () {
             setState(() {
-              widget.state.clearSquadGroup();
+              context.read<BloomState>().clearSquadGroup();
               _currentTab = 0;
             });
           },
         );
       default:
         return BestieFeedView(
-          state: widget.state,
           onTabSelect: (idx) {
             setState(() {
               _currentTab = idx;

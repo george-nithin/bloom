@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 import '../../../theme/bloom_theme.dart';
 import '../../../state/bloom_state.dart';
+import 'package:provider/provider.dart';
 
 class BestieLocationView extends StatefulWidget {
-  final BloomState state;
 
   const BestieLocationView({
-    Key? key,
-    required this.state,
-  }) : super(key: key);
+    Key? key}) : super(key: key);
 
   @override
   State<BestieLocationView> createState() => _BestieLocationViewState();
@@ -28,6 +26,7 @@ class _BestieLocationViewState extends State<BestieLocationView> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Column(
       children: [
         // Permission & Status Header

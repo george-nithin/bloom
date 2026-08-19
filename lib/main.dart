@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
 
-
+import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'state/bloom_state.dart';
+import 'state/yoga_state.dart';
+import 'state/cycle_state.dart';
+import 'state/pregnancy_state.dart';
+import 'state/partner_state.dart';
+import 'state/journal_state.dart';
+import 'state/assessment_state.dart';
 import './features/home/act_shell.dart';
 import './features/auth/act_login.dart';
 import './features/auth/act_onboarding.dart';
@@ -58,6 +64,12 @@ class BloomApp extends StatefulWidget {
 
 class _BloomAppState extends State<BloomApp> {
   late BloomState _state;
+  late YogaState _yogaState;
+  late CycleState _cycleState;
+  late PregnancyState _pregnancyState;
+  late PartnerState _partnerState;
+  late JournalState _journalState;
+  late AssessmentState _assessmentState;
   bool _showSplash = true;
   bool _continueAsGuest = false;
   bool _wasLoggedIn = false;
@@ -66,6 +78,20 @@ class _BloomAppState extends State<BloomApp> {
   void initState() {
     super.initState();
     _state = BloomState();
+    _yogaState = YogaState();
+    _cycleState = CycleState();
+    _pregnancyState = PregnancyState();
+    _partnerState = PartnerState();
+    _journalState = JournalState();
+    _assessmentState = AssessmentState();
+    _state.attachControllers(
+      yoga: _yogaState,
+      cycle: _cycleState,
+      pregnancy: _pregnancyState,
+      partner: _partnerState,
+      journal: _journalState,
+      assessment: _assessmentState,
+    );
     _state.addListener(_onStateChange);
 
     // Initialize Push Notifications
@@ -85,6 +111,9 @@ class _BloomAppState extends State<BloomApp> {
   @override
   void dispose() {
     _state.removeListener(_onStateChange);
+    _yogaState.dispose();
+    _cycleState.dispose();
+    _pregnancyState.dispose();
     super.dispose();
   }
 
@@ -100,65 +129,75 @@ class _BloomAppState extends State<BloomApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      navigatorKey: navigatorKey,
-      title: 'Bloom — Your Cycle Bestie',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        scaffoldBackgroundColor: BloomColors.scaffoldBg,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: BloomColors.primary,
-          primary: BloomColors.primary,
-          secondary: BloomColors.gradientBottom,
-          surface: Colors.white,
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider<BloomState>.value(value: _state),
+        ChangeNotifierProvider<YogaState>.value(value: _yogaState),
+        ChangeNotifierProvider<CycleState>.value(value: _cycleState),
+        ChangeNotifierProvider<PregnancyState>.value(value: _pregnancyState),
+        ChangeNotifierProvider<PartnerState>.value(value: _partnerState),
+        ChangeNotifierProvider<JournalState>.value(value: _journalState),
+        ChangeNotifierProvider<AssessmentState>.value(value: _assessmentState),
+      ],
+      child: MaterialApp(
+        navigatorKey: navigatorKey,
+        title: 'Bloom — Your Cycle Bestie',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          useMaterial3: true,
+          scaffoldBackgroundColor: BloomColors.scaffoldBg,
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: BloomColors.primary,
+            primary: BloomColors.primary,
+            secondary: BloomColors.gradientBottom,
+            surface: Colors.white,
+          ),
+          fontFamily: '.SF UI Text',
         ),
-        fontFamily: '.SF UI Text',
-      ),
-      home: AnimatedBuilder(
-        animation: _state,
-        builder: (context, child) {
-          final isReady = _state.initialized && !_showSplash;
-          final isLoggedIn = _state.currentUser != null;
+        home: AnimatedBuilder(
+          animation: _state,
+          builder: (context, child) {
+            final isReady = _state.initialized && !_showSplash;
+            final isLoggedIn = _state.currentUser != null;
 
-          Widget activeWidget;
-          if (!isReady) {
-            activeWidget = const SplashScreen();
-          } else if (isLoggedIn || _continueAsGuest) {
-            if (!_state.hasCompletedOnboarding) {
-              activeWidget = OnboardingScreen(state: _state);
-            } else if (_state.isPartnerUser) {
-              activeWidget = PartnerShellScreen(state: _state);
+            Widget activeWidget;
+            if (!isReady) {
+              activeWidget = const SplashScreen();
+            } else if (isLoggedIn || _continueAsGuest) {
+              if (!_state.hasCompletedOnboarding) {
+                activeWidget = const OnboardingScreen();
+              } else if (_state.isPartnerUser) {
+                activeWidget = const PartnerShellScreen();
+              } else {
+                activeWidget = const ShellScreen();
+              }
             } else {
-              activeWidget = ShellScreen(state: _state);
-            }
-          } else {
-            activeWidget = LoginScreen(
-              state: _state,
-              onContinueAsGuest: () {
-                setState(() {
-                  _continueAsGuest = true;
-                });
-              },
-            );
-          }
-
-          return AnimatedSwitcher(
-            duration: const Duration(milliseconds: 500),
-            transitionBuilder: (child, animation) {
-              return FadeTransition(
-                opacity: animation,
-                child: ScaleTransition(
-                  scale: Tween<double>(begin: 1.08, end: 1.0).animate(
-                    CurvedAnimation(parent: animation, curve: Curves.easeInOut),
-                  ),
-                  child: child,
-                ),
+              activeWidget = LoginScreen(
+                onContinueAsGuest: () {
+                  setState(() {
+                    _continueAsGuest = true;
+                  });
+                },
               );
-            },
-            child: activeWidget,
-          );
-        },
+            }
+
+            return AnimatedSwitcher(
+              duration: const Duration(milliseconds: 500),
+              transitionBuilder: (child, animation) {
+                return FadeTransition(
+                  opacity: animation,
+                  child: ScaleTransition(
+                    scale: Tween<double>(begin: 1.08, end: 1.0).animate(
+                      CurvedAnimation(parent: animation, curve: Curves.easeInOut),
+                    ),
+                    child: child,
+                  ),
+                );
+              },
+              child: activeWidget,
+            );
+          },
+        ),
       ),
     );
   }
@@ -297,8 +336,8 @@ class _SplashScreenState extends State<SplashScreen>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   SizedBox(
-                    width: 150,
-                    height: 150,
+                    width: 200,
+                    height: 200,
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
@@ -314,8 +353,8 @@ class _SplashScreenState extends State<SplashScreen>
                               child: Transform.scale(
                                 scale: _haloPulse.value,
                                 child: Container(
-                                  width: 100,
-                                  height: 100,
+                                  width: 160,
+                                  height: 160,
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
                                     color: BloomColors.primary.withOpacity(
@@ -357,46 +396,25 @@ class _SplashScreenState extends State<SplashScreen>
                           },
                           child: Image.asset(
                             'assets/images/logo.png',
-                            width: 72,
-                            height: 72,
+                            width: 140,
+                            height: 140,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 12),
                   FadeTransition(
                     opacity: _textFade,
                     child: SlideTransition(
                       position: _textSlide,
                       child: Text(
-                        "Bloom",
-                        style: TextStyle(fontFamily: 'Caveat', 
-                          fontSize: 58,
-                          fontWeight: FontWeight.bold,
-                          color: BloomColors.primary,
-                          shadows: [
-                            Shadow(
-                              color: BloomColors.primary.withOpacity(0.25),
-                              blurRadius: 20,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  FadeTransition(
-                    opacity: _textFade,
-                    child: SlideTransition(
-                      position: _textSlide,
-                      child: Text(
-                        "FOR LADIES & LADIES",
+                        "Your Cycle Bestie",
                         style: TextStyle(
-                          fontSize: 12,
-                          letterSpacing: 3,
+                          fontSize: 13,
+                          letterSpacing: 2.5,
                           fontWeight: FontWeight.w600,
-                          color: BloomColors.primary.withOpacity(0.65),
+                          color: BloomColors.primary.withOpacity(0.60),
                         ),
                       ),
                     ),

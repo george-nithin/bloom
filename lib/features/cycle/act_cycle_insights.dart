@@ -2,13 +2,14 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../theme/bloom_theme.dart';
 import '../../state/bloom_state.dart';
+import '../../state/cycle_state.dart';
 import '../yoga/act_yoga_home.dart';
 import '../../models/yoga_models.dart';
 import '../yoga/act_workout_player.dart';
 import 'act_mood_checkin.dart';
+import 'package:provider/provider.dart';
 
 class CycleInsightsScreen extends StatefulWidget {
-  final BloomState state;
   final int dayNumber;
   final String phase;
   final String phaseDateRange;
@@ -16,12 +17,10 @@ class CycleInsightsScreen extends StatefulWidget {
 
   const CycleInsightsScreen({
     Key? key,
-    required this.state,
     required this.dayNumber,
     required this.phase,
     this.phaseDateRange = "",
-    this.pregnancyChanceLabel = "",
-  }) : super(key: key);
+    this.pregnancyChanceLabel = ""}) : super(key: key);
 
   @override
   State<CycleInsightsScreen> createState() => _CycleInsightsScreenState();
@@ -55,8 +54,7 @@ enum _Motif {
   heart,
   journal,
   breath,
-  meal,
-}
+  meal}
 
 class _CycleInsightsScreenState extends State<CycleInsightsScreen>
     with TickerProviderStateMixin {
@@ -124,8 +122,7 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
         {'motif': _Motif.cramp, 'label': 'Cramping'},
         {'motif': _Motif.backPain, 'label': 'Lower Back'},
         {'motif': _Motif.tenderness, 'label': 'Tenderness'},
-      ],
-    },
+      ]},
     'follicular phase': {
       'title': 'The Follicular Phase',
       'subtitle': 'The "Spring" of your cycle',
@@ -158,8 +155,7 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
         {'motif': _Motif.glow, 'label': 'Clearer Skin'},
         {'motif': _Motif.resilience, 'label': 'Resilience'},
         {'motif': _Motif.bolt, 'label': 'Strength'},
-      ],
-    },
+      ]},
     'ovulation': {
       'title': 'The Ovulation Phase',
       'subtitle': 'The "Summer" of your cycle',
@@ -191,8 +187,7 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
         {'motif': _Motif.libido, 'label': 'Libido Up'},
         {'motif': _Motif.waterDrop, 'label': 'Fertile Signs'},
         {'motif': _Motif.sunBurst, 'label': 'Peak Glow'},
-      ],
-    },
+      ]},
     'luteal phase': {
       'title': 'The Luteal Phase',
       'subtitle': 'The "Autumn" of your cycle',
@@ -226,8 +221,7 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
         {'motif': _Motif.bloating, 'label': 'Bloating'},
         {'motif': _Motif.tenderness, 'label': 'Tenderness'},
         {'motif': _Motif.headache, 'label': 'Headaches'},
-      ],
-    },
+      ]},
     'early luteal phase': {
       'title': 'The Early Luteal Phase',
       'subtitle': 'The "Early Autumn" of your cycle',
@@ -260,8 +254,7 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
         {'motif': _Motif.digestion, 'label': 'Digestion Shift'},
         {'motif': _Motif.tenderness, 'label': 'Tenderness Begins'},
         {'motif': _Motif.leafCalm, 'label': 'Grounding'},
-      ],
-    },
+      ]},
     'late luteal phase': {
       'title': 'The Late Luteal Phase',
       'subtitle': 'The "Late Autumn" of your cycle (PMS)',
@@ -293,9 +286,7 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
         {'motif': _Motif.bloating, 'label': 'Bloating'},
         {'motif': _Motif.acne, 'label': 'Breakouts'},
         {'motif': _Motif.cravings, 'label': 'Cravings'},
-      ],
-    },
-  };
+      ]}};
 
   Map<String, dynamic> _getPhaseData() {
     String key = widget.phase.toLowerCase();
@@ -328,8 +319,7 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
         {'motif': _Motif.breath, 'label': 'Listen In'},
         {'motif': _Motif.heart, 'label': 'Self Care'},
         {'motif': _Motif.waterDrop, 'label': 'Stay Hydrated'},
-      ],
-    };
+      ]};
   }
 
   void _showNutritionSheet(BuildContext context, Map<String, dynamic> data) {
@@ -369,7 +359,7 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
                   const SizedBox(width: 16),
                   Expanded(
                     child: Text(
-                      "Nutrition for ${data['title']}",
+                      "Nutrition",
                       style: const TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
@@ -417,6 +407,7 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<CycleState>();
     final data = _getPhaseData();
     final List<Color> gradient = data['gradient'];
     final Color accent = data['accent'];
@@ -617,8 +608,7 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
 
   Widget _circleIconButton({
     required IconData icon,
-    required VoidCallback onTap,
-  }) {
+    required VoidCallback onTap}) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -776,8 +766,7 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
     required IconData icon,
     required Color iconColor,
     required String label,
-    required String value,
-  }) {
+    required String value}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       decoration: BoxDecoration(
@@ -937,25 +926,10 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
   ) {
     return Column(
       children: [
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _insideCard(
-                  child: _CycleJourney(currentGroup: data['journeyGroup']),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _CycleProgressCard(
-                  percent: progressPercent,
-                  nextPeriodIn: nextPeriodIn,
-                  dayNumber: widget.dayNumber,
-                ),
-              ),
-            ],
-          ),
+        _CycleProgressCard(
+          percent: progressPercent,
+          nextPeriodIn: nextPeriodIn,
+          dayNumber: widget.dayNumber,
         ),
         const SizedBox(height: 12),
         _insideCard(
@@ -1072,7 +1046,7 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => YogaHomeScreen(state: widget.state),
+              builder: (context) => YogaHomeScreen(),
             ),
           );
         },
@@ -1097,7 +1071,7 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => MoodCheckinScreen(state: widget.state),
+              builder: (context) => MoodCheckinScreen(),
             ),
           );
         },
@@ -1171,8 +1145,10 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
   // Recommended yoga (kept from original, lightly restyled)
   // ---------------------------------------------------------------------
   Widget _buildRecommendedYoga(String currentPhaseTitle) {
-    final matchingSessions = widget.state.yogaSessions
-        .where((s) => s.phases.contains(currentPhaseTitle))
+    String searchPhase = currentPhaseTitle.toLowerCase();
+    
+    final matchingSessions = context.read<BloomState>().exercises
+        .where((s) => (s.menstrualCycle?.containsKey(searchPhase) ?? false) && s.menstrualCycle![searchPhase]!.status != 'avoid')
         .toList();
 
     if (matchingSessions.isEmpty) return const SizedBox.shrink();
@@ -1181,9 +1157,9 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 24),
-        Text(
-          "Recommended Yoga for $currentPhaseTitle",
-          style: const TextStyle(
+        const Text(
+          "Recommended Yoga",
+          style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.bold,
             color: BloomColors.textDark,
@@ -1197,16 +1173,19 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
             itemCount: matchingSessions.length,
             itemBuilder: (context, index) {
               final session = matchingSessions[index];
+              final hasImage = session.imageUrl.isNotEmpty || session.thumbnailUrl.isNotEmpty;
+              final displayImage = session.imageUrl.isNotEmpty ? session.imageUrl : session.thumbnailUrl;
+              final int durationMinutes = session.durationOptionsSeconds.isNotEmpty ? session.durationOptionsSeconds.first ~/ 60 : 0;
               return GestureDetector(
                 onTap: () {
                   final tempWorkout = YogaWorkout(
                     id: session.id,
                     title: session.name,
-                    durationMinutes: session.timer,
-                    difficulty: 'All Levels',
+                    durationMinutes: durationMinutes,
+                    difficulty: session.difficulty.isNotEmpty ? session.difficulty : 'All Levels',
                     calories: 100,
-                    equipment: 'Mat',
-                    illustration: '🧘',
+                    equipment: session.equipmentRequired ? session.equipment.join(", ") : 'Mat',
+                    illustration: hasImage ? displayImage : '🧘',
                     exercises: [],
                   );
                   Navigator.push(
@@ -1237,10 +1216,9 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
                         ),
                         child: Center(
                           child:
-                              session.mediaUrl != null &&
-                                  session.mediaUrl!.isNotEmpty
+                              hasImage
                               ? Image.network(
-                                  session.mediaUrl!,
+                                  displayImage,
                                   width: 56,
                                   height: 56,
                                   fit: BoxFit.cover,
@@ -1272,7 +1250,7 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              "${session.timer} min",
+                              "$durationMinutes min",
                               style: TextStyle(
                                 fontSize: 11,
                                 color: Colors.grey.shade600,
@@ -1311,8 +1289,7 @@ class _ToolkitItem {
     required this.motif,
     required this.color,
     required this.buttonLabel,
-    required this.onTap,
-  });
+    required this.onTap});
 }
 
 /// Fades in and slides up a child, driven by a shared entrance controller
@@ -1328,11 +1305,11 @@ class _FadeSlideIn extends StatelessWidget {
     required this.controller,
     required this.child,
     this.start = 0.0,
-    this.end = 1.0,
-  });
+    this.end = 1.0});
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<CycleState>();
     final curved = CurvedAnimation(
       parent: controller,
       curve: Interval(start, end, curve: Curves.easeOutCubic),
@@ -1366,11 +1343,11 @@ class _IllustratedIcon extends StatelessWidget {
   const _IllustratedIcon({
     required this.motif,
     required this.color,
-    this.size = 44,
-  });
+    this.size = 44});
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<CycleState>();
     return Container(
       width: size,
       height: size,
@@ -1733,8 +1710,7 @@ class _HeroIllustration extends StatelessWidget {
   const _HeroIllustration({
     required this.accent,
     required this.style,
-    required this.floatAnimation,
-  });
+    required this.floatAnimation});
 
   _Motif get _centerMotif {
     switch (style) {
@@ -1751,6 +1727,7 @@ class _HeroIllustration extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<CycleState>();
     return AspectRatio(
       aspectRatio: 1,
       child: AnimatedBuilder(
@@ -1932,11 +1909,11 @@ class _FeelCard extends StatelessWidget {
     required this.visual,
     required this.chipIcon,
     this.wide = false,
-    this.footer,
-  });
+    this.footer});
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<CycleState>();
     final chip = Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: BoxDecoration(
@@ -2075,11 +2052,11 @@ class _EnergyMeter extends StatelessWidget {
   const _EnergyMeter({
     required this.percent,
     required this.color,
-    required this.pulse,
-  });
+    required this.pulse});
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<CycleState>();
     final lit = (percent * 5).clamp(0, 5).round();
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -2130,7 +2107,7 @@ class _EnergyMeter extends StatelessWidget {
 }
 
 /// Mood visual: a row of illustrated icon badges (phase-specific motifs),
-/// each bobbing up and down out of phase with the others.
+/// each bobbing up and down.
 class _MoodIllustrationRow extends StatelessWidget {
   final List<_Motif> motifs;
   final Color color;
@@ -2138,11 +2115,11 @@ class _MoodIllustrationRow extends StatelessWidget {
   const _MoodIllustrationRow({
     required this.motifs,
     required this.color,
-    required this.floatAnimation,
-  });
+    required this.floatAnimation});
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<CycleState>();
     return AnimatedBuilder(
       animation: floatAnimation,
       builder: (context, _) {
@@ -2154,7 +2131,11 @@ class _MoodIllustrationRow extends StatelessWidget {
             final dy = math.sin(t) * 6;
             return Transform.translate(
               offset: Offset(0, dy),
-              child: _IllustratedIcon(motif: motifs[i], color: color, size: 34),
+              child: _IllustratedIcon(
+                motif: motifs[i],
+                color: color,
+                size: 34,
+              ),
             );
           }),
         );
@@ -2172,11 +2153,11 @@ class _PulseMotif extends StatelessWidget {
   const _PulseMotif({
     required this.motif,
     required this.color,
-    required this.pulse,
-  });
+    required this.pulse});
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<CycleState>();
     return AnimatedBuilder(
       animation: pulse,
       builder: (context, _) {
@@ -2200,11 +2181,11 @@ class _PhysicalIconGrid extends StatelessWidget {
   const _PhysicalIconGrid({
     required this.items,
     required this.color,
-    required this.entrance,
-  });
+    required this.entrance});
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<CycleState>();
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceAround,
       children: List.generate(items.length, (i) {
@@ -2259,6 +2240,7 @@ class _HormoneChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<CycleState>();
     return AnimatedBuilder(
       animation: pulse,
       builder: (context, _) {
@@ -2359,6 +2341,7 @@ class _CycleJourney extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<CycleState>();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -2382,8 +2365,7 @@ class _CycleJourney extends StatelessWidget {
     String name,
     String range, {
     required bool isCurrent,
-    required bool isLast,
-  }) {
+    required bool isLast}) {
     final color = isCurrent ? const Color(0xFF7B5EA7) : Colors.grey.shade400;
     return Padding(
       padding: EdgeInsets.only(bottom: isLast ? 0 : 10),
@@ -2437,11 +2419,11 @@ class _ProgressRing extends StatelessWidget {
   const _ProgressRing({
     required this.percent,
     required this.color,
-    required this.centerText,
-  });
+    required this.centerText});
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<CycleState>();
     return CustomPaint(
       painter: _ProgressRingPainter(percent: percent, color: color),
       child: Center(
@@ -2510,6 +2492,7 @@ class _ToolkitCardState extends State<_ToolkitCard> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<CycleState>();
     final item = widget.item;
     return GestureDetector(
       onTapDown: (_) => setState(() => _pressed = true),
@@ -2673,8 +2656,7 @@ Widget _buildHormoneSection({
   required List<double> values,
   required String highText,
   required String mediumText,
-  required String lowText,
-}) {
+  required String lowText}) {
   return Container(
     padding: const EdgeInsets.all(24),
     decoration: BoxDecoration(
@@ -2857,11 +2839,11 @@ class _CycleProgressCard extends StatelessWidget {
   const _CycleProgressCard({
     required this.percent,
     required this.nextPeriodIn,
-    required this.dayNumber,
-  });
+    required this.dayNumber});
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<CycleState>();
     Color mainColor;
 
     if (percent <= 0.35) {
@@ -3053,6 +3035,7 @@ class _EnergyBankCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<CycleState>();
     Color mainColor;
     Color lightColor;
     Color textColor = Colors.white;

@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../state/bloom_state.dart';
+import '../../state/pregnancy_state.dart';
 import '../../theme/bloom_theme.dart';
 import '../../models/baby_models.dart';
 import 'act_feeding_tracker.dart';
+import 'package:provider/provider.dart';
 
 class BabyTrackerScreen extends StatefulWidget {
-  final BloomState state;
-  const BabyTrackerScreen({Key? key, required this.state}) : super(key: key);
+  const BabyTrackerScreen({Key? key}) : super(key: key);
 
   @override
   State<BabyTrackerScreen> createState() => _BabyTrackerScreenState();
@@ -23,7 +24,7 @@ class _BabyTrackerScreenState extends State<BabyTrackerScreen> {
       timestamp: DateTime.now(),
       type: type,
     );
-    widget.state.addDiaperLog(log);
+    context.read<BloomState>().addDiaperLog(log);
     setState(() {});
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text("Diaper logged successfully", style: TextStyle()),
@@ -69,7 +70,7 @@ class _BabyTrackerScreenState extends State<BabyTrackerScreen> {
                     startTime: DateTime.now().subtract(Duration(hours: hours)),
                     endTime: DateTime.now(),
                   );
-                  widget.state.addBabySleepLog(log);
+                  context.read<BloomState>().addBabySleepLog(log);
                   Navigator.pop(context);
                   setState(() {});
                   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -90,11 +91,12 @@ class _BabyTrackerScreenState extends State<BabyTrackerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final todayFeedings = widget.state.feedingLogs.where((l) => l.timestamp.day == DateTime.now().day && l.timestamp.month == DateTime.now().month).length;
-    final todayDiapers = widget.state.diaperLogs.where((l) => l.timestamp.day == DateTime.now().day && l.timestamp.month == DateTime.now().month).length;
+      final state = context.watch<PregnancyState>();
+    final todayFeedings = context.read<BloomState>().feedingLogs.where((l) => l.timestamp.day == DateTime.now().day && l.timestamp.month == DateTime.now().month).length;
+    final todayDiapers = context.read<BloomState>().diaperLogs.where((l) => l.timestamp.day == DateTime.now().day && l.timestamp.month == DateTime.now().month).length;
     
     int totalSleepMins = 0;
-    for (var log in widget.state.babySleepLogs.where((l) => l.startTime.day == DateTime.now().day && l.startTime.month == DateTime.now().month)) {
+    for (var log in context.read<BloomState>().babySleepLogs.where((l) => l.startTime.day == DateTime.now().day && l.startTime.month == DateTime.now().month)) {
       if (log.endTime != null) {
         totalSleepMins += log.endTime!.difference(log.startTime).inMinutes;
       }
@@ -201,7 +203,7 @@ class _BabyTrackerScreenState extends State<BabyTrackerScreen> {
                 onPressed: () async {
                   await Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => FeedingTrackerScreen(state: widget.state)),
+                    MaterialPageRoute(builder: (_) => FeedingTrackerScreen()),
                   );
                   setState(() {}); // refresh stats on return
                 },

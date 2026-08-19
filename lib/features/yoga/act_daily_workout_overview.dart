@@ -1,18 +1,17 @@
 import 'package:flutter/material.dart';
 import '../../state/bloom_state.dart';
+import '../../state/yoga_state.dart';
 import '../../models/yoga_models.dart';
 import '../../data/mock_yoga_data.dart';
 import 'act_workout_session_player.dart';
+import 'package:provider/provider.dart';
 
 class DailyWorkoutOverviewScreen extends StatefulWidget {
-  final BloomState state;
   final YogaWorkout? suggestedWorkout;
 
   const DailyWorkoutOverviewScreen({
     Key? key,
-    required this.state,
-    this.suggestedWorkout,
-  }) : super(key: key);
+    this.suggestedWorkout}) : super(key: key);
 
   @override
   State<DailyWorkoutOverviewScreen> createState() =>
@@ -46,35 +45,35 @@ class _DailyWorkoutOverviewScreenState
   }
 
   String get _contextLabel {
-    if (widget.state.isPregnant) {
-      final start = widget.state.pregnancyStartDate;
+    if (context.read<BloomState>().isPregnant) {
+      final start = context.read<BloomState>().pregnancyStartDate;
       if (start != null) {
         final weeks = DateTime.now().difference(start).inDays ~/ 7;
         return 'Week $weeks of Pregnancy';
       }
       return 'Pregnancy Mode';
     }
-    if (widget.state.isPostpartum) return 'Postpartum Recovery';
+    if (context.read<BloomState>().isPostpartum) return 'Postpartum Recovery';
     return 'Cycle-Synced';
   }
 
   String get _contextEmoji {
-    if (widget.state.isPregnant) return '🤰';
-    if (widget.state.isPostpartum) return '👶';
+    if (context.read<BloomState>().isPregnant) return '🤰';
+    if (context.read<BloomState>().isPostpartum) return '👶';
     return '🌸';
   }
 
   Color get _contextColor {
-    if (widget.state.isPregnant) return const Color(0xFFE2F0CB);
-    if (widget.state.isPostpartum) return const Color(0xFFFFDAC1);
+    if (context.read<BloomState>().isPregnant) return const Color(0xFFE2F0CB);
+    if (context.read<BloomState>().isPostpartum) return const Color(0xFFFFDAC1);
     return const Color(0xFFFFD1D9);
   }
 
   String get _contextAdvice {
-    if (widget.state.isPregnant) {
+    if (context.read<BloomState>().isPregnant) {
       return 'Safe, low-impact movements tailored for your trimester. Avoid deep twists and supine positions.';
     }
-    if (widget.state.isPostpartum) {
+    if (context.read<BloomState>().isPostpartum) {
       return 'Gentle pelvic floor and core recovery exercises. Honour your healing body.';
     }
     return 'Synced to your current menstrual phase. Your body\'s energy is taken into account.';
@@ -89,6 +88,7 @@ class _DailyWorkoutOverviewScreenState
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<YogaState>();
     final workout = _workout;
     return Scaffold(
       backgroundColor: const Color(0xFFFAF8F5),
@@ -350,8 +350,7 @@ class _DailyWorkoutOverviewScreenState
     required List<String> items,
     required List<String> labels,
     required int selectedIndex,
-    required void Function(int) onTap,
-  }) {
+    required void Function(int) onTap}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

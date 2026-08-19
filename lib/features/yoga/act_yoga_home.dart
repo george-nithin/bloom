@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../state/bloom_state.dart';
+import '../../state/yoga_state.dart';
 import '../../models/yoga_models.dart';
+import '../../models/exercise_model.dart';
 import '../../data/mock_yoga_data.dart';
 import 'act_yoga_phase_detail.dart';
 import 'act_yoga_category_detail.dart';
@@ -19,10 +21,12 @@ import 'act_routine_detail.dart';
 import 'act_pose_detail_v2.dart';
 import '../../services/analytics_service.dart';
 import '../widgets/streak_overview_card.dart';
+import '../../utils/fertility_utils.dart';
+import 'act_weekly_challenge.dart';
+import 'package:provider/provider.dart';
 
 class YogaHomeScreen extends StatefulWidget {
-  final BloomState state;
-  const YogaHomeScreen({Key? key, required this.state}) : super(key: key);
+  const YogaHomeScreen({Key? key}) : super(key: key);
 
   @override
   State<YogaHomeScreen> createState() => _YogaHomeScreenState();
@@ -30,6 +34,8 @@ class YogaHomeScreen extends StatefulWidget {
 
 class _YogaHomeScreenState extends State<YogaHomeScreen> {
   final TextEditingController _searchController = TextEditingController();
+  int _currentPickPage = 0;
+  final PageController _pickPageController = PageController();
 
   // V2 data
   List<YogaFeaturedCollection> _featuredCollections = [];
@@ -138,43 +144,39 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<YogaState>();
     return Scaffold(
       backgroundColor: const Color(0xFFFAF8F5),
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          "Yoga & Workouts",
-          style: TextStyle(
-            color: Colors.black,
-            fontWeight: FontWeight.bold,
-            fontSize: 24,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 8.0, top: 8.0, bottom: 8.0),
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.8),
+              shape: BoxShape.circle,
+            ),
+            child: IconButton(
+              icon: const Icon(Icons.arrow_back, color: Colors.black, size: 20),
+              onPressed: () => Navigator.pop(context),
+            ),
           ),
         ),
-        centerTitle: true,
       ),
       body: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildHeader(),
-            _buildQuickActions(),
-            _buildFeaturedCollections(),     // NEW — Featured spotlight
-            _buildAnalyticsSection(),
-            _buildWeeklyChallenge(),
-            _buildDetectedSymptoms(),        // NEW — Auto-detected from period logs
-            _buildSearchBar(),
-            _buildPhaseCarousel(),
-            _buildBrowseByGoal(),            // NEW — Goal-based browsing
-            _buildRoutinesSection(),         // NEW — Routines
-            _buildPoseLibraryLink(),         // NEW — Pose library shortcut
+            _buildTodaysPickCarousel(),
+            _buildHorizontalScrollCards(),
+            _buildBrowseByCategories(),
             _buildPregnancyCarousel(),
-            _buildGeneralWorkouts(),
+            _buildPhaseCarousel(),
+            _buildWeeklyChallengeSection(),
+            _buildRecommendedSection(),
             const SizedBox(height: 40),
           ],
         ),
@@ -183,16 +185,301 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
   }
 
   Widget _buildHeader() {
+    String greeting = "Find your center today ✨";
+    
+    if (context.read<BloomState>().isPregnant) {
+      greeting = "You are currently in your Pregnancy Phase 🌸";
+    } else {
+      final ci = FertilityUtils.predictForDate(date: DateTime.now(), state: context.read<BloomState>());
+      String phaseName = "";
+      if (ci.status == FertilityStatus.loggedPeriod || ci.status == FertilityStatus.predictedPeriod) {
+        phaseName = "Menstrual";
+      } else if (ci.status == FertilityStatus.high || ci.status == FertilityStatus.ovulation) {
+        phaseName = "Ovulation";
+      } else {
+        // Simple heuristic for follicular vs luteal if not in fertile window
+        phaseName = ci.daysSinceLastPeriod < 14 ? "Follicular" : "Luteal";
+      }
+      greeting = "You are currently in your $phaseName Phase ✨";
+    }
+
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            "Find your center today ✨",
-            style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+            greeting,
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF9059C3)),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 8),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTodaysPickCarousel() {
+    final sessions = context.read<BloomState>().exercises.take(3).toList();
+    if (sessions.isEmpty) return const SizedBox.shrink();
+
+    final screenHeight = MediaQuery.of(context).size.height;
+    final cardHeight = (screenHeight * 0.44).clamp(280.0, 420.0);
+
+    return Column(
+      children: [
+        SizedBox(
+          height: cardHeight,
+          child: PageView.builder(
+            controller: _pickPageController,
+            onPageChanged: (index) => setState(() => _currentPickPage = index),
+            itemCount: sessions.length,
+            itemBuilder: (context, index) {
+              final session = sessions[index];
+              return _buildTodaysPickCard(session, cardHeight);
+            },
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(
+            sessions.length,
+            (index) => Container(
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              width: _currentPickPage == index ? 24 : 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: _currentPickPage == index ? const Color(0xFFFF4D79) : Colors.grey.withValues(alpha: 0.3),
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+
+  Widget _buildTodaysPickCard(Exercise session, double cardHeight) {
+    String displayImage = session.imageUrl.isNotEmpty ? session.imageUrl : session.thumbnailUrl;
+    if (displayImage.isEmpty) {
+      // Provide a nice yoga fallback image based on the session name
+      if (session.name.toLowerCase().contains('relax') || session.name.toLowerCase().contains('sleep')) {
+        displayImage = "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=800&auto=format&fit=crop";
+      } else if (session.name.toLowerCase().contains('flow') || session.name.toLowerCase().contains('morning')) {
+        displayImage = "https://images.unsplash.com/photo-1599901860904-17e6ed7083a0?q=80&w=800&auto=format&fit=crop";
+      } else {
+        displayImage = "https://images.unsplash.com/photo-1518611012118-696072aa579a?q=80&w=800&auto=format&fit=crop";
+      }
+    }
+    final int durationMinutes = session.durationOptionsSeconds.isNotEmpty ? session.durationOptionsSeconds.first ~/ 60 : 0;
+    
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            const Color(0xFFFDF0F3),
+            const Color(0xFFFDE6E9),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: const BorderRadius.only(
+          bottomLeft: Radius.circular(24),
+          bottomRight: Radius.circular(24),
+        ),
+        image: true ? DecorationImage(
+          image: NetworkImage(displayImage),
+          alignment: Alignment.centerRight,
+          fit: BoxFit.cover,
+        ) : null,
+      ),
+      child: Stack(
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  const Color(0xFFFDF0F3).withValues(alpha: 0.95),
+                  const Color(0xFFFDF0F3).withValues(alpha: 0.7),
+                  Colors.transparent,
+                ],
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                stops: const [0.4, 0.6, 1.0],
+              ),
+              borderRadius: const BorderRadius.only(
+                bottomLeft: Radius.circular(24),
+                bottomRight: Radius.circular(24),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.star_border, size: 14, color: Color(0xFFFF4D79)),
+                          const SizedBox(width: 4),
+                          const Text(
+                            "TODAY'S PICK",
+                            style: TextStyle(
+                              color: Color(0xFFFF4D79),
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.bookmark_border, size: 18, color: Colors.black87),
+                    ),
+                  ],
+                ),
+                const Spacer(),
+                SizedBox(
+                  width: MediaQuery.of(context).size.width * 0.6,
+                  child: Text(
+                    session.name,
+                    style: const TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFF1E293B),
+                      height: 1.2,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.timer_outlined, size: 14, color: Color(0xFFFF4D79)),
+                        const SizedBox(width: 4),
+                        Text(
+                          "$durationMinutes min",
+                          style: const TextStyle(fontSize: 12, color: Color(0xFF475569), fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.signal_cellular_alt, size: 14, color: Color(0xFFFF4D79)),
+                        const SizedBox(width: 4),
+                        Text(
+                          session.difficulty.isNotEmpty ? session.difficulty : "Beginner",
+                          style: const TextStyle(fontSize: 12, color: Color(0xFF475569), fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.fitness_center_outlined, size: 14, color: Color(0xFFFF4D79)),
+                        const SizedBox(width: 4),
+                        SizedBox(
+                          width: 100, // Constrain width to avoid overflow
+                          child: Text(
+                            session.equipmentRequired ? session.equipment.join(", ") : "No Equipment",
+                            style: const TextStyle(fontSize: 12, color: Color(0xFF475569), fontWeight: FontWeight.w600),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: MediaQuery.of(context).size.width * 0.6,
+                  child: Text(
+                    session.instructions.isNotEmpty ? session.instructions : "A quick full body routine to energize your body and boost your mood.",
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFF475569),
+                    ),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                GestureDetector(
+                  onTap: () {
+                    final workout = YogaWorkout(
+                      id: session.id,
+                      title: session.name,
+                      durationMinutes: durationMinutes,
+                      difficulty: session.difficulty.isNotEmpty ? session.difficulty : "Beginner",
+                      calories: 120,
+                      equipment: session.equipmentRequired ? session.equipment.join(", ") : "No Equipment",
+                      illustration: true ? displayImage : "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=600&auto=format&fit=crop",
+                      exercises: [],
+                    );
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => DailyWorkoutOverviewScreen(
+                          suggestedWorkout: workout,
+                        ),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFF4D79),
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFFFF4D79).withValues(alpha: 0.3),
+                          blurRadius: 8,
+                          offset: const Offset(0, 4),
+                        )
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: const [
+                        Icon(Icons.play_circle_fill, color: Colors.white, size: 20),
+                        SizedBox(width: 8),
+                        Text(
+                          "Start Workout",
+                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -204,19 +491,7 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
         'Daily Plan',
         Icons.calendar_month_rounded,
         const [Color(0xFF9D88E3), Color(0xFF7551D4)],
-        () => Navigator.push(context, MaterialPageRoute(builder: (_) => DailyWorkoutOverviewScreen(state: widget.state))),
-      ),
-      (
-        'AI Coach',
-        Icons.auto_awesome_rounded,
-        const [Color(0xFF67B2FF), Color(0xFF3581E8)],
-        () => Navigator.push(context, MaterialPageRoute(builder: (_) => AiGuidedWorkoutScreen(state: widget.state))),
-      ),
-      (
-        'Timer',
-        Icons.timer_rounded,
-        const [Color(0xFFFF9E7E), Color(0xFFFF6B3D)],
-        () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkoutTimerScreen())),
+        () => Navigator.push(context, MaterialPageRoute(builder: (_) => DailyWorkoutOverviewScreen())),
       ),
       (
         'Breathe',
@@ -225,28 +500,22 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
         () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GuidedBreathingScreen())),
       ),
       (
-        'Progress',
-        Icons.bar_chart_rounded,
-        const [Color(0xFFFF8EC7), Color(0xFFE24395)],
-        () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DailyProgressScreen())),
+        'Timer',
+        Icons.timer_rounded,
+        const [Color(0xFFFF9E7E), Color(0xFFFF6B3D)],
+        () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkoutTimerScreen())),
       ),
       (
-        'Insights',
-        Icons.lightbulb_rounded,
+        'Balance',
+        Icons.self_improvement_rounded,
         const [Color(0xFFFFCF54), Color(0xFFFFAE00)],
-        () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkoutInsightsScreen())),
+        () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkoutInsightsScreen())), // Hormone Balance mapped to Insights for now
       ),
       (
         'History',
         Icons.history_rounded,
         const [Color(0xFFA5A5A5), Color(0xFF7A7A7A)],
-        () => Navigator.push(context, MaterialPageRoute(builder: (_) => WorkoutHistoryScreen(state: widget.state))),
-      ),
-      (
-        'Saved',
-        Icons.bookmark_rounded,
-        const [Color(0xFF8CA6DB), Color(0xFF567EBD)],
-        () => Navigator.push(context, MaterialPageRoute(builder: (_) => SavedWorkoutsScreen(state: widget.state))),
+        () => Navigator.push(context, MaterialPageRoute(builder: (_) => WorkoutHistoryScreen())),
       ),
     ];
 
@@ -308,72 +577,112 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
   }
 
   Widget _buildWeeklyChallenge() {
-    final challenges = widget.state.yogaWeeklyChallenges;
-    if (challenges.isEmpty) return const SizedBox.shrink();
-
-    // Group by week or just take the first week's days
-    final currentWeek = challenges.first.weekNumber;
-    final weekDays = challenges.whereType<YogaWeeklyChallenge>().where((c) => c.weekNumber == currentWeek).toList();
-
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  "Weekly Challenge",
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
-                Text(
-                  "Week $currentWeek",
-                  style: TextStyle(fontSize: 14, color: Colors.grey, fontWeight: FontWeight.w600),
-                ),
-              ],
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: GestureDetector(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => WeeklyChallengeScreen(),
             ),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 140,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: weekDays.length,
-              itemBuilder: (context, index) {
-                final day = weekDays[index];
-                return _buildWeeklyChallengeDayCard(day);
-              },
+          );
+        },
+        child: Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFFE94E5E), Color(0xFFC0392B)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
             ),
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFFE94E5E).withValues(alpha: 0.3),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
-        ],
+          padding: const EdgeInsets.all(20),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: const [
+                    Text(
+                      "Weekly Challenge",
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    SizedBox(height: 6),
+                    Text(
+                      "Build your streak by completing daily challenges!",
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.2),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.arrow_forward_ios,
+                  color: Colors.white,
+                  size: 16,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 
   Widget _buildWeeklyChallengeDayCard(YogaWeeklyChallenge day) {
     // Check if completed today in history
-    final isCompleted = widget.state.yogaHistory.whereType<YogaHistoryRecord>().any((h) => 
+    final isCompleted = context.read<BloomState>().yogaHistory.whereType<YogaHistoryRecord>().any((h) => 
         h.sessionId == day.sessionId && 
         h.completedAt.isAfter(DateTime.now().subtract(const Duration(hours: 24))));
         
     return GestureDetector(
       onTap: () {
         if (day.sessionId == null) return;
-        final session = widget.state.yogaSessions.cast<YogaSession?>().firstWhere((s) => s?.id == day.sessionId, orElse: () => null);
+        final session = context.read<BloomState>().exercises.cast<Exercise?>().firstWhere((s) => s?.id == day.sessionId, orElse: () => null);
         if (session != null) {
+          String displayImage = session.imageUrl.isNotEmpty ? session.imageUrl : session.thumbnailUrl;
+    if (displayImage.isEmpty) {
+      // Provide a nice yoga fallback image based on the session name
+      if (session.name.toLowerCase().contains('relax') || session.name.toLowerCase().contains('sleep')) {
+        displayImage = "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=800&auto=format&fit=crop";
+      } else if (session.name.toLowerCase().contains('flow') || session.name.toLowerCase().contains('morning')) {
+        displayImage = "https://images.unsplash.com/photo-1599901860904-17e6ed7083a0?q=80&w=800&auto=format&fit=crop";
+      } else {
+        displayImage = "https://images.unsplash.com/photo-1518611012118-696072aa579a?q=80&w=800&auto=format&fit=crop";
+      }
+    }
+          final int durationMinutes = session.durationOptionsSeconds.isNotEmpty ? session.durationOptionsSeconds.first ~/ 60 : 0;
           // Temporarily mock it as a YogaWorkout for the player screen
           final workout = YogaWorkout(
             id: session.id,
             title: session.name,
-            durationMinutes: session.timer,
-            difficulty: "Intermediate",
+            durationMinutes: durationMinutes,
+            difficulty: session.difficulty.isNotEmpty ? session.difficulty : "Intermediate",
             calories: day.calories,
-            equipment: "Yoga Mat",
-            illustration: session.mediaUrl ?? "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=600&auto=format&fit=crop",
+            equipment: session.equipmentRequired ? session.equipment.join(", ") : "Yoga Mat",
+            illustration: true ? displayImage : "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=600&auto=format&fit=crop",
             exercises: [],
             isDailyChallenge: true,
           );
@@ -381,7 +690,6 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
             context,
             MaterialPageRoute(
               builder: (context) => DailyWorkoutOverviewScreen(
-                state: widget.state,
                 suggestedWorkout: workout,
               ),
             ),
@@ -498,26 +806,22 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
         'title': 'Menstrual Phase',
         'desc': 'Gentle stretching & rest',
         'color': const Color(0xFFFFD1D9),
-        'icon': '🩸',
-      },
+        'icon': '🩸'},
       {
         'title': 'Follicular Phase',
         'desc': 'Energy building flow',
         'color': const Color(0xFFDCEFD3),
-        'icon': '🌱',
-      },
+        'icon': '🌱'},
       {
         'title': 'Ovulation Phase',
         'desc': 'High energy power yoga',
         'color': const Color(0xFFD9C7F0),
-        'icon': '✨',
-      },
+        'icon': '✨'},
       {
         'title': 'Luteal Phase',
         'desc': 'Calming & restorative',
         'color': const Color(0xFFFBE4D6),
-        'icon': '🍂',
-      },
+        'icon': '🍂'},
     ];
 
     return _buildSection(
@@ -542,8 +846,8 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
                     builder: (context) => YogaPhaseDetailScreen(
                       phaseTitle: phase['title'] as String,
                       color: phase['color'] as Color,
-                      allSessions: widget.state.yogaSessions,
-                    ),
+                      allSessions: context.read<BloomState>().exercises,
+                      ),
                   ),
                 );
               },
@@ -618,8 +922,7 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
                   MaterialPageRoute(
                     builder: (context) => PregnancyYogaProgramScreen(
                       trimester: trimesters[index],
-                      state: widget.state,
-                    ),
+                      ),
                   ),
                 );
               },
@@ -704,7 +1007,7 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
   }
 
   Widget _buildGeneralWorkouts() {
-    final categories = widget.state.yogaCategories;
+    final categories = context.read<BloomState>().yogaCategories;
 
     return _buildSection(
       title: "General & Categorized Yoga",
@@ -722,7 +1025,7 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
                 itemBuilder: (context, index) {
                   final cat = categories[index];
                   // Find sessions for this category by name
-                  final sessions = widget.state.yogaSessions.where((s) => s.category == cat.title).toList();
+                  final sessions = context.read<BloomState>().exercises.where((s) => s.category == cat.title).toList();
 
                   return GestureDetector(
                     onTap: () {
@@ -796,121 +1099,286 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
       ),
     );
   }
-  Widget _buildAnalyticsSection() {
+  int _calculateCurrentStreak(List<DateTime> sortedDatesDesc) {
+    if (sortedDatesDesc.isEmpty) return 0;
+    
+    final today = DateTime.now();
+    final todayStr = today.toIso8601String().split('T')[0];
+    final yesterdayStr = today.subtract(const Duration(days: 1)).toIso8601String().split('T')[0];
+    
+    final datesStr = sortedDatesDesc.map((d) => d.toIso8601String().split('T')[0]).toList();
+    
+    if (!datesStr.contains(todayStr) && !datesStr.contains(yesterdayStr)) {
+      return 0;
+    }
+    
+    int streak = 0;
+    DateTime currentCheck = datesStr.contains(todayStr) ? today : today.subtract(const Duration(days: 1));
+    
+    while (true) {
+      final checkStr = currentCheck.toIso8601String().split('T')[0];
+      if (datesStr.contains(checkStr)) {
+        streak++;
+        currentCheck = currentCheck.subtract(const Duration(days: 1));
+      } else {
+        break;
+      }
+    }
+    return streak;
+  }
+
+  Widget _buildHorizontalScrollCards() {
+    final sessions = context.read<BloomState>().exercises;
+    if (sessions.isEmpty) return const SizedBox.shrink();
+
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          StreakOverviewCard(state: widget.state),
-          SizedBox(height: 12),
-          const Text(
-            "Your Activity",
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.03),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  "Explore Sessions",
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF1E293B),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                ),
+                Text(
+                  "See All",
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFFFF4D79),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 220,
+            child: ListView.builder(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              itemCount: sessions.length > 5 ? 5 : sessions.length,
+              itemBuilder: (context, index) {
+                final session = sessions[index];
+                return _buildHorizontalCard(session);
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHorizontalCard(Exercise session) {
+    String displayImage = session.imageUrl.isNotEmpty ? session.imageUrl : session.thumbnailUrl;
+    if (displayImage.isEmpty) {
+      // Provide a nice yoga fallback image based on the session name
+      if (session.name.toLowerCase().contains('relax') || session.name.toLowerCase().contains('sleep')) {
+        displayImage = "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=800&auto=format&fit=crop";
+      } else if (session.name.toLowerCase().contains('flow') || session.name.toLowerCase().contains('morning')) {
+        displayImage = "https://images.unsplash.com/photo-1599901860904-17e6ed7083a0?q=80&w=800&auto=format&fit=crop";
+      } else {
+        displayImage = "https://images.unsplash.com/photo-1518611012118-696072aa579a?q=80&w=800&auto=format&fit=crop";
+      }
+    }
+    final durationMinutes = session.durationOptionsSeconds.isNotEmpty 
+        ? session.durationOptionsSeconds.first ~/ 60 
+        : 15;
+
+    return GestureDetector(
+      onTap: () {
+        final workout = YogaWorkout(
+          id: session.id,
+          title: session.name,
+          durationMinutes: durationMinutes,
+          difficulty: session.difficulty.isNotEmpty ? session.difficulty : "Beginner",
+          calories: 100,
+          equipment: session.equipmentRequired ? session.equipment.join(", ") : "None",
+          illustration: displayImage,
+          exercises: [],
+        );
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => DailyWorkoutOverviewScreen(
+              suggestedWorkout: workout,
+            ),
+          ),
+        );
+      },
+      child: Container(
+        width: 160,
+        margin: const EdgeInsets.symmetric(horizontal: 6),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          color: Colors.white,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+              child: Image.network(
+                displayImage,
+                height: 110,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    height: 110,
+                    color: Colors.grey.withValues(alpha: 0.1),
+                    child: const Icon(Icons.fitness_center, color: Colors.grey),
+                  );
+                },
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    session.name,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF1E293B),
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Icon(
-                            Icons.timer_outlined,
-                            color: Color(0xFF9059C3),
-                          ),
-                          Icon(
-                            Icons.tune,
-                            color: Colors.grey.withOpacity(0.5),
-                            size: 16,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
+                      Icon(Icons.schedule, size: 12, color: Colors.grey[600]),
+                      const SizedBox(width: 4),
                       Text(
-                        "${widget.state.yogaHistory.fold<int>(0, (sum, record) => sum + record.durationMinutes)}",
-                        style: const TextStyle(
-                          fontSize: 32,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        "Total minutes",
-                        style: TextStyle(color: Colors.black54, fontSize: 12),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.03),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Icon(
-                            Icons.local_fire_department_outlined,
-                            color: Color(0xFF9059C3),
-                          ),
-                          Icon(
-                            Icons.tune,
-                            color: Colors.grey.withOpacity(0.5),
-                            size: 16,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      const Text(
-                        "12",
+                        "$durationMinutes min",
                         style: TextStyle(
-                          fontSize: 32,
-                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                          color: Colors.grey[600],
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        "Sessions done",
-                        style: TextStyle(color: Colors.black54, fontSize: 12),
+                      const SizedBox(width: 8),
+                      Icon(Icons.flash_on, size: 12, color: Color(0xFFFF4D79)),
+                      const SizedBox(width: 2),
+                      Text(
+                        session.difficulty,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFFFF4D79),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),
-                ),
+                ],
               ),
-            ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBrowseByCategories() {
+    final categories = [
+      ('Strength', Icons.fitness_center, const Color(0xFFFF4D79)),
+      ('Yoga', Icons.self_improvement, const Color(0xFFFF8EC7)),
+      ('Cardio', Icons.directions_run, const Color(0xFFFF4D79)),
+      ('Pilates', Icons.sports_gymnastics, const Color(0xFFFF4D79)),
+      ('Stretching', Icons.accessibility_new, const Color(0xFFFF8EC7)),
+      ('Meditation', Icons.spa, const Color(0xFFFF8EC7)),
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  "Browse by Category",
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+                ),
+                const Text(
+                  "View All",
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFFFF4D79)),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 48,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: categories.length,
+              itemBuilder: (context, index) {
+                final cat = categories[index];
+                return GestureDetector(
+                  onTap: () {
+                    final matchingSessions = context.read<BloomState>().exercises.where((s) => s.category.toLowerCase().contains(cat.$1.toLowerCase())).toList();
+                    final categoryObj = context.read<BloomState>().yogaCategories.firstWhere(
+                      (c) => c.title.toLowerCase() == cat.$1.toLowerCase(),
+                      orElse: () => YogaCategory(id: cat.$1, title: cat.$1, description: '', illustration: '✨', benefits: ''),
+                    );
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => YogaCategoryDetailScreen(
+                          category: categoryObj,
+                          customSessions: matchingSessions.isEmpty ? context.read<BloomState>().exercises.take(5).toList() : matchingSessions,
+                        ),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    margin: const EdgeInsets.only(right: 12),
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    decoration: BoxDecoration(
+                      color: cat.$3.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(cat.$2, color: cat.$3, size: 20),
+                        const SizedBox(width: 8),
+                        Text(
+                          cat.$1, 
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: cat.$3),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
         ],
       ),
     );
@@ -951,7 +1419,7 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
                       monthDate.month,
                       dayNumber,
                     );
-                    isDone = widget.state.yogaHistory.any(
+                    isDone = context.read<BloomState>().yogaHistory.any(
                       (h) =>
                           h.completedAt.year == date.year &&
                           h.completedAt.month == date.month &&
@@ -1325,6 +1793,431 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+  Widget _buildPregnancyAndCycleSection() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: IntrinsicHeight(
+        child: Row(
+          children: [
+            // Left Card: Pregnancy
+            Expanded(
+              child: GestureDetector(
+                onTap: () {}, // Navigate to pregnancy
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        "Pregnancy Workouts",
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1E293B), height: 1.2),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        "Safe & effective workouts for every trimester.",
+                        style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                      ),
+                      const Spacer(),
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Text(
+                          "Explore",
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 4,
+                        runSpacing: 4,
+                        children: [
+                          _buildMiniTag("1st Trimester"),
+                          _buildMiniTag("2nd Trimester"),
+                          _buildMiniTag("3rd Trimester"),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            // Right Card: Cycle
+            Expanded(
+              child: GestureDetector(
+                onTap: () {}, // Navigate to cycle
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFDF0F3),
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        "Yoga by Menstrual Cycle",
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1E293B), height: 1.2),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        "Practice in sync with your body & feel your best.",
+                        style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                      ),
+                      const Spacer(),
+                      const SizedBox(height: 16),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          _buildPhaseIcon(Icons.water_drop, const Color(0xFFFF4D79)),
+                          _buildPhaseIcon(Icons.spa, const Color(0xFF38BDF8)),
+                          _buildPhaseIcon(Icons.wb_sunny, const Color(0xFFFBBF24)),
+                          _buildPhaseIcon(Icons.nightlight_round, const Color(0xFFA78BFA)),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMiniTag(String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(text, style: const TextStyle(fontSize: 9, color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
+    );
+  }
+
+  Widget _buildPhaseIcon(IconData icon, Color color) {
+    return Column(
+      children: [
+        Icon(icon, size: 20, color: color),
+        const SizedBox(height: 4),
+        Container(
+          width: 16,
+          height: 3,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(1.5),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildWeeklyChallengeSection() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  "Weekly Challenges",
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+                ),
+                const Text(
+                  "View All",
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFFFF4D79)),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 120,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: 2,
+              itemBuilder: (context, index) {
+                final isFirst = index == 0;
+                final challengeName = isFirst ? "7-Day Core Challenge" : "Flexibility Bootcamp";
+                return GestureDetector(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => Scaffold(
+                          appBar: AppBar(title: Text(challengeName)),
+                          body: const Center(child: Text("Challenge details coming soon...")),
+                        ),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    width: 280,
+                    margin: const EdgeInsets.only(right: 16),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: [
+                        BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 8, offset: const Offset(0, 4)),
+                      ],
+                    ),
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: isFirst ? const Color(0xFFFDF0F3) : const Color(0xFFF1F5F9),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                isFirst ? Icons.local_fire_department : Icons.accessibility_new, 
+                                color: isFirst ? const Color(0xFFFF4D79) : const Color(0xFF38BDF8),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    challengeName,
+                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF1E293B)),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    isFirst ? "Build strength & stability" : "Improve your range of motion",
+                                    style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const Spacer(),
+                        Row(
+                          children: [
+                            Text(
+                              isFirst ? "Day 3 / 7" : "Day 1 / 7",
+                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(4),
+                                child: LinearProgressIndicator(
+                                  value: isFirst ? 3 / 7 : 1 / 7,
+                                  minHeight: 6,
+                                  backgroundColor: const Color(0xFFF1F5F9),
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    isFirst ? const Color(0xFFFF4D79) : const Color(0xFF38BDF8)
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRecommendedSection() {
+    final sessions = context.read<BloomState>().exercises.where((s) => s.category.toLowerCase() == 'strength').take(3).toList();
+    if (sessions.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  "Recommended for You",
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+                ),
+                const Text(
+                  "View All",
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFFFF4D79)),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 220,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: sessions.length,
+              itemBuilder: (context, index) {
+                final session = sessions[index];
+                final int durationMinutes = session.durationOptionsSeconds.isNotEmpty ? session.durationOptionsSeconds.first ~/ 60 : 0;
+                final bool hasImage = session.imageUrl.isNotEmpty || session.thumbnailUrl.isNotEmpty;
+                String displayImage = session.imageUrl.isNotEmpty ? session.imageUrl : session.thumbnailUrl;
+                if (displayImage.isEmpty) {
+                  // Provide a nice yoga fallback image based on the session name
+                  if (session.name.toLowerCase().contains('relax') || session.name.toLowerCase().contains('sleep')) {
+                    displayImage = "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=800&auto=format&fit=crop";
+                  } else if (session.name.toLowerCase().contains('flow') || session.name.toLowerCase().contains('morning')) {
+                    displayImage = "https://images.unsplash.com/photo-1599901860904-17e6ed7083a0?q=80&w=800&auto=format&fit=crop";
+                  } else {
+                    displayImage = "https://images.unsplash.com/photo-1518611012118-696072aa579a?q=80&w=800&auto=format&fit=crop";
+                  }
+                }
+                
+                return GestureDetector(
+                  onTap: () {
+                    final workout = YogaWorkout(
+                      id: session.id,
+                      title: session.name,
+                      durationMinutes: durationMinutes,
+                      difficulty: session.difficulty.isNotEmpty ? session.difficulty : "Intermediate",
+                      calories: 150,
+                      equipment: session.equipmentRequired ? session.equipment.join(", ") : "None",
+                      illustration: true ? displayImage : "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=600&auto=format&fit=crop",
+                      exercises: [],
+                    );
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => DailyWorkoutOverviewScreen(
+                          suggestedWorkout: workout,
+                        ),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    width: 240,
+                    margin: const EdgeInsets.only(right: 16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: [
+                        BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 8, offset: const Offset(0, 4)),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Image part
+                        Expanded(
+                          flex: 3,
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              ClipRRect(
+                                borderRadius: const BorderRadius.only(topLeft: Radius.circular(24), topRight: Radius.circular(24)),
+                                child: hasImage 
+                                  ? Image.network(displayImage, fit: BoxFit.cover)
+                                  : Container(color: const Color(0xFFFDF0F3)),
+                              ),
+                              Positioned(
+                                top: 12,
+                                right: 12,
+                                child: Container(
+                                  padding: const EdgeInsets.all(6),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.9),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(Icons.favorite_border, size: 16, color: Color(0xFFFF4D79)),
+                                ),
+                              ),
+                              Positioned(
+                                bottom: 12,
+                                left: 12,
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                      decoration: BoxDecoration(
+                                        color: Colors.black.withValues(alpha: 0.6),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: const Text("Strength", style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                      decoration: BoxDecoration(
+                                        color: Colors.black.withValues(alpha: 0.6),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Text("${session.durationOptionsSeconds.isNotEmpty ? session.durationOptionsSeconds.first ~/ 60 : 0} min", style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        // Text part
+                        Expanded(
+                          flex: 1,
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  session.name,
+                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF1E293B)),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 4),
+                                Row(
+                                  children: [
+                                    const Text("Intermediate", style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                                    const SizedBox(width: 4),
+                                    const Icon(Icons.signal_cellular_alt, size: 12, color: Color(0xFF64748B)),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

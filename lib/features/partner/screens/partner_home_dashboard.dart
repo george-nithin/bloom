@@ -10,10 +10,11 @@ import 'partner_pregnancy_view.dart';
 import 'partner_support_hub.dart';
 import 'partner_quiz_screen.dart';
 import 'partner_gifting_screen.dart';
+import 'package:provider/provider.dart';
+import '../../../state/partner_state.dart';
 
 class PartnerHomeDashboard extends StatefulWidget {
-  final BloomState state;
-  const PartnerHomeDashboard({Key? key, required this.state}) : super(key: key);
+  const PartnerHomeDashboard({Key? key}) : super(key: key);
   @override
   State<PartnerHomeDashboard> createState() => _PartnerHomeDashboardState();
 }
@@ -22,7 +23,7 @@ class _PartnerHomeDashboardState extends State<PartnerHomeDashboard> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => widget.state.refreshPartnerData());
+    WidgetsBinding.instance.addPostFrameCallback((_) => context.read<PartnerState>().refreshPartnerData());
   }
 
   String get _greeting {
@@ -64,15 +65,16 @@ class _PartnerHomeDashboardState extends State<PartnerHomeDashboard> {
 
   @override
   Widget build(BuildContext context) {
-    final partner = widget.state.partner;
+      final state = context.watch<BloomState>();
+    final partner = context.read<BloomState>().partner;
     final data = partner.partnerData;
-    final name = widget.state.partnerNickname;
-    final myName = widget.state.name.isEmpty ? 'You' : widget.state.name;
+    final name = context.read<BloomState>().partnerNickname;
+    final myName = context.read<BloomState>().name.isEmpty ? 'You' : context.read<BloomState>().name;
 
     return Scaffold(
       backgroundColor: const Color(0xFFFDF5FA),
       body: RefreshIndicator(
-        onRefresh: widget.state.refreshPartnerData,
+        onRefresh: context.read<PartnerState>().refreshPartnerData,
         color: BloomColors.primary,
         child: CustomScrollView(
           slivers: [
@@ -171,20 +173,20 @@ class _PartnerHomeDashboardState extends State<PartnerHomeDashboard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Pregnancy banner
-                      if (data.isPregnant && widget.state.partner.privacy.showPregnancy) ...[
+                      if (data.isPregnant && context.read<BloomState>().partner.privacy.showPregnancy) ...[
                         _PregnancyBanner(
                           data: data, name: name,
-                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PartnerPregnancyView(state: widget.state))),
+                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PartnerPregnancyView())),
                         ),
                         const SizedBox(height: 20),
                       ],
 
                       // Partner Quiz Card (Image 3)
-                      _PartnerQuizHomeCard(state: widget.state),
+                      _PartnerQuizHomeCard(),
                       const SizedBox(height: 14),
 
                       // Gifting Marketplace Banner
-                      _GiftingHomeBanner(state: widget.state),
+                      _GiftingHomeBanner(),
                       const SizedBox(height: 20),
 
                       // Today's tip
@@ -247,7 +249,7 @@ class _PartnerHomeDashboardState extends State<PartnerHomeDashboard> {
                       const SizedBox(height: 24),
 
                       // Journal snippet
-                      if (data.journalSnippet != null && widget.state.partner.privacy.showJournal) ...[
+                      if (data.journalSnippet != null && context.read<BloomState>().partner.privacy.showJournal) ...[
                         _JournalSnippetCard(snippet: data.journalSnippet!, name: name),
                         const SizedBox(height: 20),
                       ],
@@ -267,7 +269,7 @@ class _PartnerHomeDashboardState extends State<PartnerHomeDashboard> {
                           end: Alignment.centerRight,
                         ),
                         lightText: true,
-                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PartnerSupportHub(state: widget.state))),
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PartnerSupportHub())),
                       ),
                       const SizedBox(height: 14),
 
@@ -278,7 +280,7 @@ class _PartnerHomeDashboardState extends State<PartnerHomeDashboard> {
                         subtitle: 'See her full cycle calendar',
                         gradient: null,
                         lightText: false,
-                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PartnerCycleTimeline(state: widget.state))),
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PartnerCycleTimeline())),
                       ),
                     ],
                   ),
@@ -303,7 +305,7 @@ class _PartnerHomeDashboardState extends State<PartnerHomeDashboard> {
   }
 
   void _sendHug(BuildContext ctx) async {
-    await widget.state.sendPartnerMessage('Sending you a virtual hug! 🤗', 'hug');
+    await context.read<PartnerState>().sendPartnerMessage('Sending you a virtual hug! 🤗', 'hug');
     if (!mounted) return;
     ScaffoldMessenger.of(ctx).showSnackBar(
       SnackBar(content: Text('Hug sent! 🤗'), backgroundColor: BloomColors.primary, behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
@@ -311,7 +313,7 @@ class _PartnerHomeDashboardState extends State<PartnerHomeDashboard> {
   }
 
   void _sendMissYou(BuildContext ctx) async {
-    await widget.state.sendPartnerMessage('I miss you! 💕', 'miss_you');
+    await context.read<PartnerState>().sendPartnerMessage('I miss you! 💕', 'miss_you');
     if (!mounted) return;
     ScaffoldMessenger.of(ctx).showSnackBar(
       SnackBar(content: Text('Message sent! 💕'), backgroundColor: BloomColors.primary, behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
@@ -327,6 +329,7 @@ class _GlowBlob extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       width: size, height: size,
       decoration: BoxDecoration(shape: BoxShape.circle, color: color),
@@ -348,6 +351,7 @@ class _PhaseHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       decoration: BoxDecoration(
@@ -398,6 +402,7 @@ class _SupportTipCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -439,6 +444,7 @@ class _QuickCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -479,6 +485,7 @@ class _JournalSnippetCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -512,6 +519,7 @@ class _SendHugCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -582,6 +590,7 @@ class _NavCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final Color titleColor = lightText ? Colors.white : BloomColors.textDark;
     final Color subtitleColor = lightText ? Colors.white.withValues(alpha: 0.8) : BloomColors.textMuted;
     return GestureDetector(
@@ -618,6 +627,7 @@ class _PregnancyBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -651,6 +661,7 @@ class _MoodDetailSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Scaffold(
       backgroundColor: const Color(0xFFFDF5FA),
       appBar: AppBar(
@@ -688,6 +699,7 @@ class _SymptomsSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
@@ -718,6 +730,7 @@ class _CravingsSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
@@ -761,6 +774,7 @@ class _AppointmentsSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
@@ -811,6 +825,7 @@ class _Chip extends StatelessWidget {
   const _Chip({required this.label});
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
@@ -823,16 +838,16 @@ class _Chip extends StatelessWidget {
 }
 
 class _PartnerQuizHomeCard extends StatelessWidget {
-  final BloomState state;
-  const _PartnerQuizHomeCard({required this.state});
+  const _PartnerQuizHomeCard();
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return GestureDetector(
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => PartnerDailyQuizScreen(state: state)),
+          MaterialPageRoute(builder: (_) => PartnerDailyQuizScreen()),
         );
       },
       child: Container(
@@ -904,16 +919,16 @@ class _PartnerQuizHomeCard extends StatelessWidget {
 }
 
 class _GiftingHomeBanner extends StatelessWidget {
-  final BloomState state;
-  const _GiftingHomeBanner({required this.state});
+  const _GiftingHomeBanner();
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return GestureDetector(
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => PartnerGiftingScreen(state: state)),
+          MaterialPageRoute(builder: (_) => PartnerGiftingScreen()),
         );
       },
       child: Container(

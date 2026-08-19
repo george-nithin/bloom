@@ -1,11 +1,11 @@
 import '../theme/bloom_theme.dart';
 import 'package:flutter/material.dart';
 import '../state/bloom_state.dart';
+import 'package:provider/provider.dart';
 
 class CreateJoinSquadDialog extends StatefulWidget {
-  final BloomState state;
 
-  const CreateJoinSquadDialog({Key? key, required this.state}) : super(key: key);
+  const CreateJoinSquadDialog({Key? key}) : super(key: key);
 
   @override
   State<CreateJoinSquadDialog> createState() => _CreateJoinSquadDialogState();
@@ -26,6 +26,7 @@ class _CreateJoinSquadDialogState extends State<CreateJoinSquadDialog> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       padding: EdgeInsets.only(
         left: 20,
@@ -151,7 +152,7 @@ class _CreateJoinSquadDialogState extends State<CreateJoinSquadDialog> {
                     return;
                   }
                   setState(() => _loading = true);
-                  await widget.state.createGroup(name);
+                  await context.read<BloomState>().createGroup(name);
                   setState(() => _loading = false);
                   Navigator.pop(context);
                 },
@@ -207,7 +208,7 @@ class _CreateJoinSquadDialogState extends State<CreateJoinSquadDialog> {
                     return;
                   }
                   setState(() => _loading = true);
-                  final success = await widget.state.joinGroup(code);
+                  final success = await context.read<BloomState>().joinGroup(code);
                   setState(() => _loading = false);
                   if (success) {
                     ScaffoldMessenger.of(context).showSnackBar(

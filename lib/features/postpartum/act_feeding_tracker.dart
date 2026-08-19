@@ -4,12 +4,13 @@ import 'dart:async';
 import 'package:uuid/uuid.dart';
 
 import '../../state/bloom_state.dart';
+import '../../state/pregnancy_state.dart';
 import '../../theme/bloom_theme.dart';
 import '../../models/baby_models.dart';
+import 'package:provider/provider.dart';
 
 class FeedingTrackerScreen extends StatefulWidget {
-  final BloomState state;
-  const FeedingTrackerScreen({Key? key, required this.state}) : super(key: key);
+  const FeedingTrackerScreen({Key? key}) : super(key: key);
 
   @override
   State<FeedingTrackerScreen> createState() => _FeedingTrackerScreenState();
@@ -31,7 +32,7 @@ class _FeedingTrackerScreenState extends State<FeedingTrackerScreen> {
         type: type,
         durationMinutes: (_elapsedSeconds / 60).round(),
       );
-      widget.state.addFeedingLog(log);
+      context.read<BloomState>().addFeedingLog(log);
       setState(() {
         _timer = null;
         _activeTimerType = null;
@@ -89,7 +90,7 @@ class _FeedingTrackerScreenState extends State<FeedingTrackerScreen> {
                     durationMinutes: 5,
                     amountMl: amount.toInt(),
                   );
-                  widget.state.addFeedingLog(log);
+                  context.read<BloomState>().addFeedingLog(log);
                   Navigator.pop(context);
                   setState(() {});
                 },
@@ -116,7 +117,8 @@ class _FeedingTrackerScreenState extends State<FeedingTrackerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final logs = widget.state.feedingLogs;
+      final state = context.watch<PregnancyState>();
+    final logs = context.read<BloomState>().feedingLogs;
     final todayLogs = logs.where((l) => l.timestamp.day == DateTime.now().day && l.timestamp.month == DateTime.now().month).toList();
 
     return Scaffold(

@@ -1,17 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../state/bloom_state.dart';
+import '../../state/pregnancy_state.dart';
 import '../../theme/bloom_theme.dart';
 import 'act_postpartum_daily_log.dart';
 import 'act_baby_tracker.dart';
 import 'act_postpartum_mood.dart';
 import 'act_feeding_tracker.dart';
 import '../../services/analytics_service.dart';
+import 'package:provider/provider.dart';
 
 class PostpartumHubScreen extends StatefulWidget {
-  final BloomState state;
   final Function(int) onTabSelect;
-  const PostpartumHubScreen({Key? key, required this.state, required this.onTabSelect}) : super(key: key);
+  const PostpartumHubScreen({Key? key, required this.onTabSelect}) : super(key: key);
 
   @override
   State<PostpartumHubScreen> createState() => _PostpartumHubScreenState();
@@ -22,10 +23,11 @@ class _PostpartumHubScreenState extends State<PostpartumHubScreen> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<PregnancyState>();
     // Postpartum timeline logic
     int weeksPostpartum = 0;
-    if (widget.state.postpartumStartDate != null) {
-      weeksPostpartum = DateTime.now().difference(widget.state.postpartumStartDate!).inDays ~/ 7;
+    if (context.read<BloomState>().postpartumStartDate != null) {
+      weeksPostpartum = DateTime.now().difference(context.read<BloomState>().postpartumStartDate!).inDays ~/ 7;
     }
 
     return Scaffold(
@@ -93,7 +95,7 @@ class _PostpartumHubScreenState extends State<PostpartumHubScreen> {
                     AnalyticsService.logEvent(eventType: 'open_postpartum_recovery_log');
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => PostpartumDailyLogScreen(state: widget.state)),
+                      MaterialPageRoute(builder: (_) => PostpartumDailyLogScreen()),
                     );
                   },
                 ),
@@ -105,7 +107,7 @@ class _PostpartumHubScreenState extends State<PostpartumHubScreen> {
                     AnalyticsService.logEvent(eventType: 'open_baby_care');
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => BabyTrackerScreen(state: widget.state)),
+                      MaterialPageRoute(builder: (_) => BabyTrackerScreen()),
                     );
                   },
                 ),
@@ -117,7 +119,7 @@ class _PostpartumHubScreenState extends State<PostpartumHubScreen> {
                     AnalyticsService.logEvent(eventType: 'open_postpartum_mood');
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => PostpartumMoodScreen(state: widget.state)),
+                      MaterialPageRoute(builder: (_) => PostpartumMoodScreen()),
                     );
                   },
                 ),
@@ -129,7 +131,7 @@ class _PostpartumHubScreenState extends State<PostpartumHubScreen> {
                     AnalyticsService.logEvent(eventType: 'open_feeding_tracker');
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => FeedingTrackerScreen(state: widget.state)),
+                      MaterialPageRoute(builder: (_) => FeedingTrackerScreen()),
                     );
                   },
                 ),

@@ -3,11 +3,11 @@ import '../../theme/bloom_theme.dart';
 import '../../state/bloom_state.dart';
 import '../../widgets/self_care_dialog.dart';
 import '../../models/self_care_log.dart';
+import 'package:provider/provider.dart';
 
 class HabitsScreen extends StatefulWidget {
-  final BloomState state;
 
-  const HabitsScreen({Key? key, required this.state}) : super(key: key);
+  const HabitsScreen({Key? key}) : super(key: key);
 
   @override
   State<HabitsScreen> createState() => _HabitsScreenState();
@@ -39,7 +39,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = widget.state;
+      final state = context.watch<BloomState>();
     final todayStr = DateTime.now().toIso8601String().split('T')[0];
     int activeCount = 0;
     int totalCount = CARE_HABITS.length;
@@ -286,7 +286,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
                       context: context,
                       isScrollControlled: true,
                       backgroundColor: Colors.transparent,
-                      builder: (context) => AddSelfCareDialog(state: state),
+                      builder: (context) => AddSelfCareDialog(),
                     ).then((_) => setState(() {}));
                   },
                   icon: const Icon(Icons.add, size: 12),

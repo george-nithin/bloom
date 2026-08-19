@@ -4,6 +4,7 @@ import '../../models/reminder.dart';
 import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
 import '../reminders/act_add_reminder.dart';
+import 'package:provider/provider.dart';
 
 // ─────────────────────────────────────────────────────────────────
 // Category config — icon, colour, label
@@ -24,8 +25,7 @@ const Map<String, _CatConfig> _catMap = {
   'journal':    _CatConfig(icon: Icons.edit_note_rounded,             accent: Color(0xFF7B5EA7), bg: Color(0xFFF0E6FF), label: 'Journal'),
   'meditation': _CatConfig(icon: Icons.self_improvement_rounded,      accent: Color(0xFFD97FB0), bg: Color(0xFFFFE4F0), label: 'Meditation'),
   'self_care':  _CatConfig(icon: Icons.spa_rounded,                   accent: Color(0xFFE85D75), bg: Color(0xFFFFE4EC), label: 'Self-Care'),
-  'custom':     _CatConfig(icon: Icons.star_rounded,                  accent: Color(0xFFF4A261), bg: Color(0xFFFFF0E6), label: 'Custom'),
-};
+  'custom':     _CatConfig(icon: Icons.star_rounded,                  accent: Color(0xFFF4A261), bg: Color(0xFFFFF0E6), label: 'Custom')};
 
 _CatConfig _cfg(String cat) =>
     _catMap[cat] ?? const _CatConfig(icon: Icons.star_rounded, accent: Color(0xFFF4A261), bg: Color(0xFFFFF0E6), label: 'Activity');
@@ -34,8 +34,7 @@ _CatConfig _cfg(String cat) =>
 // SCREEN
 // ─────────────────────────────────────────────────────────────────
 class DailyActivitiesScreen extends StatefulWidget {
-  final BloomState state;
-  const DailyActivitiesScreen({Key? key, required this.state}) : super(key: key);
+  const DailyActivitiesScreen({Key? key}) : super(key: key);
 
   @override
   State<DailyActivitiesScreen> createState() => _DailyActivitiesScreenState();
@@ -47,17 +46,16 @@ class _DailyActivitiesScreenState extends State<DailyActivitiesScreen>
   late AnimationController _doneAnim;
   final Set<String> _done = {}; // reminder ids
 
-
   String get _todayStr => DateTime.now().toIso8601String().split('T')[0];
 
   // Pending = active, not completed today
-  List<Reminder> get _pendingReminders => widget.state.reminders
+  List<Reminder> get _pendingReminders => context.read<BloomState>().reminders
       .where((r) => r.is_active && !_done.contains(r.id) && !r.completed_dates.contains(_todayStr))
       .toList()
     ..sort((a, b) => a.scheduled_time.compareTo(b.scheduled_time));
 
   // Done = either completed via swipe today or already completed
-  List<Reminder> get _doneReminders => widget.state.reminders
+  List<Reminder> get _doneReminders => context.read<BloomState>().reminders
       .where((r) => _done.contains(r.id) || r.completed_dates.contains(_todayStr))
       .toList()
     ..sort((a, b) => a.scheduled_time.compareTo(b.scheduled_time));
@@ -98,6 +96,7 @@ class _DailyActivitiesScreenState extends State<DailyActivitiesScreen>
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final pending = _pendingReminders;
     final done = _doneReminders;
 
@@ -109,7 +108,7 @@ class _DailyActivitiesScreenState extends State<DailyActivitiesScreen>
           await Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => AddReminderScreen(state: widget.state),
+              builder: (_) => AddReminderScreen(),
             ),
           );
           setState(() {});
@@ -265,7 +264,7 @@ class _DailyActivitiesScreenState extends State<DailyActivitiesScreen>
                     await Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => AddReminderScreen(state: widget.state),
+                        builder: (_) => AddReminderScreen(),
                       ),
                     );
                     setState(() {});
@@ -363,8 +362,7 @@ class _PendingCard extends StatefulWidget {
     required this.reminder,
     required this.onDone,
     required this.onTap,
-    required this.formatTime,
-  }) : super(key: key);
+    required this.formatTime}) : super(key: key);
 
   @override
   State<_PendingCard> createState() => _PendingCardState();
@@ -410,6 +408,7 @@ class _PendingCardState extends State<_PendingCard>
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final cfg = _cfg(widget.reminder.category);
     final progress = (_dragY / _threshold).clamp(0.0, 1.0);
 
@@ -563,6 +562,7 @@ class _DoneCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final cfg = _cfg(reminder.category);
     return GestureDetector(
       onTap: onTap,
@@ -640,19 +640,18 @@ class _ReminderDetailSheet extends StatelessWidget {
     required this.reminder,
     required this.formatTime,
     required this.isDone,
-    required this.onMarkDone,
-  });
+    required this.onMarkDone});
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final cfg = _cfg(reminder.category);
     final repeatLabel = {
       'once': 'One time',
       'daily': 'Every day',
       'weekly': 'Every week',
       'monthly': 'Every month',
-      'yearly': 'Every year',
-    }[reminder.repeat_interval] ?? reminder.repeat_interval;
+      'yearly': 'Every year'}[reminder.repeat_interval] ?? reminder.repeat_interval;
 
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
@@ -796,6 +795,7 @@ class _InfoChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
@@ -821,6 +821,7 @@ class _InfoChip extends StatelessWidget {
 class _HintBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
       decoration: BoxDecoration(
@@ -858,6 +859,7 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Center(
       child: Column(
         children: [
@@ -913,6 +915,7 @@ class _AddReminderFABState extends State<_AddReminderFAB>
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return GestureDetector(
       onTapDown: (_) => _ctrl.forward(),
       onTapUp: (_) {

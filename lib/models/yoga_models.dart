@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-export 'yoga_session.dart';
 
 class YogaCategory {
   final String id;

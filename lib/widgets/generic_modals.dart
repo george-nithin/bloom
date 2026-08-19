@@ -1,3 +1,4 @@
+import 'package:bloom/state/journal_state.dart';
 import '../theme/bloom_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,11 +8,11 @@ import '../models/reminder.dart';
 import '../state/bloom_state.dart';
 import '../utils/currency_util.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:provider/provider.dart';
 
 class EditNameDialog extends StatefulWidget {
-  final BloomState state;
 
-  const EditNameDialog({Key? key, required this.state}) : super(key: key);
+  const EditNameDialog({Key? key}) : super(key: key);
 
   @override
   State<EditNameDialog> createState() => _EditNameDialogState();
@@ -23,7 +24,7 @@ class _EditNameDialogState extends State<EditNameDialog> {
   @override
   void initState() {
     super.initState();
-    _nameController.text = widget.state.name;
+    _nameController.text = context.read<BloomState>().name;
   }
 
   @override
@@ -44,7 +45,8 @@ class _EditNameDialogState extends State<EditNameDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final user = widget.state.currentUser;
+      final state = context.watch<BloomState>();
+    final user = context.read<BloomState>().currentUser;
 
     return Container(
       padding: EdgeInsets.only(
@@ -98,7 +100,7 @@ class _EditNameDialogState extends State<EditNameDialog> {
                   ),
                   alignment: Alignment.center,
                   child: Text(
-                    _getInitials(widget.state.name),
+                    _getInitials(context.read<BloomState>().name),
                     style: const TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
@@ -108,7 +110,7 @@ class _EditNameDialogState extends State<EditNameDialog> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  widget.state.name.isNotEmpty ? widget.state.name : "Bestie",
+                  context.read<BloomState>().name.isNotEmpty ? context.read<BloomState>().name : "Bestie",
                   style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
@@ -155,7 +157,7 @@ class _EditNameDialogState extends State<EditNameDialog> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      "LEVEL ${widget.state.level}",
+                      "LEVEL ${context.read<BloomState>().level}",
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w900,
@@ -170,7 +172,7 @@ class _EditNameDialogState extends State<EditNameDialog> {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(3),
                   child: LinearProgressIndicator(
-                    value: (widget.state.xp % 100) / 100.0,
+                    value: (context.read<BloomState>().xp % 100) / 100.0,
                     backgroundColor: Colors.white.withOpacity(0.3),
                     valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
                     minHeight: 6,
@@ -181,7 +183,7 @@ class _EditNameDialogState extends State<EditNameDialog> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      "${widget.state.xp % 100} / 100 XP to next level",
+                      "${context.read<BloomState>().xp % 100} / 100 XP to next level",
                       style: TextStyle(
                         fontSize: 10,
                         color: Colors.white.withOpacity(0.9),
@@ -262,7 +264,7 @@ class _EditNameDialogState extends State<EditNameDialog> {
                       );
                       return;
                     }
-                    widget.state.updateName(newName);
+                    context.read<BloomState>().updateName(newName);
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(content: Text("Name updated successfully!")),
                     );
@@ -314,11 +316,11 @@ class _EditNameDialogState extends State<EditNameDialog> {
                   color: Color(0xFFA89B94),
                 ),
               ),
-              value: widget.state.notificationsEnabled,
+              value: context.read<BloomState>().notificationsEnabled,
               activeThumbColor: BloomColors.primary,
               contentPadding: EdgeInsets.zero,
               onChanged: (bool value) {
-                widget.state.updateNotificationsEnabled(value);
+                context.read<BloomState>().updateNotificationsEnabled(value);
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text(value ? "Notifications enabled! 🌸" : "Notifications paused 🤫")),
                 );
@@ -394,7 +396,7 @@ class _EditNameDialogState extends State<EditNameDialog> {
                   const SizedBox(height: 16),
                   ElevatedButton.icon(
                     onPressed: () {
-                      widget.state.signOut();
+                      context.read<BloomState>().signOut();
                       Navigator.pop(context);
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(content: Text("Signed out of Google")),
@@ -425,7 +427,7 @@ class _EditNameDialogState extends State<EditNameDialog> {
                   const SizedBox(height: 14),
                   ElevatedButton.icon(
                     onPressed: () {
-                      widget.state.signInWithGoogle();
+                      context.read<BloomState>().signInWithGoogle();
                       Navigator.pop(context);
                     },
                     icon: const Icon(Icons.login, size: 16),
@@ -463,6 +465,7 @@ class ShareSquadDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     const link = "https://bloom.app/join/squad-xyz123";
     
     return Container(
@@ -623,9 +626,8 @@ class ShareSquadDialog extends StatelessWidget {
 
 class EventDetailsDialog extends StatelessWidget {
   final SharedEvent event;
-  final BloomState state;
 
-  const EventDetailsDialog({Key? key, required this.event, required this.state}) : super(key: key);
+  const EventDetailsDialog({Key? key, required this.event}) : super(key: key);
 
   Color _parseHexColor(String hexStr) {
     final hex = hexStr.replaceFirst('#', '');
@@ -649,6 +651,7 @@ class EventDetailsDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final evColor = _parseHexColor(event.color);
     final evBg = _parseHexColor(event.bg);
     final user = state.currentUser;
@@ -883,9 +886,8 @@ class EventDetailsDialog extends StatelessWidget {
 }
 
 class AddFriendDialog extends StatefulWidget {
-  final BloomState state;
 
-  const AddFriendDialog({Key? key, required this.state}) : super(key: key);
+  const AddFriendDialog({Key? key}) : super(key: key);
 
   @override
   State<AddFriendDialog> createState() => _AddFriendDialogState();
@@ -902,6 +904,7 @@ class _AddFriendDialogState extends State<AddFriendDialog> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       padding: EdgeInsets.only(
         left: 20,
@@ -978,14 +981,14 @@ class _AddFriendDialogState extends State<AddFriendDialog> {
                 );
                 return;
               }
-              final activeCt = widget.state.friends.where((f) => f.on).length;
+              final activeCt = context.read<BloomState>().friends.where((f) => f.on).length;
               if (activeCt >= 5) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text("squad is full, max 5 besties")),
                 );
                 return;
               }
-              final duplicate = widget.state.friends.any(
+              final duplicate = context.read<BloomState>().friends.any(
                 (f) => f.name.toLowerCase() == n.toLowerCase(),
               );
               if (duplicate) {
@@ -1007,7 +1010,7 @@ class _AddFriendDialogState extends State<AddFriendDialog> {
                 on: true,
               );
               
-              widget.state.addBestie(bestie);
+              context.read<BloomState>().addBestie(bestie);
               Navigator.pop(context, n);
             },
             style: ElevatedButton.styleFrom(
@@ -1042,9 +1045,8 @@ class _AddFriendDialogState extends State<AddFriendDialog> {
 }
 
 class AddReminderDialog extends StatefulWidget {
-  final BloomState state;
 
-  const AddReminderDialog({Key? key, required this.state}) : super(key: key);
+  const AddReminderDialog({Key? key}) : super(key: key);
 
   @override
   State<AddReminderDialog> createState() => _AddReminderDialogState();
@@ -1086,6 +1088,7 @@ class _AddReminderDialogState extends State<AddReminderDialog> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final timeStr = "${_selectedTime.hour.toString().padLeft(2, '0')}:${_selectedTime.minute.toString().padLeft(2, '0')}:00";
     
     return Container(
@@ -1361,7 +1364,7 @@ class _AddReminderDialogState extends State<AddReminderDialog> {
                   created_at: DateTime.now().toIso8601String(),
                 );
                 
-                widget.state.addReminder(reminder);
+                context.read<BloomState>().addReminder(reminder);
                 Navigator.pop(context, t);
               },
               style: ElevatedButton.styleFrom(
@@ -1397,9 +1400,8 @@ class _AddReminderDialogState extends State<AddReminderDialog> {
 }
 
 class JournalThemeDialog extends StatefulWidget {
-  final BloomState state;
 
-  const JournalThemeDialog({Key? key, required this.state}) : super(key: key);
+  const JournalThemeDialog({Key? key}) : super(key: key);
 
   @override
   State<JournalThemeDialog> createState() => _JournalThemeDialogState();
@@ -1412,8 +1414,8 @@ class _JournalThemeDialogState extends State<JournalThemeDialog> {
   @override
   void initState() {
     super.initState();
-    _selectedThemeId = widget.state.journalThemeId;
-    _bgImageController.text = widget.state.journalBgImage ?? '';
+    _selectedThemeId = context.read<BloomState>().journalThemeId;
+    _bgImageController.text = context.read<BloomState>().journalBgImage ?? '';
   }
 
   @override
@@ -1429,6 +1431,7 @@ class _JournalThemeDialogState extends State<JournalThemeDialog> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       padding: EdgeInsets.only(
         left: 20,
@@ -1488,9 +1491,9 @@ class _JournalThemeDialogState extends State<JournalThemeDialog> {
               height: 75,
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
-                itemCount: widget.state.themesDb.length,
+                itemCount: context.read<BloomState>().themesDb.length,
                 itemBuilder: (context, idx) {
-                  final th = widget.state.themesDb[idx];
+                  final th = context.read<BloomState>().themesDb[idx];
                   final isSelected = _selectedThemeId == th.id;
                   final coverColor = _parseHexColor(th.coverColor);
                   final pageColor = _parseHexColor(th.pageColor);
@@ -1597,7 +1600,7 @@ class _JournalThemeDialogState extends State<JournalThemeDialog> {
             ElevatedButton(
               onPressed: () {
                 final customBg = _bgImageController.text.trim();
-                widget.state.updateJournalTheme(
+                context.read<JournalState>().updateJournalTheme(
                   _selectedThemeId,
                   customBg.isEmpty ? null : customBg,
                 );
@@ -1637,13 +1640,10 @@ class _JournalThemeDialogState extends State<JournalThemeDialog> {
 
 class ProductDetailsDialog extends StatefulWidget {
   final CuratedProduct product;
-  final BloomState state;
 
   const ProductDetailsDialog({
     Key? key,
-    required this.product,
-    required this.state,
-  }) : super(key: key);
+    required this.product}) : super(key: key);
 
   @override
   State<ProductDetailsDialog> createState() => _ProductDetailsDialogState();
@@ -1695,6 +1695,7 @@ class _ProductDetailsDialogState extends State<ProductDetailsDialog> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     // Phase → accent + hero bg color
     Color accent  = const Color(0xFFFC5C82);
     Color heroBg  = const Color(0xFFFFE4EC);
@@ -1706,7 +1707,7 @@ class _ProductDetailsDialogState extends State<ProductDetailsDialog> {
       accent = const Color(0xFFB07FD4); heroBg = const Color(0xFFF0E6FF);
     }
 
-    final similar = widget.state.productsDb
+    final similar = context.read<BloomState>().productsDb
         .where((p) => p.category == _currentProduct.category && p.name != _currentProduct.name)
         .toList();
 
@@ -1786,7 +1787,7 @@ class _ProductDetailsDialogState extends State<ProductDetailsDialog> {
                         ),
                         GestureDetector(
                           onTap: () {
-                            widget.state.toggleSavedProduct(_currentProduct.name);
+                            context.read<BloomState>().toggleSavedProduct(_currentProduct.name);
                             setState(() {}); // refresh dialog state
                           },
                           child: Container(
@@ -1797,11 +1798,11 @@ class _ProductDetailsDialogState extends State<ProductDetailsDialog> {
                               boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 8, offset: const Offset(0, 2))],
                             ),
                             child: Icon(
-                              widget.state.savedProductIds.contains(_currentProduct.name)
+                              context.read<BloomState>().savedProductIds.contains(_currentProduct.name)
                                   ? Icons.favorite
                                   : Icons.favorite_border,
                               size: 18,
-                              color: widget.state.savedProductIds.contains(_currentProduct.name)
+                              color: context.read<BloomState>().savedProductIds.contains(_currentProduct.name)
                                   ? const Color(0xFFFC5C82)
                                   : const Color(0xFFA89B94),
                             ),
@@ -1991,6 +1992,7 @@ class _PillChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
@@ -2034,14 +2036,12 @@ class DailySuggestions {
     required this.newProductPrice,
     required this.newProductUrl,
     required this.reviewText,
-    required this.reviewerName,
-  });
+    required this.reviewerName});
 }
 
 class DailySuggestionsDialog extends StatefulWidget {
-  final BloomState state;
 
-  const DailySuggestionsDialog({Key? key, required this.state}) : super(key: key);
+  const DailySuggestionsDialog({Key? key}) : super(key: key);
 
   @override
   State<DailySuggestionsDialog> createState() => _DailySuggestionsDialogState();
@@ -2163,7 +2163,8 @@ class _DailySuggestionsDialogState extends State<DailySuggestionsDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final rawPhase = widget.state.cycInfo().phase;
+      final state = context.watch<BloomState>();
+    final rawPhase = context.read<BloomState>().cycInfo().phase;
     final normalized = _getNormalizedPhase(rawPhase);
     final suggestions = _getSuggestions(normalized);
 
@@ -2375,8 +2376,7 @@ class _DailySuggestionsDialogState extends State<DailySuggestionsDialog> {
                               backgroundColor: Colors.transparent,
                               builder: (ctx) => ProductDetailsDialog(
                                 product: suggestions.bestProduct,
-                                state: widget.state,
-                              ),
+                                ),
                             );
                           },
                           style: OutlinedButton.styleFrom(

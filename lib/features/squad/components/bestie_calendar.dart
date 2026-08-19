@@ -2,14 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../theme/bloom_theme.dart';
 import '../../../state/bloom_state.dart';
+import 'package:provider/provider.dart';
 
 class BestieCalendarView extends StatefulWidget {
-  final BloomState state;
 
   const BestieCalendarView({
-    Key? key,
-    required this.state,
-  }) : super(key: key);
+    Key? key}) : super(key: key);
 
   @override
   State<BestieCalendarView> createState() => _BestieCalendarViewState();
@@ -63,6 +61,7 @@ class _BestieCalendarViewState extends State<BestieCalendarView> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     if (_creatingEvent) {
       return _buildCreateEventView();
     }

@@ -9,13 +9,13 @@ import '../../theme/bloom_theme.dart';
 import 'week_detail/theme/week_detail_theme.dart';
 import 'week_detail/painters/week_detail_painters.dart';
 import 'week_detail/widgets/week_detail_sections.dart';
+import 'package:provider/provider.dart';
 
 // ─── Screen ──────────────────────────────────────────────────────────────────
 
 class WeekDetailScreen extends StatefulWidget {
-  final BloomState state;
   final int week;
-  const WeekDetailScreen({Key? key, required this.state, required this.week})
+  const WeekDetailScreen({Key? key, required this.week})
       : super(key: key);
 
   @override
@@ -71,7 +71,7 @@ class _WeekDetailScreenState extends State<WeekDetailScreen>
   }
 
   Future<void> _load() async {
-    final detail = await widget.state.fetchWeekDetail(widget.week);
+    final detail = await context.read<BloomState>().fetchWeekDetail(widget.week);
     if (mounted) {
       setState(() {
         _detail = detail;
@@ -152,7 +152,7 @@ class _WeekDetailScreenState extends State<WeekDetailScreen>
             color: const Color(0xFFFF9950),
             emoji: '⚠️',
           ),
-        if (widget.state.isAdult && d.sexAndIntimacy != null)
+        if (context.read<BloomState>().isAdult && d.sexAndIntimacy != null)
           BulletSection(
             title: 'Sex & Intimacy',
             text: d.sexAndIntimacy!,
@@ -220,6 +220,7 @@ class _WeekDetailScreenState extends State<WeekDetailScreen>
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final trimesterColor = TrimesterHelper.colorForWeek(widget.week);
     return Scaffold(
       backgroundColor: BloomColors.scaffoldBg,
@@ -352,8 +353,7 @@ class _TabBarDelegate extends SliverPersistentHeaderDelegate {
     required this.tabs,
     required this.selectedIndex,
     required this.color,
-    required this.onTap,
-  });
+    required this.onTap});
 
   @override
   double get minExtent => 72;
@@ -395,23 +395,28 @@ class _TabBarDelegate extends SliverPersistentHeaderDelegate {
                         ]
                       : [],
                 ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(tab.emoji, style: const TextStyle(fontSize: 18)),
-                    const SizedBox(height: 2),
-                    Text(
-                      tab.label,
-                      style: GoogleFonts.inter(
-                        fontSize: 10,
-                        fontWeight: isSelected
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                        color:
-                            isSelected ? Colors.white : const Color(0xFF888080),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(tab.emoji, style: const TextStyle(fontSize: 18)),
+                      const SizedBox(height: 2),
+                      Text(
+                        tab.label,
+                        style: GoogleFonts.inter(
+                          fontSize: 10,
+                          fontWeight: isSelected
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                          color:
+                              isSelected ? Colors.white : const Color(0xFF888080),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -434,22 +439,26 @@ class _SectionWrapper extends StatelessWidget {
     required this.title,
     required this.emoji,
     required this.color,
-    required this.child,
-  });
+    required this.child});
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(18),
+      margin: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: Colors.black.withOpacity(0.05),
+          width: 1,
+        ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
@@ -459,28 +468,30 @@ class _SectionWrapper extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 36,
-                height: 36,
+                width: 42,
+                height: 42,
                 decoration: BoxDecoration(
                   color: color.withOpacity(0.12),
                   shape: BoxShape.circle,
                 ),
                 child: Center(
-                  child: Text(emoji, style: const TextStyle(fontSize: 17)),
+                  child: Text(emoji, style: const TextStyle(fontSize: 20)),
                 ),
               ),
-              const SizedBox(width: 10),
-              Text(
-                title,
-                style: GoogleFonts.outfit(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF2D1B14),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  title,
+                  style: GoogleFonts.outfit(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF2D1B14),
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           child,
         ],
       ),
@@ -497,6 +508,7 @@ class _EmptyTabPlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 48),
       child: Center(
@@ -538,11 +550,11 @@ class _WeekDetailAppBar extends StatelessWidget {
     required this.week,
     required this.trimesterColor,
     required this.trimesterLabel,
-    this.fruitEmoji,
-  });
+    this.fruitEmoji});
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return SliverAppBar(
       expandedHeight: 220,
       pinned: true,

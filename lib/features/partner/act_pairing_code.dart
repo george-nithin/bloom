@@ -6,10 +6,11 @@ import '../../state/bloom_state.dart';
 import 'act_code_sent_success.dart';
 import 'act_enter_code.dart';
 import 'widgets/partner_connection_dialog.dart';
+import 'package:provider/provider.dart';
+import '../../state/partner_state.dart';
 
 class PairingCodeScreen extends StatefulWidget {
-  final BloomState state;
-  const PairingCodeScreen({Key? key, required this.state}) : super(key: key);
+  const PairingCodeScreen({Key? key}) : super(key: key);
 
   @override
   State<PairingCodeScreen> createState() => _PairingCodeScreenState();
@@ -25,7 +26,7 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> with SingleTicker
   void initState() {
     super.initState();
     _shakeCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 400));
-    _privacy = widget.state.partner.privacy;
+    _privacy = context.read<BloomState>().partner.privacy;
     _maybeGenerateCode();
   }
 
@@ -36,17 +37,18 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> with SingleTicker
   }
 
   Future<void> _maybeGenerateCode() async {
-    final partner = widget.state.partner;
+    final partner = context.read<BloomState>().partner;
     if (partner.myCode == null || partner.isCodeExpired) {
       setState(() => _generating = true);
       await Future.delayed(const Duration(milliseconds: 600));
-      await widget.state.generatePartnerCode();
-      setState(() => _generating = false);
+      context.read<BloomState>().generatePartnerCode().then((code) {
+        setState(() => _generating = false);
+      });
     }
   }
 
   Future<void> _copyCode() async {
-    final code = widget.state.partner.myCode ?? '';
+    final code = context.read<BloomState>().partner.myCode ?? '';
     await Clipboard.setData(ClipboardData(text: code));
     setState(() => _copied = true);
     await Future.delayed(const Duration(seconds: 2));
@@ -54,7 +56,7 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> with SingleTicker
   }
 
   Future<void> _shareCode() async {
-    final code = widget.state.partner.myCode ?? '';
+    final code = context.read<BloomState>().partner.myCode ?? '';
     await Share.share(
       '💕 Join me on Bloom! Enter this code to connect with me:\n\n$code\n\nDownload Bloom: https://bloom.app',
       subject: 'Connect with me on Bloom',
@@ -62,18 +64,19 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> with SingleTicker
     if (!mounted) return;
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (_) => CodeSentSuccessScreen(state: widget.state)),
+      MaterialPageRoute(builder: (_) => CodeSentSuccessScreen()),
     );
   }
 
   Future<void> _updatePrivacy(PartnerPrivacySettings p) async {
     setState(() => _privacy = p);
-    await widget.state.updatePartnerPrivacy(p);
+    await context.read<PartnerState>().updatePartnerPrivacy(p);
   }
 
   @override
   Widget build(BuildContext context) {
-    final partner = widget.state.partner;
+      final state = context.watch<BloomState>();
+    final partner = context.read<BloomState>().partner;
     final code = partner.myCode ?? '------';
     final expiryDays = partner.codeExpiryDaysLeft;
 
@@ -177,7 +180,7 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> with SingleTicker
                               value: _privacy.showMoment,
                               onChanged: (v) => _updatePrivacy(_privacy.copyWith(showMoment: v)),
                             ),
-                            if (widget.state.isAdult) ...[
+                            if (context.read<BloomState>().isAdult) ...[
                               const Divider(height: 1, indent: 16, endIndent: 16),
                               _PrivacyToggle(
                                 emoji: '💕',
@@ -277,7 +280,7 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> with SingleTicker
                   GestureDetector(
                     onTap: () => Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => EnterCodeScreen(state: widget.state)),
+                      MaterialPageRoute(builder: (_) => EnterCodeScreen()),
                     ),
                     child: Text('Enter code from partner',
                         style: TextStyle(
@@ -294,8 +297,6 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> with SingleTicker
   }
 }
 
-
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Privacy toggle row
 // ─────────────────────────────────────────────────────────────────────────────
@@ -308,6 +309,7 @@ class _PrivacyToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
@@ -340,6 +342,7 @@ class _Blob extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Opacity(
       opacity: opacity,
       child: Container(

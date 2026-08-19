@@ -1,8 +1,10 @@
+import 'package:bloom/state/journal_state.dart';
 import '../theme/bloom_theme.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import '../models/journal_entry.dart';
 import '../state/bloom_state.dart';
+import 'package:provider/provider.dart';
 
 /// Generates a random UUID v4 compatible with Supabase's uuid column type.
 String _generateUuid() {
@@ -19,12 +21,9 @@ String _generateUuid() {
 }
 
 class JournalDialog extends StatefulWidget {
-  final BloomState state;
 
   const JournalDialog({
-    Key? key,
-    required this.state,
-  }) : super(key: key);
+    Key? key}) : super(key: key);
 
   @override
   State<JournalDialog> createState() => _JournalDialogState();
@@ -100,6 +99,7 @@ class _JournalDialogState extends State<JournalDialog> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final dateStr = _selectedDate.toIso8601String().split("T")[0];
     
     return Container(
@@ -468,7 +468,7 @@ class _JournalDialogState extends State<JournalDialog> {
                   weather: _selectedWeather,
                   location: _locationController.text.trim().isNotEmpty ? _locationController.text.trim() : null,
                 );
-                widget.state.addJournalEntryV2(entry);
+                context.read<JournalState>().addJournalEntryV2(entry);
                 Navigator.pop(context, "saved");
               },
               style: ElevatedButton.styleFrom(

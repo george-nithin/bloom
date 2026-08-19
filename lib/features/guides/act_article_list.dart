@@ -4,12 +4,12 @@ import '../../models/article.dart';
 import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
 import 'act_article_view.dart';
+import 'package:provider/provider.dart';
 
 class ArticleListScreen extends StatefulWidget {
-  final BloomState state;
   final String? initialPhase; // 'pregnancy' | 'period' | 'postpartum' | 'general'
 
-  const ArticleListScreen({Key? key, required this.state, this.initialPhase}) : super(key: key);
+  const ArticleListScreen({Key? key, this.initialPhase}) : super(key: key);
 
   @override
   State<ArticleListScreen> createState() => _ArticleListScreenState();
@@ -30,14 +30,14 @@ class _ArticleListScreenState extends State<ArticleListScreen> {
   void initState() {
     super.initState();
     if (widget.initialPhase != null) _selectedPhase = widget.initialPhase!;
-    widget.state.fetchArticlesFromSupabase();
+    context.read<BloomState>().fetchArticlesFromSupabase();
   }
 
   List<Article> get _filtered {
     if (_selectedPhase == 'all') {
-      return widget.state.articles.where((a) => a.isPublished).toList();
+      return context.read<BloomState>().articles.where((a) => a.isPublished).toList();
     }
-    return widget.state.articlesForPhase(_selectedPhase);
+    return context.read<BloomState>().articlesForPhase(_selectedPhase);
   }
 
   Map<String, List<Article>> get _grouped {
@@ -55,6 +55,7 @@ class _ArticleListScreenState extends State<ArticleListScreen> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final grouped = _grouped;
 
     return Scaffold(
@@ -118,7 +119,7 @@ class _ArticleListScreenState extends State<ArticleListScreen> {
 
           // Article list grouped by category
           Expanded(
-            child: widget.state.articles.isEmpty
+            child: context.read<BloomState>().articles.isEmpty
                 ? Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,

@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import '../../models/subscription_plan.dart';
 import '../../state/bloom_state.dart';
 import '../subscription/act_subscription_plans.dart';
+import 'package:provider/provider.dart';
 
 /// A reusable paywall widget that wraps locked premium features.
 /// Shows a blurred card with an unlock CTA.
 class PaywallBanner extends StatelessWidget {
-  final BloomState state;
   final String featureName;
   final String featureDescription;
   final String featureEmoji;
@@ -17,16 +17,14 @@ class PaywallBanner extends StatelessWidget {
 
   const PaywallBanner({
     Key? key,
-    required this.state,
     required this.featureName,
     required this.featureDescription,
     required this.child,
     this.featureEmoji = '✨',
-    this.requiredTier = BloomPlanTier.premium,
-  }) : super(key: key);
+    this.requiredTier = BloomPlanTier.premium}) : super(key: key);
 
-  bool _hasAccess() {
-    final tier = state.currentTier;
+  bool _hasAccess(BuildContext context) {
+    final tier = context.read<BloomState>().currentTier;
     if (requiredTier == BloomPlanTier.premium) return tier == BloomPlanTier.premium;
     if (requiredTier == BloomPlanTier.cycle) return tier == BloomPlanTier.cycle || tier == BloomPlanTier.premium;
     if (requiredTier == BloomPlanTier.pregnancy) return tier == BloomPlanTier.pregnancy || tier == BloomPlanTier.premium;
@@ -36,7 +34,8 @@ class PaywallBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (_hasAccess()) return child;
+      final state = context.watch<BloomState>();
+    if (_hasAccess(context)) return child;
 
     final plan = BloomPlans.fromTier(requiredTier);
 
@@ -118,7 +117,7 @@ class PaywallBanner extends StatelessWidget {
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => SubscriptionPlansScreen(state: state, isUpgrade: true),
+                        builder: (_) => SubscriptionPlansScreen(isUpgrade: true),
                       ),
                     ),
                     child: Container(
@@ -163,24 +162,22 @@ class PaywallBanner extends StatelessWidget {
 
 /// A compact inline paywall nudge bar (for use inside lists)
 class PaywallNudge extends StatelessWidget {
-  final BloomState state;
   final String label;
   final BloomPlanTier requiredTier;
 
   const PaywallNudge({
     Key? key,
-    required this.state,
     required this.label,
-    this.requiredTier = BloomPlanTier.premium,
-  }) : super(key: key);
+    this.requiredTier = BloomPlanTier.premium}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final plan = BloomPlans.fromTier(requiredTier);
     return GestureDetector(
       onTap: () => Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => SubscriptionPlansScreen(state: state, isUpgrade: true)),
+        MaterialPageRoute(builder: (_) => SubscriptionPlansScreen(isUpgrade: true)),
       ),
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 8),

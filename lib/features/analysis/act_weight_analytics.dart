@@ -4,11 +4,11 @@ import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
 import '../../models/daily_log.dart';
 import '../../widgets/whoop_analytics_card.dart';
+import 'package:provider/provider.dart';
 
 class WeightAnalyticsScreen extends StatefulWidget {
-  final BloomState state;
 
-  const WeightAnalyticsScreen({Key? key, required this.state}) : super(key: key);
+  const WeightAnalyticsScreen({Key? key}) : super(key: key);
 
   @override
   State<WeightAnalyticsScreen> createState() => _WeightAnalyticsScreenState();
@@ -18,7 +18,7 @@ class _WeightAnalyticsScreenState extends State<WeightAnalyticsScreen> {
   String _selectedRange = '3 Months'; // 7 Days, 30 Days, 3 Months, 6 Months, Year, All Time
 
   List<DailyLog> _getWeightLogs() {
-    final logs = widget.state.dailyLogs.values.where((log) => log.weight != null).toList();
+    final logs = context.read<BloomState>().dailyLogs.values.where((log) => log.weight != null).toList();
     logs.sort((a, b) => a.date.compareTo(b.date));
     return logs;
   }
@@ -55,6 +55,7 @@ class _WeightAnalyticsScreenState extends State<WeightAnalyticsScreen> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final allLogs = _getWeightLogs();
     final filteredLogs = _getFilteredLogs(allLogs);
     
@@ -86,7 +87,7 @@ class _WeightAnalyticsScreenState extends State<WeightAnalyticsScreen> {
             const SizedBox(height: 20),
             WhoopWaveCard(
               title: "Body Composition",
-              score: (widget.state.weight ?? 0) > 0 ? "${(widget.state.weight ?? 0).toStringAsFixed(1)}kg" : "60kg",
+              score: (context.read<BloomState>().weight ?? 0) > 0 ? "${(context.read<BloomState>().weight ?? 0).toStringAsFixed(1)}kg" : "60kg",
               startTime: "Min",
               startLabel: "lower\nbound",
               endTime: "Max",
@@ -381,10 +382,10 @@ class _WeightAnalyticsScreenState extends State<WeightAnalyticsScreen> {
   }
 
   Widget _buildBMISection() {
-    if (widget.state.height == null || _getWeightLogs().isEmpty) return const SizedBox.shrink();
+    if (context.read<BloomState>().height == null || _getWeightLogs().isEmpty) return const SizedBox.shrink();
 
     final weight = _getWeightLogs().last.weight!;
-    final heightInMeters = widget.state.height! / 100;
+    final heightInMeters = context.read<BloomState>().height! / 100;
     final bmi = weight / (heightInMeters * heightInMeters);
 
     String category = "Normal";

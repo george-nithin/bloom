@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:animate_do/animate_do.dart';
@@ -11,9 +12,7 @@ import 'package:animate_do/animate_do.dart';
 import '../../state/bloom_state.dart'; // Keep your existing import
 
 class PregnancyOnboardingScreen extends StatefulWidget {
-  final dynamic state;
-
-  const PregnancyOnboardingScreen({Key? key, required this.state})
+  const PregnancyOnboardingScreen({Key? key})
     : super(key: key);
 
   @override
@@ -23,6 +22,8 @@ class PregnancyOnboardingScreen extends StatefulWidget {
 
 class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
     with SingleTickerProviderStateMixin {
+  BloomState get state => context.read<BloomState>();
+
   int _currentStep = 0;
   late AnimationController _stepController;
   late Animation<double> _fadeAnimation;
@@ -67,8 +68,8 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
           CurvedAnimation(parent: _stepController, curve: Curves.easeOutCubic),
         );
 
-    if (widget.state is BloomState) {
-      final state = widget.state as BloomState;
+    if (context.read<BloomState>() is BloomState) {
+      final state = context.read<BloomState>() as BloomState;
       if (state.cycles.isNotEmpty) {
         final sorted = [...state.cycles]
           ..sort((a, b) => b.startDate.compareTo(a.startDate));
@@ -160,8 +161,8 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
 
   void _submit() async {
     // FIXED: Handle BloomState properly
-    if (widget.state is BloomState) {
-      final state = widget.state as BloomState;
+    if (context.read<BloomState>() is BloomState) {
+      final state = context.read<BloomState>() as BloomState;
       await state.startPregnancy(
         startDate: _lmpDate!,
         confirmationDate: _confirmationDate!,

@@ -6,13 +6,13 @@ import 'package:bloom/state/bloom_state.dart';
 import 'package:bloom/models/partner_model.dart';
 import 'package:bloom/features/partner/act_partner_landing.dart';
 import 'package:bloom/features/partner/screens/partner_quiz_screen.dart';
+import 'package:provider/provider.dart';
 
 /// Pinterest-style partner card: two glossy 3D heart "counters" floating over
 /// a soft pastel-cloud background, with drifting mini hearts, sparkles, and
 /// cute mascot blobs hugging each heart.
 class PartnerStatusWidget extends StatefulWidget {
-  final BloomState state;
-  const PartnerStatusWidget({Key? key, required this.state}) : super(key: key);
+  const PartnerStatusWidget({Key? key}) : super(key: key);
 
   @override
   State<PartnerStatusWidget> createState() => _PartnerStatusWidgetState();
@@ -55,7 +55,7 @@ class _PartnerStatusWidgetState extends State<PartnerStatusWidget>
       _myMissYouCount += 1;
       _burst = 1;
     });
-    // TODO: call widget.state.partner.sendMissYou() (or equivalent) here
+    // TODO: call context.read<BloomState>().partner.sendMissYou() (or equivalent) here
     // to actually persist + notify the partner.
     Future.delayed(const Duration(milliseconds: 700), () {
       if (mounted) setState(() => _burst = 0);
@@ -66,17 +66,18 @@ class _PartnerStatusWidgetState extends State<PartnerStatusWidget>
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => PartnerModeScreen(state: widget.state),
+        builder: (context) => PartnerModeScreen(),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return ListenableBuilder(
-      listenable: widget.state,
+      listenable: context.read<BloomState>(),
       builder: (context, child) {
-        final connection = widget.state.partner;
+        final connection = context.read<BloomState>().partner;
         final status = connection.status;
 
         return status == PartnerStatus.connected
@@ -261,7 +262,7 @@ class _PartnerStatusWidgetState extends State<PartnerStatusWidget>
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => PartnerDailyQuizScreen(state: widget.state),
+                          builder: (_) => PartnerDailyQuizScreen(),
                         ),
                       );
                     },
@@ -477,6 +478,7 @@ class _AvatarStack extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return SizedBox(
       width: 46,
       height: 28,
@@ -530,11 +532,11 @@ class _HeartScene extends StatelessWidget {
     required this.armSide,
     required this.pulse,
     required this.pulseOffset,
-    required this.burst,
-  });
+    required this.burst});
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Column(
       children: [
         SizedBox(
@@ -902,6 +904,5 @@ class _Particle {
     required this.size,
     required this.speed,
     required this.isHeart,
-    required this.phase,
-  });
+    required this.phase});
 }

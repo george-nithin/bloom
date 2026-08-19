@@ -3,19 +3,20 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../models/cycle.dart';
 import '../../state/bloom_state.dart';
 import '../../widgets/bloom_controls.dart';
 import '../../widgets/bloom_components.dart';
 import '../../widgets/bloom_dialog.dart';
 import '../partner/act_partner_onboarding.dart';
+import 'package:provider/provider.dart';
 
 // ─────────────────────────────────────────────────────────────────
 // ONBOARDING SCREEN
 // ─────────────────────────────────────────────────────────────────
 class OnboardingScreen extends StatefulWidget {
-  final BloomState state;
-  const OnboardingScreen({Key? key, required this.state}) : super(key: key);
+  const OnboardingScreen({Key? key}) : super(key: key);
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -60,13 +61,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   void _finishOnboarding() {
-    widget.state.updateHeightWeight(_selectedHeightCm, _selectedWeightKg);
-    widget.state.updateStressLevel(_selectedStressLevel);
-    widget.state.updateCyclePreferences(_selectedPeriodLength);
-    widget.state.updateDob(_dob.toIso8601String().split('T')[0]);
+    context.read<BloomState>().updateHeightWeight(_selectedHeightCm, _selectedWeightKg);
+    context.read<BloomState>().updateStressLevel(_selectedStressLevel);
+    context.read<BloomState>().updateCyclePreferences(_selectedPeriodLength);
+    context.read<BloomState>().updateDob(_dob.toIso8601String().split('T')[0]);
     
     if (_isPregnant) {
-      widget.state.updatePregnancyState(true, _lastPeriodDate);
+      context.read<BloomState>().updatePregnancyState(true, _lastPeriodDate);
     } else {
       // Create the initial cycle from Step 2
       final cycle = Cycle(
@@ -76,11 +77,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         periodLength: _selectedPeriodLength,
         createdAt: DateTime.now().toIso8601String(),
       );
-      widget.state.addOrUpdateCycle(cycle);
-      widget.state.updatePregnancyState(false, null);
+      context.read<BloomState>().addOrUpdateCycle(cycle);
+      context.read<BloomState>().updatePregnancyState(false, null);
     }
 
-    widget.state.completeOnboarding();
+    context.read<BloomState>().completeOnboarding();
   }
 
   @override
@@ -91,12 +92,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     // ── Step 0: Role selector ──────────────────────────────────────────
     if (_showRoleSelect) {
       return _RoleSelectScreen(
         onTrackMyCycle: () => setState(() => _showRoleSelect = false),
         onPartnerCode: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => PartnerOnboardingScreen(state: widget.state)),
+          MaterialPageRoute(builder: (_) => PartnerOnboardingScreen()),
         ),
       );
     }
@@ -233,6 +235,28 @@ class _RoleSelectScreenState extends State<_RoleSelectScreen> with SingleTickerP
   late final AnimationController _anim;
   int _selectedRole = 0; // 0 = Track My Cycle, 1 = Partner Code
 
+  String _getUserName() {
+    try {
+      final user = Supabase.instance.client.auth.currentUser;
+      if (user != null) {
+        final meta = user.userMetadata;
+        if (meta != null && meta['name'] != null) {
+          final name = meta['name'].toString().split(' ').first;
+          if (name.isNotEmpty) return name;
+        }
+        if (meta != null && meta['full_name'] != null) {
+          final name = meta['full_name'].toString().split(' ').first;
+          if (name.isNotEmpty) return name;
+        }
+        if (user.email != null) {
+          final name = user.email!.split('@').first;
+          if (name.isNotEmpty) return name;
+        }
+      }
+    } catch (_) {}
+    return '';
+  }
+
   @override
   void initState() {
     super.initState();
@@ -250,6 +274,7 @@ class _RoleSelectScreenState extends State<_RoleSelectScreen> with SingleTickerP
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Scaffold(
       backgroundColor: const Color(0xFF090A12),
       body: Stack(
@@ -318,9 +343,9 @@ class _RoleSelectScreenState extends State<_RoleSelectScreen> with SingleTickerP
                     ),
                   const SizedBox(height: 20),
                   Text(
-                    'Welcome to Bloom',
+                    _getUserName().isNotEmpty ? 'Welcome, ${_getUserName()}' : 'Welcome to Bloom',
                     style: GoogleFonts.inter(
-                      fontSize: 32,
+                      fontSize: 28,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
                       letterSpacing: -0.5,
@@ -343,11 +368,11 @@ class _RoleSelectScreenState extends State<_RoleSelectScreen> with SingleTickerP
                       anim: _anim,
                       title: "I'm tracking my cycle",
                       subtitle: "Period tracking, pregnancy, ovulation & personal health insights",
+                      imageAsset: "assets/images/woman_3d.jpg",
                       isSelected: _selectedRole == 0,
                       isPink: true,
                       onTap: () {
                         setState(() => _selectedRole = 0);
-                        widget.onTrackMyCycle();
                       },
                     ),
                   ),
@@ -359,16 +384,48 @@ class _RoleSelectScreenState extends State<_RoleSelectScreen> with SingleTickerP
                       anim: _anim,
                       title: "I have a partner code",
                       subtitle: "View cycle status, pregnancy progress & support her day to day",
+                      imageAsset: "assets/images/partner_3d.jpg",
                       isSelected: _selectedRole == 1,
                       isPink: false,
                       onTap: () {
                         setState(() => _selectedRole = 1);
-                        widget.onPartnerCode();
                       },
                     ),
                   ),
 
                   const SizedBox(height: 28),
+                  
+                  // Submit Button
+                  SizedBox(
+                    width: double.infinity,
+                    height: 56,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        if (_selectedRole == 0) {
+                          widget.onTrackMyCycle();
+                        } else {
+                          widget.onPartnerCode();
+                        }
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _selectedRole == 0 ? const Color(0xFFE84393) : const Color(0xFF2563EB),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        elevation: 0,
+                      ),
+                      child: Text(
+                        _selectedRole == 0 ? "Continue with Cycle Tracking" : "Continue with Partner Code",
+                        style: GoogleFonts.inter(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
                   Center(
                     child: Text(
                       'Bloom is private & end-to-end encrypted 🔒',
@@ -395,6 +452,7 @@ class _IridescentSquercleCard extends StatelessWidget {
   final AnimationController anim;
   final String title;
   final String subtitle;
+  final String imageAsset;
   final bool isSelected;
   final bool isPink;
   final VoidCallback onTap;
@@ -403,13 +461,14 @@ class _IridescentSquercleCard extends StatelessWidget {
     required this.anim,
     required this.title,
     required this.subtitle,
+    required this.imageAsset,
     required this.isSelected,
     required this.isPink,
-    required this.onTap,
-  });
+    required this.onTap});
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return GestureDetector(
       onTap: onTap,
       child: AnimatedBuilder(
@@ -500,12 +559,38 @@ class _IridescentSquercleCard extends StatelessWidget {
                     ),
                   ),
 
-                  // Inner glowing curved vector arc (like Product & Design reference card)
-                  if (isPink)
-                    CustomPaint(
-                      size: const Size(double.infinity, double.infinity),
-                      painter: _ArcVectorPainter(progress: progress),
+                  // Dynamic animated vector arc/waves
+                  CustomPaint(
+                    size: const Size(double.infinity, double.infinity),
+                    painter: _ArcVectorPainter(progress: progress, isPink: isPink),
+                  ),
+
+                  // Sleek Modern 3D Illustration Background
+                  Positioned(
+                    bottom: -20,
+                    right: -20,
+                    child: ShaderMask(
+                      shaderCallback: (bounds) {
+                        return const RadialGradient(
+                          center: Alignment.center,
+                          radius: 0.55,
+                          colors: [Colors.white, Colors.transparent],
+                          stops: [0.4, 1.0],
+                        ).createShader(bounds);
+                      },
+                      blendMode: BlendMode.dstIn,
+                      child: Opacity(
+                        opacity: 0.95,
+                        child: Image.asset(
+                          imageAsset,
+                          width: 175,
+                          height: 175,
+                          fit: BoxFit.cover,
+                          colorBlendMode: BlendMode.screen,
+                        ),
+                      ),
                     ),
+                  ),
 
                   // Frosted glass overlay
                   Container(
@@ -594,37 +679,77 @@ class _IridescentSquercleCard extends StatelessWidget {
 /// CustomPainter drawing the sleek animated curved vector line from the reference image
 class _ArcVectorPainter extends CustomPainter {
   final double progress;
-  _ArcVectorPainter({required this.progress});
+  final bool isPink;
+  _ArcVectorPainter({required this.progress, required this.isPink});
 
   @override
   void paint(Canvas canvas, Size size) {
+    final waveOffset = progress * math.pi * 2;
+    final alphaMultiplier = 0.5 + 0.3 * math.sin(waveOffset);
+    
     final paint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.4 + 0.1 * math.sin(progress * math.pi * 2))
+      ..color = Colors.white.withValues(alpha: alphaMultiplier)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
+      ..strokeWidth = 2.0;
 
-    final path = Path();
-    final startY = size.height * 0.4;
-    final endY = size.height * 0.25;
+    final glowPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.15 + 0.1 * math.sin(waveOffset))
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 8.0
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5.0);
 
-    path.moveTo(size.width * 0.15, startY);
-    path.quadraticBezierTo(
-      size.width * 0.5,
-      startY - 30 * math.sin(progress * math.pi),
-      size.width * 0.85,
-      endY,
-    );
+    if (isPink) {
+      // Flowing cycle wave
+      final path = Path();
+      path.moveTo(0, size.height * 0.3);
+      for (double i = 0; i <= size.width; i++) {
+        final y = size.height * 0.3 + math.sin((i / size.width) * math.pi * 1.5 + waveOffset) * 25;
+        path.lineTo(i, y);
+      }
+      canvas.drawPath(path, glowPaint);
+      canvas.drawPath(path, paint);
+      
+      // Node
+      final nodePaint = Paint()..color = Colors.white.withValues(alpha: 0.9);
+      final nodeX = size.width * 0.7;
+      final nodeY = size.height * 0.3 + math.sin((nodeX / size.width) * math.pi * 1.5 + waveOffset) * 25;
+      canvas.drawCircle(Offset(nodeX, nodeY), 4 + 1.5 * math.sin(waveOffset), nodePaint);
+    } else {
+      // Connecting partner waves
+      final startY = size.height * 0.4;
+      
+      final path1 = Path();
+      path1.moveTo(0, startY);
+      path1.quadraticBezierTo(
+        size.width * 0.5,
+        startY - 40 * math.cos(waveOffset),
+        size.width,
+        startY,
+      );
+      
+      final path2 = Path();
+      path2.moveTo(0, startY);
+      path2.quadraticBezierTo(
+        size.width * 0.5,
+        startY + 40 * math.cos(waveOffset),
+        size.width,
+        startY,
+      );
 
-    canvas.drawPath(path, paint);
-
-    // Draw little node circles on the line
-    final dotPaint = Paint()..color = Colors.white.withValues(alpha: 0.9);
-    canvas.drawCircle(Offset(size.width * 0.15, startY), 3, dotPaint);
-    canvas.drawCircle(Offset(size.width * 0.65, startY - 18), 4, dotPaint);
+      canvas.drawPath(path1, glowPaint);
+      canvas.drawPath(path1, paint);
+      canvas.drawPath(path2, glowPaint);
+      canvas.drawPath(path2, paint);
+      
+      // Connecting node at center
+      final nodePaint = Paint()..color = Colors.white.withValues(alpha: 0.9);
+      canvas.drawCircle(Offset(size.width * 0.5, startY), 5 + 2 * math.sin(waveOffset), nodePaint);
+    }
   }
 
   @override
-  bool shouldRepaint(covariant _ArcVectorPainter oldDelegate) => oldDelegate.progress != progress;
+  bool shouldRepaint(covariant _ArcVectorPainter oldDelegate) => 
+    oldDelegate.progress != progress || oldDelegate.isPink != isPink;
 }
 
 // ─────────────────────────────────────────────────────────────────
@@ -637,6 +762,7 @@ class _ProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Row(
       children: List.generate(total, (i) {
         final active = i <= currentPage;
@@ -723,11 +849,11 @@ class _OnboardingShellLayout extends StatelessWidget {
     required this.primaryButtonLabel,
     required this.onPrimaryPressed,
     this.secondaryButtonLabel,
-    this.onSecondaryPressed,
-  });
+    this.onSecondaryPressed});
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24.0),
       child: Column(
@@ -776,11 +902,7 @@ class _OnboardingShellLayout extends StatelessWidget {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                Positioned.fill(
-                  child: CustomPaint(
-                    painter: _AuraRingsPainter(),
-                  ),
-                ),
+                // Central Visual Canvas with Glowing Aura Rings removed as requested
                 Center(
                   child: SingleChildScrollView(
                     physics: const BouncingScrollPhysics(),
@@ -857,6 +979,7 @@ class _InsightBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
@@ -895,8 +1018,7 @@ class _Step1PeriodLength extends StatefulWidget {
   const _Step1PeriodLength({
     required this.selected,
     required this.onChanged,
-    required this.onNext,
-  });
+    required this.onNext});
 
   @override
   State<_Step1PeriodLength> createState() => _Step1PeriodLengthState();
@@ -928,6 +1050,7 @@ class _Step1PeriodLengthState extends State<_Step1PeriodLength>
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return _OnboardingShellLayout(
       stepNumber: '1',
       totalSteps: '5',
@@ -986,8 +1109,7 @@ class _Step2LastPeriod extends StatefulWidget {
     required this.onPregnantChanged,
     required this.selected,
     required this.onChanged,
-    required this.onNext,
-  });
+    required this.onNext});
 
   @override
   State<_Step2LastPeriod> createState() => _Step2LastPeriodState();
@@ -1064,6 +1186,7 @@ class _Step2LastPeriodState extends State<_Step2LastPeriod>
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final days = _buildDays();
     final selStr =
         '${widget.selected.day} ${_months[widget.selected.month - 1]} ${widget.selected.year}';
@@ -1298,8 +1421,7 @@ class _Step3HeightWeight extends StatefulWidget {
     required this.onWeightChanged,
     required this.onHeightUnitToggle,
     required this.onWeightUnitToggle,
-    required this.onNext,
-  });
+    required this.onNext});
 
   @override
   State<_Step3HeightWeight> createState() => _Step3HeightWeightState();
@@ -1364,6 +1486,7 @@ class _Step3HeightWeightState extends State<_Step3HeightWeight> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return _OnboardingShellLayout(
       stepNumber: '3',
       totalSteps: '5',
@@ -1430,8 +1553,7 @@ class _Step4StressLevel extends StatelessWidget {
   const _Step4StressLevel({
     required this.selected,
     required this.onChanged,
-    required this.onNext,
-  });
+    required this.onNext});
 
   static const _moods = [
     {'label': 'Extreme', 'emoji': '🤯', 'color': Color(0xFFFF6B6B)},
@@ -1443,6 +1565,7 @@ class _Step4StressLevel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return _OnboardingShellLayout(
       stepNumber: '4',
       totalSteps: '5',
@@ -1536,8 +1659,7 @@ class _Step5DOB extends StatefulWidget {
   const _Step5DOB({
     required this.selected,
     required this.onChanged,
-    required this.onNext,
-  });
+    required this.onNext});
 
   @override
   State<_Step5DOB> createState() => _Step5DOBState();
@@ -1574,6 +1696,7 @@ class _Step5DOBState extends State<_Step5DOB> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final ageYears = (DateTime.now().difference(widget.selected).inDays / 365.25).floor();
 
     return _OnboardingShellLayout(

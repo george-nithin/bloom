@@ -6,12 +6,12 @@ import '../models/assessment_config.dart';
 import '../models/assessment_result.dart';
 import 'assessment_result_page.dart';
 import 'assessment_disclaimer_page.dart';
+import 'package:provider/provider.dart';
 
 class AssessmentHistoryPage extends StatelessWidget {
   final AssessmentConfig config;
-  final BloomState state;
 
-  const AssessmentHistoryPage({Key? key, required this.config, required this.state}) : super(key: key);
+  const AssessmentHistoryPage({Key? key, required this.config}) : super(key: key);
 
   Color _getLevelColor(int level) {
     if (level == 1) return const Color(0xFF4CAF50);
@@ -31,6 +31,7 @@ class AssessmentHistoryPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     
     return Scaffold(
@@ -83,7 +84,7 @@ class AssessmentHistoryPage extends StatelessWidget {
                   onPressed: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (context) => AssessmentDisclaimerPage(config: config, state: state)),
+                      MaterialPageRoute(builder: (context) => AssessmentDisclaimerPage(config: config, )),
                     );
                   },
                 ),

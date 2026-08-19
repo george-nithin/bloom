@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
 import '../../state/bloom_state.dart';
+import '../../state/cycle_state.dart';
 import '../../theme/bloom_theme.dart';
 import '../../models/daily_log.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 
 class LogHistoryScreen extends StatelessWidget {
-  final BloomState state;
 
-  const LogHistoryScreen({Key? key, required this.state}) : super(key: key);
+  const LogHistoryScreen({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<CycleState>();
     // Get all logs and sort them chronologically (newest first)
     final allLogs = state.dailyLogs.values.toList();
     allLogs.sort((a, b) => b.date.compareTo(a.date));

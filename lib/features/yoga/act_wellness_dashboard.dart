@@ -1,13 +1,15 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../state/bloom_state.dart';
+import '../../state/yoga_state.dart';
+import 'package:provider/provider.dart';
 
 class WellnessDashboardScreen extends StatelessWidget {
-  final BloomState state;
-  const WellnessDashboardScreen({Key? key, required this.state}) : super(key: key);
+  const WellnessDashboardScreen({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final String phaseText = state.isPregnant
         ? 'Pregnancy Mode'
         : state.isPostpartum

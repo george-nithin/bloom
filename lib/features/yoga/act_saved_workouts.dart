@@ -3,10 +3,12 @@ import '../../models/yoga_models.dart';
 import '../../data/mock_yoga_data.dart';
 import 'act_daily_workout_overview.dart';
 import '../../state/bloom_state.dart';
+import '../../state/yoga_state.dart';
+import '../../models/exercise_model.dart';
+import 'package:provider/provider.dart';
 
 class SavedWorkoutsScreen extends StatefulWidget {
-  final BloomState state;
-  const SavedWorkoutsScreen({Key? key, required this.state}) : super(key: key);
+  const SavedWorkoutsScreen({Key? key}) : super(key: key);
 
   @override
   State<SavedWorkoutsScreen> createState() => _SavedWorkoutsScreenState();
@@ -30,18 +32,24 @@ class _SavedWorkoutsScreenState extends State<SavedWorkoutsScreen>
 
   @override
   Widget build(BuildContext context) {
-    final savedWorkouts = widget.state.yogaSavedSessions.whereType<YogaSavedSession>().map((saved) {
-      final sessions = widget.state.yogaSessions.whereType<YogaSession>();
+      final state = context.watch<YogaState>();
+    final savedWorkouts = context.read<BloomState>().yogaSavedSessions.whereType<YogaSavedSession>().map((saved) {
+      final sessions = context.read<BloomState>().exercises.whereType<Exercise>();
       final s = sessions.any((s) => s.id == saved.sessionId) ? sessions.firstWhere((s) => s.id == saved.sessionId) : null;
       if (s == null) return null;
+      
+      final hasImage = s.imageUrl.isNotEmpty || s.thumbnailUrl.isNotEmpty;
+      final displayImage = s.imageUrl.isNotEmpty ? s.imageUrl : s.thumbnailUrl;
+      final int durationMinutes = s.durationOptionsSeconds.isNotEmpty ? s.durationOptionsSeconds.first ~/ 60 : 0;
+      
       return YogaWorkout(
         id: s.id,
         title: s.name,
-        durationMinutes: s.timer,
-        difficulty: "Intermediate",
+        durationMinutes: durationMinutes,
+        difficulty: s.difficulty.isNotEmpty ? s.difficulty : "Intermediate",
         calories: 50,
-        equipment: "Yoga Mat",
-        illustration: s.mediaUrl ?? "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=600&auto=format&fit=crop",
+        equipment: s.equipmentRequired ? s.equipment.join(", ") : "Yoga Mat",
+        illustration: hasImage ? displayImage : "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=600&auto=format&fit=crop",
         exercises: [],
       );
     }).whereType<YogaWorkout>().toList();
@@ -136,7 +144,6 @@ class _SavedWorkoutsScreenState extends State<SavedWorkoutsScreen>
               context,
               MaterialPageRoute(
                 builder: (_) => DailyWorkoutOverviewScreen(
-                  state: widget.state,
                   suggestedWorkout: w,
                 ),
               ),

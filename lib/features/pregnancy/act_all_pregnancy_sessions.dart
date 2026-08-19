@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import '../../state/bloom_state.dart';
 import '../../models/pregnancy_models.dart';
 import 'act_pregnancy_session_details.dart';
+import 'package:provider/provider.dart';
 
 class AllPregnancySessionsScreen extends StatefulWidget {
-  final BloomState state;
-  const AllPregnancySessionsScreen({Key? key, required this.state}) : super(key: key);
+  const AllPregnancySessionsScreen({Key? key}) : super(key: key);
 
   @override
   State<AllPregnancySessionsScreen> createState() => _AllPregnancySessionsScreenState();
@@ -17,9 +17,10 @@ class _AllPregnancySessionsScreenState extends State<AllPregnancySessionsScreen>
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     // Get unique categories
     final Set<String> categoriesSet = {'All', 'Saved'};
-    for (var session in widget.state.pregnancySessions) {
+    for (var session in context.read<BloomState>().pregnancySessions) {
       if (session.category != null && session.category!.isNotEmpty) {
         categoriesSet.add(session.category!);
       }
@@ -27,7 +28,7 @@ class _AllPregnancySessionsScreenState extends State<AllPregnancySessionsScreen>
     final categories = categoriesSet.toList();
 
     // Filter sessions
-    List<PregnancySession> filteredSessions = widget.state.pregnancySessions.where((session) {
+    List<PregnancySession> filteredSessions = context.read<BloomState>().pregnancySessions.where((session) {
       // 1. Search filter
       final matchesSearch = session.title.toLowerCase().contains(_searchQuery.toLowerCase()) || 
                             (session.description?.toLowerCase().contains(_searchQuery.toLowerCase()) ?? false);
@@ -35,7 +36,7 @@ class _AllPregnancySessionsScreenState extends State<AllPregnancySessionsScreen>
 
       // 2. Category filter
       if (_selectedCategory == 'Saved') {
-        return widget.state.savedSessionIds.contains(session.id);
+        return context.read<BloomState>().savedSessionIds.contains(session.id);
       } else if (_selectedCategory != 'All') {
         return session.category == _selectedCategory;
       }
@@ -122,7 +123,7 @@ class _AllPregnancySessionsScreenState extends State<AllPregnancySessionsScreen>
                     itemCount: filteredSessions.length,
                     itemBuilder: (context, index) {
                       final session = filteredSessions[index];
-                      final isSaved = widget.state.savedSessionIds.contains(session.id);
+                      final isSaved = context.read<BloomState>().savedSessionIds.contains(session.id);
                       
                       return Card(
                         margin: const EdgeInsets.only(bottom: 16),
@@ -147,7 +148,7 @@ class _AllPregnancySessionsScreenState extends State<AllPregnancySessionsScreen>
                               color: isSaved ? const Color(0xFFFF7E98) : Colors.grey,
                             ),
                             onPressed: () {
-                              widget.state.toggleSaveSession(session.id);
+                              context.read<BloomState>().toggleSaveSession(session.id);
                               // Local state update not strictly necessary if state triggers rebuild,
                               // but good for immediate UI feedback if Provider/Consumer isn't rebuilding this widget directly.
                               setState(() {}); 
@@ -158,7 +159,6 @@ class _AllPregnancySessionsScreenState extends State<AllPregnancySessionsScreen>
                               context,
                               MaterialPageRoute(
                                 builder: (context) => PregnancySessionDetailsScreen(
-                                  state: widget.state,
                                   session: session,
                                 ),
                               ),

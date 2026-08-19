@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 import '../../../theme/bloom_theme.dart';
 import '../../../state/bloom_state.dart';
+import 'package:provider/provider.dart';
 
 class BestieMembersView extends StatefulWidget {
-  final BloomState state;
 
   const BestieMembersView({
-    Key? key,
-    required this.state,
-  }) : super(key: key);
+    Key? key}) : super(key: key);
 
   @override
   State<BestieMembersView> createState() => _BestieMembersViewState();
@@ -60,6 +58,7 @@ class _BestieMembersViewState extends State<BestieMembersView> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     if (_selectedMember != null) {
       return _buildMemberProfile(_selectedMember!);
     }

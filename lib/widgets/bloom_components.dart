@@ -290,12 +290,18 @@ class BloomMorphingLoadingButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.fastOutSlowIn,
-        height: height,
-        width: loading ? height : double.infinity,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final targetWidth = loading 
+            ? height 
+            : (constraints.maxWidth.isFinite ? constraints.maxWidth : MediaQuery.of(context).size.width);
+            
+        return Center(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.fastOutSlowIn,
+            height: height,
+            width: targetWidth,
         decoration: BoxDecoration(
           color: backgroundColor,
           gradient: backgroundColor == null
@@ -350,7 +356,9 @@ class BloomMorphingLoadingButton extends StatelessWidget {
             ),
           ),
         ),
-      ),
+        ),
+      );
+      },
     );
   }
 }

@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import '../../state/bloom_state.dart';
+import '../../state/yoga_state.dart';
 import '../../models/yoga_models.dart';
 import '../../data/mock_yoga_data.dart';
 import 'act_workout_session_player.dart';
+import 'package:provider/provider.dart';
 
 class AiGuidedWorkoutScreen extends StatefulWidget {
-  final BloomState state;
 
-  const AiGuidedWorkoutScreen({Key? key, required this.state}) : super(key: key);
+  const AiGuidedWorkoutScreen({Key? key}) : super(key: key);
 
   @override
   State<AiGuidedWorkoutScreen> createState() => _AiGuidedWorkoutScreenState();
@@ -35,7 +36,7 @@ class _AiGuidedWorkoutScreenState extends State<AiGuidedWorkoutScreen>
   }
 
   YogaWorkout get _recommended {
-    if (widget.state.isPregnant) {
+    if (context.read<BloomState>().isPregnant) {
       return MockYogaData.workouts.firstWhere(
         (w) => w.pregnancyWeek != null,
         orElse: () => MockYogaData.workouts.first,
@@ -48,16 +49,16 @@ class _AiGuidedWorkoutScreenState extends State<AiGuidedWorkoutScreen>
   }
 
   String get _phaseLabel {
-    if (widget.state.isPregnant) return '🤰 Pregnancy Mode';
-    if (widget.state.isPostpartum) return '👶 Postpartum Recovery';
+    if (context.read<BloomState>().isPregnant) return '🤰 Pregnancy Mode';
+    if (context.read<BloomState>().isPostpartum) return '👶 Postpartum Recovery';
     return '🌸 Cycle Synced';
   }
 
   String get _aiReason {
-    if (widget.state.isPregnant) {
+    if (context.read<BloomState>().isPregnant) {
       return 'Based on your pregnancy week, I\'ve selected a safe, low-impact routine that supports your second trimester. It avoids supine positions and deep core work.';
     }
-    if (widget.state.isPostpartum) {
+    if (context.read<BloomState>().isPostpartum) {
       return 'Focused on gentle pelvic floor reactivation and core healing. This is specifically curated for your postpartum recovery stage.';
     }
     return 'Your energy reads medium-high today and you\'re in your follicular phase — a great time for strength-building flows. This session maximises your natural energy peak.';
@@ -68,42 +69,39 @@ class _AiGuidedWorkoutScreenState extends State<AiGuidedWorkoutScreen>
       {
         'icon': '🌸',
         'label': 'Phase',
-        'value': widget.state.isPregnant
+        'value': context.read<BloomState>().isPregnant
             ? 'Week ~${_pregnancyWeek()}'
-            : widget.state.isPostpartum
+            : context.read<BloomState>().isPostpartum
                 ? 'Postpartum'
                 : 'Follicular',
-        'color': const Color(0xFFFFD1D9),
-      },
+        'color': const Color(0xFFFFD1D9)},
       {
         'icon': '😊',
         'label': 'Mood',
         'value': 'Good',
-        'color': const Color(0xFFDCEFD3),
-      },
+        'color': const Color(0xFFDCEFD3)},
       {
         'icon': '😴',
         'label': 'Sleep',
         'value': '7.5 hrs',
-        'color': const Color(0xFFD9C7F0),
-      },
+        'color': const Color(0xFFD9C7F0)},
       {
         'icon': '⚡',
         'label': 'Energy',
         'value': 'Medium',
-        'color': const Color(0xFFFBE4D6),
-      },
+        'color': const Color(0xFFFBE4D6)},
     ];
   }
 
   int _pregnancyWeek() {
-    final start = widget.state.pregnancyStartDate;
+    final start = context.read<BloomState>().pregnancyStartDate;
     if (start == null) return 0;
     return DateTime.now().difference(start).inDays ~/ 7;
   }
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<YogaState>();
     final workout = _recommended;
     return Scaffold(
       backgroundColor: const Color(0xFFFAF8F5),

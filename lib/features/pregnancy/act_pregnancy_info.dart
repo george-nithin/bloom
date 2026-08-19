@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import '../../state/bloom_state.dart';
+import 'package:provider/provider.dart';
 
 class PregnancyInfoScreen extends StatelessWidget {
-  final BloomState state;
 
-  const PregnancyInfoScreen({Key? key, required this.state}) : super(key: key);
+  const PregnancyInfoScreen({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -105,8 +106,7 @@ class PregnancyInfoScreen extends StatelessWidget {
     required String title,
     required IconData icon,
     required Color color,
-    required String content,
-  }) {
+    required String content}) {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -183,7 +183,7 @@ class PregnancyInfoScreen extends StatelessWidget {
     );
 
     if (pickedDate != null) {
-      await state.updatePregnancyState(true, pickedDate);
+      await context.read<BloomState>().updatePregnancyState(true, pickedDate);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Congratulations! Pregnancy mode activated. 🌸')),

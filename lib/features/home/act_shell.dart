@@ -9,11 +9,11 @@ import '../profile/act_profile.dart';
 import '../../widgets/global_gradient_background.dart';
 import '../bestie/act_ai_bestie_chat.dart';
 import '../insights/frag_insights.dart';
+import 'package:provider/provider.dart';
 
 class ShellScreen extends StatefulWidget {
-  final BloomState state;
 
-  const ShellScreen({Key? key, required this.state}) : super(key: key);
+  const ShellScreen({Key? key}) : super(key: key);
 
   @override
   State<ShellScreen> createState() => _ShellScreenState();
@@ -42,34 +42,34 @@ class _ShellScreenState extends State<ShellScreen> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     
 
-
     return ListenableBuilder(
-      listenable: widget.state,
+      listenable: context.read<BloomState>(),
       builder: (context, _) {
-        final state = widget.state;
+        final state = context.read<BloomState>();
         
         // Page switcher
         Widget bodyContent;
         switch (_currentIndex) {
           case 0:
-            bodyContent = HomeTab(state: state, onTabSelect: _onTabSelect);
+            bodyContent = HomeTab(onTabSelect: _onTabSelect);
             break;
           case 1:
-            bodyContent = CycleTab(state: state);
+            bodyContent = CycleTab();
             break;
           case 2:
-            bodyContent = InsightsTab(state: state);
+            bodyContent = InsightsTab();
             break;
           case 3:
-            bodyContent = ShopTab(state: state);
+            bodyContent = ShopTab();
             break;
           case 4:
-            bodyContent = ProfileScreen(state: state, isTab: true);
+            bodyContent = ProfileScreen(isTab: true);
             break;
           default:
-            bodyContent = HomeTab(state: state, onTabSelect: _onTabSelect);
+            bodyContent = HomeTab(onTabSelect: _onTabSelect);
         }
 
         return Scaffold(
@@ -149,10 +149,7 @@ class _ShellScreenState extends State<ShellScreen> {
                 
                 // Page Body Content
                 Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: bodyContent,
-                  ),
+                  child: bodyContent,
                 ),
               ],
             ),

@@ -5,10 +5,10 @@ import '../../models/pregnancy_models.dart';
 import '../../utils/calendar_utils.dart';
 import '../../widgets/bloom_dialog.dart';
 import 'act_doctor_details.dart';
+import 'package:provider/provider.dart';
 
 class DoctorListScreen extends StatefulWidget {
-  final BloomState state;
-  const DoctorListScreen({Key? key, required this.state}) : super(key: key);
+  const DoctorListScreen({Key? key}) : super(key: key);
 
   @override
   State<DoctorListScreen> createState() => _DoctorListScreenState();
@@ -32,9 +32,10 @@ class _DoctorListScreenState extends State<DoctorListScreen> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     // Group appointments by doctor
     final Map<String, List<DoctorAppointment>> groupedAppts = {};
-    for (var appt in widget.state.doctorAppointments) {
+    for (var appt in context.read<BloomState>().doctorAppointments) {
       final docName = appt.doctorName ?? "Unknown Doctor";
       if (!groupedAppts.containsKey(docName)) {
         groupedAppts[docName] = [];
@@ -101,7 +102,6 @@ class _DoctorListScreenState extends State<DoctorListScreen> {
                         context,
                         MaterialPageRoute(
                           builder: (context) => DoctorDetailsScreen(
-                            state: widget.state,
                             doctorName: docName,
                             hospitalName: hospitalName,
                           ),
@@ -200,7 +200,7 @@ class _DoctorListScreenState extends State<DoctorListScreen> {
                   final doctor = _doctorController.text;
                   final hospital = _hospitalController.text;
                   final notes = _notesController.text;
-                  await widget.state.addDoctorAppointment(
+                  await context.read<BloomState>().addDoctorAppointment(
                     _apptDate!,
                     title,
                     doctor,
@@ -212,7 +212,7 @@ class _DoctorListScreenState extends State<DoctorListScreen> {
                   
                   _syncToGoogleCalendar(DoctorAppointment(
                     id: DateTime.now().millisecondsSinceEpoch.toString(),
-                    userId: widget.state.currentUser?.id ?? "unknown",
+                    userId: context.read<BloomState>().currentUser?.id ?? "unknown",
                     date: _apptDate!,
                     title: title,
                     doctorName: doctor,

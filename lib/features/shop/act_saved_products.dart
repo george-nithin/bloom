@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import '../../theme/bloom_theme.dart';
 import '../../state/bloom_state.dart';
 import '../../widgets/generic_modals.dart';
+import 'package:provider/provider.dart';
 
 class SavedProductsScreen extends StatefulWidget {
-  final BloomState state;
 
-  const SavedProductsScreen({Key? key, required this.state}) : super(key: key);
+  const SavedProductsScreen({Key? key}) : super(key: key);
 
   @override
   State<SavedProductsScreen> createState() => _SavedProductsScreenState();
@@ -49,8 +49,9 @@ class _SavedProductsScreenState extends State<SavedProductsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final savedProducts = widget.state.productsDb
-        .where((p) => widget.state.savedProductIds.contains(p.name))
+      final state = context.watch<BloomState>();
+    final savedProducts = context.read<BloomState>().productsDb
+        .where((p) => context.read<BloomState>().savedProductIds.contains(p.name))
         .toList();
 
     return Scaffold(
@@ -110,7 +111,7 @@ class _SavedProductsScreenState extends State<SavedProductsScreen> {
               itemCount: savedProducts.length,
               itemBuilder: (context, idx) {
                 final p = savedProducts[idx];
-                final isSaved = widget.state.savedProductIds.contains(p.name);
+                final isSaved = context.read<BloomState>().savedProductIds.contains(p.name);
 
                 // Phase → color
                 Color accent = const Color(0xFFFC5C82);
@@ -125,7 +126,7 @@ class _SavedProductsScreenState extends State<SavedProductsScreen> {
                       context: context,
                       isScrollControlled: true,
                       backgroundColor: Colors.transparent,
-                      builder: (ctx) => ProductDetailsDialog(product: p, state: widget.state),
+                      builder: (ctx) => ProductDetailsDialog(product: p, ),
                     ).then((_) => setState(() {}));
                   },
                   child: Container(
@@ -214,7 +215,7 @@ class _SavedProductsScreenState extends State<SavedProductsScreen> {
                           right: 8,
                           child: GestureDetector(
                             onTap: () {
-                              widget.state.toggleSavedProduct(p.name);
+                              context.read<BloomState>().toggleSavedProduct(p.name);
                               setState(() {}); // refresh the list
                             },
                             child: Container(

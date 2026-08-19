@@ -2,11 +2,11 @@ import '../theme/bloom_theme.dart';
 import 'package:flutter/material.dart';
 import '../models/self_care_log.dart';
 import '../state/bloom_state.dart';
+import 'package:provider/provider.dart';
 
 class AddSelfCareDialog extends StatefulWidget {
-  final BloomState state;
 
-  const AddSelfCareDialog({Key? key, required this.state}) : super(key: key);
+  const AddSelfCareDialog({Key? key}) : super(key: key);
 
   @override
   State<AddSelfCareDialog> createState() => _AddSelfCareDialogState();
@@ -36,6 +36,7 @@ class _AddSelfCareDialogState extends State<AddSelfCareDialog> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       padding: EdgeInsets.only(
         left: 20,
@@ -264,7 +265,7 @@ class _AddSelfCareDialogState extends State<AddSelfCareDialog> {
                   notes: _notesController.text.trim().isNotEmpty ? _notesController.text.trim() : null,
                 );
 
-                widget.state.addOrUpdateSelfCareLog(activity);
+                context.read<BloomState>().addOrUpdateSelfCareLog(activity);
                 Navigator.pop(context);
               },
               style: ElevatedButton.styleFrom(

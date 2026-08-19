@@ -3,13 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../state/bloom_state.dart';
+import '../../state/cycle_state.dart';
 import '../../utils/fertility_utils.dart';
 import '../../intelligence/health_intelligence_service.dart';
 import '../../intelligence/models/health_data_snapshot.dart';
+import 'package:provider/provider.dart';
 
 class FertilityChancesScreen extends StatefulWidget {
-  final BloomState state;
-  const FertilityChancesScreen({Key? key, required this.state}) : super(key: key);
+  const FertilityChancesScreen({Key? key}) : super(key: key);
 
   @override
   State<FertilityChancesScreen> createState() => _FertilityChancesScreenState();
@@ -53,10 +54,10 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
   _FertilityData _getData(DateTime date) {
     final dateStr =
         '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
-    final log = widget.state.getDailyLog(dateStr);
+    final log = context.read<BloomState>().getDailyLog(dateStr);
 
     bool inCycle = false;
-    for (var c in widget.state.cycles) {
+    for (var c in context.read<BloomState>().cycles) {
       if (c.startDate.isEmpty) continue;
       final s = DateTime.tryParse(c.startDate);
       if (s == null) continue;
@@ -64,9 +65,9 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
       final DateTime eN;
       if (c.endDate != null && c.endDate!.isNotEmpty) {
         final e = DateTime.tryParse(c.endDate!);
-        eN = e != null ? DateTime(e.year, e.month, e.day) : sN.add(Duration(days: widget.state.pLen > 0 ? widget.state.pLen - 1 : 4));
+        eN = e != null ? DateTime(e.year, e.month, e.day) : sN.add(Duration(days: context.read<BloomState>().pLen > 0 ? context.read<BloomState>().pLen - 1 : 4));
       } else {
-        eN = sN.add(Duration(days: widget.state.pLen > 0 ? widget.state.pLen - 1 : 4));
+        eN = sN.add(Duration(days: context.read<BloomState>().pLen > 0 ? context.read<BloomState>().pLen - 1 : 4));
       }
       final dN = DateTime(date.year, date.month, date.day);
       if (!dN.isBefore(sN) && !dN.isAfter(eN)) { inCycle = true; break; }
@@ -76,8 +77,7 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
     try {
       pred = FertilityUtils.predictForDate(
         date: date,
-        state: widget.state,
-      );
+        state: context.read<BloomState>());
     } catch (_) {}
 
     return _FertilityData.fromPrediction(pred);
@@ -85,8 +85,9 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<CycleState>();
     final selectedData = _getData(_selectedDay);
-    final nextOvu = widget.state.getNextOvulationDate();
+    final nextOvu = context.read<BloomState>().getNextOvulationDate();
     final today = DateTime.now();
     final daysToOvu = nextOvu != null ? nextOvu.difference(today).inDays : null;
 
@@ -106,20 +107,14 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
                 margin: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.2),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 16),
-              ),
-            ),
+                  shape: BoxShape.circle),
+                child: const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 16))),
             flexibleSpace: FlexibleSpaceBar(
-              background: _buildHeroHeader(selectedData, daysToOvu),
-            ),
+              background: _buildHeroHeader(selectedData, daysToOvu)),
             title: Text(
               'Fertility Insights',
-              style: GoogleFonts.inter(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 18),
-            ),
-            centerTitle: true,
-          ),
+              style: GoogleFonts.inter(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 18)),
+            centerTitle: true),
 
           SliverToBoxAdapter(
             child: Padding(
@@ -146,8 +141,7 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
                     children: [
                       Text(
                         DateFormat('MMMM yyyy').format(_currentMonth),
-                        style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14)),
-                      ),
+                        style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
                       Row(
                         children: [
                           _navBtn(Icons.chevron_left, () => setState(() {
@@ -157,10 +151,8 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
                           _navBtn(Icons.chevron_right, () => setState(() {
                             _currentMonth = DateTime(_currentMonth.year, _currentMonth.month + 1);
                           })),
-                        ],
-                      ),
-                    ],
-                  ),
+                        ]),
+                    ]),
                   const SizedBox(height: 14),
 
                   // ── Legend ──
@@ -174,13 +166,8 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
                   // ── Tips ──
                   _buildTipsSection(),
                   const SizedBox(height: 32),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+                ]))),
+        ]));
   }
 
   // ── Hero Header with gauge ─────────────────────────────────────────────────
@@ -191,9 +178,7 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
         gradient: LinearGradient(
           colors: [Color(0xFF7B4FA6), Color(0xFFFC5C82)],
           begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
+          end: Alignment.bottomRight)),
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 60, 20, 20),
@@ -212,8 +197,7 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
                         size: const Size(160, 100),
                         painter: _ArcGaugePainter(
                           progress: _gaugeAnim.value * data.gaugeValue,
-                          color: data.gaugeColor,
-                        ),
+                          color: data.gaugeColor),
                         child: SizedBox(
                           width: 160,
                           height: 100,
@@ -222,20 +206,12 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
                             children: [
                               Text(
                                 '${(data.gaugeValue * 100).toInt()}%',
-                                style: GoogleFonts.inter(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.white),
-                              ),
+                                style: GoogleFonts.inter(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.white)),
                               Text(
                                 'fertility score',
-                                style: GoogleFonts.inter(fontSize: 11, color: Colors.white70),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+                                style: GoogleFonts.inter(fontSize: 11, color: Colors.white70)),
+                            ])))),
+                  ])),
               const SizedBox(width: 16),
               // Right stats column
               Expanded(
@@ -254,22 +230,14 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
                               : daysToOvu > 0
                                   ? 'in $daysToOvu d'
                                   : '${-daysToOvu}d ago',
-                      Colors.white,
-                    ),
+                      Colors.white),
                     const SizedBox(height: 10),
                     _heroPill(
                       'Cycle day',
                       _getTodayCycleDay(),
-                      Colors.white,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+                      Colors.white),
+                  ])),
+            ]))));
   }
 
   Widget _heroPill(String label, String value, Color valueColor) {
@@ -278,17 +246,14 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(14),
-      ),
+        borderRadius: BorderRadius.circular(14)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(label, style: GoogleFonts.inter(fontSize: 10, color: Colors.white60)),
           const SizedBox(height: 2),
           Text(value, style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.bold, color: valueColor)),
-        ],
-      ),
-    );
+        ]));
   }
 
   String _getTodayCycleDay() {
@@ -300,15 +265,15 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
   // ── AI Daily Insights ──────────────────────────────────────────────────────
 
   Widget _buildDailyInsights() {
-    final snapshot = HealthDataSnapshot.fromBloomState(widget.state);
+    final snapshot = HealthDataSnapshot.fromBloomState(context.read<BloomState>());
     final intelligence = HealthIntelligenceService.fromSnapshot(snapshot);
 
     // Calculate cycle phase for the selected day
     String phase = 'follicular';
-    if (widget.state.cycles.isNotEmpty) {
-      final cyLen = widget.state.cyLen > 0 ? widget.state.cyLen : 28;
-      final pLen = widget.state.pLen > 0 ? widget.state.pLen : 5;
-      final sorted = [...widget.state.cycles]
+    if (context.read<BloomState>().cycles.isNotEmpty) {
+      final cyLen = context.read<BloomState>().cyLen > 0 ? context.read<BloomState>().cyLen : 28;
+      final pLen = context.read<BloomState>().pLen > 0 ? context.read<BloomState>().pLen : 5;
+      final sorted = [...context.read<BloomState>().cycles]
         ..sort((a, b) => b.startDate.compareTo(a.startDate));
       final lastStart = DateTime.tryParse(sorted.first.startDate);
       if (lastStart != null) {
@@ -337,10 +302,8 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
             BoxShadow(
               color: const Color(0xFFB07FD4).withValues(alpha: 0.05),
               blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
+              offset: const Offset(0, 4)),
+          ]),
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -354,27 +317,20 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
                   style: GoogleFonts.inter(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF1E1B2E),
-                  ),
-                ),
+                    color: const Color(0xFF1E1B2E))),
                 const Spacer(),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
                     color: const Color(0xFF8A55C8).withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
+                    borderRadius: BorderRadius.circular(20)),
                   child: Text(
                     '${stability.toStringAsFixed(0)}% confident',
                     style: GoogleFonts.inter(
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
-                      color: const Color(0xFF8A55C8),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+                      color: const Color(0xFF8A55C8)))),
+              ]),
             if (insights.isNotEmpty) ...[
               const SizedBox(height: 12),
               ...insights.take(2).map((insight) => Padding(
@@ -390,13 +346,8 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
                         style: GoogleFonts.inter(
                           fontSize: 12,
                           color: const Color(0xFF374151),
-                          height: 1.4,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              )),
+                          height: 1.4))),
+                  ]))),
             ],
             if (recs.isNotEmpty) ...[
               const SizedBox(height: 6),
@@ -405,8 +356,7 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFBF5FF),
-                  borderRadius: BorderRadius.circular(10),
-                ),
+                  borderRadius: BorderRadius.circular(10)),
                 child: Row(
                   children: [
                     Text(rec.icon, style: const TextStyle(fontSize: 13)),
@@ -417,18 +367,10 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
                         style: GoogleFonts.inter(
                           fontSize: 12,
                           color: const Color(0xFF374151),
-                          height: 1.3,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              )),
+                          height: 1.3))),
+                  ]))),
             ],
-          ],
-        ),
-      ),
-    );
+          ])));
   }
 
   // ── Week strip ─────────────────────────────────────────────────────────────
@@ -444,8 +386,7 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(20),
-            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 12, offset: const Offset(0, 4))],
-          ),
+            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 12, offset: const Offset(0, 4))]),
           child: Row(
             children: _weekDays.map((day) {
               final data = _getData(day);
@@ -471,8 +412,7 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
                     padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
                     decoration: BoxDecoration(
                       color: isSelected ? data.bgColor : Colors.transparent,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
+                      borderRadius: BorderRadius.circular(16)),
                     child: Column(
                       children: [
                         Text(
@@ -480,18 +420,14 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
                           style: GoogleFonts.inter(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: isSelected ? Colors.white70 : const Color(0xFFA89B94),
-                          ),
-                        ),
+                            color: isSelected ? Colors.white70 : const Color(0xFFA89B94))),
                         const SizedBox(height: 4),
                         Text(
                           '${day.day}',
                           style: GoogleFonts.inter(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
-                            color: isSelected ? Colors.white : (isToday ? const Color(0xFFFC5C82) : const Color(0xFF2D1B14)),
-                          ),
-                        ),
+                            color: isSelected ? Colors.white : (isToday ? const Color(0xFFFC5C82) : const Color(0xFF2D1B14)))),
                         const SizedBox(height: 5),
                         // Fertility dot
                         Container(
@@ -499,17 +435,9 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
                           height: 6,
                           decoration: BoxDecoration(
                             color: isSelected ? Colors.white.withValues(alpha: 0.6) : data.dotColor,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-        ),
+                            shape: BoxShape.circle)),
+                      ]))));
+            }).toList())),
         const SizedBox(height: 8),
         // Week navigation arrows
         Row(
@@ -520,25 +448,20 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
                 final newCenter = _weekDays[3].subtract(const Duration(days: 7));
                 _buildWeekDays(newCenter);
               }),
-              child: const Icon(Icons.chevron_left, color: Color(0xFFA89B94), size: 20),
-            ),
+              child: const Icon(Icons.chevron_left, color: Color(0xFFA89B94), size: 20)),
             const SizedBox(width: 6),
             Text(
               '${DateFormat('MMM d').format(_weekDays.first)} – ${DateFormat('MMM d').format(_weekDays.last)}',
-              style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFFA89B94)),
-            ),
+              style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFFA89B94))),
             const SizedBox(width: 6),
             GestureDetector(
               onTap: () => setState(() {
                 final newCenter = _weekDays[3].add(const Duration(days: 7));
                 _buildWeekDays(newCenter);
               }),
-              child: const Icon(Icons.chevron_right, color: Color(0xFFA89B94), size: 20),
-            ),
-          ],
-        ),
-      ],
-    );
+              child: const Icon(Icons.chevron_right, color: Color(0xFFA89B94), size: 20)),
+          ]),
+      ]);
   }
 
   // ── Selected Day Detail Card ───────────────────────────────────────────────
@@ -550,13 +473,11 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
         gradient: LinearGradient(
           colors: [data.bgColor.withValues(alpha: 0.85), data.bgColor],
           begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+          end: Alignment.bottomRight),
         borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(color: data.bgColor.withValues(alpha: 0.35), blurRadius: 16, offset: const Offset(0, 6)),
-        ],
-      ),
+        ]),
       child: Row(
         children: [
           // Big emoji
@@ -565,10 +486,8 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
             height: 56,
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.2),
-              shape: BoxShape.circle,
-            ),
-            child: Center(child: Text(data.emoji, style: const TextStyle(fontSize: 26))),
-          ),
+              shape: BoxShape.circle),
+            child: Center(child: Text(data.emoji, style: const TextStyle(fontSize: 26)))),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -576,42 +495,31 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
               children: [
                 Text(
                   DateFormat('EEEE, MMM d').format(_selectedDay),
-                  style: GoogleFonts.inter(fontSize: 11, color: Colors.white70),
-                ),
+                  style: GoogleFonts.inter(fontSize: 11, color: Colors.white70)),
                 Text(
                   data.label,
-                  style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
-                ),
+                  style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white)),
                 const SizedBox(height: 4),
                 Text(
                   data.description,
                   style: GoogleFonts.inter(fontSize: 12, color: Colors.white.withValues(alpha: 0.85), height: 1.4),
                   maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
+                  overflow: TextOverflow.ellipsis),
+              ])),
           // Chance badge
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(12),
-            ),
+              borderRadius: BorderRadius.circular(12)),
             child: Column(
               children: [
                 Text(data.chanceEmoji, style: const TextStyle(fontSize: 16)),
                 Text(
                   data.chance,
-                  style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+                  style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white)),
+              ])),
+        ]));
   }
 
   // ── Legend ─────────────────────────────────────────────────────────────────
@@ -634,18 +542,13 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
           decoration: BoxDecoration(
             color: item.$2.withValues(alpha: 0.15),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: item.$2.withValues(alpha: 0.4)),
-          ),
+            border: Border.all(color: item.$2.withValues(alpha: 0.4))),
           child: Row(
             children: [
               Container(width: 7, height: 7, decoration: BoxDecoration(color: item.$2, shape: BoxShape.circle)),
               const SizedBox(width: 6),
               Text(item.$1, style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, color: const Color(0xFF2D1B14))),
-            ],
-          ),
-        )).toList(),
-      ),
-    );
+            ]))).toList()));
   }
 
   // ── Month Grid ─────────────────────────────────────────────────────────────
@@ -661,16 +564,13 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(22),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 14, offset: const Offset(0, 4))],
-      ),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 14, offset: const Offset(0, 4))]),
       child: Column(
         children: [
           // Weekday headers
           Row(
             children: ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => Expanded(
-              child: Center(child: Text(d, style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.bold, color: const Color(0xFFA89B94)))),
-            )).toList(),
-          ),
+              child: Center(child: Text(d, style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.bold, color: const Color(0xFFA89B94)))))).toList()),
           const SizedBox(height: 8),
           GridView.builder(
             shrinkWrap: true,
@@ -680,8 +580,7 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
               crossAxisCount: 7,
               mainAxisSpacing: 6,
               crossAxisSpacing: 2,
-              childAspectRatio: 0.85,
-            ),
+              childAspectRatio: 0.85),
             itemBuilder: (_, index) {
               if (index < firstOffset) return const SizedBox.shrink();
               final day = index - firstOffset + 1;
@@ -710,8 +609,7 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
                             ? data.bgColor
                             : data.bgColor.withValues(alpha: data.bgColor == const Color(0xFFE0E0E0) ? 0 : 0.55),
                         shape: BoxShape.circle,
-                        border: isToday ? Border.all(color: const Color(0xFF2D1B14), width: 2) : null,
-                      ),
+                        border: isToday ? Border.all(color: const Color(0xFF2D1B14), width: 2) : null),
                       child: Center(
                         child: Text(
                           '$day',
@@ -722,21 +620,12 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
                                 ? Colors.white
                                 : (data.bgColor == const Color(0xFFE0E0E0) || data.bgColor == Colors.transparent)
                                     ? const Color(0xFF2D1B14)
-                                    : data.textColor,
-                          ),
-                        ),
-                      ),
-                    ),
+                                    : data.textColor)))),
                     if (data.miniIcon.isNotEmpty)
                       Text(data.miniIcon, style: const TextStyle(fontSize: 8)),
-                  ],
-                ),
-              );
-            },
-          ),
-        ],
-      ),
-    );
+                  ]));
+            }),
+        ]));
   }
 
   Widget _navBtn(IconData icon, VoidCallback onTap) {
@@ -747,11 +636,8 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
         decoration: BoxDecoration(
           color: Colors.white,
           shape: BoxShape.circle,
-          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 6)],
-        ),
-        child: Icon(icon, size: 18, color: const Color(0xFFA89B94)),
-      ),
-    );
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 6)]),
+        child: Icon(icon, size: 18, color: const Color(0xFFA89B94))));
   }
 
   // ── Tips section ───────────────────────────────────────────────────────────
@@ -767,37 +653,32 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
           color: const Color(0xFFFC5C82),
           emoji: '🥚',
           title: 'Peak — Ovulation Day',
-          body: 'Your egg is released. This is your highest chance of conception. Ideally try today!',
-        ),
+          body: 'Your egg is released. This is your highest chance of conception. Ideally try today!'),
         const SizedBox(height: 10),
         _tipCard(
           color: const Color(0xFFB07FD4),
           emoji: '💗',
           title: 'High — Fertile Window',
-          body: 'The 5 days before ovulation. Sperm can survive 3–5 days, so timing now counts.',
-        ),
+          body: 'The 5 days before ovulation. Sperm can survive 3–5 days, so timing now counts.'),
         const SizedBox(height: 10),
         _tipCard(
           color: const Color(0xFFFFB300),
           emoji: '🌙',
           title: 'Medium — Pre-fertile',
-          body: 'Slightly outside the core fertile window. Pregnancy is still possible.',
-        ),
+          body: 'Slightly outside the core fertile window. Pregnancy is still possible.'),
         const SizedBox(height: 10),
         _tipCard(
           color: const Color(0xFF9E9E9E),
           emoji: '📊',
           title: 'Low — Outside Window',
-          body: 'Lowest chance of conception, but cycles vary. Keep logging for better accuracy.',
-        ),
+          body: 'Lowest chance of conception, but cycles vary. Keep logging for better accuracy.'),
         const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: const Color(0xFFFFF3E0),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFFFCC80)),
-          ),
+            border: Border.all(color: const Color(0xFFFFCC80))),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -806,14 +687,9 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
               Expanded(
                 child: Text(
                   'These predictions are based on your logged cycles and average lengths. For personalised advice, always consult your healthcare provider.',
-                  style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF8B6914), height: 1.4),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
+                  style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF8B6914), height: 1.4))),
+            ])),
+      ]);
   }
 
   Widget _tipCard({required Color color, required String emoji, required String title, required String body}) {
@@ -823,16 +699,14 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: color.withValues(alpha: 0.25)),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 8, offset: const Offset(0, 3))],
-      ),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 8, offset: const Offset(0, 3))]),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(color: color.withValues(alpha: 0.12), shape: BoxShape.circle),
-            child: Text(emoji, style: const TextStyle(fontSize: 18)),
-          ),
+            child: Text(emoji, style: const TextStyle(fontSize: 18))),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -841,17 +715,12 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
                 Text(title, style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
                 const SizedBox(height: 3),
                 Text(body, style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFFA89B94), height: 1.4)),
-              ],
-            ),
-          ),
+              ])),
           Container(
             width: 4,
             height: 40,
-            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(4)),
-          ),
-        ],
-      ),
-    );
+            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(4))),
+        ]));
   }
 }
 
@@ -885,8 +754,7 @@ class _FertilityData {
     required this.gaugeColor,
     required this.labelColor,
     required this.gaugeValue,
-    this.cycleDay,
-  });
+    this.cycleDay});
 
   factory _FertilityData.fromPrediction(FertilityPrediction? pred) {
     if (pred == null) {
@@ -902,8 +770,7 @@ class _FertilityData {
         textColor: Color(0xFF616161),
         gaugeColor: Color(0xFFBDBDBD),
         labelColor: Colors.white,
-        gaugeValue: 0.05,
-      );
+        gaugeValue: 0.05);
     }
 
     final double dynamicGaugeValue = (pred.aiScore / 100.0).clamp(0.05, 1.0);
@@ -923,8 +790,7 @@ class _FertilityData {
           gaugeColor: const Color(0xFFFC5C82),
           labelColor: Colors.white,
           gaugeValue: dynamicGaugeValue,
-          cycleDay: pred.cycleDay,
-        );
+          cycleDay: pred.cycleDay);
       case FertilityStatus.high:
         return _FertilityData(
           label: 'High Fertility',
@@ -939,8 +805,7 @@ class _FertilityData {
           gaugeColor: const Color(0xFFFC7FAB),
           labelColor: Colors.white,
           gaugeValue: dynamicGaugeValue,
-          cycleDay: pred.cycleDay,
-        );
+          cycleDay: pred.cycleDay);
       case FertilityStatus.medium:
         return _FertilityData(
           label: 'Medium Fertility',
@@ -955,8 +820,7 @@ class _FertilityData {
           gaugeColor: const Color(0xFFFFB300),
           labelColor: const Color(0xFF8B6914),
           gaugeValue: dynamicGaugeValue,
-          cycleDay: pred.cycleDay,
-        );
+          cycleDay: pred.cycleDay);
       case FertilityStatus.loggedPeriod:
         return _FertilityData(
           label: 'Period Day',
@@ -971,8 +835,7 @@ class _FertilityData {
           gaugeColor: const Color(0xFFAB47BC),
           labelColor: Colors.white,
           gaugeValue: dynamicGaugeValue,
-          cycleDay: pred.cycleDay,
-        );
+          cycleDay: pred.cycleDay);
       case FertilityStatus.predictedPeriod:
         return _FertilityData(
           label: 'Expected Period',
@@ -987,8 +850,7 @@ class _FertilityData {
           gaugeColor: const Color(0xFFCE93D8),
           labelColor: const Color(0xFF7B1FA2),
           gaugeValue: dynamicGaugeValue,
-          cycleDay: pred.cycleDay,
-        );
+          cycleDay: pred.cycleDay);
       default:
         return _FertilityData(
           label: 'Low Fertility',
@@ -1003,8 +865,7 @@ class _FertilityData {
           gaugeColor: const Color(0xFFBDBDBD),
           labelColor: const Color(0xFF424242),
           gaugeValue: dynamicGaugeValue,
-          cycleDay: pred.cycleDay,
-        );
+          cycleDay: pred.cycleDay);
     }
   }
 }
@@ -1038,8 +899,7 @@ class _ArcGaugePainter extends CustomPainter {
       startAngle,
       sweepAngle,
       false,
-      trackPaint,
-    );
+      trackPaint);
 
     // Progress
     final progPaint = Paint()
@@ -1053,8 +913,7 @@ class _ArcGaugePainter extends CustomPainter {
       startAngle,
       sweepAngle * progress,
       false,
-      progPaint,
-    );
+      progPaint);
 
     // Thumb dot
     final thumbAngle = startAngle + sweepAngle * progress;

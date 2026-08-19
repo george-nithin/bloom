@@ -3,14 +3,16 @@ import '../../widgets/global_gradient_background.dart';
 import '../widgets/dotted_action_button.dart';
 import 'act_log_history.dart';
 import '../../state/bloom_state.dart';
+import '../../state/cycle_state.dart';
+import 'package:provider/provider.dart';
 
 class LogSuccessScreen extends StatelessWidget {
-  final BloomState state;
 
-  const LogSuccessScreen({Key? key, required this.state}) : super(key: key);
+  const LogSuccessScreen({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<CycleState>();
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: GlobalGradientBackground(
@@ -87,7 +89,7 @@ class LogSuccessScreen extends StatelessWidget {
                     Navigator.pushReplacement(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => LogHistoryScreen(state: state),
+                        builder: (_) => LogHistoryScreen(),
                       ),
                     );
                   },

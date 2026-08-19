@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../state/bloom_state.dart';
 import '../assessments/screens/assessment_intro_page.dart';
+import 'act_self_assessment.dart';
 import '../assessments/repository/pcos_assessment.dart';
 import '../assessments/repository/pcod_assessment.dart';
 import '../assessments/repository/endometriosis_assessment.dart';
@@ -19,11 +20,11 @@ import '../../widgets/ad_banner_widget.dart';
 import '../../widgets/ad_video_button_widget.dart';
 import 'package:shimmer/shimmer.dart';
 import 'act_category_grid.dart';
+import 'package:provider/provider.dart';
 
 class InsightsTab extends StatefulWidget {
-  final BloomState state;
 
-  const InsightsTab({Key? key, required this.state}) : super(key: key);
+  const InsightsTab({Key? key}) : super(key: key);
 
   @override
   State<InsightsTab> createState() => _InsightsTabState();
@@ -50,7 +51,7 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
 
   /// Determine which content phase this user is in.
   String _getUserPhase() {
-    final s = widget.state;
+    final s = context.read<BloomState>();
     if (s.isPregnant) return 'pregnancy';
     if (s.isPostpartum) return 'postpartum';
     return 'menstrual';
@@ -241,15 +242,13 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
         if (photoByCategory.containsKey(catId)) {
           photoSections.add({
             'title': catTitle,
-            'items': photoByCategory[catId]!,
-          });
+            'items': photoByCategory[catId]!});
         }
         if (articleByCategory.containsKey(catId)) {
           articleSections.add({
             'title': catTitle,
             'subtitle': cat['subtitle']?.toString() ?? '',
-            'items': articleByCategory[catId]!,
-          });
+            'items': articleByCategory[catId]!});
         }
       }
 
@@ -258,16 +257,14 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
           photoByCategory['uncategorised']!.isNotEmpty) {
         photoSections.add({
           'title': 'Explore',
-          'items': photoByCategory['uncategorised']!,
-        });
+          'items': photoByCategory['uncategorised']!});
       }
       if (articleByCategory.containsKey('uncategorised') &&
           articleByCategory['uncategorised']!.isNotEmpty) {
         articleSections.add({
           'title': 'Articles',
           'subtitle': '',
-          'items': articleByCategory['uncategorised']!,
-        });
+          'items': articleByCategory['uncategorised']!});
       }
 
       // Parse doctor Q&As
@@ -413,6 +410,7 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     super.build(context);
     
     if (_loading) {
@@ -542,8 +540,7 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
                     const [Color(0xFFFC5C82), Color(0xFFFF7E98)],
                     {
                       'featured_image':
-                          'https://images.unsplash.com/photo-1555252333-9f8e92e65df9?q=80&w=1400&auto=format&fit=crop',
-                    },
+                          'https://images.unsplash.com/photo-1555252333-9f8e92e65df9?q=80&w=1400&auto=format&fit=crop'},
                     featuredImage:
                         'https://images.unsplash.com/photo-1555252333-9f8e92e65df9?q=80&w=1400&auto=format&fit=crop',
                   ),
@@ -553,8 +550,7 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
                     const [Color(0xFFFF7E98), Color(0xFFB07FD4)],
                     {
                       'featured_image':
-                          'https://images.unsplash.com/photo-1519689680058-324335c77eba?q=80&w=1400&auto=format&fit=crop',
-                    },
+                          'https://images.unsplash.com/photo-1519689680058-324335c77eba?q=80&w=1400&auto=format&fit=crop'},
                     featuredImage:
                         'https://images.unsplash.com/photo-1519689680058-324335c77eba?q=80&w=1400&auto=format&fit=crop',
                   ),
@@ -564,8 +560,7 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
                     const [Color(0xFFB07FD4), Color(0xFFFC5C82)],
                     {
                       'featured_image':
-                          'https://images.unsplash.com/photo-1531983412531-1f49a365ffed?q=80&w=1400&auto=format&fit=crop',
-                    },
+                          'https://images.unsplash.com/photo-1531983412531-1f49a365ffed?q=80&w=1400&auto=format&fit=crop'},
                     featuredImage:
                         'https://images.unsplash.com/photo-1531983412531-1f49a365ffed?q=80&w=1400&auto=format&fit=crop',
                   ),
@@ -598,8 +593,7 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
                       const Color(0xFFFC5C82),
                       {
                         'featured_image':
-                            'https://images.unsplash.com/photo-1507103011901-e954d6ec09c5?q=80&w=1400&auto=format&fit=crop',
-                      },
+                            'https://images.unsplash.com/photo-1507103011901-e954d6ec09c5?q=80&w=1400&auto=format&fit=crop'},
                     ),
                     _ArticleData(
                       "Managing Cramps & Pain",
@@ -608,8 +602,7 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
                       const Color(0xFFFC5C82),
                       {
                         'featured_image':
-                            'https://images.unsplash.com/photo-1581056771107-24ca5f033842?q=80&w=1400&auto=format&fit=crop',
-                      },
+                            'https://images.unsplash.com/photo-1581056771107-24ca5f033842?q=80&w=1400&auto=format&fit=crop'},
                     ),
                   ],
                 ),
@@ -625,8 +618,7 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
                       const Color(0xFFFFA751),
                       {
                         'featured_image':
-                            'https://images.unsplash.com/photo-1520052309831-7db95f7c3dc9?q=80&w=1400&auto=format&fit=crop',
-                      },
+                            'https://images.unsplash.com/photo-1520052309831-7db95f7c3dc9?q=80&w=1400&auto=format&fit=crop'},
                     ),
                     _ArticleData(
                       "Essential Nutrition",
@@ -635,8 +627,7 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
                       const Color(0xFFFFA751),
                       {
                         'featured_image':
-                            'https://images.unsplash.com/photo-1490645935967-10de6ba17061?q=80&w=1400&auto=format&fit=crop',
-                      },
+                            'https://images.unsplash.com/photo-1490645935967-10de6ba17061?q=80&w=1400&auto=format&fit=crop'},
                     ),
                   ],
                 ),
@@ -671,7 +662,7 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) => LabReportAnalyzerScreen(state: widget.state),
+            builder: (_) => LabReportAnalyzerScreen(),
           ),
         );
       },
@@ -756,134 +747,143 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
     );
   }
 
-  Widget _buildAssessmentSection(BuildContext context) {
-    final tests = [
-      _AssessmentData(
-        title: "PCOD Assessment",
-        subtitle: "Evaluate symptoms of Polycystic Ovarian Disease",
-        icon: Icons.shield_moon_rounded,
-        accent: const Color(0xFF64B5F6),
-        onTap: (ctx) => Navigator.push(
-          ctx,
-          MaterialPageRoute(
-            builder: (_) => AssessmentIntroPage(
-              config: pcodAssessmentConfig,
-              state: widget.state,
-            ),
-          ),
-        ),
-      ),
-      _AssessmentData(
-        title: "PCOS Assessment",
-        subtitle: "Evaluate symptoms of Polycystic Ovary Syndrome",
-        icon: Icons.shield_moon_rounded,
-        accent: const Color(0xFF9575CD),
-        lastResult: "Moderate risk",
-        lastTaken: DateTime.now().subtract(const Duration(days: 18)),
-        onTap: (ctx) => Navigator.push(
-          ctx,
-          MaterialPageRoute(
-            builder: (_) => AssessmentIntroPage(
-              config: pcosAssessmentConfig,
-              state: widget.state,
-            ),
-          ),
-        ),
-      ),
-      _AssessmentData(
-        title: "Endometriosis Assessment",
-        subtitle: "Check symptoms associated with Endometriosis",
-        icon: Icons.shield_rounded,
-        accent: const Color(0xFFFC5C82),
-        onTap: (ctx) => Navigator.push(
-          ctx,
-          MaterialPageRoute(
-            builder: (_) => AssessmentIntroPage(
-              config: endometriosisAssessmentConfig,
-              state: widget.state,
-            ),
-          ),
-        ),
-      ),
-      _AssessmentData(
-        title: "PMDD Assessment",
-        subtitle: "Evaluate signs of Premenstrual Dysphoric Disorder",
-        icon: Icons.shield_outlined,
-        accent: const Color(0xFFFFA751),
-        lastResult: "Low risk",
-        lastTaken: DateTime.now().subtract(const Duration(days: 4)),
-        onTap: (ctx) => Navigator.push(
-          ctx,
-          MaterialPageRoute(
-            builder: (_) => AssessmentIntroPage(
-              config: pmddAssessmentConfig,
-              state: widget.state,
-            ),
-          ),
-        ),
-      ),
-    ];
-
+    Widget _buildAssessmentSection(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // ── Featured banner (matches "Irregular cycle?" design) ──
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+          child: GestureDetector(
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => ActSelfAssessment(),
+              ),
+            ),
+            child: Container(
+              height: 148,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(22),
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF4DBDB5), Color(0xFF6FD3C4)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF4DBDB5).withOpacity(0.32),
+                    blurRadius: 18,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Stack(
                 children: [
-                  Text(
-                    "Clinical Self-Assessments",
-                    style: GoogleFonts.inter(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF2D1B14),
+                  // Decorative circles
+                  Positioned(
+                    left: -18,
+                    top: -18,
+                    child: Container(
+                      width: 100,
+                      height: 100,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.08),
+                        shape: BoxShape.circle,
+                      ),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFF0F5),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      "🔥 HOT TOPIC",
-                      style: GoogleFonts.inter(
-                        fontSize: 9,
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFFFC5C82),
+                  Positioned(
+                    left: 10,
+                    bottom: -28,
+                    child: Container(
+                      width: 80,
+                      height: 80,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.06),
+                        shape: BoxShape.circle,
                       ),
+                    ),
+                  ),
+                  // Clipboard icon on the right
+                  Positioned(
+                    right: 18,
+                    top: 0,
+                    bottom: 0,
+                    child: Center(
+                      child: Container(
+                        width: 70,
+                        height: 70,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.18),
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: const Icon(
+                          Icons.assignment_rounded,
+                          color: Colors.white,
+                          size: 36,
+                        ),
+                      ),
+                    ),
+                  ),
+                  // Text content
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 18, 100, 18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          "Irregular cycle?",
+                          style: GoogleFonts.inter(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                            height: 1.1,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          "Up to 70% of women with PCOS may not realize they have it",
+                          style: GoogleFonts.inter(
+                            fontSize: 11,
+                            color: Colors.white.withOpacity(0.88),
+                            height: 1.4,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.1),
+                                blurRadius: 8,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: Text(
+                            "Start test",
+                            style: GoogleFonts.inter(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF2D9E96),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
-              Text(
-                "Take a deep dive into your symptoms securely",
-                style: GoogleFonts.inter(
-                  fontSize: 13,
-                  color: const Color(0xFFA89B94),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        SizedBox(
-          height: 285,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 16.0),
-            clipBehavior: Clip.none,
-            itemCount: tests.length,
-            itemBuilder: (ctx, i) => _AssessmentCard(data: tests[i]),
+            ),
           ),
         ),
       ],
@@ -1308,26 +1308,23 @@ class _PhasePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final Map<String, Map<String, dynamic>> phaseConfig = {
       'pregnancy': {
         'label': 'Pregnancy Phase',
         'emoji': '🤰',
         'color': const Color(0xFFFFA751),
-        'bg': const Color(0xFFFFF3E4),
-      },
+        'bg': const Color(0xFFFFF3E4)},
       'postpartum': {
         'label': 'Postpartum Phase',
         'emoji': '👶',
         'color': const Color(0xFF6BCB9B),
-        'bg': const Color(0xFFE8F8F0),
-      },
+        'bg': const Color(0xFFE8F8F0)},
       'menstrual': {
         'label': 'Menstrual Phase',
         'emoji': '🩸',
         'color': const Color(0xFFFC5C82),
-        'bg': const Color(0xFFFFEAF0),
-      },
-    };
+        'bg': const Color(0xFFFFEAF0)}};
     final config = phaseConfig[phase] ?? phaseConfig['menstrual']!;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -1364,6 +1361,7 @@ class _AestheticSearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       height: 52,
       decoration: BoxDecoration(
@@ -1461,8 +1459,7 @@ class _CommunityInsight {
     required this.views,
     required this.tags,
     required this.gradient,
-    this.liked = false,
-  });
+    this.liked = false});
 }
 
 List<_CommunityInsight> _seedInsights() => [
@@ -1609,6 +1606,7 @@ class _SwipeableInsightStackState extends State<_SwipeableInsightStack>
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final visible = _stack.take(3).toList();
 
     return LayoutBuilder(
@@ -1719,8 +1717,7 @@ class _SwipeableInsightStackState extends State<_SwipeableInsightStack>
     required double scale,
     required double rotation,
     required double opacity,
-    required Widget child,
-  }) {
+    required Widget child}) {
     final matrix = Matrix4.identity()
       ..translate(dx, dy)
       ..rotateZ(rotation)
@@ -1745,8 +1742,7 @@ class _InsightCard extends StatefulWidget {
     Key? key,
     required this.data,
     required this.width,
-    required this.interactive,
-  }) : super(key: key);
+    required this.interactive}) : super(key: key);
 
   @override
   State<_InsightCard> createState() => _InsightCardState();
@@ -1755,6 +1751,7 @@ class _InsightCard extends StatefulWidget {
 class _InsightCardState extends State<_InsightCard> {
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final d = widget.data;
     return Container(
       width: widget.width,
@@ -1908,6 +1905,7 @@ class _StickyAdBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       padding: EdgeInsets.fromLTRB(
         16,
@@ -1950,8 +1948,7 @@ class _AssessmentData {
     required this.accent,
     required this.onTap,
     this.lastResult,
-    this.lastTaken,
-  });
+    this.lastTaken});
 }
 
 class _AssessmentCard extends StatelessWidget {
@@ -1968,6 +1965,7 @@ class _AssessmentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final taken = data.lastTaken != null;
     return Container(
       width: 240,
@@ -2181,8 +2179,7 @@ class _PhotoCardData {
     this.icon,
     this.gradient,
     this.rawData, {
-    this.featuredImage,
-  });
+    this.featuredImage});
 }
 
 // ------------------------------------------------------------------
@@ -2224,6 +2221,7 @@ class _DoctorQnaCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(

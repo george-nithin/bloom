@@ -1,19 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../state/bloom_state.dart';
+import 'package:provider/provider.dart';
 
 class PostpartumHeroHeader extends StatelessWidget {
-  final BloomState state;
   final VoidCallback onTap;
 
   const PostpartumHeroHeader({
     super.key,
-    required this.state,
-    required this.onTap,
-  });
+    required this.onTap});
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Padding(
       padding: EdgeInsets.only(
         top: MediaQuery.of(context).padding.top + 2,

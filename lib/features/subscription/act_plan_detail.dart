@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import '../../models/subscription_plan.dart';
 import '../../state/bloom_state.dart';
 import 'act_my_subscription.dart';
+import 'package:provider/provider.dart';
 
 class PlanDetailScreen extends StatefulWidget {
   final BloomPlan plan;
-  final BloomState state;
 
-  const PlanDetailScreen({Key? key, required this.plan, required this.state}) : super(key: key);
+  const PlanDetailScreen({Key? key, required this.plan}) : super(key: key);
 
   @override
   State<PlanDetailScreen> createState() => _PlanDetailScreenState();
@@ -37,20 +37,21 @@ class _PlanDetailScreenState extends State<PlanDetailScreen> with SingleTickerPr
   Future<void> _onSubscribe() async {
     setState(() => _isLoading = true);
     await Future.delayed(const Duration(milliseconds: 1200)); // Simulate payment
-    await widget.state.purchasePlan(widget.plan.tier, isYearly: _isYearly);
+    await context.read<BloomState>().purchasePlan(widget.plan.tier, isYearly: _isYearly);
     if (!mounted) return;
     setState(() => _isLoading = false);
     Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(builder: (_) => MySubscriptionScreen(state: widget.state, showCelebration: true)),
+      MaterialPageRoute(builder: (_) => MySubscriptionScreen(showCelebration: true)),
       (route) => route.isFirst,
     );
   }
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final plan = widget.plan;
-    final isCurrent = widget.state.currentTier == plan.tier;
+    final isCurrent = context.read<BloomState>().currentTier == plan.tier;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F0FF),
@@ -280,11 +281,11 @@ class _BillingOption extends StatelessWidget {
     required this.isSelected,
     required this.plan,
     this.badge,
-    required this.onTap,
-  });
+    required this.onTap});
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Expanded(
       child: GestureDetector(
         onTap: onTap,

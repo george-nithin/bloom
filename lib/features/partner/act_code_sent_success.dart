@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import '../../state/bloom_state.dart';
+import 'package:provider/provider.dart';
 
 /// Shown after user taps "Send my code" — waiting for partner to accept
 class CodeSentSuccessScreen extends StatelessWidget {
-  final BloomState state;
-  const CodeSentSuccessScreen({Key? key, required this.state}) : super(key: key);
+  const CodeSentSuccessScreen({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Scaffold(
       backgroundColor: Colors.white,
       body: Stack(

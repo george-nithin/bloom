@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import '../../models/yoga_models.dart';
-
+import '../../models/exercise_model.dart';
 import 'act_workout_session_player.dart';
 import '../../state/bloom_state.dart';
+import '../../state/yoga_state.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 
 class WorkoutHistoryScreen extends StatefulWidget {
-  final BloomState state;
-  const WorkoutHistoryScreen({Key? key, required this.state}) : super(key: key);
+  const WorkoutHistoryScreen({Key? key}) : super(key: key);
 
   @override
   State<WorkoutHistoryScreen> createState() => _WorkoutHistoryScreenState();
@@ -18,6 +19,7 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<YogaState>();
     return Scaffold(
       backgroundColor: const Color(0xFFFAF8F5),
       appBar: AppBar(
@@ -49,7 +51,7 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
   }
 
   Widget _buildListView() {
-    final history = widget.state.yogaHistory;
+    final history = context.read<BloomState>().yogaHistory;
 
     if (history.isEmpty) {
       return const Center(child: Text("No history available."));
@@ -61,10 +63,11 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
       itemCount: history.length,
       itemBuilder: (context, i) {
         final record = history[i];
-        final session = widget.state.yogaSessions.cast<YogaSession?>().firstWhere((s) => s?.id == record.sessionId, orElse: () => null);
+        final session = context.read<BloomState>().exercises.cast<Exercise?>().firstWhere((s) => s?.id == record.sessionId, orElse: () => null);
         if (session == null) return const SizedBox.shrink();
 
         final date = DateFormat('MMM d, h:mm a').format(record.completedAt);
+        final int durationMinutes = session.durationOptionsSeconds.isNotEmpty ? session.durationOptionsSeconds.first ~/ 60 : 0;
         final mood = '😊'; // Default mood for now
 
         return Padding(
@@ -100,8 +103,9 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Center(
-                          child: Text(session.mediaUrl?.isNotEmpty == true ? session.mediaUrl! : "🧘",
-                              style: const TextStyle(fontSize: 32))),
+                          child: (session.imageUrl.isNotEmpty || session.thumbnailUrl.isNotEmpty) 
+                              ? Image.network(session.imageUrl.isNotEmpty ? session.imageUrl : session.thumbnailUrl, width: 60, height: 60, fit: BoxFit.cover, errorBuilder: (_,__,___) => const Text("🧘", style: TextStyle(fontSize: 32)))
+                              : const Text("🧘", style: TextStyle(fontSize: 32))),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -160,18 +164,23 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => WorkoutSessionPlayerScreen(
-                              workout: YogaWorkout(
-                                id: session.id,
-                                title: session.name,
-                                durationMinutes: session.timer,
-                                difficulty: "Intermediate",
-                                calories: record.caloriesBurned,
-                                equipment: "Yoga Mat",
-                                illustration: session.mediaUrl ?? "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=600&auto=format&fit=crop",
-                                exercises: [],
-                              ),
-                            ),
+                            builder: (context) {
+                              final int durationMinutes = session.durationOptionsSeconds.isNotEmpty ? session.durationOptionsSeconds.first ~/ 60 : 0;
+                              final hasImage = session.imageUrl.isNotEmpty || session.thumbnailUrl.isNotEmpty;
+                              final displayImage = session.imageUrl.isNotEmpty ? session.imageUrl : session.thumbnailUrl;
+                              return WorkoutSessionPlayerScreen(
+                                workout: YogaWorkout(
+                                  id: session.id,
+                                  title: session.name,
+                                  durationMinutes: durationMinutes,
+                                  difficulty: session.difficulty.isNotEmpty ? session.difficulty : "Intermediate",
+                                  calories: record.caloriesBurned,
+                                  equipment: session.equipmentRequired ? session.equipment.join(", ") : "Yoga Mat",
+                                  illustration: hasImage ? displayImage : "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=600&auto=format&fit=crop",
+                                  exercises: [],
+                                ),
+                              );
+                            },
                           ),
                         );
                       },

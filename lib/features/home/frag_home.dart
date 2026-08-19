@@ -18,12 +18,16 @@ import 'components/pregnancy_home_section.dart';
 import 'components/postpartum_hero_header.dart';
 import 'components/cycle_phases_row.dart';
 import 'components/partner_status_widget.dart';
+import '../cycle/act_conception_prep.dart';
+import '../cycle/act_conception_tips.dart';
 import 'sessions/postpartum_session_card.dart';
 import 'sessions/daily_check_in.dart';
 import 'package:bloom/features/widgets/yoga_widget.dart';
 import '../../intelligence/health_intelligence_service.dart';
 import '../../intelligence/models/health_data_snapshot.dart';
 import '../cycle/act_fertility_chances.dart';
+import 'package:provider/provider.dart';
+
 const List<String> _monthAbbr = [
   'Jan',
   'Feb',
@@ -42,14 +46,14 @@ const List<String> _monthAbbr = [
 String _fmtDate(DateTime d) => '${d.day} ${_monthAbbr[d.month - 1]}';
 
 class HomeTab extends StatelessWidget {
-  final BloomState state;
   final Function(int) onTabSelect;
 
-  const HomeTab({Key? key, required this.state, required this.onTabSelect})
+  const HomeTab({Key? key, required this.onTabSelect})
     : super(key: key);
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     Cycle? activePeriod;
     final todayDateStr = DateTime.now().toIso8601String().split('T')[0];
     for (var p in state.cycles) {
@@ -62,20 +66,32 @@ class HomeTab extends StatelessWidget {
     }
 
     final ci = FertilityUtils.predictForDate(
-      date: DateTime.now(),
-      state: state,
-    );
+        date: DateTime.now(),
+        state: state,
+      );
 
     final snapshot = HealthDataSnapshot.fromBloomState(state);
-    final intelligenceService = HealthIntelligenceService.fromSnapshot(snapshot);
+    final intelligenceService = HealthIntelligenceService.fromSnapshot(
+      snapshot,
+    );
 
     // ── Shared cycle-date math, used by both the hero header and the
     // phase cards below, so both reflect the exact same phase windows. ──
-    final DateTime cycleStart = activePeriod != null
-        ? DateTime.parse(activePeriod.startDate)
-        : (state.cycles.isEmpty
-              ? DateTime.now()
-              : DateTime.parse(state.cycles.first.startDate));
+    DateTime cycleStart;
+    if (activePeriod != null) {
+      cycleStart = DateTime.parse(activePeriod.startDate);
+    } else if (state.cycles.isEmpty) {
+      cycleStart = DateTime.now();
+    } else {
+      final lastRealStart = DateTime.parse(state.cycles.first.startDate);
+      final daysSince = DateTime.now().difference(lastRealStart).inDays;
+      final len = state.cyLen > 0 ? state.cyLen : 28;
+      if (daysSince >= len) {
+        cycleStart = lastRealStart.add(Duration(days: (daysSince ~/ len) * len));
+      } else {
+        cycleStart = lastRealStart;
+      }
+    }
 
     final menstruationStart = cycleStart;
     final menstruationEnd = cycleStart.add(Duration(days: state.pLen - 1));
@@ -226,17 +242,15 @@ class HomeTab extends StatelessWidget {
         children: [
           // ── Top Session: Mode-specific hero header ──
           if (state.isPregnant) ...[
-            PregnancyHomeSection(state: state),
+            PregnancyHomeSection(),
           ] else if (state.isPostpartum) ...[
             PostpartumHeroHeader(
-              state: state,
               onTap: () {
                 AnalyticsService.logEvent(eventType: 'open_postpartum_hub');
                 Navigator.push(
                   context,
                   MaterialPageRoute(
                     builder: (context) => PostpartumHubScreen(
-                      state: state,
                       onTabSelect: onTabSelect,
                     ),
                   ),
@@ -256,7 +270,6 @@ class HomeTab extends StatelessWidget {
               onPhaseTap: () {
                 _navigateWithIntro(
                   CycleInsightsScreen(
-                    state: state,
                     dayNumber: cycleDayNumber,
                     phase: phaseLabel,
                     phaseDateRange: phaseDateRange,
@@ -269,8 +282,7 @@ class HomeTab extends StatelessWidget {
                 );
               },
             ),
-
-
+            SizedBox(height: 24),
             // Cycle Phases section (only shown in cycle tracking mode)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -288,7 +300,6 @@ class HomeTab extends StatelessWidget {
 
             // Horizontal Phase Cards
             CyclePhasesRow(
-              state: state,
               today: today,
               cycleStart: cycleStart,
               menstruationStart: menstruationStart,
@@ -380,7 +391,7 @@ class HomeTab extends StatelessWidget {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => MoodCheckinScreen(state: state),
+                          builder: (context) => MoodCheckinScreen(),
                         ),
                       );
                     },
@@ -402,7 +413,6 @@ class HomeTab extends StatelessWidget {
                                 context,
                                 MaterialPageRoute(
                                   builder: (context) => PostpartumHubScreen(
-                                    state: state,
                                     onTabSelect: onTabSelect,
                                   ),
                                 ),
@@ -420,7 +430,7 @@ class HomeTab extends StatelessWidget {
                               context,
                               MaterialPageRoute(
                                 builder: (context) =>
-                                    YogaHomeScreen(state: state),
+                                    YogaHomeScreen(),
                               ),
                             );
                           },
@@ -438,8 +448,22 @@ class HomeTab extends StatelessWidget {
           // Partner sharing status card
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: PartnerStatusWidget(state: state),
+            child: PartnerStatusWidget(),
           ),
+
+          // ── Trying-to-Conceive guide cards (cycle mode only) ──────────
+          if (state.tryingToConceive && !state.isPregnant && !state.isPostpartum) ...[
+            const SizedBox(height: 20),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: ConceptionReadyCard(),
+            ),
+            const SizedBox(height: 14),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: ConceptionTipsCard(),
+            ),
+          ],
 
           const SizedBox(height: 30),
 
@@ -462,7 +486,7 @@ class HomeTab extends StatelessWidget {
                     onPressed: () => Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => ArticleListScreen(state: state),
+                        builder: (_) => ArticleListScreen(),
                       ),
                     ),
                     child: Text(
@@ -807,8 +831,6 @@ Widget _articleCardPlaceholder() {
 
 // A simple plush-toy-style blob mascot built from primitives, echoing the
 // squishy character illustration in the reference design.
-
-
 
 // ─────────────────────────────────────────────────────────────────
 // DAILY CARDIO CARD — placeholder UI, no real workout data model yet.

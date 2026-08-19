@@ -3,15 +3,17 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../state/bloom_state.dart';
 import '../../../models/partner_model.dart';
 import 'partner_nickname_screen.dart';
+import 'package:provider/provider.dart';
+import '../../../state/partner_state.dart';
 
 class PartnerProfileSettings extends StatelessWidget {
-  final BloomState state;
-  const PartnerProfileSettings({Key? key, required this.state}) : super(key: key);
+  const PartnerProfileSettings({Key? key}) : super(key: key);
 
   static const _kPurple = Color(0xFF7C3AED);
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final partner = state.partner;
     final myName = state.name.isEmpty ? 'You' : state.name;
 
@@ -84,7 +86,7 @@ class PartnerProfileSettings extends StatelessWidget {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => PartnerNicknameScreen(state: state),
+                            builder: (_) => PartnerNicknameScreen(),
                           ),
                         );
                       },
@@ -125,10 +127,10 @@ class PartnerProfileSettings extends StatelessWidget {
   void _confirmDisconnect(BuildContext context) {
     showDialog(context: context, builder: (_) => AlertDialog(
       title: Text('Disconnect?', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
-      content: Text('You and ${state.partner.partnerName ?? 'your partner'} will both be disconnected. You can reconnect with a new code later.', style: GoogleFonts.plusJakartaSans()),
+      content: Text('You and ${context.read<BloomState>().partner.partnerName ?? 'your partner'} will both be disconnected. You can reconnect with a new code later.', style: GoogleFonts.plusJakartaSans()),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text('Cancel', style: GoogleFonts.plusJakartaSans(color: Colors.grey))),
-        TextButton(onPressed: () async { await state.disconnectPartner(); if (context.mounted) Navigator.pop(context); }, child: Text('Disconnect', style: GoogleFonts.plusJakartaSans(color: Colors.orange, fontWeight: FontWeight.w700))),
+        TextButton(onPressed: () async { await context.read<PartnerState>().disconnectPartner(); if (context.mounted) Navigator.pop(context); }, child: Text('Disconnect', style: GoogleFonts.plusJakartaSans(color: Colors.orange, fontWeight: FontWeight.w700))),
       ],
     ));
   }
@@ -139,7 +141,7 @@ class PartnerProfileSettings extends StatelessWidget {
       content: Text('You will be returned to the login screen.', style: GoogleFonts.plusJakartaSans()),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text('Cancel', style: GoogleFonts.plusJakartaSans(color: Colors.grey))),
-        TextButton(onPressed: () async { Navigator.pop(context); await state.signOut(); }, child: Text('Log out', style: GoogleFonts.plusJakartaSans(color: const Color(0xFFEF4444), fontWeight: FontWeight.w700))),
+        TextButton(onPressed: () async { Navigator.pop(context); await context.read<BloomState>().signOut(); }, child: Text('Log out', style: GoogleFonts.plusJakartaSans(color: const Color(0xFFEF4444), fontWeight: FontWeight.w700))),
       ],
     ));
   }
@@ -151,6 +153,7 @@ class _PermissionList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final items = [
       ('Cycle & Phase', privacy.showCyclePhase, '📅'),
       ('Mood', privacy.showMoment, '😊'),
@@ -189,6 +192,7 @@ class _Section extends StatelessWidget {
   const _Section({required this.children});
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 16, offset: const Offset(0, 6))]),
       child: Column(
@@ -212,6 +216,7 @@ class _SettingsTile extends StatelessWidget {
   const _SettingsTile({required this.icon, required this.label, this.color, this.onTap});
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final c = color ?? const Color(0xFF374151);
     return ListTile(
       leading: Icon(icon, color: c, size: 22),
@@ -228,6 +233,7 @@ class _InfoSheet extends StatelessWidget {
   const _InfoSheet({required this.title, required this.content});
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       padding: EdgeInsets.fromLTRB(24, 12, 24, MediaQuery.of(context).viewInsets.bottom + 32),
       decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(28))),

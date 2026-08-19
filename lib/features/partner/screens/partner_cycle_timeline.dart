@@ -3,10 +3,10 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../state/bloom_state.dart';
 import '../../../models/partner_model.dart';
+import 'package:provider/provider.dart';
 
 class PartnerCycleTimeline extends StatefulWidget {
-  final BloomState state;
-  const PartnerCycleTimeline({Key? key, required this.state}) : super(key: key);
+  const PartnerCycleTimeline({Key? key}) : super(key: key);
   @override
   State<PartnerCycleTimeline> createState() => _PartnerCycleTimelineState();
 }
@@ -21,8 +21,8 @@ class _PartnerCycleTimelineState extends State<PartnerCycleTimeline> {
     _focusMonth = DateTime(DateTime.now().year, DateTime.now().month);
   }
 
-  PartnerData? get _data => widget.state.partner.partnerData;
-  String get _name => widget.state.partner.partnerName ?? 'her';
+  PartnerData? get _data => context.read<BloomState>().partner.partnerData;
+  String get _name => context.read<BloomState>().partner.partnerName ?? 'her';
 
   // Derive cycle info from partner data
   DateTime? get _lastPeriodStart {
@@ -54,6 +54,7 @@ class _PartnerCycleTimelineState extends State<PartnerCycleTimeline> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final daysInMonth = DateUtils.getDaysInMonth(_focusMonth.year, _focusMonth.month);
     final firstWeekday = DateTime(_focusMonth.year, _focusMonth.month, 1).weekday % 7;
 
@@ -179,6 +180,7 @@ class _LegendDot extends StatelessWidget {
   const _LegendDot({required this.color, required this.label});
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Row(mainAxisSize: MainAxisSize.min, children: [
       Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
       const SizedBox(width: 5),
@@ -204,6 +206,7 @@ class _PhaseInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 16, offset: const Offset(0, 6))]),
@@ -234,6 +237,7 @@ class _CycleTimeline28 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 16, offset: const Offset(0, 6))]),

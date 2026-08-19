@@ -1,4 +1,4 @@
-
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -8,10 +8,10 @@ import '../../pregnancy/act_week_detail.dart';
 import '../../cycle/act_daily_health_log.dart';
 import '../../doctors/act_doctor_list.dart';
 import '../../../services/analytics_service.dart';
+import 'package:provider/provider.dart';
 
 class PregnancyHomeSection extends StatefulWidget {
-  final BloomState state;
-  const PregnancyHomeSection({Key? key, required this.state}) : super(key: key);
+  const PregnancyHomeSection({Key? key}) : super(key: key);
 
   @override
   State<PregnancyHomeSection> createState() => _PregnancyHomeSectionState();
@@ -26,55 +26,65 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
     super.initState();
     _displayedMonth = DateTime(_selectedDate.year, _selectedDate.month);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      widget.state.fetchPregnancyDataFromSupabase();
+      context.read<BloomState>().fetchPregnancyDataFromSupabase();
     });
   }
 
   int _calculatePregnancyWeek() {
-    if (widget.state.pregnancyStartDate == null) return 0;
+    if (context.read<BloomState>().pregnancyStartDate == null) return 0;
     final diff = _selectedDate
-        .difference(widget.state.pregnancyStartDate!)
+        .difference(context.read<BloomState>().pregnancyStartDate!)
         .inDays;
     return diff >= 0 ? (diff ~/ 7) : 0;
   }
 
   int _calculatePregnancyDay() {
-    if (widget.state.pregnancyStartDate == null) return 0;
+    if (context.read<BloomState>().pregnancyStartDate == null) return 0;
     final diff = _selectedDate
-        .difference(widget.state.pregnancyStartDate!)
+        .difference(context.read<BloomState>().pregnancyStartDate!)
         .inDays;
     return diff >= 0 ? (diff % 7) : 0;
   }
 
   @override
   Widget build(BuildContext context) {
-    bool isPregnant = widget.state.isPregnant;
+      final state = context.watch<BloomState>();
+    bool isPregnant = context.read<BloomState>().isPregnant;
     if (!isPregnant) return const SizedBox.shrink();
     
     int week = _calculatePregnancyWeek();
     int day = _calculatePregnancyDay();
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(8, 8, 8, 24),
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            Color(0xFFFFC0CC),
-            Color(0xFFE8B8FF),
-            Color(0xFFFFF0F5),
-            Color(0xFFFFFFFF),
+            Color(0xFFF4A982), // warm terracotta
+            Color(0xFFF9C4A1), // soft apricot
+            Color(0xFFFDE8D0), // peach cream
+            Color(0xFFFFF5EE), // seashell white
           ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
         ),
       ),
-      child: Column(
+      child: Stack(
         children: [
-          _buildArcCalendar(isPregnant, week, day),
-          const SizedBox(height: 12),
-          _buildBabyGrowthInfo(week, day),
-          const SizedBox(height: 16),
-          _buildActionCards(context),
+          const Positioned.fill(
+            child: _FloatingParticles(),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 24),
+            child: Column(
+              children: [
+                _buildArcCalendar(isPregnant, week, day),
+                const SizedBox(height: 12),
+                _buildBabyGrowthInfo(week, day),
+                const SizedBox(height: 20),
+                _buildInsightsRow(context, week),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -93,13 +103,13 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(28),
         gradient: const LinearGradient(
-          colors: [Color(0xFFE8A0BF), Color(0xFFC77DBA), Color(0xFF9B59B6)],
+          colors: [Color(0xFFD4895A), Color(0xFFE8A87C), Color(0xFFF5C4A0)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFB56EB5).withOpacity(0.45),
+            color: const Color(0xFFD4895A).withOpacity(0.45),
             blurRadius: 24,
             offset: const Offset(0, 10),
           ),
@@ -173,7 +183,7 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
                               helpText: 'Select First Day of Last Period',
                             );
                             if (pickedDate != null) {
-                              await widget.state.updatePregnancyState(
+                              await context.read<BloomState>().updatePregnancyState(
                                 true,
                                 pickedDate,
                               );
@@ -186,7 +196,7 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
                               });
                             }
                           } else {
-                            await widget.state.updatePregnancyState(
+                            await context.read<BloomState>().updatePregnancyState(
                               false,
                               null,
                             );
@@ -254,29 +264,34 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
                   const SizedBox(height: 18),
                   Row(
                     children: [
-                      GestureDetector(
-                        onTap: () => _showMonthPicker(),
-                        child: Row(
-                          children: [
-                            Text(
-                              DateFormat('MMMM yyyy').format(_displayedMonth),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 22,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.5,
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () => _showMonthPicker(),
+                          child: Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  DateFormat('MMMM yyyy').format(_displayedMonth),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.5,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 4),
-                            Icon(
-                              Icons.keyboard_arrow_down_rounded,
-                              color: Colors.white.withValues(alpha: 0.85),
-                              size: 20,
-                            ),
-                          ],
+                              const SizedBox(width: 4),
+                              Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                color: Colors.white.withValues(alpha: 0.85),
+                                size: 20,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                      const Spacer(),
+                      const SizedBox(width: 8),
                       Text(
                         '${today.day}',
                         style: const TextStyle(
@@ -555,16 +570,17 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
           style: const TextStyle(
             fontSize: 28,
             fontWeight: FontWeight.w900,
-            color: Color(0xFF2D1B14),
+            color: Color(0xFF5C2E0A),
           ),
         ),
+        const SizedBox(height: 2),
         Text(
           stage.label.toUpperCase(),
           style: const TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.bold,
             letterSpacing: 1.5,
-            color: Color(0xFFFF7E98),
+            color: Color(0xFFB05A2A),
           ),
         ),
         const SizedBox(height: 16),
@@ -583,241 +599,298 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) => WeekDetailScreen(state: widget.state, week: week),
+            builder: (_) => WeekDetailScreen(week: week),
           ),
         );
       },
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 13),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFFFF7E98), Color(0xFFFF9950)],
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
+          color: Colors.white.withValues(alpha: 0.88),
+          borderRadius: BorderRadius.circular(30),
+          border: Border.all(
+            color: const Color(0xFFD4895A).withValues(alpha: 0.5),
+            width: 1.5,
           ),
-          borderRadius: BorderRadius.circular(24),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFFFF7E98).withValues(alpha: 0.35),
-              blurRadius: 10,
-              offset: const Offset(0, 5),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.auto_awesome, color: Colors.white, size: 18),
-            const SizedBox(width: 8),
-            const Text(
-              "View Baby Details",
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(width: 6),
-            const Icon(Icons.arrow_forward_ios, color: Colors.white, size: 12),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildActionCards(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: _IllustratedActionCard(
-              backgroundColor: const Color(0xFF3D7BF5),
-              icon: Icons.psychology_alt,
-              label: "Log symptoms",
-              labelColor: const Color(0xFFE85DA0),
-              onTap: () {
-                AnalyticsService.logEvent(eventType: 'open_symptom_log');
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) =>
-                        DailyHealthLogScreen(state: widget.state),
-                  ),
-                );
-              },
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: _AppointmentActionCard(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => DoctorListScreen(state: widget.state),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _IllustratedActionCard extends StatelessWidget {
-  final Color backgroundColor;
-  final IconData icon;
-  final String label;
-  final Color labelColor;
-  final VoidCallback onTap;
-
-  const _IllustratedActionCard({
-    required this.backgroundColor,
-    required this.icon,
-    required this.label,
-    required this.labelColor,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        height: 150,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
+              color: const Color(0xFFD4895A).withValues(alpha: 0.2),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
           ],
         ),
-        child: Column(
-          children: [
-            Expanded(
-              child: Container(
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: backgroundColor,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(20),
-                  ),
-                ),
-                child: Center(child: Icon(icon, color: Colors.white, size: 44)),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: labelColor,
-                ),
-              ),
-            ),
-          ],
+        child: Text(
+          'Details',
+          style: TextStyle(
+            color: const Color(0xFFB05A2A),
+            fontWeight: FontWeight.w700,
+            fontSize: 15,
+          ),
         ),
       ),
     );
   }
+
+  Widget _buildInsightsRow(BuildContext context, int week) {
+    final insightCards = [
+      _InsightCardData(
+        title: 'Log your\nsymptoms',
+        emoji: '➕',
+        bgColor: Colors.white,
+        accentColor: const Color(0xFFE85DA0),
+        isAction: true,
+        onTap: () {
+          AnalyticsService.logEvent(eventType: 'open_symptom_log');
+          Navigator.push(context,
+            MaterialPageRoute(builder: (_) => DailyHealthLogScreen()));
+        },
+      ),
+      _InsightCardData(
+        title: 'Set\nappointment',
+        emoji: '🏥',
+        bgColor: const Color(0xFFD0E4F0),
+        accentColor: const Color(0xFF2E6DA4),
+        isAction: false,
+        onTap: () => Navigator.push(context,
+          MaterialPageRoute(builder: (_) => DoctorListScreen())),
+      ),
+      _InsightCardData(
+        title: 'Your baby\nat $week weeks',
+        emoji: '👶',
+        bgColor: const Color(0xFFFDE8D0),
+        accentColor: const Color(0xFFD4895A),
+        isAction: false,
+        onTap: () => Navigator.push(context,
+          MaterialPageRoute(builder: (_) => WeekDetailScreen(week: week))),
+      ),
+      _InsightCardData(
+        title: 'Your body\nat $week weeks',
+        emoji: '🤰',
+        bgColor: const Color(0xFFEDD5C4),
+        accentColor: const Color(0xFF9B5A3A),
+        isAction: false,
+        onTap: () => Navigator.push(context,
+          MaterialPageRoute(builder: (_) => WeekDetailScreen(week: week))),
+      ),
+      _InsightCardData(
+        title: 'Nutrition\nthis week',
+        emoji: '🥗',
+        bgColor: const Color(0xFFD4EAD0),
+        accentColor: const Color(0xFF4A7C59),
+        isAction: false,
+        onTap: () => Navigator.push(context,
+          MaterialPageRoute(builder: (_) => WeekDetailScreen(week: week))),
+      ),
+      _InsightCardData(
+        title: 'Symptoms\nto watch',
+        emoji: '⚠️',
+        bgColor: const Color(0xFFFDE9D0),
+        accentColor: const Color(0xFFC0622D),
+        isAction: false,
+        onTap: () => Navigator.push(context,
+          MaterialPageRoute(builder: (_) => WeekDetailScreen(week: week))),
+      ),
+      _InsightCardData(
+        title: 'Baby\nmovements',
+        emoji: '🌀',
+        bgColor: const Color(0xFFECE0F5),
+        accentColor: const Color(0xFF7B3FAF),
+        isAction: false,
+        onTap: () => Navigator.push(context,
+          MaterialPageRoute(builder: (_) => WeekDetailScreen(week: week))),
+      ),
+      _InsightCardData(
+        title: 'Self care\nfor mom',
+        emoji: '🛁',
+        bgColor: const Color(0xFFFFE4E8),
+        accentColor: const Color(0xFFD44A6A),
+        isAction: false,
+        onTap: () => Navigator.push(context,
+          MaterialPageRoute(builder: (_) => WeekDetailScreen(week: week))),
+      ),
+      _InsightCardData(
+        title: 'Partner\ntips',
+        emoji: '💑',
+        bgColor: const Color(0xFFFFF3D0),
+        accentColor: const Color(0xFFC07A1A),
+        isAction: false,
+        onTap: () => Navigator.push(context,
+          MaterialPageRoute(builder: (_) => WeekDetailScreen(week: week))),
+      ),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: RichText(
+            text: TextSpan(
+              children: [
+                TextSpan(
+                  text: 'My daily insights',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: const Color(0xFF5C2E0A),
+                  ),
+                ),
+                TextSpan(
+                  text: '  ·  Today',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                    color: const Color(0xFFB07050),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 150, // Increased height to prevent overflow
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            itemCount: insightCards.length,
+            itemBuilder: (context, i) => _InsightCard(data: insightCards[i]),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
-class _AppointmentActionCard extends StatelessWidget {
+// ─── Insight Card Data Model ──────────────────────────────────────────────────
+
+class _InsightCardData {
+  final String title;
+  final String emoji;
+  final Color bgColor;
+  final Color accentColor;
+  final bool isAction;
   final VoidCallback onTap;
-  const _AppointmentActionCard({required this.onTap});
+
+  const _InsightCardData({
+    required this.title,
+    required this.emoji,
+    required this.bgColor,
+    required this.accentColor,
+    required this.isAction,
+    required this.onTap});
+}
+
+// ─── Insight Card Widget ──────────────────────────────────────────────────────
+
+class _InsightCard extends StatelessWidget {
+  final _InsightCardData data;
+  const _InsightCard({required this.data});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 150,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+      final state = context.watch<BloomState>();
+    return GestureDetector(
+      onTap: data.onTap,
+      child: Container(
+        width: 110,
+        margin: const EdgeInsets.only(right: 10),
+        decoration: BoxDecoration(
+          color: data.bgColor,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: data.isAction
+                ? const Color(0xFFE85DA0).withValues(alpha: 0.25)
+                : data.accentColor.withValues(alpha: 0.2),
+            width: 1.5,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.06),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: data.isAction
+            ? _buildActionContent()
+            : _buildInsightContent(),
+      ),
+    );
+  }
+
+  Widget _buildActionContent() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            data.title,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: const Color(0xFF1E1B2E),
+              height: 1.25,
+            ),
+          ),
+          const Spacer(),
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: const Color(0xFFE85DA0),
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFFE85DA0).withValues(alpha: 0.35),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: const Center(
+              child: Icon(Icons.add_rounded, color: Colors.white, size: 22),
+            ),
           ),
         ],
       ),
-      child: Stack(
-        fit: StackFit.expand,
+    );
+  }
+
+  Widget _buildInsightContent() {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Top color band with emoji
           Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Color(0xFFB8C6D8), Color(0xFFE8ECF1)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+            height: 72,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: data.bgColor,
             ),
-            child: const Center(
-              child: Icon(Icons.local_hospital, size: 46, color: Colors.white),
+            child: Center(
+              child: Text(data.emoji, style: const TextStyle(fontSize: 38)),
             ),
           ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
+          // Bottom label
+          Expanded(
             child: Container(
-              padding: const EdgeInsets.fromLTRB(12, 22, 12, 10),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    Colors.black.withValues(alpha: 0.0),
-                    Colors.black.withValues(alpha: 0.55),
-                  ],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
+              width: double.infinity,
+              color: data.bgColor,
+              padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+              child: Text(
+                data.title,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: data.accentColor,
+                  height: 1.25,
                 ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text(
-                    "Doctors\nAppointment",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                      height: 1.1,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  GestureDetector(
-                    onTap: onTap,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFE85DA0), Color(0xFFFF9950)],
-                        ),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: const Text(
-                        "Set appointment",
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
               ),
             ),
           ),
@@ -851,4 +924,94 @@ class _CurvedLinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+// ─── Floating Particles ───────────────────────────────────────────────────────
+
+class _FloatingParticles extends StatefulWidget {
+  const _FloatingParticles({Key? key}) : super(key: key);
+
+  @override
+  _FloatingParticlesState createState() => _FloatingParticlesState();
+}
+
+class _FloatingParticlesState extends State<_FloatingParticles>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 25),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        return CustomPaint(
+          painter: _ParticlePainter(_controller.value),
+        );
+      },
+    );
+  }
+}
+
+class _ParticlePainter extends CustomPainter {
+  final double progress;
+  _ParticlePainter(this.progress);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.25)
+      ..style = PaintingStyle.fill;
+
+    // Use a fixed random seed to keep particle starting positions consistent
+    final random = math.Random(42); 
+
+    for (int i = 0; i < 40; i++) {
+      // Starting positions (0 to 1)
+      final startX = random.nextDouble();
+      final startY = random.nextDouble();
+      
+      // Speed multipliers
+      final speedY = 0.5 + random.nextDouble() * 0.5;
+      
+      // Calculate current position (particles float upwards)
+      double currentY = startY - (progress * speedY);
+      
+      // Wrap around
+      currentY = currentY % 1.0;
+      if (currentY < 0) currentY += 1.0;
+
+      // Small horizontal drift based on sine wave
+      final drift = math.sin((progress * math.pi * 2) + i) * 0.05;
+      double currentX = startX + drift;
+      
+      final radius = 1.0 + random.nextDouble() * 2.5; // 1 to 3.5 px radius
+      
+      canvas.drawCircle(
+        Offset(currentX * size.width, currentY * size.height), 
+        radius, 
+        paint
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ParticlePainter oldDelegate) {
+    return oldDelegate.progress != progress;
+  }
 }

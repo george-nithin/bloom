@@ -6,11 +6,12 @@ import '../../models/partner_model.dart';
 import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
 import '../../widgets/bloom_dialog.dart';
+import 'package:provider/provider.dart';
+import '../../state/partner_state.dart';
 
 /// Dashboard shown to the MAIN USER (woman) once she is connected to a partner
 class PartnerDashboardScreen extends StatefulWidget {
-  final BloomState state;
-  const PartnerDashboardScreen({Key? key, required this.state}) : super(key: key);
+  const PartnerDashboardScreen({Key? key}) : super(key: key);
 
   @override
   State<PartnerDashboardScreen> createState() => _PartnerDashboardScreenState();
@@ -21,7 +22,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      widget.state.refreshPartnerData();
+      context.read<PartnerState>().refreshPartnerData();
     });
   }
 
@@ -32,12 +33,12 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
       iconColor: const Color(0xFFFF7E98),
       title: 'Disconnect partner?',
       description:
-          'You and ${widget.state.partner.partnerName ?? 'your partner'} will both be disconnected.',
+          'You and ${context.read<BloomState>().partner.partnerName ?? 'your partner'} will both be disconnected.',
       secondaryButtonLabel: 'Keep connected',
       onSecondaryPressed: () => Navigator.pop(context),
       primaryButtonLabel: 'Disconnect',
       onPrimaryPressed: () async {
-        await widget.state.disconnectPartner();
+        await context.read<PartnerState>().disconnectPartner();
         if (!mounted) return;
         Navigator.pop(context);
       },
@@ -46,7 +47,8 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final partner = widget.state.partner;
+      final state = context.watch<BloomState>();
+    final partner = context.read<BloomState>().partner;
     final data = partner.partnerData;
     final name = partner.partnerName ?? 'Partner';
 
@@ -61,7 +63,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
             child: _GlowBlob(size: 220, color: BloomColors.gradientBottom.withValues(alpha: 0.2))),
 
           RefreshIndicator(
-            onRefresh: widget.state.refreshPartnerData,
+            onRefresh: context.read<PartnerState>().refreshPartnerData,
             color: BloomColors.primary,
             child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -80,7 +82,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                       icon: const Icon(Icons.settings_outlined, color: BloomColors.textDark),
                       onPressed: () => Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => _PrivacySettingsScreen(state: widget.state)),
+                        MaterialPageRoute(builder: (_) => _PrivacySettingsScreen()),
                       ).then((_) => setState(() {})),
                     ),
                   ],
@@ -135,7 +137,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                                     const SizedBox(height: 16),
                                     GestureDetector(
                                       onTap: () async {
-                                        await widget.state.sendMissYou();
+                                        await context.read<BloomState>().sendMissYou();
                                         if (mounted) {
                                           ScaffoldMessenger.of(context).showSnackBar(
                                             const SnackBar(
@@ -202,27 +204,27 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                           const SizedBox(height: 24),
 
                           // ── Data grid ─────────────────────────────────────
-                          if (widget.state.partner.privacy.showMoment && data.moment != null ||
-                              widget.state.isAdult && widget.state.partner.privacy.showSexDrive && data.sexDrive != null) ...[
+                          if (context.read<BloomState>().partner.privacy.showMoment && data.moment != null ||
+                              context.read<BloomState>().isAdult && context.read<BloomState>().partner.privacy.showSexDrive && data.sexDrive != null) ...[
                             Row(children: [
-                              if (widget.state.partner.privacy.showMoment && data.moment != null)
+                              if (context.read<BloomState>().partner.privacy.showMoment && data.moment != null)
                                 Expanded(child: _DataTile(label: 'Mood', value: data.moment!, icon: Icons.mood_rounded, color: const Color(0xFF10B981))),
-                              if (widget.state.partner.privacy.showMoment && data.moment != null &&
-                                  widget.state.isAdult && widget.state.partner.privacy.showSexDrive && data.sexDrive != null)
+                              if (context.read<BloomState>().partner.privacy.showMoment && data.moment != null &&
+                                  context.read<BloomState>().isAdult && context.read<BloomState>().partner.privacy.showSexDrive && data.sexDrive != null)
                                 const SizedBox(width: 14),
-                              if (widget.state.isAdult && widget.state.partner.privacy.showSexDrive && data.sexDrive != null)
+                              if (context.read<BloomState>().isAdult && context.read<BloomState>().partner.privacy.showSexDrive && data.sexDrive != null)
                                 Expanded(child: _DataTile(label: 'Energy', value: data.sexDrive!, icon: Icons.bolt_rounded, color: BloomColors.primary)),
                             ]),
                             const SizedBox(height: 14),
                           ],
 
-                          if (widget.state.partner.privacy.showPregnancyChance) ...[
+                          if (context.read<BloomState>().partner.privacy.showPregnancyChance) ...[
                             _PregnancyChanceTile(chance: data.pregnancyChance),
                             const SizedBox(height: 14),
                           ],
 
                           // ── Symptoms ──────────────────────────────────────
-                          if (widget.state.partner.privacy.showSymptoms && data.symptoms.isNotEmpty) ...[
+                          if (context.read<BloomState>().partner.privacy.showSymptoms && data.symptoms.isNotEmpty) ...[
                             _SectionCard(
                               title: "Today's Symptoms",
                               child: Wrap(
@@ -282,6 +284,7 @@ class _GlowBlob extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       width: size, height: size,
       decoration: BoxDecoration(shape: BoxShape.circle, color: color),
@@ -321,6 +324,7 @@ class _CycleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
@@ -389,6 +393,7 @@ class _DataTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -421,6 +426,7 @@ class _PregnancyChanceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -456,6 +462,7 @@ class _SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -480,6 +487,7 @@ class _Chip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
@@ -496,6 +504,7 @@ class _NextPeriodCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final date = DateTime.tryParse(dateStr);
     final daysLeft = date != null ? date.difference(DateTime.now()).inDays : 0;
     return Container(
@@ -552,6 +561,7 @@ class _TipsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
@@ -590,8 +600,7 @@ class _TipsCard extends StatelessWidget {
 // Privacy Settings Screen
 // ─────────────────────────────────────────────────────────────────────────────
 class _PrivacySettingsScreen extends StatefulWidget {
-  final BloomState state;
-  const _PrivacySettingsScreen({required this.state});
+  const _PrivacySettingsScreen();
 
   @override
   State<_PrivacySettingsScreen> createState() => _PrivacySettingsScreenState();
@@ -603,16 +612,17 @@ class _PrivacySettingsScreenState extends State<_PrivacySettingsScreen> {
   @override
   void initState() {
     super.initState();
-    _privacy = widget.state.partner.privacy;
+    _privacy = context.read<BloomState>().partner.privacy;
   }
 
   Future<void> _toggle(PartnerPrivacySettings p) async {
     setState(() => _privacy = p);
-    await widget.state.updatePartnerPrivacy(p);
+    await context.read<PartnerState>().updatePartnerPrivacy(p);
   }
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Scaffold(
       backgroundColor: const Color(0xFFFDF5FA),
       appBar: AppBar(
@@ -643,7 +653,7 @@ class _PrivacySettingsScreenState extends State<_PrivacySettingsScreen> {
               _PrivacyToggle(icon: Icons.mood_rounded, iconColor: const Color(0xFF10B981), label: 'Daily mood',
                   value: _privacy.showMoment, onChanged: (v) => _toggle(_privacy.copyWith(showMoment: v))),
               _Divider(),
-              if (widget.state.isAdult) ...[
+              if (context.read<BloomState>().isAdult) ...[
                 _PrivacyToggle(icon: Icons.bolt_rounded, iconColor: BloomColors.gradientMid, label: 'Energy level',
                     value: _privacy.showSexDrive, onChanged: (v) => _toggle(_privacy.copyWith(showSexDrive: v))),
                 _Divider(),
@@ -682,6 +692,7 @@ class _PrivacyToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       child: Row(children: [

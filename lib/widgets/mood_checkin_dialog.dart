@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 
 import '../state/bloom_state.dart';
 import '../features/analysis/act_mood_analytics.dart';
+import 'package:provider/provider.dart';
 
 class MoodCheckInDialog extends StatefulWidget {
-  final BloomState state;
 
-  const MoodCheckInDialog({super.key, required this.state});
+  const MoodCheckInDialog({super.key});
 
   @override
   State<MoodCheckInDialog> createState() => _MoodCheckInDialogState();
@@ -24,8 +24,7 @@ class MoodItem {
     required this.mood,
     required this.label,
     required this.icon,
-    required this.colors,
-  });
+    required this.colors});
 }
 
 class _MoodCheckInDialogState extends State<MoodCheckInDialog> {
@@ -113,7 +112,7 @@ class _MoodCheckInDialogState extends State<MoodCheckInDialog> {
     );
     // Persist the quick check-in immediately, matching the reference flow
     // where picking a mood is the primary action on this screen.
-    widget.state.logMood(
+    context.read<BloomState>().logMood(
       mood: moods[index].mood,
       energy: 0,
       stress: 0,
@@ -124,6 +123,7 @@ class _MoodCheckInDialogState extends State<MoodCheckInDialog> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Scaffold(
       backgroundColor: const Color(0xffFFF8F7),
       body: Stack(
@@ -361,7 +361,7 @@ class _MoodCheckInDialogState extends State<MoodCheckInDialog> {
                               context,
                               MaterialPageRoute(
                                 builder: (_) => MoodAnalyticsScreen(
-                                  allLogs: widget.state.dailyLogs.values.toList(),
+                                  allLogs: context.read<BloomState>().dailyLogs.values.toList(),
                                 ),
                               ),
                             );
@@ -390,6 +390,7 @@ class _QuickActionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return GestureDetector(
       onTap: onTap,
       child: Container(

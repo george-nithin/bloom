@@ -3,7 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:animate_do/animate_do.dart';
 import '../../models/cycle.dart';
+import '../../models/daily_story.dart';
+import 'act_story_viewer.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../../state/bloom_state.dart';
+import '../../state/cycle_state.dart';
 import '../../utils/fertility_utils.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -22,9 +27,9 @@ import 'dialogs/confirmation_dialog.dart';
 import 'calendar_widget.dart';
 import 'cycle_repository.dart';
 import '../../intelligence/health_intelligence_service.dart';
+import 'package:provider/provider.dart';
 class CycleTab extends StatefulWidget {
-  final BloomState state;
-  const CycleTab({Key? key, required this.state}) : super(key: key);
+  const CycleTab({Key? key}) : super(key: key);
 
   @override
   State<CycleTab> createState() => _CycleTabState();
@@ -38,13 +43,17 @@ class _CycleTabState extends State<CycleTab> {
   bool _periodPromptDismissedToday = false;
   String _todayKey = '';
   late final CycleRepository _cycleRepository;
+  List<DailyStory> _dailyStories = [];
+  bool _isLoadingStories = true;
 
   @override
   void initState() {
     super.initState();
-    _cycleRepository = CycleRepository(widget.state);
+    _cycleRepository = CycleRepository(context.read<BloomState>());
     _todayKey = DateFormat('yyyy-MM-dd').format(DateTime.now());
     _loadPromptDismissState();
+    _fetchStories();
+
   }
 
   Future<void> _loadPromptDismissState() async {
@@ -73,10 +82,10 @@ class _CycleTabState extends State<CycleTab> {
 
   // ─── Helpers ────────────────────────────────────────────────────────────
 
-  bool get _isPregnancyMode => widget.state.isPregnant;
+  bool get _isPregnancyMode => context.read<BloomState>().isPregnant;
 
   int? get _daysUntilPeriod {
-    final next = widget.state.getNextPredictedPeriodDate();
+    final next = context.read<BloomState>().getNextPredictedPeriodDate();
     if (next == null) return null;
     return next.difference(DateTime.now()).inDays;
   }
@@ -84,7 +93,7 @@ class _CycleTabState extends State<CycleTab> {
   bool get _shouldShowPeriodConfirmation {
     if (_periodConfirmationDismissed) return false;
     if (_isPregnancyMode) return false;
-    final next = widget.state.getNextPredictedPeriodDate();
+    final next = context.read<BloomState>().getNextPredictedPeriodDate();
     if (next == null) return false;
     final diff = next.difference(DateTime.now()).inDays;
     return diff >= 0 && diff <= 2;
@@ -94,7 +103,7 @@ class _CycleTabState extends State<CycleTab> {
   Cycle? get _activePeriodCycle {
     final today = DateTime.now();
     final todayNorm = DateTime(today.year, today.month, today.day);
-    for (final c in widget.state.cycles) {
+    for (final c in context.read<BloomState>().cycles) {
       if (c.startDate.isEmpty) continue;
       final start = DateTime.tryParse(c.startDate);
       if (start == null) continue;
@@ -106,12 +115,12 @@ class _CycleTabState extends State<CycleTab> {
             ? DateTime(e.year, e.month, e.day)
             : startN.add(
                 Duration(
-                  days: widget.state.pLen > 0 ? widget.state.pLen - 1 : 4,
+                  days: context.read<BloomState>().pLen > 0 ? context.read<BloomState>().pLen - 1 : 4,
                 ),
               );
       } else {
         endN = startN.add(
-          Duration(days: widget.state.pLen > 0 ? widget.state.pLen - 1 : 4),
+          Duration(days: context.read<BloomState>().pLen > 0 ? context.read<BloomState>().pLen - 1 : 4),
         );
       }
       if (!todayNorm.isBefore(startN) && !todayNorm.isAfter(endN)) {
@@ -181,7 +190,7 @@ class _CycleTabState extends State<CycleTab> {
   // ─── Delete Period Dialog ─────────────────────────────────────────────────
 
   void _showDeletePeriodDialog() {
-    showDeletePeriodDialog(context, widget.state, () {
+    showDeletePeriodDialog(context, context.read<BloomState>(), () {
       if (mounted) setState(() {});
     });
   }
@@ -189,7 +198,7 @@ class _CycleTabState extends State<CycleTab> {
   // ─── Log Period Dialog ─────────────────────────────────────────────────────
 
   void _showLogPeriodDialog() {
-    showLogPeriodDialog(context, widget.state, () {
+    showLogPeriodDialog(context, context.read<BloomState>(), () {
       if (mounted) setState(() {});
     });
   }
@@ -198,6 +207,7 @@ class _CycleTabState extends State<CycleTab> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<CycleState>();
     return Scaffold(
       backgroundColor: BloomColors.scaffoldBg,
       body: SafeArea(
@@ -236,6 +246,13 @@ class _CycleTabState extends State<CycleTab> {
                     ),
                   ),
 
+                // ── Daily Stories ──
+                FadeInUp(
+                  duration: const Duration(milliseconds: 610),
+                  child: _buildDailyStoriesSection(),
+                ),
+                const SizedBox(height: 16),
+
                 // ── Upcoming period banner ──
                 if (!_isPregnancyMode && _shouldShowPeriodConfirmation)
                   FadeInDown(
@@ -256,7 +273,6 @@ class _CycleTabState extends State<CycleTab> {
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 24),
                     child: CalendarWidget(
-                      state: widget.state,
                       repository: _cycleRepository,
                       onStateChanged: () {
                         _cycleRepository.refresh();
@@ -267,6 +283,13 @@ class _CycleTabState extends State<CycleTab> {
                   ),
                 ),
 
+                // ── Daily Stories ──
+                FadeInUp(
+                  duration: const Duration(milliseconds: 610),
+                  child: _buildDailyStoriesSection(),
+                ),
+                const SizedBox(height: 16),
+
                 // ── Upcoming period banner ──
                 if (!_isPregnancyMode)
                   FadeInDown(
@@ -274,18 +297,16 @@ class _CycleTabState extends State<CycleTab> {
                     child: _buildUpcomingPeriodBanner(),
                   ),
 
-
-
                 // ── Irregular Cycle & Event Analysis Cards (hidden in pregnancy mode) ──
                 if (!_isPregnancyMode) ...[
                   FadeInUp(
                     duration: const Duration(milliseconds: 620),
-                    child: _IrregularCycleCard(state: widget.state),
+                    child: _IrregularCycleCard(),
                   ),
                   const SizedBox(height: 16),
                   FadeInUp(
                     duration: const Duration(milliseconds: 640),
-                    child: _EventAnalysisCard(state: widget.state),
+                    child: _EventAnalysisCard(),
                   ),
                   const SizedBox(height: 16),
 
@@ -338,7 +359,7 @@ class _CycleTabState extends State<CycleTab> {
           onPressed: () => Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => LogHistoryScreen(state: widget.state),
+              builder: (_) => LogHistoryScreen(),
             ),
           ),
         ),
@@ -490,7 +511,6 @@ class _CycleTabState extends State<CycleTab> {
                                 context,
                                 MaterialPageRoute(
                                   builder: (_) => PeriodSymptomLogScreen(
-                                    state: widget.state,
                                     date: DateTime.now(),
                                   ),
                                 ),
@@ -705,7 +725,7 @@ class _CycleTabState extends State<CycleTab> {
         onTap: () => Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) => PeriodHistoryScreen(state: widget.state),
+            builder: (_) => PeriodHistoryScreen(),
           ),
         ).then((_) => setState(() {})),
       ),
@@ -722,7 +742,6 @@ class _CycleTabState extends State<CycleTab> {
           context,
           MaterialPageRoute(
             builder: (_) => PeriodAnalyticsScreen(
-              state: widget.state,
               intelligenceService: _cycleRepository.intelligenceService,
             ),
           ),
@@ -740,7 +759,7 @@ class _CycleTabState extends State<CycleTab> {
         onTap: () => Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) => FertilityChancesScreen(state: widget.state),
+            builder: (_) => FertilityChancesScreen(),
           ),
         ),
       ),
@@ -756,7 +775,7 @@ class _CycleTabState extends State<CycleTab> {
         onTap: () => Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) => IrregularityAnalysisScreen(state: widget.state),
+            builder: (_) => IrregularityAnalysisScreen(),
           ),
         ),
       ),
@@ -947,7 +966,7 @@ class _CycleTabState extends State<CycleTab> {
               child: _statCard(
                 Icons.sync_rounded,
                 'Avg cycle length',
-                '${widget.state.cyLen} days',
+                '${context.read<BloomState>().cyLen} days',
                 const Color(0xFFB07FD4),
               ),
             ),
@@ -956,7 +975,7 @@ class _CycleTabState extends State<CycleTab> {
               child: _statCard(
                 Icons.water_drop_rounded,
                 'Avg period length',
-                '${widget.state.pLen} days',
+                '${context.read<BloomState>().pLen} days',
                 const Color(0xFFFC5C82),
               ),
             ),
@@ -976,7 +995,7 @@ class _CycleTabState extends State<CycleTab> {
 
   Widget _buildPregnancyStats() {
     final today = DateTime.now();
-    final startDate = widget.state.pregnancyStartDate;
+    final startDate = context.read<BloomState>().pregnancyStartDate;
     int week = 0;
     if (startDate != null) week = today.difference(startDate).inDays ~/ 7;
     String trimester = week <= 12
@@ -1038,8 +1057,7 @@ class _CycleTabState extends State<CycleTab> {
     String title,
     String value,
     Color color, {
-    bool wide = false,
-  }) {
+    bool wide = false}) {
     return Container(
       width: wide ? double.infinity : null,
       padding: const EdgeInsets.all(14),
@@ -1099,8 +1117,8 @@ class _CycleTabState extends State<CycleTab> {
   }
 
   String _getDaysSinceLastPeriod() {
-    if (widget.state.cycles.isEmpty) return 'Unknown';
-    final sorted = List.from(widget.state.cycles)
+    if (context.read<BloomState>().cycles.isEmpty) return 'Unknown';
+    final sorted = List.from(context.read<BloomState>().cycles)
       ..sort((a, b) => b.startDate.compareTo(a.startDate));
     final lastStart = DateTime.tryParse(sorted.first.startDate);
     if (lastStart == null) return 'Unknown';
@@ -1110,7 +1128,7 @@ class _CycleTabState extends State<CycleTab> {
   // ─── Recent Log History Preview ───────────────────────────────────────────
 
   Widget _buildRecentLogHistory() {
-    final allLogs = widget.state.dailyLogs.values.toList();
+    final allLogs = context.read<BloomState>().dailyLogs.values.toList();
     allLogs.sort((a, b) => b.date.compareTo(a.date));
     final recent = allLogs.take(5).toList();
 
@@ -1132,7 +1150,7 @@ class _CycleTabState extends State<CycleTab> {
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => LogHistoryScreen(state: widget.state),
+                  builder: (_) => LogHistoryScreen(),
                 ),
               ),
               child: Row(
@@ -1230,7 +1248,7 @@ class _CycleTabState extends State<CycleTab> {
           context,
           MaterialPageRoute(
             builder: (_) =>
-                DayDetailsScreen(state: widget.state, dateStr: dateStr),
+                DayDetailsScreen(dateStr: dateStr),
           ),
         ).then((_) => setState(() {}));
       },
@@ -1322,6 +1340,186 @@ class _CycleTabState extends State<CycleTab> {
       ),
     );
   }
+
+  Future<void> _fetchStories() async {
+    try {
+      final response = await Supabase.instance.client
+          .from('daily_stories')
+          .select()
+          .order('created_at', ascending: false);
+      
+      if (mounted) {
+        setState(() {
+          _dailyStories = (response as List).map((json) => DailyStory.fromJson(json)).toList();
+          _isLoadingStories = false;
+        });
+      }
+    } catch (e) {
+      print("Error fetching stories: $e");
+      if (mounted) {
+        setState(() {
+          _isLoadingStories = false;
+        });
+      }
+    }
+  }
+
+  Widget _buildDailyStoriesSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+          child: Text(
+            "Daily Stories",
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: BloomColors.textDark,
+              fontFamily: 'Outfit',
+            ),
+          ),
+        ),
+        SizedBox(
+          height: 140,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+            children: [
+              // 1. Add how you feel today
+              GestureDetector(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => PeriodSymptomLogScreen(
+                        date: DateTime.now(),
+                      ),
+                    ),
+                  ).then((_) => setState(() {}));
+                },
+                child: Container(
+                  width: 110,
+                  margin: const EdgeInsets.only(right: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade100,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.pink.shade50,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Text("😫", style: TextStyle(fontSize: 28)), // Emoji placeholder for animation
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        "Add how you\nfeel today",
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: BloomColors.textDark,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              
+              // 2. Dynamic Stories
+              if (_isLoadingStories)
+                const Center(child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 20),
+                  child: CircularProgressIndicator(),
+                ))
+              else
+                ..._getFilteredStories().map((story) {
+                  return GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => StoryViewerScreen(story: story),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      width: 110,
+                      margin: const EdgeInsets.only(right: 12),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: Colors.lightBlue.shade200, width: 2),
+                        image: story.coverImageUrl != null
+                            ? DecorationImage(
+                                image: CachedNetworkImageProvider(story.coverImageUrl!),
+                                fit: BoxFit.cover,
+                              )
+                            : null,
+                        color: Colors.orange.shade300,
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.all(10),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              story.category ?? "",
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            Text(
+                              story.title,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  List<DailyStory> _getFilteredStories() {
+    if (_isPregnancyMode) {
+      // In pregnancy mode, show stories related to pregnancy
+      return _dailyStories.where((s) => s.phases.map((p) => p.toLowerCase()).contains('pregnancy') || s.phases.isEmpty).toList();
+    }
+    
+    // Normal cycle tracking - get current phase
+    final String currentPhaseRaw = context.read<BloomState>().cycInfo().phase.toLowerCase();
+    String normalizedPhase = 'follicular'; // Default
+    if (currentPhaseRaw.contains('period')) normalizedPhase = 'menstruation';
+    if (currentPhaseRaw.contains('follicular') || currentPhaseRaw.contains('building up')) normalizedPhase = 'follicular';
+    if (currentPhaseRaw.contains('ovulation')) normalizedPhase = 'ovulation';
+    if (currentPhaseRaw.contains('luteal')) normalizedPhase = 'luteal';
+
+    return _dailyStories.where((s) {
+      if (s.phases.isEmpty) return true; // Show all if no phase selected
+      final loweredPhases = s.phases.map((p) => p.toLowerCase()).toList();
+      return loweredPhases.contains(normalizedPhase);
+    }).toList();
+  }
+
 }
 
 // ─── Quick Action Data Class ──────────────────────────────────────────────────
@@ -1338,8 +1536,7 @@ class _QuickAction {
     required this.label,
     required this.color,
     required this.gradient,
-    required this.onTap,
-  });
+    required this.onTap});
 }
 
 // ─── Period Prompt Data Class ─────────────────────────────────────────────────
@@ -1356,18 +1553,17 @@ class _PeriodPrompt {
     required this.question,
     required this.subtitle,
     required this.color,
-    required this.gradient,
-  });
+    required this.gradient});
 }
 
 // ─── Irregular Cycle & PCOS Screening Card (Screenshot Card 1) ─────────────────
 
 class _IrregularCycleCard extends StatelessWidget {
-  final BloomState state;
-  const _IrregularCycleCard({required this.state});
+  const _IrregularCycleCard();
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<CycleState>();
     return Column(
       children: [
         Container(
@@ -1506,8 +1702,7 @@ class _TealRibbonPainter extends CustomPainter {
 // ─── Event Analysis Card (Screenshot Card 2) ──────────────────────────────────
 
 class _EventAnalysisCard extends StatefulWidget {
-  final BloomState state;
-  const _EventAnalysisCard({Key? key, required this.state}) : super(key: key);
+  const _EventAnalysisCard({Key? key}) : super(key: key);
 
   @override
   State<_EventAnalysisCard> createState() => _EventAnalysisCardState();
@@ -1625,7 +1820,6 @@ class _EventAnalysisCardState extends State<_EventAnalysisCard> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => _EventAnalysisResultModal(
-        state: widget.state,
         item1: item1,
         item2: item2,
       ),
@@ -1634,6 +1828,7 @@ class _EventAnalysisCardState extends State<_EventAnalysisCard> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<CycleState>();
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -1759,6 +1954,7 @@ class _EventAnalysisCardState extends State<_EventAnalysisCard> {
 class _DashedAddCircle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<CycleState>();
     return Container(
       width: 24,
       height: 24,
@@ -1798,18 +1994,16 @@ class _ConnectingLinePainter extends CustomPainter {
 }
 
 class _EventAnalysisResultModal extends StatelessWidget {
-  final BloomState state;
   final String item1;
   final String item2;
 
   const _EventAnalysisResultModal({
-    required this.state,
     required this.item1,
-    required this.item2,
-  });
+    required this.item2});
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<CycleState>();
     return Container(
       padding: EdgeInsets.fromLTRB(
         24,
@@ -1981,11 +2175,11 @@ class _InsightTile extends StatelessWidget {
   const _InsightTile({
     required this.icon,
     required this.title,
-    required this.description,
-  });
+    required this.description});
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<CycleState>();
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(

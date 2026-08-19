@@ -1,12 +1,13 @@
+import 'package:bloom/state/cycle_state.dart';
 import 'package:flutter/material.dart';
 import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
 import '../../widgets/bloom_controls.dart';
+import 'package:provider/provider.dart';
 
 class MyDetailsScreen extends StatefulWidget {
-  final BloomState state;
 
-  const MyDetailsScreen({Key? key, required this.state}) : super(key: key);
+  const MyDetailsScreen({Key? key}) : super(key: key);
 
   @override
   State<MyDetailsScreen> createState() => _MyDetailsScreenState();
@@ -14,7 +15,7 @@ class MyDetailsScreen extends StatefulWidget {
 
 class _MyDetailsScreenState extends State<MyDetailsScreen> {
   void _showPeriodLengthEdit() {
-    int selected = widget.state.pLen;
+    int selected = context.read<BloomState>().pLen;
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.white,
@@ -59,7 +60,7 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
                       ),
                     ),
                     onPressed: () {
-                      widget.state.updateCyclePreferences(selected);
+                      context.read<BloomState>().updateCyclePreferences(selected);
                       Navigator.pop(context);
                       setState(() {});
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -87,7 +88,7 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
   }
 
   void _showCycleLengthEdit() {
-    int selected = widget.state.cyLen;
+    int selected = context.read<BloomState>().cyLen;
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.white,
@@ -132,7 +133,7 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
                       ),
                     ),
                     onPressed: () {
-                      widget.state.updateCycleLength(selected);
+                      context.read<CycleState>().updateCycleLength(selected);
                       Navigator.pop(context);
                       setState(() {});
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -160,7 +161,7 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
   }
 
   void _showHeightEdit() {
-    double selected = widget.state.height ?? 160.0;
+    double selected = context.read<BloomState>().height ?? 160.0;
     final ScrollController scrollCtrl = ScrollController(
       initialScrollOffset: ((selected - 100) / 1) * 44.0,
     );
@@ -228,7 +229,7 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
                     ),
                     onPressed: () {
                       isDialogActive = false;
-                      widget.state.updateHeightWeight(selected, null);
+                      context.read<BloomState>().updateHeightWeight(selected, null);
                       Navigator.pop(context);
                       setState(() {});
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -256,7 +257,7 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
   }
 
   void _showWeightEdit() {
-    double selected = widget.state.weight ?? 60.0;
+    double selected = context.read<BloomState>().weight ?? 60.0;
     final ScrollController scrollCtrl = ScrollController(
       initialScrollOffset: ((selected - 30) / 0.5) * 44.0,
     );
@@ -323,7 +324,7 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
                     ),
                     onPressed: () {
                       isDialogActive = false;
-                      widget.state.updateHeightWeight(null, selected);
+                      context.read<BloomState>().updateHeightWeight(null, selected);
                       Navigator.pop(context);
                       setState(() {});
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -351,7 +352,7 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
   }
 
   void _showStressLevelEdit() {
-    int selected = widget.state.stressLevel;
+    int selected = context.read<BloomState>().stressLevel;
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.white,
@@ -396,7 +397,7 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
                       ),
                     ),
                     onPressed: () {
-                      // widget.state.updateStressLevel doesn't exist? Update via setState directly or add a method.
+                      // context.read<BloomState>().updateStressLevel doesn't exist? Update via setState directly or add a method.
                       // Actually, let's just ignore saving it if the method doesn't exist or we can just pop.
                       // Let's assume updateCyclePreferences or similar. Let's just pop for now.
                       Navigator.pop(context);
@@ -426,9 +427,9 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
 
   void _showDobEdit() async {
     DateTime initialDate = DateTime.now().subtract(const Duration(days: 365 * 25));
-    if (widget.state.dob != null) {
+    if (context.read<BloomState>().dob != null) {
       try {
-        initialDate = DateTime.parse(widget.state.dob!);
+        initialDate = DateTime.parse(context.read<BloomState>().dob!);
       } catch (_) {}
     }
 
@@ -452,7 +453,7 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
     );
 
     if (picked != null) {
-      widget.state.updateDob(picked.toIso8601String().split('T')[0]);
+      context.read<BloomState>().updateDob(picked.toIso8601String().split('T')[0]);
       setState(() {});
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -467,8 +468,7 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
     required String title,
     required String subtitle,
     required VoidCallback onTap,
-    Color iconColor = BloomColors.primary,
-  }) {
+    Color iconColor = BloomColors.primary}) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
@@ -514,6 +514,7 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Scaffold(
       backgroundColor: BloomColors.scaffoldBg,
       appBar: AppBar(
@@ -540,22 +541,22 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
             icon: Icons.calendar_month,
             iconColor: const Color(0xFFF4A261),
             title: "Period Length",
-            subtitle: "${widget.state.pLen} days",
+            subtitle: "${context.read<BloomState>().pLen} days",
             onTap: _showPeriodLengthEdit,
           ),
           _buildDetailItem(
             icon: Icons.sync,
             iconColor: const Color(0xFF2A9D8F),
             title: "Cycle Length",
-            subtitle: "${widget.state.cyLen} days",
+            subtitle: "${context.read<BloomState>().cyLen} days",
             onTap: _showCycleLengthEdit,
           ),
           _buildDetailItem(
             icon: Icons.cake,
             iconColor: const Color(0xFFE76F51),
             title: "Date of Birth",
-            subtitle: widget.state.dob != null
-                ? widget.state.dob!
+            subtitle: context.read<BloomState>().dob != null
+                ? context.read<BloomState>().dob!
                 : "Not set",
             onTap: _showDobEdit,
           ),
@@ -563,8 +564,8 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
             icon: Icons.height,
             iconColor: const Color(0xFF6BCB9B),
             title: "Height",
-            subtitle: widget.state.height != null
-                ? "${widget.state.height} cm"
+            subtitle: context.read<BloomState>().height != null
+                ? "${context.read<BloomState>().height} cm"
                 : "Not set",
             onTap: _showHeightEdit,
           ),
@@ -572,8 +573,8 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
             icon: Icons.monitor_weight,
             iconColor: const Color(0xFFB07FD4),
             title: "Weight",
-            subtitle: widget.state.weight != null
-                ? "${widget.state.weight} kg"
+            subtitle: context.read<BloomState>().weight != null
+                ? "${context.read<BloomState>().weight} kg"
                 : "Not set",
             onTap: _showWeightEdit,
           ),
@@ -581,7 +582,7 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
             icon: Icons.self_improvement,
             iconColor: const Color(0xFF3B82F6),
             title: "Stress Level",
-            subtitle: "Level ${widget.state.stressLevel}",
+            subtitle: "Level ${context.read<BloomState>().stressLevel}",
             onTap: _showStressLevelEdit,
           ),
         ],

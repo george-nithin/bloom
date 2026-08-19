@@ -37,8 +37,7 @@ class PushNotificationService {
     NotificationSettings settings = await _fcm.requestPermission(
       alert: true,
       badge: true,
-      sound: true,
-    );
+      sound: true);
     print('User granted permission: ${settings.authorizationStatus}');
 
     // 2. Setup foreground notifications (for Android specifically)
@@ -93,15 +92,13 @@ class PushNotificationService {
         DarwinInitializationSettings();
     const InitializationSettings initSettings = InitializationSettings(
       android: initSettingsAndroid,
-      iOS: initSettingsIOS,
-    );
+      iOS: initSettingsIOS);
     await _localNotifications.initialize(
       settings: initSettings,
       onDidReceiveNotificationResponse: (NotificationResponse response) {
         // Handle foreground tap
         print('Foreground notification tapped: ${response.payload}');
-      },
-    );
+      });
   }
 
   void _showForegroundNotification(RemoteMessage message) {
@@ -118,12 +115,9 @@ class PushNotificationService {
             'bloom_high_importance_channel', // id
             'Bloom Notifications', // title
             importance: Importance.max,
-            priority: Priority.high,
-          ),
-        ),
+            priority: Priority.high)),
         // Pass payload so foreground tap can be routed
-        payload: message.data.toString(), 
-      );
+        payload: message.data.toString());
     }
   }
 
@@ -154,8 +148,7 @@ class PushNotificationService {
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
-        builder: (context) => JournalDialog(state: appState),
-      );
+        builder: (context) => JournalDialog());
     } else if (route == 'cycle_insights') {
       print('Navigating to Cycle Insights from push notification');
       // Usually requires cycleDayNumber, phaseLabel etc.
@@ -165,14 +158,10 @@ class PushNotificationService {
       navigatorKey.currentState?.push(
         MaterialPageRoute(
           builder: (_) => CycleInsightsScreen(
-            state: appState,
             dayNumber: dayNumber,
             phase: 'Menstrual', // Default/placeholder
             phaseDateRange: 'Unknown',
-            pregnancyChanceLabel: 'Unknown',
-          ),
-        ),
-      );
+            pregnancyChanceLabel: 'Unknown')));
     } else {
       print('Unknown push route: $route');
     }
@@ -197,8 +186,7 @@ class PushNotificationService {
       isPostpartum: appState.isPostpartum,
       postpartumStartDate: appState.postpartumStartDate,
       tryingToConceive: appState.tryingToConceive,
-      createdAt: DateTime.now(),
-    );
+      createdAt: DateTime.now());
 
     final intelligenceService = HealthIntelligenceService.fromSnapshot(snapshot);
     final notifications = intelligenceService.notificationEngine.generateForToday();
@@ -224,12 +212,9 @@ class PushNotificationService {
                 'bloom_smart_reminders',
                 'Smart Reminders',
                 importance: Importance.defaultImportance,
-                priority: Priority.defaultPriority,
-              ),
-              iOS: DarwinNotificationDetails(),
-            ),
-            payload: notif.actionRoute != null ? '{"page": "${notif.actionRoute!.replaceAll('/', '')}"}' : null,
-          );
+                priority: Priority.defaultPriority),
+              iOS: DarwinNotificationDetails()),
+            payload: notif.actionRoute != null ? '{"page": "${notif.actionRoute!.replaceAll('/', '')}"}' : null);
         });
       }
     }

@@ -2,16 +2,14 @@ import 'package:flutter/material.dart';
 import '../../../theme/bloom_theme.dart';
 import '../../../state/bloom_state.dart';
 import '../../../widgets/bloom_dialog.dart';
+import 'package:provider/provider.dart';
 
 class BestieSettingsView extends StatefulWidget {
-  final BloomState state;
   final VoidCallback onGroupDissolved;
 
   const BestieSettingsView({
     Key? key,
-    required this.state,
-    required this.onGroupDissolved,
-  }) : super(key: key);
+    required this.onGroupDissolved}) : super(key: key);
 
   @override
   State<BestieSettingsView> createState() => _BestieSettingsViewState();
@@ -30,6 +28,7 @@ class _BestieSettingsViewState extends State<BestieSettingsView> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.all(20),

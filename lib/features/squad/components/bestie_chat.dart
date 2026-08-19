@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 import '../../../theme/bloom_theme.dart';
 import '../../../state/bloom_state.dart';
+import 'package:provider/provider.dart';
 
 class BestieChatView extends StatefulWidget {
-  final BloomState state;
 
   const BestieChatView({
-    Key? key,
-    required this.state,
-  }) : super(key: key);
+    Key? key}) : super(key: key);
 
   @override
   State<BestieChatView> createState() => _BestieChatViewState();
@@ -46,6 +44,7 @@ class _BestieChatViewState extends State<BestieChatView> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     if (_creatingPoll) {
       return _buildPollCreationView();
     }

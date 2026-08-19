@@ -1,19 +1,18 @@
 import 'package:flutter/material.dart';
 import '../../state/bloom_state.dart';
 import '../../models/pregnancy_models.dart';
+import 'package:provider/provider.dart';
 
 class PregnancySessionDetailsScreen extends StatelessWidget {
-  final BloomState state;
   final PregnancySession session;
 
   const PregnancySessionDetailsScreen({
     Key? key,
-    required this.state,
-    required this.session,
-  }) : super(key: key);
+    required this.session}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final chapters = state.pregnancyChapters.where((c) => c.sessionId == session.id).toList();
 
     return Scaffold(

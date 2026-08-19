@@ -3,27 +3,33 @@ import '../../models/yoga_models.dart';
 import '../../data/mock_yoga_data.dart';
 import 'act_workout_player.dart';
 import '../../state/bloom_state.dart';
+import '../../state/yoga_state.dart';
 import 'act_daily_workout_overview.dart';
+import '../../models/exercise_model.dart';
+import 'package:provider/provider.dart';
 
 class PregnancyYogaWeekScreen extends StatelessWidget {
   final PregnancyYogaWeek weekData;
-  final BloomState state;
 
-  const PregnancyYogaWeekScreen({Key? key, required this.weekData, required this.state}) : super(key: key);
+  const PregnancyYogaWeekScreen({Key? key, required this.weekData}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    final session = state.yogaSessions.cast<YogaSession?>().firstWhere((s) => s?.id == weekData.sessionId, orElse: () => null);
+      final state = context.watch<YogaState>();
+    final session = state.exercises.cast<Exercise?>().firstWhere((s) => s?.id == weekData.sessionId, orElse: () => null);
     final workouts = <YogaWorkout>[];
     if (session != null) {
+      final hasImage = session.imageUrl.isNotEmpty || session.thumbnailUrl.isNotEmpty;
+      final displayImage = session.imageUrl.isNotEmpty ? session.imageUrl : session.thumbnailUrl;
+      final int durationMinutes = session.durationOptionsSeconds.isNotEmpty ? session.durationOptionsSeconds.first ~/ 60 : 0;
       workouts.add(YogaWorkout(
         id: session.id,
         title: session.name,
-        durationMinutes: session.timer,
-        difficulty: "Intermediate",
+        durationMinutes: durationMinutes,
+        difficulty: session.difficulty.isNotEmpty ? session.difficulty : "Intermediate",
         calories: 50,
-        equipment: "Yoga Mat",
-        illustration: session.mediaUrl ?? "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=600&auto=format&fit=crop",
+        equipment: session.equipmentRequired ? session.equipment.join(", ") : "Yoga Mat",
+        illustration: hasImage ? displayImage : "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=600&auto=format&fit=crop",
         exercises: [],
       ));
     }

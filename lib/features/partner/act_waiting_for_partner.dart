@@ -3,14 +3,16 @@ import '../../state/bloom_state.dart';
 import '../../widgets/bloom_dialog.dart';
 import 'widgets/partner_connection_dialog.dart';
 import 'dart:ui';
+import 'package:provider/provider.dart';
+import '../../state/partner_state.dart';
 
 /// Shown when user has sent code and is waiting for partner to accept
 class WaitingForPartnerScreen extends StatelessWidget {
-  final BloomState state;
-  const WaitingForPartnerScreen({Key? key, required this.state}) : super(key: key);
+  const WaitingForPartnerScreen({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final partner = state.partner;
     final code = partner.myCode ?? '------';
     final expiryDays = partner.codeExpiryDaysLeft;
@@ -76,7 +78,7 @@ class WaitingForPartnerScreen extends StatelessWidget {
                                   onSecondaryPressed: () => Navigator.pop(context),
                                   primaryButtonLabel: 'Cancel pairing',
                                   onPrimaryPressed: () async {
-                                    await state.disconnectPartner();
+                                    await context.read<PartnerState>().disconnectPartner();
                                     if (!context.mounted) return;
                                     Navigator.pop(context);
                                     Navigator.pop(context);
@@ -110,6 +112,7 @@ class _LiquidBlob extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       width: size,
       height: size,

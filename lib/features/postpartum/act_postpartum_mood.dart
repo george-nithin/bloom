@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../state/bloom_state.dart';
+import '../../state/pregnancy_state.dart';
 import '../../theme/bloom_theme.dart';
+import 'package:provider/provider.dart';
 
 class PostpartumMoodScreen extends StatefulWidget {
-  final BloomState state;
-  const PostpartumMoodScreen({Key? key, required this.state}) : super(key: key);
+  const PostpartumMoodScreen({Key? key}) : super(key: key);
 
   @override
   State<PostpartumMoodScreen> createState() => _PostpartumMoodScreenState();
@@ -24,6 +25,7 @@ class _PostpartumMoodScreenState extends State<PostpartumMoodScreen> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<PregnancyState>();
     return Scaffold(
       backgroundColor: BloomColors.scaffoldBg,
       appBar: AppBar(

@@ -4,13 +4,14 @@ import '../yoga/act_streak.dart';
 import '../../data/mock_yoga_data.dart';
 
 import '../../state/bloom_state.dart';
+import 'package:provider/provider.dart';
 
 class StreakOverviewCard extends StatelessWidget {
-  final BloomState state;
-  const StreakOverviewCard({Key? key, required this.state}) : super(key: key);
+  const StreakOverviewCard({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     // Colors matching the dark red mockup
     const Color cardBgColor = Color(0xFF400A0A);
     const Color activeFlameBgColor = Color(0xFFF96A27);
@@ -49,7 +50,7 @@ class StreakOverviewCard extends StatelessWidget {
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => StreakScreen(state: state)),
+          MaterialPageRoute(builder: (context) => StreakScreen()),
         );
       },
       child: Container(
@@ -108,18 +109,33 @@ class StreakOverviewCard extends StatelessWidget {
             
             const SizedBox(height: 16),
             
-            // Days Row (dummy visual for now if we don't have a specific mock structure, or we can use challengeList)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _buildDayCol('Su', false, inactiveFlameBgColor),
-                _buildDayCol('Mo', true, activeFlameBgColor),
-                _buildDayCol('Tu', true, activeFlameBgColor),
-                _buildDayCol('We', false, inactiveFlameBgColor),
-                _buildDayCol('Th', false, inactiveFlameBgColor),
-                _buildDayCol('Fr', false, inactiveFlameBgColor),
-                _buildDayCol('Sa', false, inactiveFlameBgColor),
-              ],
+            // Days Row (dynamic based on history)
+            Builder(
+              builder: (context) {
+                final today = DateTime.now();
+                // Sunday-based week start
+                final weekStart = today.subtract(Duration(days: today.weekday == 7 ? 0 : today.weekday)); 
+                
+                final List<String> dayLabels = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+                List<Widget> dayCols = [];
+                
+                for (int i = 0; i < 7; i++) {
+                  final dayDate = weekStart.add(Duration(days: i));
+                  final dateStr = dayDate.toIso8601String().split('T')[0];
+                  final isCompleted = uniqueDatesStr.contains(dateStr);
+                  
+                  dayCols.add(_buildDayCol(
+                    dayLabels[i], 
+                    isCompleted, 
+                    isCompleted ? activeFlameBgColor : inactiveFlameBgColor,
+                  ));
+                }
+                
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: dayCols,
+                );
+              },
             ),
             
             const SizedBox(height: 24),

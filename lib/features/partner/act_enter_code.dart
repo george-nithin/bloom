@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
+import 'package:provider/provider.dart';
+import '../../state/partner_state.dart';
 
 /// Screen for entering a code received from a partner
 class EnterCodeScreen extends StatefulWidget {
-  final BloomState state;
-  const EnterCodeScreen({Key? key, required this.state}) : super(key: key);
+  const EnterCodeScreen({Key? key}) : super(key: key);
 
   @override
   State<EnterCodeScreen> createState() => _EnterCodeScreenState();
@@ -46,7 +47,7 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
     setState(() { _loading = true; _error = null; });
     await Future.delayed(const Duration(milliseconds: 1200));
     try {
-      final success = await widget.state.enterPartnerCode(_code, _nameCtrl.text.trim());
+      final success = await context.read<PartnerState>().enterPartnerCode(_code, _nameCtrl.text.trim());
       if (!mounted) return;
       setState(() => _loading = false);
       
@@ -67,7 +68,6 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
     if (mounted) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => _PartnerConnectedScreen(
-          state: widget.state,
           partnerName: _nameCtrl.text.trim(),
         )),
       );
@@ -76,6 +76,7 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return BloomGradientScaffold(
       soft: true,
       child: SafeArea(
@@ -233,12 +234,12 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
 // Partner connected confirmation
 // ─────────────────────────────────────────────────────────────────────────────
 class _PartnerConnectedScreen extends StatelessWidget {
-  final BloomState state;
   final String partnerName;
-  const _PartnerConnectedScreen({required this.state, required this.partnerName});
+  const _PartnerConnectedScreen({required this.partnerName});
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return BloomGradientScaffold(
       soft: false,
       child: SafeArea(
@@ -280,6 +281,7 @@ class _Blob extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Opacity(
       opacity: opacity,
       child: Container(

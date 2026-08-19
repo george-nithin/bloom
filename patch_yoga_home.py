@@ -1,195 +1,106 @@
 import re
 
-with open('lib/features/yoga/act_yoga_home.dart', 'r') as f:
+with open("lib/features/yoga/act_yoga_home.dart", "r") as f:
     content = f.read()
 
-# Insert the analytics section call into the build method
-build_pattern = r'            _buildHeader\(\),\n            _buildDailyChallenge\(\),\n'
-replacement = r'            _buildHeader(),\n            _buildAnalyticsSection(),\n            _buildDailyChallenge(),\n'
-content = content.replace('            _buildHeader(),\n            _buildDailyChallenge(),\n', replacement)
+# 1. Provide an image for the hero section if none exists
+# Currently: 
+# final hasImage = session.imageUrl.isNotEmpty || session.thumbnailUrl.isNotEmpty;
+# final displayImage = session.imageUrl.isNotEmpty ? session.imageUrl : session.thumbnailUrl;
+new_image_logic = """
+    final bool hasImage = true; // Always show an image
+    String displayImage = session.imageUrl.isNotEmpty ? session.imageUrl : session.thumbnailUrl;
+    if (displayImage.isEmpty) {
+      // Provide a nice yoga fallback image based on the session name
+      if (session.name.toLowerCase().contains('relax') || session.name.toLowerCase().contains('sleep')) {
+        displayImage = "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=800&auto=format&fit=crop";
+      } else if (session.name.toLowerCase().contains('flow') || session.name.toLowerCase().contains('morning')) {
+        displayImage = "https://images.unsplash.com/photo-1599901860904-17e6ed7083a0?q=80&w=800&auto=format&fit=crop";
+      } else {
+        displayImage = "https://images.unsplash.com/photo-1518611012118-696072aa579a?q=80&w=800&auto=format&fit=crop";
+      }
+    }
+"""
+content = re.sub(
+    r"final hasImage =.*?;[\s\n]*final displayImage =.*?;",
+    new_image_logic.strip(),
+    content,
+    flags=re.MULTILINE | re.DOTALL
+)
 
-# Insert the actual widget methods before the end of the class
-methods = '''
-  Widget _buildAnalyticsSection() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text("Your Activity", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 4))
-                    ]
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Icon(Icons.timer_outlined, color: Color(0xFF9059C3)),
-                          Icon(Icons.tune, color: Colors.grey.withValues(alpha: 0.5), size: 16),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Text("${MockYogaData.totalYogaMinutes}", style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 4),
-                      const Text("Total minutes", style: TextStyle(color: Colors.black54, fontSize: 12)),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 4))
-                    ]
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Icon(Icons.local_fire_department_outlined, color: Color(0xFF9059C3)),
-                          Icon(Icons.tune, color: Colors.grey.withValues(alpha: 0.5), size: 16),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      const Text("12", style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 4),
-                      const Text("Sessions done", style: TextStyle(color: Colors.black54, fontSize: 12)),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 4))
-              ]
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+
+# 2. Fix the overflow in the Row with equipment
+old_row = """                Row(
                   children: [
-                    _buildMonthHeatmap(DateTime.now().subtract(const Duration(days: 60))),
-                    _buildMonthHeatmap(DateTime.now().subtract(const Duration(days: 30))),
-                    _buildMonthHeatmap(DateTime.now()),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFF9059C3), width: 3),
-                      ),
-                      child: const Center(child: Text("3", style: TextStyle(fontWeight: FontWeight.bold))),
+                    const Icon(Icons.timer_outlined, size: 14, color: Color(0xFFFF4D79)),
+                    const SizedBox(width: 4),
+                    Text(
+                      "$durationMinutes min",
+                      style: const TextStyle(fontSize: 12, color: Color(0xFF475569), fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(width: 12),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: const [
-                        Text("Current Streak", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                        Text("Keep it up!", style: TextStyle(color: Colors.black54, fontSize: 12)),
+                    const Icon(Icons.signal_cellular_alt, size: 14, color: Color(0xFFFF4D79)),
+                    const SizedBox(width: 4),
+                    Text(
+                      session.difficulty.isNotEmpty ? session.difficulty : "Beginner",
+                      style: const TextStyle(fontSize: 12, color: Color(0xFF475569), fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(width: 12),
+                    const Icon(Icons.fitness_center_outlined, size: 14, color: Color(0xFFFF4D79)),
+                    const SizedBox(width: 4),
+                    Text(
+                      session.equipmentRequired ? session.equipment.join(", ") : "No Equipment",
+                      style: const TextStyle(fontSize: 12, color: Color(0xFF475569), fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),"""
+
+new_row = """                Wrap(
+                  spacing: 10,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.timer_outlined, size: 14, color: Color(0xFFFF4D79)),
+                        const SizedBox(width: 4),
+                        Text(
+                          "$durationMinutes min",
+                          style: const TextStyle(fontSize: 12, color: Color(0xFF475569), fontWeight: FontWeight.w600),
+                        ),
                       ],
                     ),
-                    const Spacer(),
-                    Icon(Icons.tune, color: Colors.grey.withValues(alpha: 0.5)),
-                  ],
-                )
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMonthHeatmap(DateTime monthDate) {
-    final firstDay = DateTime(monthDate.year, monthDate.month, 1);
-    final startOffset = firstDay.weekday - 1; 
-    final daysInMonth = DateTime(monthDate.year, monthDate.month + 1, 0).day;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Text(
-          _monthName(monthDate.month),
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.black54),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: List.generate(5, (weekIndex) {
-            return Padding(
-              padding: const EdgeInsets.only(right: 6.0),
-              child: Column(
-                children: List.generate(7, (dayIndex) {
-                  final dayNumber = (weekIndex * 7) + dayIndex - startOffset + 1;
-                  bool isDone = false;
-                  bool isValidDay = dayNumber > 0 && dayNumber <= daysInMonth;
-                  
-                  if (isValidDay) {
-                    final date = DateTime(monthDate.year, monthDate.month, dayNumber);
-                    isDone = MockYogaData.mockCompletedDates.any((d) => 
-                      d.year == date.year && d.month == date.month && d.day == date.day);
-                  }
-
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 6.0),
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: !isValidDay 
-                          ? Colors.transparent 
-                          : (isDone ? const Color(0xFF9059C3) : const Color(0xFFF0F0F0)),
-                      shape: BoxShape.circle,
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.signal_cellular_alt, size: 14, color: Color(0xFFFF4D79)),
+                        const SizedBox(width: 4),
+                        Text(
+                          session.difficulty.isNotEmpty ? session.difficulty : "Beginner",
+                          style: const TextStyle(fontSize: 12, color: Color(0xFF475569), fontWeight: FontWeight.w600),
+                        ),
+                      ],
                     ),
-                  );
-                }),
-              ),
-            );
-          }),
-        ),
-      ],
-    );
-  }
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.fitness_center_outlined, size: 14, color: Color(0xFFFF4D79)),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            session.equipmentRequired ? session.equipment.join(", ") : "No Equipment",
+                            style: const TextStyle(fontSize: 12, color: Color(0xFF475569), fontWeight: FontWeight.w600),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),"""
+content = content.replace(old_row, new_row)
 
-  String _monthName(int month) {
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return months[month - 1];
-  }
-'''
-
-content = content.replace('  Widget _buildSection({required String title, required Widget child}) {', methods + '\n  Widget _buildSection({required String title, required Widget child}) {')
-
-with open('lib/features/yoga/act_yoga_home.dart', 'w') as f:
+with open("lib/features/yoga/act_yoga_home.dart", "w") as f:
     f.write(content)
-print("done")
+

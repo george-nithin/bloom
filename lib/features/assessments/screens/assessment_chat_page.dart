@@ -1,3 +1,4 @@
+import 'package:bloom/state/assessment_state.dart';
 // lib/features/pcos/screens/assessment_chat_page.dart
 
 import 'package:flutter/material.dart';
@@ -13,12 +14,12 @@ import '../widgets/answer_card.dart';
 import '../widgets/severity_selector.dart';
 import '../widgets/body_part_selector.dart';
 import 'assessment_result_page.dart';
+import 'package:provider/provider.dart';
 
 class AssessmentChatPage extends StatefulWidget {
   final AssessmentConfig config;
-  final BloomState state;
 
-  const AssessmentChatPage({Key? key, required this.config, required this.state}) : super(key: key);
+  const AssessmentChatPage({Key? key, required this.config}) : super(key: key);
 
   @override
   State<AssessmentChatPage> createState() => _AssessmentChatPageState();
@@ -128,7 +129,7 @@ class _AssessmentChatPageState extends State<AssessmentChatPage>
       List.from(_currentSelection),
       onComplete: (result) {
         if (mounted) {
-          widget.state.saveAssessmentResult(result);
+          context.read<AssessmentState>().saveAssessmentResult(result);
         }
       },
     );
@@ -162,6 +163,7 @@ class _AssessmentChatPageState extends State<AssessmentChatPage>
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(

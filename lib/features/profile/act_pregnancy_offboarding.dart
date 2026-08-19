@@ -3,11 +3,11 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../state/bloom_state.dart';
 import '../../models/pregnancy_outcome.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 
 class PregnancyOffboardingScreen extends StatefulWidget {
-  final BloomState state;
 
-  const PregnancyOffboardingScreen({Key? key, required this.state})
+  const PregnancyOffboardingScreen({Key? key})
     : super(key: key);
 
   @override
@@ -52,9 +52,9 @@ class _PregnancyOffboardingScreenState
   }
 
   bool _isEarlyExit() {
-    if (widget.state.estimatedDueDate == null) return false;
+    if (context.read<BloomState>().estimatedDueDate == null) return false;
     return DateTime.now().isBefore(
-      widget.state.estimatedDueDate!.subtract(const Duration(days: 21)),
+      context.read<BloomState>().estimatedDueDate!.subtract(const Duration(days: 21)),
     ); // ~37 weeks is term
   }
 
@@ -88,17 +88,17 @@ class _PregnancyOffboardingScreenState
 
     if (actualOutcome == 'Error') {
       // Just clear the pregnancy state without logging an outcome
-      await widget.state.updatePregnancyState(false, null);
+      await context.read<BloomState>().updatePregnancyState(false, null);
       if (!mounted) return;
       Navigator.of(context).pop();
       return;
     }
 
     final outcome = PregnancyOutcome(
-      startDate: widget.state.pregnancyStartDate ?? DateTime.now(),
+      startDate: context.read<BloomState>().pregnancyStartDate ?? DateTime.now(),
       endDate: DateTime.now(),
       gestationalAgeAtEnd: 0,
-      expectedDueDate: widget.state.estimatedDueDate,
+      expectedDueDate: context.read<BloomState>().estimatedDueDate,
       actualOutcome: actualOutcome,
       userSelectedReason: _selectedReason ?? 'Other',
       additionalNotes: '',
@@ -107,13 +107,14 @@ class _PregnancyOffboardingScreenState
       postpartumJourneyStarted: actualOutcome == 'Birth',
     );
 
-    await widget.state.endPregnancy(outcome);
+    await context.read<BloomState>().endPregnancy(outcome);
     if (!mounted) return;
     Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     const Color btnColor = Color(0xFFE4647A); // EXACT PINK COLOR
 
     return Scaffold(

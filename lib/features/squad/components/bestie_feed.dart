@@ -1,16 +1,14 @@
 import 'package:flutter/material.dart';
 import '../../../theme/bloom_theme.dart';
 import '../../../state/bloom_state.dart';
+import 'package:provider/provider.dart';
 
 class BestieFeedView extends StatefulWidget {
-  final BloomState state;
   final Function(int) onTabSelect;
 
   const BestieFeedView({
     Key? key,
-    required this.state,
-    required this.onTabSelect,
-  }) : super(key: key);
+    required this.onTabSelect}) : super(key: key);
 
   @override
   State<BestieFeedView> createState() => _BestieFeedViewState();
@@ -45,6 +43,7 @@ class _BestieFeedViewState extends State<BestieFeedView> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     if (_showNotifications) {
       return _buildNotificationsCenter();
     }
@@ -63,7 +62,7 @@ class _BestieFeedViewState extends State<BestieFeedView> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    widget.state.squadGroupName ?? "BESTIE CIRCLE",
+                    context.read<BloomState>().squadGroupName ?? "BESTIE CIRCLE",
                     style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF2D1B14)),
                   ),
                   const SizedBox(height: 2),

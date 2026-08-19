@@ -4,7 +4,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../models/daily_log.dart';
 import '../../state/bloom_state.dart';
+import '../../state/cycle_state.dart';
 import '../../theme/bloom_theme.dart';
+import 'package:provider/provider.dart';
 
 // ─── Data ──────────────────────────────────────────────────────────────────
 
@@ -31,14 +33,11 @@ class _MoodItem {
 // ─── Screen ────────────────────────────────────────────────────────────────
 
 class PeriodSymptomLogScreen extends StatefulWidget {
-  final BloomState state;
   final DateTime date;
 
   const PeriodSymptomLogScreen({
     Key? key,
-    required this.state,
-    required this.date,
-  }) : super(key: key);
+    required this.date}) : super(key: key);
 
   @override
   State<PeriodSymptomLogScreen> createState() =>
@@ -99,7 +98,7 @@ class _PeriodSymptomLogScreenState extends State<PeriodSymptomLogScreen>
   void initState() {
     super.initState();
     final dateStr = widget.date.toIso8601String().split('T')[0];
-    _log = widget.state.getDailyLog(dateStr);
+    _log = context.read<BloomState>().getDailyLog(dateStr);
     _selectedFlow = _log.flow;
     _painLevel = (_log.painLevel ?? 0).toDouble();
     _selectedSymptoms.addAll(_log.symptoms);
@@ -129,7 +128,7 @@ class _PeriodSymptomLogScreenState extends State<PeriodSymptomLogScreen>
 
   int? get _periodDayNumber {
     final dateStr = widget.date.toIso8601String().split('T')[0];
-    for (final cycle in widget.state.cycles) {
+    for (final cycle in context.read<BloomState>().cycles) {
       final start = DateTime.parse(cycle.startDate);
       final end =
           cycle.endDate != null ? DateTime.parse(cycle.endDate!) : null;
@@ -172,7 +171,7 @@ class _PeriodSymptomLogScreenState extends State<PeriodSymptomLogScreen>
       notes: notes,
       updatedAt: DateTime.now().toIso8601String(),
     );
-    await widget.state.addOrUpdateDailyLog(updated);
+    await context.read<CycleState>().addOrUpdateDailyLog(updated, context.read<BloomState>().currentUser!.id);
     if (mounted) {
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
@@ -195,6 +194,7 @@ class _PeriodSymptomLogScreenState extends State<PeriodSymptomLogScreen>
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<CycleState>();
     final dayNum = _periodDayNumber;
     final isFuture = widget.date.isAfter(DateTime.now());
 

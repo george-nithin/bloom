@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
 import { supabase } from '../lib/supabase';
 import ClientDetails from '../components/ClientDetails';
 import { adminConfig } from '../components/adminConfig';
@@ -920,6 +921,11 @@ export default function BloomDashboard() {
             <div className={`nav-item ${activeTab === 'premium' ? 'active' : ''}`} onClick={() => setActiveTab('premium')}>
               <Icon.Product /> Premium Sessions
             </div>
+            <Link href="/stories" style={{ textDecoration: 'none', color: 'inherit' }}>
+              <div className="nav-item">
+                <Icon.Overview /> Daily Stories
+              </div>
+            </Link>
             <div className={`nav-item ${activeTab === 'analytics' ? 'active' : ''}`} onClick={() => setActiveTab('analytics')}>
               <Icon.Client /> Analytics
             </div>

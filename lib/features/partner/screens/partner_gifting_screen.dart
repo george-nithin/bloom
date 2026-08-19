@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../state/bloom_state.dart';
 import '../../../models/partner_quiz_model.dart';
+import 'package:provider/provider.dart';
+import '../../../state/partner_state.dart';
 
 class PartnerGiftingScreen extends StatefulWidget {
-  final BloomState state;
 
-  const PartnerGiftingScreen({Key? key, required this.state}) : super(key: key);
+  const PartnerGiftingScreen({Key? key}) : super(key: key);
 
   @override
   State<PartnerGiftingScreen> createState() => _PartnerGiftingScreenState();
@@ -22,13 +23,14 @@ class _PartnerGiftingScreenState extends State<PartnerGiftingScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => _SendGiftBottomSheet(state: widget.state, gift: gift),
+      builder: (ctx) => _SendGiftBottomSheet(gift: gift),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final partnerName = widget.state.partnerNickname;
+      final state = context.watch<BloomState>();
+    final partnerName = context.read<BloomState>().partnerNickname;
 
     final filteredGifts = kPartnerGiftsCatalog.where((item) {
       final matchesCat = _activeCategory == 'All' || item.category == _activeCategory;
@@ -230,6 +232,7 @@ class _GiftCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -362,10 +365,9 @@ class _GiftCard extends StatelessWidget {
 /// SEND GIFT BOTTOM SHEET
 /// ─────────────────────────────────────────────────────────────────────────────
 class _SendGiftBottomSheet extends StatefulWidget {
-  final BloomState state;
   final PartnerGiftItem gift;
 
-  const _SendGiftBottomSheet({required this.state, required this.gift});
+  const _SendGiftBottomSheet({required this.gift});
 
   @override
   State<_SendGiftBottomSheet> createState() => _SendGiftBottomSheetState();
@@ -396,7 +398,7 @@ class _SendGiftBottomSheetState extends State<_SendGiftBottomSheet> {
   Future<void> _handleConfirmSend() async {
     setState(() => _isSending = true);
     try {
-      await widget.state.sendPartnerGift(widget.gift, _noteController.text.trim());
+      await context.read<PartnerState>().sendPartnerGift(widget.gift, _noteController.text.trim());
       if (mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
@@ -410,7 +412,7 @@ class _SendGiftBottomSheetState extends State<_SendGiftBottomSheet> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Gift sent live to ${widget.state.partnerNickname}! 💕',
+                    'Gift sent live to ${context.read<BloomState>().partnerNickname}! 💕',
                     style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700, color: Colors.white),
                   ),
                 ),
@@ -428,7 +430,8 @@ class _SendGiftBottomSheetState extends State<_SendGiftBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final partnerName = widget.state.partnerNickname;
+      final state = context.watch<BloomState>();
+    final partnerName = context.read<BloomState>().partnerNickname;
 
     return Container(
       padding: EdgeInsets.fromLTRB(24, 16, 24, MediaQuery.of(context).viewInsets.bottom + 24),

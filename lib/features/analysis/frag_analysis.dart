@@ -6,14 +6,15 @@ import '../../widgets/notification_promo_dialog.dart';
 import '../../widgets/whoop_analytics_card.dart';
 import 'act_mood_analytics.dart';
 import 'act_weight_analytics.dart';
+import 'package:provider/provider.dart';
 
 class AnalysisTab extends StatelessWidget {
-  final BloomState state;
 
-  const AnalysisTab({Key? key, required this.state}) : super(key: key);
+  const AnalysisTab({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final ci = state.cycInfo();
 
     int avgCycle = state.cyLen;
@@ -231,7 +232,7 @@ class AnalysisTab extends StatelessWidget {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => WeightAnalyticsScreen(state: state),
+                  builder: (context) => WeightAnalyticsScreen(),
                 ),
               );
             },
@@ -263,8 +264,7 @@ class AnalysisTab extends StatelessWidget {
     required String subtitle,
     required IconData icon,
     required Color iconColor,
-    required VoidCallback onTap,
-  }) {
+    required VoidCallback onTap}) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,

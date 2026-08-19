@@ -3,11 +3,11 @@ import '../../state/bloom_state.dart';
 import '../../widgets/generic_modals.dart';
 import '../../services/analytics_service.dart';
 import '../../utils/currency_util.dart';
+import 'package:provider/provider.dart';
 
 class ShopTab extends StatefulWidget {
-  final BloomState state;
 
-  const ShopTab({Key? key, required this.state}) : super(key: key);
+  const ShopTab({Key? key}) : super(key: key);
 
   @override
   State<ShopTab> createState() => _ShopTabState();
@@ -75,7 +75,8 @@ class _ShopTabState extends State<ShopTab> {
 
   @override
   Widget build(BuildContext context) {
-    var filteredProducts = widget.state.productsDb.where((p) {
+      final state = context.watch<BloomState>();
+    var filteredProducts = context.read<BloomState>().productsDb.where((p) {
       final matchesCategory = _activeCategory == 'all' || p.category == _activeCategory;
       final matchesSearch = p.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
                             p.brand.toLowerCase().contains(_searchQuery.toLowerCase()) ||
@@ -347,7 +348,7 @@ class _ShopTabState extends State<ShopTab> {
               itemCount: filteredProducts.length,
               itemBuilder: (context, idx) {
                 final p = filteredProducts[idx];
-                final isSaved = widget.state.savedProductIds.contains(p.name);
+                final isSaved = context.read<BloomState>().savedProductIds.contains(p.name);
 
                 // Phase → color
                 Color accent = const Color(0xFFFC5C82);
@@ -363,7 +364,7 @@ class _ShopTabState extends State<ShopTab> {
                       context: context,
                       isScrollControlled: true,
                       backgroundColor: Colors.transparent,
-                      builder: (ctx) => ProductDetailsDialog(product: p, state: widget.state),
+                      builder: (ctx) => ProductDetailsDialog(product: p, ),
                     );
                   },
                   child: Container(
@@ -453,7 +454,7 @@ class _ShopTabState extends State<ShopTab> {
                           right: 8,
                           child: GestureDetector(
                             onTap: () {
-                              widget.state.toggleSavedProduct(p.name);
+                              context.read<BloomState>().toggleSavedProduct(p.name);
                             },
                             child: Container(
                               padding: const EdgeInsets.all(6),

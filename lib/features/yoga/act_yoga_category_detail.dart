@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import '../../models/yoga_models.dart';
 import '../../data/mock_yoga_data.dart';
-import '../../models/yoga_session.dart';
+import '../../models/exercise_model.dart';
 import 'act_workout_player.dart';
 
 class YogaCategoryDetailScreen extends StatelessWidget {
   final YogaCategory category;
-  final List<YogaSession>? customSessions;
+  final List<Exercise>? customSessions;
 
   const YogaCategoryDetailScreen({Key? key, required this.category, this.customSessions}) : super(key: key);
 
@@ -54,7 +54,7 @@ class YogaCategoryDetailScreen extends StatelessWidget {
                   Text("Workouts (${category.workoutCount})", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 16),
                   ...items.map((item) {
-                    if (item is YogaSession) {
+                    if (item is Exercise) {
                       return _buildSessionCard(context, item);
                     } else {
                       return _buildWorkoutCard(context, item as YogaWorkout);
@@ -112,17 +112,19 @@ class YogaCategoryDetailScreen extends StatelessWidget {
   }
 }
 
-
-  Widget _buildSessionCard(BuildContext context, YogaSession session) {
-    // We map a YogaSession to a Workout to reuse the player for now
+  Widget _buildSessionCard(BuildContext context, Exercise session) {
+    final hasImage = session.imageUrl.isNotEmpty || session.thumbnailUrl.isNotEmpty;
+    final displayImage = session.imageUrl.isNotEmpty ? session.imageUrl : session.thumbnailUrl;
+    final int durationMinutes = session.durationOptionsSeconds.isNotEmpty ? session.durationOptionsSeconds.first ~/ 60 : 0;
+    // We map a Exercise to a Workout to reuse the player for now
     final tempWorkout = YogaWorkout(
       id: session.id,
       title: session.name,
-      durationMinutes: session.timer,
-      difficulty: 'All Levels',
+      durationMinutes: durationMinutes,
+      difficulty: session.difficulty.isNotEmpty ? session.difficulty : 'All Levels',
       calories: 100,
-      equipment: 'Mat',
-      illustration: '🧘',
+      equipment: session.equipmentRequired ? session.equipment.join(", ") : 'Mat',
+      illustration: hasImage ? displayImage : '🧘',
       exercises: [],
     );
     return GestureDetector(
@@ -142,8 +144,8 @@ class YogaCategoryDetailScreen extends StatelessWidget {
               height: 80,
               decoration: BoxDecoration(color: const Color(0xFFFFF0E6), borderRadius: BorderRadius.circular(16)),
               child: Center(
-                child: session.mediaUrl != null && session.mediaUrl!.isNotEmpty
-                  ? Image.network(session.mediaUrl!, width: 80, height: 80, fit: BoxFit.cover, errorBuilder: (_,__,___) => const Text("🧘", style: TextStyle(fontSize: 40)))
+                child: hasImage
+                  ? Image.network(displayImage, width: 80, height: 80, fit: BoxFit.cover, errorBuilder: (_,__,___) => const Text("🧘", style: TextStyle(fontSize: 40)))
                   : const Text("🧘", style: TextStyle(fontSize: 40))
               ),
             ),
@@ -154,7 +156,7 @@ class YogaCategoryDetailScreen extends StatelessWidget {
                 children: [
                   Text(session.name, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                   const SizedBox(height: 4),
-                  Text("${session.timer} min", style: TextStyle(color: Colors.grey, fontSize: 12)),
+                  Text("$durationMinutes min", style: TextStyle(color: Colors.grey, fontSize: 12)),
                   const SizedBox(height: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),

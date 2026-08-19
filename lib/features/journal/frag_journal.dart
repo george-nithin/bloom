@@ -1,15 +1,16 @@
 import '../../theme/bloom_theme.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import '../../state/journal_state.dart';
 import '../../state/bloom_state.dart';
 import '../../widgets/journal_dialog.dart';
 import '../../widgets/generic_modals.dart';
 import '../../services/analytics_service.dart';
+import 'package:provider/provider.dart';
 
 class JournalTab extends StatefulWidget {
-  final BloomState state;
 
-  const JournalTab({Key? key, required this.state}) : super(key: key);
+  const JournalTab({Key? key}) : super(key: key);
 
   @override
   State<JournalTab> createState() => _JournalTabState();
@@ -51,7 +52,7 @@ class _JournalTabState extends State<JournalTab> {
 
   @override
   Widget build(BuildContext context) {
-    final state = widget.state;
+      final state = context.watch<BloomState>();
     final activeTheme = state.themesDb.firstWhere(
       (t) => t.id == state.journalThemeId,
       orElse: () => state.themesDb.first,
@@ -161,7 +162,7 @@ class _JournalTabState extends State<JournalTab> {
                               context: context,
                               isScrollControlled: true,
                               backgroundColor: Colors.transparent,
-                              builder: (context) => JournalThemeDialog(state: state),
+                              builder: (context) => JournalThemeDialog(),
                             );
                           },
                         ),
@@ -172,7 +173,7 @@ class _JournalTabState extends State<JournalTab> {
                               context: context,
                               isScrollControlled: true,
                               backgroundColor: Colors.transparent,
-                              builder: (context) => JournalDialog(state: state),
+                              builder: (context) => JournalDialog(),
                             );
                           },
                           icon: const Icon(Icons.edit, size: 13),
@@ -395,7 +396,7 @@ class _JournalTabState extends State<JournalTab> {
                                               ),
                                               padding: EdgeInsets.zero,
                                               constraints: const BoxConstraints(),
-                                              onPressed: () => state.deleteJournalEntryV2(entry.id),
+                                              onPressed: () => context.read<JournalState>().deleteJournalEntryV2(entry.id),
                                             ),
                                           ],
                                         ),
@@ -484,8 +485,7 @@ class PaperPainter extends CustomPainter {
   PaperPainter({
     required this.lineColor,
     this.showLines = false,
-    this.showGrid = false,
-  });
+    this.showGrid = false});
 
   @override
   void paint(Canvas canvas, Size size) {

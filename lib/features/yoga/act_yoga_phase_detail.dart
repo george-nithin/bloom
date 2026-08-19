@@ -1,23 +1,31 @@
 import 'package:flutter/material.dart';
-import '../../models/yoga_session.dart';
+import '../../models/exercise_model.dart';
+import '../../models/yoga_models.dart';
+import 'act_daily_workout_overview.dart';
+import '../../state/bloom_state.dart';
+import '../../state/yoga_state.dart';
+import 'package:provider/provider.dart';
 
 class YogaPhaseDetailScreen extends StatelessWidget {
   final String phaseTitle;
   final Color color;
-  final List<YogaSession> allSessions;
+  final List<Exercise> allSessions;
 
   const YogaPhaseDetailScreen({Key? key, required this.phaseTitle, required this.color, required this.allSessions}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    // Map phase titles to phase strings in the database
+      final state = context.watch<YogaState>();
     String searchPhase = phaseTitle;
-    if (phaseTitle.contains('Menstrual')) searchPhase = 'Menstruation';
-    else if (phaseTitle.contains('Follicular')) searchPhase = 'Follicular';
-    else if (phaseTitle.contains('Ovulation')) searchPhase = 'Ovulation';
-    else if (phaseTitle.contains('Luteal')) searchPhase = 'Luteal';
+    if (phaseTitle.contains('Menstrual')) searchPhase = 'menstruation';
+    else if (phaseTitle.contains('Follicular')) searchPhase = 'follicular';
+    else if (phaseTitle.contains('Ovulation')) searchPhase = 'ovulation';
+    else if (phaseTitle.contains('Luteal')) searchPhase = 'luteal';
 
-    final sessions = allSessions.where((s) => s.phases.contains(searchPhase)).toList();
+    final sessions = allSessions.where((s) => 
+      s.menstrualCycle.containsKey(searchPhase) && 
+      s.menstrualCycle[searchPhase]!.status != 'avoid'
+    ).toList();
 
     return Scaffold(
       backgroundColor: const Color(0xFFFAF8F5),
@@ -55,7 +63,7 @@ class YogaPhaseDetailScreen extends StatelessWidget {
                   const SizedBox(height: 16),
                   if (sessions.isEmpty)
                     Text("No sessions found for this phase.", style: TextStyle(color: Colors.grey)),
-                  ...sessions.map((s) => _buildSessionCard(context, s)).toList(),
+                  ...sessions.map((s) => _buildSessionCard(context, s, searchPhase)).toList(),
                 ],
               ),
             ),
@@ -65,10 +73,32 @@ class YogaPhaseDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSessionCard(BuildContext context, YogaSession session) {
+  Widget _buildSessionCard(BuildContext context, Exercise session, String phaseKey) {
+    final hasImage = session.imageUrl.isNotEmpty || session.thumbnailUrl.isNotEmpty;
+    final displayImage = session.imageUrl.isNotEmpty ? session.imageUrl : session.thumbnailUrl;
+    final int durationMinutes = session.durationOptionsSeconds.isNotEmpty ? session.durationOptionsSeconds.first ~/ 60 : 0;
+    final modification = session.menstrualCycle[phaseKey]?.modification ?? "";
+    
     return GestureDetector(
       onTap: () {
-        // Navigate to player (could pass the session here)
+        final workout = YogaWorkout(
+          id: session.id,
+          title: session.name,
+          durationMinutes: durationMinutes,
+          difficulty: session.difficulty.isNotEmpty ? session.difficulty : "Intermediate",
+          calories: 100,
+          equipment: session.equipmentRequired ? session.equipment.join(", ") : "Yoga Mat",
+          illustration: hasImage ? displayImage : "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=600&auto=format&fit=crop",
+          exercises: [],
+        );
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => DailyWorkoutOverviewScreen(
+              suggestedWorkout: workout,
+            ),
+          ),
+        );
       },
       child: Container(
         margin: const EdgeInsets.only(bottom: 16),
@@ -86,11 +116,11 @@ class YogaPhaseDetailScreen extends StatelessWidget {
               decoration: BoxDecoration(
                 color: color.withOpacity(0.5), 
                 borderRadius: BorderRadius.circular(16),
-                image: session.mediaUrl != null && session.mediaUrl!.isNotEmpty
-                    ? DecorationImage(image: NetworkImage(session.mediaUrl!), fit: BoxFit.cover)
+                image: hasImage
+                    ? DecorationImage(image: NetworkImage(displayImage), fit: BoxFit.cover)
                     : null
               ),
-              child: session.mediaUrl == null || session.mediaUrl!.isEmpty 
+              child: !hasImage 
                 ? const Center(child: Text('🧘‍♀️', style: TextStyle(fontSize: 40)))
                 : null,
             ),
@@ -99,18 +129,32 @@ class YogaPhaseDetailScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(session.name, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  Text(session.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                   const SizedBox(height: 4),
-                  Text("${session.timer} min", style: TextStyle(color: Colors.grey, fontSize: 12)),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(color: const Color(0xFFB07FD4), borderRadius: BorderRadius.circular(12)),
-                    child: Text("Start", style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
-                  )
+                  Row(
+                    children: [
+                      const Icon(Icons.timer_outlined, size: 12, color: Colors.grey),
+                      const SizedBox(width: 4),
+                      Text("$durationMinutes min", style: const TextStyle(color: Colors.grey, fontSize: 12)),
+                      const SizedBox(width: 12),
+                      const Icon(Icons.local_fire_department_outlined, size: 12, color: Colors.grey),
+                      const SizedBox(width: 4),
+                      Text(session.difficulty, style: const TextStyle(color: Colors.grey, fontSize: 12)),
+                    ],
+                  ),
+                  if (modification.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      "Modification: $modification",
+                      style: TextStyle(color: color, fontSize: 11, fontStyle: FontStyle.italic),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ]
                 ],
               ),
-            )
+            ),
+            Icon(Icons.arrow_forward_ios, color: Colors.grey.withOpacity(0.5), size: 16)
           ],
         ),
       ),

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import '../../../models/cycle.dart';
 import '../../../state/bloom_state.dart';
+import '../../../state/cycle_state.dart';
 import '../../../widgets/bloom_dialog.dart';
 import '../../../theme/cycle_colors.dart';
 import '../../../utils/date_extensions.dart';
@@ -304,11 +306,12 @@ void showDeletePeriodDialog(BuildContext context, BloomState state, VoidCallback
                                             '${cur.year}-${cur.month.toString().padLeft(2, '0')}-${cur.day.toString().padLeft(2, '0')}';
                                         final log = state.getDailyLog(dStr);
                                         if (log.isPeriodDay) {
-                                          state.addOrUpdateDailyLog(
+                                          context.read<CycleState>().addOrUpdateDailyLog(
                                             log.copyWith(
                                               isPeriodDay: false,
                                               periodDayNumber: null,
                                             ),
+                                            state.currentUser!.id,
                                           );
                                         }
                                         cur = cur.add(const Duration(days: 1));

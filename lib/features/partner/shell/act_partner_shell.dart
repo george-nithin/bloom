@@ -6,10 +6,10 @@ import '../screens/partner_quiz_screen.dart';
 import '../screens/partner_gifting_screen.dart';
 import '../screens/partner_cycle_timeline.dart';
 import '../screens/partner_profile_settings.dart';
+import 'package:provider/provider.dart';
 
 class PartnerShellScreen extends StatefulWidget {
-  final BloomState state;
-  const PartnerShellScreen({Key? key, required this.state}) : super(key: key);
+  const PartnerShellScreen({Key? key}) : super(key: key);
 
   @override
   State<PartnerShellScreen> createState() => _PartnerShellScreenState();
@@ -30,17 +30,18 @@ class _PartnerShellScreenState extends State<PartnerShellScreen> {
 
   Widget _screen() {
     switch (_idx) {
-      case 0: return PartnerHomeDashboard(state: widget.state);
-      case 1: return PartnerDailyQuizScreen(state: widget.state);
-      case 2: return PartnerGiftingScreen(state: widget.state);
-      case 3: return PartnerCycleTimeline(state: widget.state);
-      case 4: return PartnerProfileSettings(state: widget.state);
-      default: return PartnerHomeDashboard(state: widget.state);
+      case 0: return PartnerHomeDashboard();
+      case 1: return PartnerDailyQuizScreen();
+      case 2: return PartnerGiftingScreen();
+      case 3: return PartnerCycleTimeline();
+      case 4: return PartnerProfileSettings();
+      default: return PartnerHomeDashboard();
     }
   }
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Scaffold(
       backgroundColor: const Color(0xFF130C1E),
       body: _screen(),

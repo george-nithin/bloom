@@ -2,25 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../state/bloom_state.dart';
+import '../../../state/cycle_state.dart';
 import '../../../theme/cycle_colors.dart';
 import 'cycle_repository.dart';
 import 'cycle_engine.dart';
 import 'act_period_symptom_log.dart';
 import 'act_day_details.dart';
+import 'package:provider/provider.dart';
 
 class CalendarWidget extends StatefulWidget {
-  final BloomState state;
   final CycleRepository repository;
   final VoidCallback onStateChanged;
   final bool isPregnancyMode;
 
   const CalendarWidget({
     super.key,
-    required this.state,
     required this.repository,
     required this.onStateChanged,
-    required this.isPregnancyMode,
-  });
+    required this.isPregnancyMode});
 
   @override
   State<CalendarWidget> createState() => _CalendarWidgetState();
@@ -31,6 +30,7 @@ class _CalendarWidgetState extends State<CalendarWidget> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<CycleState>();
     int daysInMonth = DateUtils.getDaysInMonth(
       _currentMonth.year,
       _currentMonth.month,
@@ -273,8 +273,8 @@ class _CalendarWidgetState extends State<CalendarWidget> {
     } else {
       if (dayState.isPregnancy) {
         final isWeekStart =
-            widget.state.pregnancyStartDate != null &&
-            date.difference(widget.state.pregnancyStartDate!).inDays % 7 == 0;
+            context.read<BloomState>().pregnancyStartDate != null &&
+            date.difference(context.read<BloomState>().pregnancyStartDate!).inDays % 7 == 0;
         bgColor = isWeekStart
             ? CycleColors.lightPurple
             : CycleColors.bgPurple;
@@ -298,14 +298,14 @@ class _CalendarWidgetState extends State<CalendarWidget> {
       else if (dayState.isPredictedPeriod)
         statusIcon = '🩸';
     } else if (dayState.isPregnancy) {
-      if (widget.state.pregnancyStartDate != null &&
-          date.difference(widget.state.pregnancyStartDate!).inDays % 7 == 0)
+      if (context.read<BloomState>().pregnancyStartDate != null &&
+          date.difference(context.read<BloomState>().pregnancyStartDate!).inDays % 7 == 0)
         statusIcon = '👶';
       else if (date.day % 14 == 0)
         statusIcon = '🩺';
     }
 
-    final dailyLog = widget.state.getDailyLog(dateStr);
+    final dailyLog = context.read<BloomState>().getDailyLog(dateStr);
     final hasLog =
         dailyLog.medicines.isNotEmpty ||
         (dailyLog.waterIntake != null && dailyLog.waterIntake! > 0) ||
@@ -320,7 +320,7 @@ class _CalendarWidgetState extends State<CalendarWidget> {
             context,
             MaterialPageRoute(
               builder: (_) =>
-                  PeriodSymptomLogScreen(state: widget.state, date: date),
+                  PeriodSymptomLogScreen(date: date),
             ),
           ).then((_) => widget.onStateChanged());
         } else {
@@ -328,7 +328,7 @@ class _CalendarWidgetState extends State<CalendarWidget> {
             context,
             MaterialPageRoute(
               builder: (_) =>
-                  DayDetailsScreen(state: widget.state, dateStr: dateStr),
+                  DayDetailsScreen(dateStr: dateStr),
             ),
           ).then((_) => widget.onStateChanged());
         }
@@ -431,7 +431,7 @@ class _CalendarWidgetState extends State<CalendarWidget> {
       ]);
     }
     // Check if any cycles are irregular for the legend
-    final hasIrregular = widget.state.cycles.any((c) => c.isIrregular == true);
+    final hasIrregular = context.read<BloomState>().cycles.any((c) => c.isIrregular == true);
     return Column(
       children: [
         _legendRow([

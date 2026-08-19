@@ -4,16 +4,14 @@ import '../../models/subscription_plan.dart';
 import '../../state/bloom_state.dart';
 import '../../widgets/bloom_dialog.dart';
 import 'act_subscription_plans.dart';
+import 'package:provider/provider.dart';
 
 class MySubscriptionScreen extends StatefulWidget {
-  final BloomState state;
   final bool showCelebration;
 
   const MySubscriptionScreen({
     Key? key,
-    required this.state,
-    this.showCelebration = false,
-  }) : super(key: key);
+    this.showCelebration = false}) : super(key: key);
 
   @override
   State<MySubscriptionScreen> createState() => _MySubscriptionScreenState();
@@ -42,8 +40,9 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
 
   @override
   Widget build(BuildContext context) {
-    final sub = widget.state.activeSubscription;
-    final plan = BloomPlans.fromTier(widget.state.currentTier);
+      final state = context.watch<BloomState>();
+    final sub = context.read<BloomState>().activeSubscription;
+    final plan = BloomPlans.fromTier(context.read<BloomState>().currentTier);
     final isFree = plan.isFree;
 
     return Scaffold(
@@ -240,12 +239,12 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                     const SizedBox(height: 24),
 
                     // — Upgrade / Cancel buttons —
-                    if (!isFree && widget.state.currentTier != BloomPlanTier.premium) ...[
+                    if (!isFree && context.read<BloomState>().currentTier != BloomPlanTier.premium) ...[
                       GestureDetector(
                         onTap: () => Navigator.push(
                             context,
                             MaterialPageRoute(
-                                builder: (_) => SubscriptionPlansScreen(state: widget.state, isUpgrade: true))),
+                                builder: (_) => SubscriptionPlansScreen(isUpgrade: true))),
                         child: Container(
                           width: double.infinity,
                           padding: const EdgeInsets.symmetric(vertical: 16),
@@ -293,7 +292,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                         onTap: () => Navigator.push(
                             context,
                             MaterialPageRoute(
-                                builder: (_) => SubscriptionPlansScreen(state: widget.state))),
+                                builder: (_) => SubscriptionPlansScreen())),
                         child: Container(
                           width: double.infinity,
                           padding: const EdgeInsets.symmetric(vertical: 16),
@@ -365,7 +364,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
       onSecondaryPressed: () => Navigator.pop(context),
       primaryButtonLabel: 'Cancel Plan',
       onPrimaryPressed: () async {
-        await widget.state.cancelSubscription();
+        await context.read<BloomState>().cancelSubscription();
         if (!mounted) return;
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
@@ -388,6 +387,7 @@ class _PlanInfoTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

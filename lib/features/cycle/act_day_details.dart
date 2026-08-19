@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../state/bloom_state.dart';
+import '../../state/cycle_state.dart';
 import '../../theme/bloom_theme.dart';
 import '../../utils/fertility_utils.dart';
 import 'act_cycle_insights.dart';
@@ -9,20 +10,20 @@ import 'act_daily_health_log.dart';
 import '../../intelligence/health_intelligence_service.dart';
 import '../../intelligence/models/health_data_snapshot.dart';
 import 'act_fertility_chances.dart';
+import 'package:provider/provider.dart';
 class DayDetailsScreen extends StatelessWidget {
-  final BloomState state;
   final String dateStr;
 
-  const DayDetailsScreen({Key? key, required this.state, required this.dateStr}) : super(key: key);
+  const DayDetailsScreen({Key? key, required this.dateStr}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final date = DateTime.parse(dateStr);
     final log = state.getDailyLog(dateStr);
     final prediction = FertilityUtils.predictForDate(
-      date: date,
-      state: state,
-    );
+      date: date, state: state,
+      );
 
     final snapshot = HealthDataSnapshot.fromBloomState(state);
     final intelligenceService = HealthIntelligenceService.fromSnapshot(snapshot);
@@ -51,7 +52,7 @@ class DayDetailsScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildHeader(context, prediction),
+            _buildHeader(context, prediction, state),
             const SizedBox(height: 24),
             if (!state.isPregnant) _buildFertilityCard(prediction),
             if (state.isPregnant) _buildPregnancyCard(),
@@ -62,7 +63,7 @@ class DayDetailsScreen extends StatelessWidget {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => FertilityChancesScreen(state: state),
+                      builder: (_) => FertilityChancesScreen(),
                     ),
                   );
                 },
@@ -95,11 +96,11 @@ class DayDetailsScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
-            _buildMorningTimeline(log),
+            _buildMorningTimeline(log, state),
             const SizedBox(height: 16),
-            _buildAfternoonTimeline(log),
+            _buildAfternoonTimeline(log, state),
             const SizedBox(height: 16),
-            _buildEveningTimeline(log),
+            _buildEveningTimeline(log, state),
           ],
         ),
       ),
@@ -111,7 +112,7 @@ class DayDetailsScreen extends StatelessWidget {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => DailyHealthLogScreen(state: state, initialDate: date),
+              builder: (context) => DailyHealthLogScreen(initialDate: date),
             ),
           ).then((_) {
             // Re-render when returned to show updated data
@@ -128,7 +129,7 @@ class DayDetailsScreen extends StatelessWidget {
     return "${days[date.weekday - 1]}, ${months[date.month - 1]} ${date.day}";
   }
 
-  Widget _buildHeader(BuildContext context, FertilityPrediction prediction) {
+  Widget _buildHeader(BuildContext context, FertilityPrediction prediction, BloomState state) {
     String phaseText = "Unknown Phase";
     if (prediction.status == FertilityStatus.loggedPeriod || prediction.status == FertilityStatus.predictedPeriod) {
       phaseText = state.tryingToConceive ? "Low Fertility Window" : "Menstrual Phase";
@@ -160,7 +161,6 @@ class DayDetailsScreen extends StatelessWidget {
                 context,
                 MaterialPageRoute(
                   builder: (context) => CycleInsightsScreen(
-                    state: state,
                     dayNumber: prediction.cycleDay!,
                     phase: phaseText,
                   ),
@@ -330,7 +330,7 @@ class DayDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildMorningTimeline(DailyLog log) {
+  Widget _buildMorningTimeline(DailyLog log, BloomState state) {
     if (state.isPregnant) {
        return _buildTimelineBlock("Morning", Icons.wb_sunny_outlined, [
          "Baby Development: Hearing improving",
@@ -346,7 +346,7 @@ class DayDetailsScreen extends StatelessWidget {
     ]);
   }
 
-  Widget _buildAfternoonTimeline(DailyLog log) {
+  Widget _buildAfternoonTimeline(DailyLog log, BloomState state) {
     if (state.isPregnant) {
        return _buildTimelineBlock("Afternoon", Icons.wb_cloudy_outlined, [
          "Supplements: Prenatal Vitamins",
@@ -361,7 +361,7 @@ class DayDetailsScreen extends StatelessWidget {
     ]);
   }
 
-  Widget _buildEveningTimeline(DailyLog log) {
+  Widget _buildEveningTimeline(DailyLog log, BloomState state) {
     if (state.isPregnant) {
        return _buildTimelineBlock("Evening", Icons.nights_stay_outlined, [
          "Kick Count: 10 kicks in 30m",

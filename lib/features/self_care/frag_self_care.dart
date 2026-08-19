@@ -6,11 +6,11 @@ import '../../models/reminder.dart';
 import '../../models/self_care_log.dart';
 import '../../widgets/generic_modals.dart';
 import '../../widgets/self_care_dialog.dart';
+import 'package:provider/provider.dart';
 
 class SelfCareTab extends StatefulWidget {
-  final BloomState state;
 
-  const SelfCareTab({Key? key, required this.state}) : super(key: key);
+  const SelfCareTab({Key? key}) : super(key: key);
 
   @override
   State<SelfCareTab> createState() => _SelfCareTabState();
@@ -85,10 +85,9 @@ class _SelfCareTabState extends State<SelfCareTab> {
     }
   }
 
-
   @override
   Widget build(BuildContext context) {
-    final state = widget.state;
+      final state = context.watch<BloomState>();
     
     // Segment widgets
     Widget activeView;
@@ -405,7 +404,7 @@ class _SelfCareTabState extends State<SelfCareTab> {
                   context: context,
                   isScrollControlled: true,
                   backgroundColor: Colors.transparent,
-                  builder: (context) => AddSelfCareDialog(state: state),
+                  builder: (context) => AddSelfCareDialog(),
                 );
               },
               icon: const Icon(Icons.add, size: 12),
@@ -580,7 +579,7 @@ class _SelfCareTabState extends State<SelfCareTab> {
                   context: context,
                   isScrollControlled: true,
                   backgroundColor: Colors.transparent,
-                  builder: (context) => AddReminderDialog(state: state),
+                  builder: (context) => AddReminderDialog(),
                 );
               },
               icon: const Icon(Icons.add, size: 14),
@@ -758,7 +757,7 @@ class _SelfCareTabState extends State<SelfCareTab> {
   }
 
   Widget _buildSkincareShopView() {
-    final filteredProducts = widget.state.productsDb.where((p) {
+    final filteredProducts = context.read<BloomState>().productsDb.where((p) {
       final matchesCategory = _activeCategory == 'all' || p.category == _activeCategory;
       final matchesSearch = p.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
                             p.brand.toLowerCase().contains(_searchQuery.toLowerCase()) ||
@@ -973,7 +972,7 @@ class _SelfCareTabState extends State<SelfCareTab> {
                     context: context,
                     isScrollControlled: true,
                     backgroundColor: Colors.transparent,
-                    builder: (ctx) => ProductDetailsDialog(product: p, state: widget.state),
+                    builder: (ctx) => ProductDetailsDialog(product: p, ),
                   );
                 },
                 child: Container(

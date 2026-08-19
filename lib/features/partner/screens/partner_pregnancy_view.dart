@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../state/bloom_state.dart';
 import '../../../models/partner_model.dart';
+import 'package:provider/provider.dart';
 
 class PartnerPregnancyView extends StatelessWidget {
-  final BloomState state;
-  const PartnerPregnancyView({Key? key, required this.state}) : super(key: key);
+  const PartnerPregnancyView({Key? key}) : super(key: key);
 
   static const _kPink = Color(0xFFFC5C82);
 
-  PartnerData? get _data => state.partner.partnerData;
-  String get _name => state.partner.partnerName ?? 'her';
+  PartnerData? _getData(BuildContext context) => context.read<BloomState>().partner.partnerData;
+  String _getName(BuildContext context) => context.read<BloomState>().partner.partnerName ?? 'her';
 
   String _babySize(int week) {
     const sizes = {
@@ -18,8 +18,7 @@ class PartnerPregnancyView extends StatelessWidget {
       12: '🍋 Lime', 14: '🍑 Peach', 16: '🥑 Avocado', 18: '🫛 Sweet potato',
       20: '🥭 Mango', 22: '🌽 Corn', 24: '🌽 Ear of corn', 26: '🥬 Lettuce',
       28: '🍆 Eggplant', 30: '🥥 Coconut', 32: '🥜 Squash', 34: '🍈 Cantaloupe',
-      36: '🥬 Romaine', 38: '🎃 Pumpkin', 40: '🍉 Watermelon',
-    };
+      36: '🥬 Romaine', 38: '🎃 Pumpkin', 40: '🍉 Watermelon'};
     for (int w = week; w >= 4; w--) {
       if (sizes.containsKey(w)) return sizes[w]!;
     }
@@ -49,7 +48,8 @@ class PartnerPregnancyView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final data = _data;
+      final state = context.watch<BloomState>();
+    final data = _getData(context);
     final week = data?.pregnancyWeek;
     final isPregnant = data?.isPregnant ?? false;
 
@@ -67,7 +67,7 @@ class PartnerPregnancyView extends StatelessWidget {
             SliverFillRemaining(child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
               const Text('🤱', style: TextStyle(fontSize: 64)),
               const SizedBox(height: 16),
-              Text('${_name.isNotEmpty ? _name : "Your partner"} is not in pregnancy mode', style: GoogleFonts.plusJakartaSans(fontSize: 16, color: const Color(0xFF94A3B8)), textAlign: TextAlign.center),
+              Text('${_getName(context).isNotEmpty ? _getName(context) : "Your partner"} is not in pregnancy mode', style: GoogleFonts.plusJakartaSans(fontSize: 16, color: const Color(0xFF94A3B8)), textAlign: TextAlign.center),
             ])))
           else
             SliverToBoxAdapter(
@@ -113,7 +113,7 @@ class PartnerPregnancyView extends StatelessWidget {
 
                     // Mother's body
                     _InfoCard(
-                      title: "${_name}'s Body",
+                      title: "${_getName(context)}'s Body",
                       content: _motherChange(week),
                       icon: '🫀',
                       color: const Color(0xFFFEF3C7),
@@ -177,6 +177,7 @@ class _InfoCard extends StatelessWidget {
   const _InfoCard({required this.title, required this.content, required this.icon, required this.color});
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(20)),

@@ -3,16 +3,14 @@ import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
 import '../../widgets/bloom_components.dart';
 import '../../services/analytics_service.dart';
+import 'package:provider/provider.dart';
 
 class LoginScreen extends StatefulWidget {
-  final BloomState state;
   final VoidCallback onContinueAsGuest;
 
   const LoginScreen({
     Key? key,
-    required this.state,
-    required this.onContinueAsGuest,
-  }) : super(key: key);
+    required this.onContinueAsGuest}) : super(key: key);
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -26,12 +24,12 @@ class _LoginScreenState extends State<LoginScreen> {
       _loading = true;
     });
     try {
-      await widget.state.signInWithGoogle();
+      await context.read<BloomState>().signInWithGoogle();
       // Log login event with profile data
       AnalyticsService.logLogin(
-        cyclePhase: widget.state.cycInfo().phase,
-        weight: widget.state.weight,
-        height: widget.state.height,
+        cyclePhase: context.read<BloomState>().cycInfo().phase,
+        weight: context.read<BloomState>().weight,
+        height: context.read<BloomState>().height,
       );
     } catch (e) {
       if (mounted) {
@@ -50,6 +48,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Scaffold(
       body: Container(
         width: double.infinity,
@@ -91,28 +90,14 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ],
                   ),
-                  child: const Text(
-                    "✿",
-                    style: TextStyle(fontSize: 48, color: Colors.white),
+                  child: Image.asset(
+                    'assets/images/logo.png',
+                    width: 64,
+                    height: 64,
                   ),
                 ),
                 const SizedBox(height: 24),
 
-                // Brand Name
-                Text(
-                  "Bloom",
-                  style: TextStyle(fontFamily: 'Caveat', 
-                    fontSize: 64,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                    shadows: [
-                      Shadow(
-                        color: Colors.white.withOpacity(0.35),
-                        blurRadius: 24,
-                      ),
-                    ],
-                  ),
-                ),
 
                 // Subtitle
                 Text(

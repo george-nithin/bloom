@@ -3,13 +3,15 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 
 import '../../state/bloom_state.dart';
+import '../../state/yoga_state.dart';
+import 'package:provider/provider.dart';
 
 class StreakScreen extends StatelessWidget {
-  final BloomState state;
-  const StreakScreen({Key? key, required this.state}) : super(key: key);
+  const StreakScreen({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<YogaState>();
     // Extract unique dates from history
     final Set<String> uniqueDatesStr = state.yogaHistory
         .map((h) => h.completedAt.toIso8601String().split('T')[0])
@@ -457,8 +459,7 @@ class StreakScreen extends StatelessWidget {
   Widget _buildProgressMarker(
     double factor,
     String text, {
-    bool isActive = false,
-  }) {
+    bool isActive = false}) {
     return Positioned(
       left: factor == 1.0 ? null : 0,
       right: factor == 1.0 ? 0 : null,

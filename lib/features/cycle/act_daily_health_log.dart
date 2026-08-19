@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import '../../state/bloom_state.dart';
+import '../../state/cycle_state.dart';
 import '../../theme/bloom_theme.dart';
 import '../../models/daily_log.dart';
 import '../../widgets/global_gradient_background.dart';
 import 'act_mood_checkin.dart';
 import 'act_log_success.dart';
+import 'package:provider/provider.dart';
 
 class _CategoryItem {
   final String label;
@@ -19,8 +21,7 @@ class _CategorySection {
   const _CategorySection({
     required this.title,
     required this.color,
-    required this.items,
-  });
+    required this.items});
 }
 
 class _FlowOption {
@@ -31,10 +32,9 @@ class _FlowOption {
 }
 
 class DailyHealthLogScreen extends StatefulWidget {
-  final BloomState state;
   final DateTime? initialDate;
 
-  const DailyHealthLogScreen({Key? key, required this.state, this.initialDate}) : super(key: key);
+  const DailyHealthLogScreen({Key? key, this.initialDate}) : super(key: key);
 
   @override
   State<DailyHealthLogScreen> createState() => _DailyHealthLogScreenState();
@@ -53,7 +53,7 @@ class _DailyHealthLogScreenState extends State<DailyHealthLogScreen> {
 
   List<_CategorySection> get _categorySections {
     final sections = [
-      if (widget.state.isAdult)
+      if (context.read<BloomState>().isAdult)
         _CategorySection(
           title: "Sex and sex drive",
           color: const Color(0xFFFC5C82),
@@ -192,15 +192,15 @@ class _DailyHealthLogScreenState extends State<DailyHealthLogScreen> {
 
   void _loadLogForDate() {
     setState(() {
-      _log = widget.state.getDailyLog(_dateKey);
+      _log = context.read<BloomState>().getDailyLog(_dateKey);
     });
   }
 
   void _saveLog() {
-    widget.state.addOrUpdateDailyLog(_log);
+    context.read<CycleState>().addOrUpdateDailyLog(_log, context.read<BloomState>().currentUser!.id);
   }
 
-  Widget _buildDateStrip() {
+  Widget _buildDateStrip(BuildContext context) {
     return SizedBox(
       height: 80,
       child: ListView.builder(
@@ -426,8 +426,7 @@ class _DailyHealthLogScreenState extends State<DailyHealthLogScreen> {
     required IconData icon,
     required Color color,
     required bool isSelected,
-    required VoidCallback onTap,
-  }) {
+    required VoidCallback onTap}) {
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
@@ -721,7 +720,7 @@ class _DailyHealthLogScreenState extends State<DailyHealthLogScreen> {
           Navigator.pushReplacement(
             context,
             MaterialPageRoute(
-              builder: (_) => LogSuccessScreen(state: widget.state),
+              builder: (_) => LogSuccessScreen(),
             ),
           );
         },
@@ -747,6 +746,7 @@ class _DailyHealthLogScreenState extends State<DailyHealthLogScreen> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<CycleState>();
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: GlobalGradientBackground(
@@ -812,7 +812,7 @@ class _DailyHealthLogScreenState extends State<DailyHealthLogScreen> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      _buildDateStrip(),
+                      _buildDateStrip(context),
                       const SizedBox(height: 24),
 
                       // Mood Check-in Button (opens the full carousel mood screen)
@@ -822,7 +822,7 @@ class _DailyHealthLogScreenState extends State<DailyHealthLogScreen> {
                             context,
                             MaterialPageRoute(
                               builder: (context) =>
-                                  MoodCheckinScreen(state: widget.state),
+                                  MoodCheckinScreen(),
                             ),
                           );
                         },

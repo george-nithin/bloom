@@ -4,23 +4,32 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../state/bloom_state.dart';
+import '../../state/cycle_state.dart';
 import '../../models/cycle.dart';
+import 'package:provider/provider.dart';
 
-class IrregularityAnalysisScreen extends StatelessWidget {
-  final BloomState state;
-  const IrregularityAnalysisScreen({Key? key, required this.state})
+class IrregularityAnalysisScreen extends StatefulWidget {
+  const IrregularityAnalysisScreen({Key? key})
       : super(key: key);
+
+  @override
+  State<IrregularityAnalysisScreen> createState() => _IrregularityAnalysisScreenState();
+
+  }
+
+class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen> {
+  BloomState get state => context.read<BloomState>();
 
   // ── Pure computation (unchanged) ──────────────────────────────────────────
 
   List<Cycle> get _sortedCycles {
-    final c = List<Cycle>.from(state.cycles);
+    final c = List<Cycle>.from(context.read<BloomState>().cycles);
     c.sort((a, b) => a.startDate.compareTo(b.startDate));
     return c;
   }
 
-  int get _avgCycleLen => state.cyLen > 0 ? state.cyLen : 28;
-  int get _avgPeriodLen => state.pLen > 0 ? state.pLen : 5;
+  int get _avgCycleLen => context.read<BloomState>().cyLen > 0 ? context.read<BloomState>().cyLen : 28;
+  int get _avgPeriodLen => context.read<BloomState>().pLen > 0 ? context.read<BloomState>().pLen : 5;
 
   List<int> get _computedCycleLengths {
     final cycles = _sortedCycles;
@@ -98,9 +107,10 @@ class IrregularityAnalysisScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<CycleState>();
     return Scaffold(
       backgroundColor: const Color(0xFFF7F7FA),
-      body: state.cycles.isEmpty
+      body: context.read<BloomState>().cycles.isEmpty
           ? _buildEmpty(context)
           : CustomScrollView(
               physics: const BouncingScrollPhysics(),
@@ -964,8 +974,7 @@ class IrregularityAnalysisScreen extends StatelessWidget {
     required String emoji,
     required String title,
     required String body,
-    required Color color,
-  }) {
+    required Color color}) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -1258,6 +1267,5 @@ class _CycleDeviation {
     required this.predictedDate,
     required this.actualDate,
     required this.deviation,
-    required this.cycle,
-  });
+    required this.cycle});
 }

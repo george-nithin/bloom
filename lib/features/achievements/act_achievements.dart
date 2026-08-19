@@ -5,11 +5,11 @@ import '../../data/achievement_data.dart';
 import '../../models/achievement.dart';
 import 'widgets/achievement_card.dart';
 import 'widgets/achievement_popup.dart';
+import 'package:provider/provider.dart';
 
 class AchievementsScreen extends StatefulWidget {
-  final BloomState state;
 
-  const AchievementsScreen({Key? key, required this.state}) : super(key: key);
+  const AchievementsScreen({Key? key}) : super(key: key);
 
   @override
   State<AchievementsScreen> createState() => _AchievementsScreenState();
@@ -33,7 +33,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> with SingleTick
 
   @override
   Widget build(BuildContext context) {
-    final state = widget.state;
+      final state = context.watch<BloomState>();
     
     // Filter achievements
     final displayedAchievements = _selectedCategory == null 

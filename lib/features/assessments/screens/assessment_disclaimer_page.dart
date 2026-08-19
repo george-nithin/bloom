@@ -6,12 +6,12 @@ import '../models/assessment_config.dart';
 import 'assessment_chat_page.dart';
 
 import '../../../state/bloom_state.dart';
+import 'package:provider/provider.dart';
 
 class AssessmentDisclaimerPage extends StatefulWidget {
   final AssessmentConfig config;
-  final BloomState state;
 
-  const AssessmentDisclaimerPage({Key? key, required this.config, required this.state}) : super(key: key);
+  const AssessmentDisclaimerPage({Key? key, required this.config}) : super(key: key);
 
   @override
   State<AssessmentDisclaimerPage> createState() => _AssessmentDisclaimerPageState();
@@ -22,6 +22,7 @@ class _AssessmentDisclaimerPageState extends State<AssessmentDisclaimerPage> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     
     return Scaffold(
@@ -164,7 +165,7 @@ class _AssessmentDisclaimerPageState extends State<AssessmentDisclaimerPage> {
                           Navigator.pushReplacement(
                             context,
                             MaterialPageRoute(
-                              builder: (context) => AssessmentChatPage(config: widget.config, state: widget.state),
+                              builder: (context) => AssessmentChatPage(config: widget.config, ),
                             ),
                           );
                         }
@@ -190,11 +191,11 @@ class _DisclaimerBullet extends StatelessWidget {
     required this.text,
     required this.isDark,
     this.isBold = false,
-    this.isWarning = false,
-  });
+    this.isWarning = false});
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     Color textColor = isDark ? Colors.white70 : BloomColors.textDark;
     if (isWarning) textColor = const Color(0xFFE57373);
     if (isBold && !isWarning) textColor = isDark ? Colors.white : Colors.black;

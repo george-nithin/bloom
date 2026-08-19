@@ -6,10 +6,10 @@ import 'act_pairing_code.dart';
 import 'act_enter_code.dart';
 import 'act_partner_dashboard.dart';
 import 'act_waiting_for_partner.dart';
+import 'package:provider/provider.dart';
 
 class PartnerModeScreen extends StatefulWidget {
-  final BloomState state;
-  const PartnerModeScreen({Key? key, required this.state}) : super(key: key);
+  const PartnerModeScreen({Key? key}) : super(key: key);
 
   @override
   State<PartnerModeScreen> createState() => _PartnerModeScreenState();
@@ -27,7 +27,7 @@ class _PartnerModeScreenState extends State<PartnerModeScreen> {
   void _onStartPartnerMode() async {
     await Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => PairingCodeScreen(state: widget.state)),
+      MaterialPageRoute(builder: (_) => PairingCodeScreen()),
     );
     setState(() {});
   }
@@ -35,23 +35,24 @@ class _PartnerModeScreenState extends State<PartnerModeScreen> {
   void _onEnterCode() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => EnterCodeScreen(state: widget.state)),
+      MaterialPageRoute(builder: (_) => EnterCodeScreen()),
     ).then((_) => setState(() {}));
   }
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return ListenableBuilder(
-      listenable: widget.state,
+      listenable: context.read<BloomState>(),
       builder: (context, _) {
-        final status = widget.state.partnerStatus;
+        final status = context.read<BloomState>().partnerStatus;
 
         // Redirect if already paired
         if (status == PartnerStatus.connected) {
-          return PartnerDashboardScreen(state: widget.state);
+          return PartnerDashboardScreen();
         }
         if (status == PartnerStatus.waitingForPartner) {
-          return WaitingForPartnerScreen(state: widget.state);
+          return WaitingForPartnerScreen();
         }
 
         return Scaffold(
@@ -159,7 +160,7 @@ class _PartnerModeScreenState extends State<PartnerModeScreen> {
                                 const _FeaturePill(icon: Icons.calendar_month_rounded, color: Color(0xFFFC5C82), label: 'Cycle phase'),
                                 const SizedBox(width: 12),
                                 const _FeaturePill(icon: Icons.mood_rounded, color: Color(0xFF6BCB9B), label: 'Daily moment'),
-                                if (widget.state.isAdult) ...[
+                                if (context.read<BloomState>().isAdult) ...[
                                   const SizedBox(width: 12),
                                   const _FeaturePill(icon: Icons.favorite_border_rounded, color: Color(0xFF7C3AED), label: 'Sex drive'),
                                 ],
@@ -175,7 +176,7 @@ class _PartnerModeScreenState extends State<PartnerModeScreen> {
                                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Color(0xFF2D1B14))),
                           ),
                           const SizedBox(height: 24),
-                          _DualPhoneMockup(isAdult: widget.state.isAdult),
+                          _DualPhoneMockup(isAdult: context.read<BloomState>().isAdult),
                           const SizedBox(height: 48),
 
                           // ─── 3 Steps ────────────────────────────────────────
@@ -233,6 +234,7 @@ class _LiquidBlob extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       width: size,
       height: size,
@@ -264,6 +266,7 @@ class _FeaturePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       decoration: BoxDecoration(
@@ -308,6 +311,7 @@ class _DualPhoneMockup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return SizedBox(
       height: 300,
       child: Stack(
@@ -388,6 +392,7 @@ class _PhoneMock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final w = MediaQuery.of(context).size.width * 0.44;
     return Container(
       width: w,
@@ -421,6 +426,7 @@ class _PhoneMock extends StatelessWidget {
 class _MyPhoneContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -467,6 +473,7 @@ class _MomentChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
@@ -491,6 +498,7 @@ class _PartnerPhoneContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -534,6 +542,7 @@ class _DarkInfoTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
@@ -567,6 +576,7 @@ class _StepsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final steps = [
       (Icons.key_rounded, const Color(0xFFFC5C82), 'Step 1:', 'Generate a pairing code and send it to your partner.'),
       (Icons.download_rounded, const Color(0xFF7C3AED), 'Step 2:', 'Have your partner download the app and enter the code.'),
@@ -653,6 +663,7 @@ class _FaqSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -699,6 +710,7 @@ class _BottomCta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
       decoration: BoxDecoration(

@@ -3,14 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../state/bloom_state.dart';
 import '../../../models/partner_quiz_model.dart';
+import 'package:provider/provider.dart';
+import '../../../state/partner_state.dart';
 
 /// ─────────────────────────────────────────────────────────────────────────────
 /// MAIN DAILY QUIZ SCREEN (Image 5)
 /// ─────────────────────────────────────────────────────────────────────────────
 class PartnerDailyQuizScreen extends StatefulWidget {
-  final BloomState state;
 
-  const PartnerDailyQuizScreen({Key? key, required this.state}) : super(key: key);
+  const PartnerDailyQuizScreen({Key? key}) : super(key: key);
 
   @override
   State<PartnerDailyQuizScreen> createState() => _PartnerDailyQuizScreenState();
@@ -49,7 +50,6 @@ class _PartnerDailyQuizScreenState extends State<PartnerDailyQuizScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => PartnerQuizQuestionScreen(
-          state: widget.state,
           question: question,
         ),
       ),
@@ -61,10 +61,11 @@ class _PartnerDailyQuizScreenState extends State<PartnerDailyQuizScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final activeQuiz = widget.state.currentDailyQuiz;
-    final answerObj = widget.state.getQuizAnswer(activeQuiz.id);
-    final partnerName = widget.state.partnerNickname;
-    final myName = widget.state.name.isEmpty ? 'You' : widget.state.name;
+      final state = context.watch<BloomState>();
+    final activeQuiz = context.read<BloomState>().currentDailyQuiz;
+    final answerObj = context.read<BloomState>().getQuizAnswer(activeQuiz.id);
+    final partnerName = context.read<BloomState>().partnerNickname;
+    final myName = context.read<BloomState>().name.isEmpty ? 'You' : context.read<BloomState>().name;
     final hasUserAnswered = answerObj?.userAnswer != null && answerObj!.userAnswer.isNotEmpty;
     final hasPartnerAnswered = answerObj?.partnerAnswer != null && answerObj!.partnerAnswer!.isNotEmpty;
 
@@ -470,6 +471,7 @@ class _TimerBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 2),
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
@@ -493,6 +495,7 @@ class _TimerBox extends StatelessWidget {
 class _TimerSeparator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Text(':', style: GoogleFonts.spaceMono(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white54)),
@@ -506,6 +509,7 @@ class _BulletRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -525,14 +529,11 @@ class _BulletRow extends StatelessWidget {
 /// QUIZ QUESTION & SELECTION SCREEN (Image 1)
 /// ─────────────────────────────────────────────────────────────────────────────
 class PartnerQuizQuestionScreen extends StatefulWidget {
-  final BloomState state;
   final QuizQuestion question;
 
   const PartnerQuizQuestionScreen({
     Key? key,
-    required this.state,
-    required this.question,
-  }) : super(key: key);
+    required this.question}) : super(key: key);
 
   @override
   State<PartnerQuizQuestionScreen> createState() => _PartnerQuizQuestionScreenState();
@@ -544,7 +545,7 @@ class _PartnerQuizQuestionScreenState extends State<PartnerQuizQuestionScreen> {
   @override
   void initState() {
     super.initState();
-    final existing = widget.state.getQuizAnswer(widget.question.id);
+    final existing = context.read<BloomState>().getQuizAnswer(widget.question.id);
     if (existing?.userAnswer != null && existing!.userAnswer.isNotEmpty) {
       _selectedOption = existing.userAnswer;
     }
@@ -552,7 +553,7 @@ class _PartnerQuizQuestionScreenState extends State<PartnerQuizQuestionScreen> {
 
   void _submitAnswer() async {
     if (_selectedOption == null) return;
-    await widget.state.submitPartnerQuizAnswer(widget.question.id, _selectedOption!);
+    await context.read<PartnerState>().submitPartnerQuizAnswer(widget.question.id, _selectedOption!);
     if (mounted) {
       Navigator.pop(context, _selectedOption);
     }
@@ -560,6 +561,7 @@ class _PartnerQuizQuestionScreenState extends State<PartnerQuizQuestionScreen> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Scaffold(
       backgroundColor: const Color(0xFF161026),
       appBar: AppBar(

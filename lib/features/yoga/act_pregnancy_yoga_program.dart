@@ -3,15 +3,17 @@ import '../../models/yoga_models.dart';
 import '../../data/mock_yoga_data.dart';
 import 'act_pregnancy_yoga_week.dart';
 import '../../state/bloom_state.dart';
+import '../../state/yoga_state.dart';
+import 'package:provider/provider.dart';
 
 class PregnancyYogaProgramScreen extends StatelessWidget {
   final String trimester;
-  final BloomState state;
 
-  const PregnancyYogaProgramScreen({Key? key, required this.trimester, required this.state}) : super(key: key);
+  const PregnancyYogaProgramScreen({Key? key, required this.trimester}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<YogaState>();
     // Generate a list of weeks based on trimester
     int startWeek = trimester == 'First Trimester' ? 1 : trimester == 'Second Trimester' ? 14 : 28;
     int endWeek = trimester == 'First Trimester' ? 13 : trimester == 'Second Trimester' ? 27 : 40;
@@ -87,7 +89,7 @@ class PregnancyYogaProgramScreen extends StatelessWidget {
                 }
 
                 return GestureDetector(
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => PregnancyYogaWeekScreen(weekData: weekData!, state: state))),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => PregnancyYogaWeekScreen(weekData: weekData!, ))),
                   child: Container(
                     margin: const EdgeInsets.only(bottom: 12),
                     padding: const EdgeInsets.all(12),

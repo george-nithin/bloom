@@ -3,18 +3,16 @@ import 'package:flutter/services.dart';
 import 'dart:math';
 import '../../../theme/bloom_theme.dart';
 import '../../../state/bloom_state.dart';
+import 'package:provider/provider.dart';
 
 class BestieOnboardingView extends StatefulWidget {
-  final BloomState state;
   final Function(String groupName, String emoji, String code) onGroupCreated;
   final Function(String code) onGroupJoined;
 
   const BestieOnboardingView({
     Key? key,
-    required this.state,
     required this.onGroupCreated,
-    required this.onGroupJoined,
-  }) : super(key: key);
+    required this.onGroupJoined}) : super(key: key);
 
   @override
   State<BestieOnboardingView> createState() => _BestieOnboardingViewState();
@@ -46,6 +44,7 @@ class _BestieOnboardingViewState extends State<BestieOnboardingView> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     switch (_currentScreen) {
       case 1:
         return _buildEmptyState();
@@ -518,7 +517,7 @@ class _BestieOnboardingViewState extends State<BestieOnboardingView> {
                 setState(() => _joinError = "Group has been dissolved");
               } else {
                 // If user is already in a group, show leave confirm popup
-                if (widget.state.squadGroupId != null) {
+                if (context.read<BloomState>().squadGroupId != null) {
                   _showAlreadyInGroupPopup(context, code);
                 } else {
                   widget.onGroupJoined(code);

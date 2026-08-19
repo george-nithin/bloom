@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../state/bloom_state.dart';
+import 'package:provider/provider.dart';
 
 class PartnerSupportHub extends StatefulWidget {
-  final BloomState state;
-  const PartnerSupportHub({Key? key, required this.state}) : super(key: key);
+  const PartnerSupportHub({Key? key}) : super(key: key);
   @override
   State<PartnerSupportHub> createState() => _PartnerSupportHubState();
 }
@@ -22,8 +22,8 @@ class _PartnerSupportHubState extends State<PartnerSupportHub> with SingleTicker
   @override
   void dispose() { _tabs.dispose(); super.dispose(); }
 
-  String get _phase => widget.state.partner.partnerData?.cyclePhase.toLowerCase() ?? 'luteal';
-  String get _name => widget.state.partner.partnerName ?? 'her';
+  String get _phase => context.read<BloomState>().partner.partnerData?.cyclePhase.toLowerCase() ?? 'luteal';
+  String get _name => context.read<BloomState>().partner.partnerName ?? 'her';
 
   Map<String, List<_SupportItem>> get _tips => {
     'period': [
@@ -51,8 +51,7 @@ class _PartnerSupportHubState extends State<PartnerSupportHub> with SingleTicker
       _SupportItem('🍵', 'Make her tea', "Chamomile or ginger can ease bloating and cramps."),
       _SupportItem('🙊', 'Listen more, fix less', "She doesn't always want a solution — just to be heard."),
       _SupportItem('🌙', 'Protect her sleep', "Turn off lights early, keep noise down. Sleep is crucial now."),
-    ],
-  };
+    ]};
 
   List<_SupportItem> get _gifts => [
     _SupportItem('💐', 'Fresh flowers', 'Always appreciated, no occasion needed.'),
@@ -83,6 +82,7 @@ class _PartnerSupportHubState extends State<PartnerSupportHub> with SingleTicker
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final phaseTips = _tips[_phase] ?? _tips['luteal']!;
     return Scaffold(
       backgroundColor: const Color(0xFFF8F7FF),

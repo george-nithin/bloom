@@ -2,9 +2,11 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import '../../state/bloom_state.dart';
+import '../../state/cycle_state.dart';
 import '../../theme/bloom_theme.dart';
 import '../../services/analytics_service.dart';
 import '../analysis/act_mood_analytics.dart';
+import 'package:provider/provider.dart';
 
 class _InsightItem {
   final String title;
@@ -18,20 +20,16 @@ class _InsightItem {
     required this.description,
     required this.icon,
     required this.color,
-    required this.onTap,
-  });
+    required this.onTap});
 }
 
 class MoodCheckinScreen extends StatefulWidget {
-  final BloomState state;
   /// Optional callback: called after the mood is saved, before pop.
   final VoidCallback? onSaved;
 
   const MoodCheckinScreen({
     Key? key,
-    required this.state,
-    this.onSaved,
-  }) : super(key: key);
+    this.onSaved}) : super(key: key);
 
   @override
   State<MoodCheckinScreen> createState() => _MoodCheckinScreenState();
@@ -47,8 +45,7 @@ class _MoodCheckinState {
     required this.mood,
     required this.label,
     required this.icon,
-    required this.colors,
-  });
+    required this.colors});
 }
 
 class _MoodCheckinScreenState extends State<MoodCheckinScreen> {
@@ -144,7 +141,7 @@ class _MoodCheckinScreenState extends State<MoodCheckinScreen> {
     if (_saving) return;
     setState(() => _saving = true);
     try {
-      await widget.state.logMood(
+      await context.read<BloomState>().logMood(
         mood: _moods[_currentIndex].mood,
         energy: 0,
         stress: 0,
@@ -170,6 +167,7 @@ class _MoodCheckinScreenState extends State<MoodCheckinScreen> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<CycleState>();
     final selected = _moods[_currentIndex];
 
     return Scaffold(
@@ -429,7 +427,7 @@ class _MoodCheckinScreenState extends State<MoodCheckinScreen> {
                                   context,
                                   MaterialPageRoute(
                                     builder: (_) => MoodAnalyticsScreen(
-                                      allLogs: widget.state.dailyLogs.values.toList(),
+                                      allLogs: context.read<BloomState>().dailyLogs.values.toList(),
                                     ),
                                   ),
                                 );
@@ -460,6 +458,7 @@ class _QuickActionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<CycleState>();
     return GestureDetector(
       onTap: onTap,
       child: Container(

@@ -2,11 +2,11 @@ import '../theme/bloom_theme.dart';
 import 'package:flutter/material.dart';
 import '../models/shared_event.dart';
 import '../state/bloom_state.dart';
+import 'package:provider/provider.dart';
 
 class AddEventDialog extends StatefulWidget {
-  final BloomState state;
 
-  const AddEventDialog({Key? key, required this.state}) : super(key: key);
+  const AddEventDialog({Key? key}) : super(key: key);
 
   @override
   State<AddEventDialog> createState() => _AddEventDialogState();
@@ -69,6 +69,7 @@ class _AddEventDialogState extends State<AddEventDialog> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final dateStr = "${_selectedDate.year}-${_selectedDate.month.toString().padLeft(2, '0')}-${_selectedDate.day.toString().padLeft(2, '0')}";
     final timeStr = "${_selectedTime.hour.toString().padLeft(2, '0')}:${_selectedTime.minute.toString().padLeft(2, '0')}:00";
 
@@ -363,8 +364,8 @@ class _AddEventDialogState extends State<AddEventDialog> {
 
                 final event = SharedEvent(
                   id: "ev_${DateTime.now().millisecondsSinceEpoch}",
-                  group_id: widget.state.squadGroupId ?? "group1",
-                  creator_id: widget.state.currentUser?.id ?? "You",
+                  group_id: context.read<BloomState>().squadGroupId ?? "group1",
+                  creator_id: context.read<BloomState>().currentUser?.id ?? "You",
                   title: title,
                   category: _category,
                   event_date: dateStr,
@@ -376,7 +377,7 @@ class _AddEventDialogState extends State<AddEventDialog> {
                   responses: const {},
                 );
 
-                widget.state.addSharedEvent(event);
+                context.read<BloomState>().addSharedEvent(event);
                 Navigator.pop(context);
               },
               style: ElevatedButton.styleFrom(

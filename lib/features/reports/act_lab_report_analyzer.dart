@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
+import 'dart:async';
 import 'dart:io';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:animate_do/animate_do.dart';
@@ -10,16 +11,14 @@ import '../../models/lab_report.dart';
 import '../../services/lab_ocr_service.dart';
 import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
+import 'package:provider/provider.dart';
 
 class LabReportAnalyzerScreen extends StatefulWidget {
-  final BloomState state;
   final LabReport? initialReport;
 
   const LabReportAnalyzerScreen({
     Key? key,
-    required this.state,
-    this.initialReport,
-  }) : super(key: key);
+    this.initialReport}) : super(key: key);
 
   @override
   State<LabReportAnalyzerScreen> createState() =>
@@ -43,8 +42,8 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen>
     if (widget.initialReport != null) {
       _currentReport = widget.initialReport;
       _tabController.animateTo(1);
-    } else if (widget.state.labReports.isNotEmpty) {
-      _currentReport = widget.state.labReports.first;
+    } else if (context.read<BloomState>().labReports.isNotEmpty) {
+      _currentReport = context.read<BloomState>().labReports.first;
     }
   }
 
@@ -86,10 +85,10 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen>
         );
 
         // Upload file to Supabase if it exists locally
-        if (widget.state.currentUser != null && file.path != null) {
+        if (context.read<BloomState>().currentUser != null && file.path != null) {
           try {
             final String ext = file.name.split('.').last;
-            final String storagePath = '${widget.state.currentUser!.id}/${DateTime.now().millisecondsSinceEpoch}.$ext';
+            final String storagePath = '${context.read<BloomState>().currentUser!.id}/${DateTime.now().millisecondsSinceEpoch}.$ext';
             await Supabase.instance.client.storage
                 .from('lab-report-pdf')
                 .upload(storagePath, File(file.path!));
@@ -120,7 +119,7 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen>
           }
         }
 
-        widget.state.addLabReport(report);
+        context.read<BloomState>().addLabReport(report);
 
         setState(() {
           _isProcessing = false;
@@ -160,6 +159,7 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen>
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return Scaffold(
       backgroundColor: BloomColors.scaffoldBg,
       appBar: AppBar(
@@ -178,7 +178,7 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen>
           ),
         ),
         actions: [
-          if (widget.state.labReports.isNotEmpty)
+          if (context.read<BloomState>().labReports.isNotEmpty)
             IconButton(
               icon: const Icon(Icons.history, color: BloomColors.primary),
               tooltip: "Report History",
@@ -218,47 +218,12 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen>
 
   // --- PROCESSING VIEW ---
   Widget _buildProcessingView() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: BloomColors.primary.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-              ),
-              child: const CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(BloomColors.primary),
-                strokeWidth: 3,
-              ),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              "OCR & Medical AI Parsing",
-              style: GoogleFonts.caveat(
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-                color: BloomColors.primary,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              _processingMessage,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 14, color: Color(0xFF6B5E57)),
-            ),
-          ],
-        ),
-      ),
-    );
+    return _AnimatedLoadingView(message: _processingMessage);
   }
 
   // --- TAB 1: UPLOAD & SCAN ---
   Widget _buildUploadTab() {
-    final historyCount = widget.state.labReports.length;
+    final historyCount = context.read<BloomState>().labReports.length;
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
@@ -400,7 +365,7 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen>
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                         ),
                         Text(
-                          "Latest: ${widget.state.labReports.first.title}",
+                          "Latest: ${context.read<BloomState>().labReports.first.title}",
                           style: const TextStyle(fontSize: 12, color: Color(0xFFA89B94)),
                         ),
                       ],
@@ -779,7 +744,7 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen>
 
   // --- TAB 4: REPORT HISTORY ---
   Widget _buildHistoryTab() {
-    final history = widget.state.labReports;
+    final history = context.read<BloomState>().labReports;
 
     if (history.isEmpty) {
       return Center(
@@ -882,11 +847,11 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen>
                             IconButton(
                               icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
                               onPressed: () {
-                                widget.state.deleteLabReport(r.id);
+                                context.read<BloomState>().deleteLabReport(r.id);
                                 setState(() {
                                   if (_currentReport?.id == r.id) {
-                                    _currentReport = widget.state.labReports.isNotEmpty
-                                        ? widget.state.labReports.first
+                                    _currentReport = context.read<BloomState>().labReports.isNotEmpty
+                                        ? context.read<BloomState>().labReports.first
                                         : null;
                                   }
                                 });
@@ -1206,3 +1171,140 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen>
     );
   }
 }
+
+// --- NEW WIDGET FOR ANIMATED LOADING ---
+class _AnimatedLoadingView extends StatefulWidget {
+  final String message;
+  const _AnimatedLoadingView({Key? key, required this.message}) : super(key: key);
+
+  @override
+  State<_AnimatedLoadingView> createState() => _AnimatedLoadingViewState();
+}
+
+class _AnimatedLoadingViewState extends State<_AnimatedLoadingView> with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _glowAnimation;
+  int _currentStep = 1;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 2),
+    )..repeat(reverse: true);
+
+    _glowAnimation = Tween<double>(begin: 0.8, end: 1.2).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+    );
+
+    // Fake progress sequence
+    _timer = Timer.periodic(const Duration(seconds: 3), (timer) {
+      if (mounted && _currentStep < 4) {
+        setState(() {
+          _currentStep++;
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  String get _stepTitle {
+    switch (_currentStep) {
+      case 1: return "Uploading Document";
+      case 2: return "Extracting Text (OCR)";
+      case 3: return "Analyzing with AI";
+      case 4: return "Generating Insights";
+      default: return "Processing";
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: AnimatedBuilder(
+        animation: _glowAnimation,
+        builder: (context, child) {
+          return Container(
+            width: 300,
+            height: 300,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                colors: [
+                  const Color(0xFF69F0AE).withValues(alpha: 0.6 * _glowAnimation.value),
+                  const Color(0xFF69F0AE).withValues(alpha: 0.1 * _glowAnimation.value),
+                  Colors.transparent,
+                ],
+                stops: const [0.3, 0.7, 1.0],
+              ),
+            ),
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Text(
+                        "$_currentStep",
+                        style: const TextStyle(
+                          fontSize: 80,
+                          fontWeight: FontWeight.w300,
+                          color: Colors.white,
+                          height: 1.0,
+                          shadows: [
+                            Shadow(
+                              color: Colors.black12,
+                              blurRadius: 4,
+                              offset: Offset(0, 2),
+                            )
+                          ],
+                        ),
+                      ),
+                      const Text(
+                        "/4",
+                        style: TextStyle(
+                          fontSize: 32,
+                          fontWeight: FontWeight.w300,
+                          color: Colors.white70,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    _stepTitle,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF2D1B14), // Using BloomColors.textDark equivalent
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    "- Please wait -",
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Color(0xFFA89B94), // Using BloomColors.textMuted equivalent
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+

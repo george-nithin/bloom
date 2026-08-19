@@ -1,16 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../state/bloom_state.dart';
+import 'package:provider/provider.dart';
+import '../../../state/partner_state.dart';
 
 class PartnerNicknameScreen extends StatefulWidget {
-  final BloomState state;
   final VoidCallback? onCompleted;
 
   const PartnerNicknameScreen({
     Key? key,
-    required this.state,
-    this.onCompleted,
-  }) : super(key: key);
+    this.onCompleted}) : super(key: key);
 
   @override
   State<PartnerNicknameScreen> createState() => _PartnerNicknameScreenState();
@@ -24,7 +23,7 @@ class _PartnerNicknameScreenState extends State<PartnerNicknameScreen> {
   @override
   void initState() {
     super.initState();
-    final initialName = widget.state.partnerNickname;
+    final initialName = context.read<BloomState>().partnerNickname;
     _controller = TextEditingController(text: initialName == 'Partner' ? 'Babe' : initialName);
     _controller.addListener(() => setState(() {}));
   }
@@ -40,7 +39,7 @@ class _PartnerNicknameScreenState extends State<PartnerNicknameScreen> {
     if (text.isEmpty) return;
     setState(() => _isSaving = true);
     try {
-      await widget.state.updatePartnerNickname(text);
+      await context.read<PartnerState>().updatePartnerNickname(text);
       if (mounted) {
         if (widget.onCompleted != null) {
           widget.onCompleted!();
@@ -57,6 +56,7 @@ class _PartnerNicknameScreenState extends State<PartnerNicknameScreen> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final textLen = _controller.text.length;
     final isValid = textLen > 0 && textLen <= _maxLen;
 

@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 import '../../../theme/bloom_theme.dart';
 import '../../../state/bloom_state.dart';
+import 'package:provider/provider.dart';
 
 class BestieShoppingView extends StatefulWidget {
-  final BloomState state;
 
   const BestieShoppingView({
-    Key? key,
-    required this.state,
-  }) : super(key: key);
+    Key? key}) : super(key: key);
 
   @override
   State<BestieShoppingView> createState() => _BestieShoppingViewState();
@@ -28,6 +26,7 @@ class _BestieShoppingViewState extends State<BestieShoppingView> {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.all(20),
@@ -88,8 +87,7 @@ class _BestieShoppingViewState extends State<BestieShoppingView> {
                               "id": DateTime.now().millisecondsSinceEpoch.toString(),
                               "name": text,
                               "assignedTo": _selectedAssignee,
-                              "completed": false,
-                            });
+                              "completed": false});
                             _itemController.clear();
                           });
                         }

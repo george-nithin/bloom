@@ -6,10 +6,10 @@ import '../../widgets/generic_modals.dart';
 import '../../widgets/add_event_dialog.dart';
 import '../../widgets/create_join_squad_dialog.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:provider/provider.dart';
 class SquadTab extends StatelessWidget {
-  final BloomState state;
 
-  const SquadTab({Key? key, required this.state}) : super(key: key);
+  const SquadTab({Key? key}) : super(key: key);
 
   Color _parseHexColor(String hexStr) {
     final hex = hexStr.replaceFirst('#', '');
@@ -33,6 +33,7 @@ class SquadTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+      final state = context.watch<BloomState>();
     final activeFriends = state.friends;
     final cnt = activeFriends.length;
 
@@ -170,7 +171,7 @@ class SquadTab extends StatelessWidget {
                         context: context,
                         isScrollControlled: true,
                         backgroundColor: Colors.transparent,
-                        builder: (context) => CreateJoinSquadDialog(state: state),
+                        builder: (context) => CreateJoinSquadDialog(),
                       );
                     },
                     style: ElevatedButton.styleFrom(
@@ -327,7 +328,7 @@ class SquadTab extends StatelessWidget {
                     context: context,
                     isScrollControlled: true,
                     backgroundColor: Colors.transparent,
-                    builder: (context) => AddEventDialog(state: state),
+                    builder: (context) => AddEventDialog(),
                   );
                 },
                 icon: const Icon(Icons.add, size: 12),
@@ -372,7 +373,7 @@ class SquadTab extends StatelessWidget {
                     context: context,
                     isScrollControlled: true,
                     backgroundColor: Colors.transparent,
-                    builder: (context) => EventDetailsDialog(event: ev, state: state),
+                    builder: (context) => EventDetailsDialog(event: ev, ),
                   );
                 },
                 child: Container(
@@ -471,7 +472,7 @@ class SquadTab extends StatelessWidget {
   }
 
   Widget _buildGoogleSyncBanner(BuildContext context) {
-    final user = state.currentUser;
+    final user = context.read<BloomState>().currentUser;
 
     if (user != null) {
       return Container(
@@ -569,7 +570,7 @@ class SquadTab extends StatelessWidget {
           const SizedBox(height: 12),
           ElevatedButton.icon(
             onPressed: () async {
-              await state.signInWithGoogle();
+              await context.read<BloomState>().signInWithGoogle();
             },
             icon: const Icon(Icons.login, size: 14),
             label: const Text(
