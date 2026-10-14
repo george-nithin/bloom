@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:audioplayers/audioplayers.dart';
 import '../../models/yoga_models.dart';
 import '../../widgets/bloom_dialog.dart';
 import 'act_workout_completion.dart';
@@ -30,6 +31,10 @@ class _WorkoutSessionPlayerScreenState
   bool _showNotes = false;
   bool _voiceEnabled = true;
   bool _musicEnabled = true;
+  final AudioPlayer _audioPlayer = AudioPlayer();
+
+  late List<YogaExercise> _effectiveExercises;
+  List<YogaExercise> get _exercises => _effectiveExercises;
 
   late AnimationController _ringCtrl;
   late AnimationController _pulseCtrl;
@@ -41,8 +46,20 @@ class _WorkoutSessionPlayerScreenState
   void initState() {
     super.initState();
     if (widget.workout.exercises.isNotEmpty) {
-      _timeRemaining = widget.workout.exercises[0].durationSeconds;
+      _effectiveExercises = List<YogaExercise>.from(widget.workout.exercises);
+    } else {
+      final dur = widget.workout.durationMinutes > 0 ? widget.workout.durationMinutes * 60 : 600;
+      _effectiveExercises = [
+        YogaExercise(
+          id: '${widget.workout.id}_main',
+          title: widget.workout.title,
+          durationSeconds: dur,
+          instructions: 'Perform ${widget.workout.title} with steady, mindful breathing and good posture.',
+          illustration: widget.workout.illustration,
+        ),
+      ];
     }
+    _timeRemaining = _exercises[0].durationSeconds;
 
     _ringCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 1));
 
@@ -61,6 +78,8 @@ class _WorkoutSessionPlayerScreenState
       duration: const Duration(milliseconds: 300),
     );
     _notesAnim = CurvedAnimation(parent: _notesCtrl, curve: Curves.easeOut);
+
+    _initAudio();
   }
 
   @override
@@ -70,12 +89,15 @@ class _WorkoutSessionPlayerScreenState
     _ringCtrl.dispose();
     _pulseCtrl.dispose();
     _notesCtrl.dispose();
+    _audioPlayer.dispose();
     super.dispose();
   }
 
   void _startSession() {
     if (_isPlaying) return;
     setState(() => _isPlaying = true);
+    if (_musicEnabled) _audioPlayer.resume();
+    _pulseCtrl.forward();
     HapticFeedback.lightImpact();
 
     _sessionTimer = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -86,7 +108,7 @@ class _WorkoutSessionPlayerScreenState
       setState(() {
         if (_timeRemaining > 0) {
           _timeRemaining--;
-          final ex = widget.workout.exercises[_currentIndex];
+          final ex = _exercises[_currentIndex];
           _ringCtrl.value = 1.0 - (_timeRemaining / ex.durationSeconds);
         } else {
           _nextExercise();
@@ -97,6 +119,7 @@ class _WorkoutSessionPlayerScreenState
 
   void _pauseSession() {
     setState(() => _isPlaying = false);
+    _audioPlayer.pause();
     HapticFeedback.lightImpact();
     _exerciseTimer?.cancel();
     _sessionTimer?.cancel();
@@ -105,15 +128,16 @@ class _WorkoutSessionPlayerScreenState
   void _nextExercise() {
     _exerciseTimer?.cancel();
     HapticFeedback.mediumImpact();
-    if (_currentIndex < widget.workout.exercises.length - 1) {
+    if (_currentIndex < _exercises.length - 1) {
       setState(() {
         _currentIndex++;
-        _timeRemaining = widget.workout.exercises[_currentIndex].durationSeconds;
+        _timeRemaining = _exercises[_currentIndex].durationSeconds;
         _isPlaying = false;
         _ringCtrl.value = 0;
         _totalCalories += (widget.workout.calories ~/
-            widget.workout.exercises.length);
+            _exercises.length);
       });
+      _ringCtrl.forward(from: 0);
     } else {
       _finishWorkout();
     }
@@ -124,16 +148,25 @@ class _WorkoutSessionPlayerScreenState
     if (_currentIndex > 0) {
       setState(() {
         _currentIndex--;
-        _timeRemaining = widget.workout.exercises[_currentIndex].durationSeconds;
+        _timeRemaining = _exercises[_currentIndex].durationSeconds;
         _isPlaying = false;
         _ringCtrl.value = 0;
       });
+      _ringCtrl.forward(from: 0);
     }
+  }
+
+  Future<void> _initAudio() async {
+    await _audioPlayer.setReleaseMode(ReleaseMode.loop);
+    final isYoga = widget.workout.title.toLowerCase().contains('yoga') || widget.workout.categoryId == 'c1';
+    final assetPath = isYoga ? 'audio/calm_yoga.wav' : 'audio/workout_music.wav';
+    await _audioPlayer.setSourceAsset(assetPath);
   }
 
   void _finishWorkout() {
     _exerciseTimer?.cancel();
     _sessionTimer?.cancel();
+    _audioPlayer.stop();
     HapticFeedback.heavyImpact();
     Navigator.pushReplacement(
       context,
@@ -158,10 +191,10 @@ class _WorkoutSessionPlayerScreenState
   }
 
   double get _sessionProgress {
-    final total = widget.workout.exercises
+    final total = _exercises
         .fold<int>(0, (sum, e) => sum + e.durationSeconds);
     if (total == 0) return 0;
-    final done = widget.workout.exercises
+    final done = _exercises
         .sublist(0, _currentIndex)
         .fold<int>(0, (sum, e) => sum + e.durationSeconds);
     return done / total;
@@ -169,24 +202,12 @@ class _WorkoutSessionPlayerScreenState
 
   @override
   Widget build(BuildContext context) {
-    if (widget.workout.exercises.isEmpty) {
-      return Scaffold(
-        backgroundColor: const Color(0xFFFAF8F5),
-        appBar: AppBar(
-          title: Text(widget.workout.title),
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-        ),
-        body: const Center(child: Text('No exercises in this workout.')),
-      );
-    }
-
-    final ex = widget.workout.exercises[_currentIndex];
+    final ex = _exercises[_currentIndex];
     final exProgress = ex.durationSeconds > 0
         ? 1.0 - (_timeRemaining / ex.durationSeconds)
         : 0.0;
-    final nextEx = _currentIndex < widget.workout.exercises.length - 1
-        ? widget.workout.exercises[_currentIndex + 1]
+    final nextEx = _currentIndex < _exercises.length - 1
+        ? _exercises[_currentIndex + 1]
         : null;
 
     return Scaffold(
@@ -289,7 +310,7 @@ class _WorkoutSessionPlayerScreenState
           Column(
             children: [
               Text(
-                '${_currentIndex + 1} / ${widget.workout.exercises.length}',
+                '${_currentIndex + 1} / ${_exercises.length}',
                 style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
@@ -312,7 +333,15 @@ class _WorkoutSessionPlayerScreenState
               const SizedBox(width: 8),
               _iconBtn(
                 Icons.music_note,
-                () => setState(() => _musicEnabled = !_musicEnabled),
+                () {
+                  setState(() {
+                    _musicEnabled = !_musicEnabled;
+                    if (_isPlaying) {
+                      if (_musicEnabled) _audioPlayer.resume();
+                      else _audioPlayer.pause();
+                    }
+                  });
+                },
                 active: _musicEnabled,
               ),
             ],
@@ -375,19 +404,21 @@ class _WorkoutSessionPlayerScreenState
   }
 
   Widget _buildMainContent(YogaExercise ex, double exProgress) {
+    final isUrl = ex.illustration.startsWith('http');
+
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         // Dual ring timer
         SizedBox(
-          width: 260,
-          height: 260,
+          width: 240,
+          height: 240,
           child: Stack(
             alignment: Alignment.center,
             children: [
               // Outer ring — session progress
               CustomPaint(
-                size: const Size(260, 260),
+                size: const Size(240, 240),
                 painter: _RingPainter(
                   progress: _sessionProgress,
                   color: Colors.white.withOpacity(0.15),
@@ -396,7 +427,7 @@ class _WorkoutSessionPlayerScreenState
               ),
               // Inner ring — exercise timer
               CustomPaint(
-                size: const Size(220, 220),
+                size: const Size(200, 200),
                 painter: _RingPainter(
                   progress: exProgress,
                   color: const Color(0xFFB07FD4),
@@ -410,15 +441,41 @@ class _WorkoutSessionPlayerScreenState
                 children: [
                   ScaleTransition(
                     scale: _isPlaying ? _pulseAnim : const AlwaysStoppedAnimation(1.0),
-                    child: Text(ex.illustration,
-                        style: const TextStyle(fontSize: 64)),
+                    child: isUrl
+                        ? Container(
+                            width: 76,
+                            height: 76,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFFB07FD4).withOpacity(0.35),
+                                  blurRadius: 14,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: ClipOval(
+                              child: Image.network(
+                                ex.illustration,
+                                width: 76,
+                                height: 76,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => const Center(
+                                  child: Text('🧘', style: TextStyle(fontSize: 40)),
+                                ),
+                              ),
+                            ),
+                          )
+                        : Text(ex.illustration,
+                            style: const TextStyle(fontSize: 54)),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   Text(
                     _fmt(_timeRemaining),
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 36,
+                      fontSize: 30,
                       fontWeight: FontWeight.bold,
                       fontFeatures: [FontFeature.tabularFigures()],
                     ),
@@ -426,14 +483,14 @@ class _WorkoutSessionPlayerScreenState
                   Text(
                     'remaining',
                     style: TextStyle(
-                        color: Colors.white.withOpacity(0.5), fontSize: 12),
+                        color: Colors.white.withOpacity(0.5), fontSize: 11),
                   ),
                 ],
               ),
             ],
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
         // Stats row
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -472,10 +529,11 @@ class _WorkoutSessionPlayerScreenState
     return Container(
       decoration: const BoxDecoration(
         color: Color(0xFFFAF8F5),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
@@ -487,15 +545,15 @@ class _WorkoutSessionPlayerScreenState
                     Text(
                       ex.title,
                       style: const TextStyle(
-                          fontWeight: FontWeight.bold, fontSize: 22),
+                          fontWeight: FontWeight.bold, fontSize: 18, color: Color(0xFF1E293B)),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      ex.reps > 0
-                          ? '${ex.reps} reps'
-                          : _fmt(ex.durationSeconds),
-                      style: TextStyle(
-                          color: Colors.grey[600], fontSize: 14),
+                      'Step ${_currentIndex + 1} of ${_exercises.length} • ${ex.reps > 0 ? '${ex.reps} reps' : _fmt(ex.durationSeconds)}',
+                      style: const TextStyle(
+                          color: Color(0xFF9D88E3), fontSize: 12, fontWeight: FontWeight.w600),
                     ),
                   ],
                 ),
@@ -506,20 +564,77 @@ class _WorkoutSessionPlayerScreenState
                   _notesCtrl.forward();
                 },
                 child: Container(
-                  width: 36,
-                  height: 36,
+                  width: 34,
+                  height: 34,
                   decoration: BoxDecoration(
                     color: const Color(0xFFF0E6FF),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Icon(Icons.info_outline,
-                      color: Color(0xFFB07FD4), size: 20),
+                      color: Color(0xFFB07FD4), size: 18),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 20),
-          // Controls
+          const SizedBox(height: 10),
+
+          // ── HOW TO DO IT SECTION ─────────────────────────────
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.02),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: const [
+                    Icon(Icons.directions_run_rounded, size: 14, color: Color(0xFFB07FD4)),
+                    SizedBox(width: 5),
+                    Text(
+                      'HOW TO DO IT',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFFB07FD4),
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 5),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 70),
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    child: Text(
+                      ex.instructions.isNotEmpty
+                          ? ex.instructions
+                          : 'Breathe steadily. Keep your shoulders relaxed and focus on alignment.',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF475569),
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          // Controls & Timer Play on the bottom
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
@@ -527,14 +642,14 @@ class _WorkoutSessionPlayerScreenState
                 icon: Icons.skip_previous_rounded,
                 onTap: _prevExercise,
                 enabled: _currentIndex > 0,
-                size: 28,
+                size: 26,
               ),
               GestureDetector(
                 onTap: _isPlaying ? _pauseSession : _startSession,
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
-                  width: 68,
-                  height: 68,
+                  width: 64,
+                  height: 64,
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
                       colors: [Color(0xFFB07FD4), Color(0xFF9059C3)],
@@ -543,8 +658,8 @@ class _WorkoutSessionPlayerScreenState
                     boxShadow: [
                       BoxShadow(
                         color: const Color(0xFFB07FD4).withOpacity(0.4),
-                        blurRadius: 16,
-                        offset: const Offset(0, 6),
+                        blurRadius: 14,
+                        offset: const Offset(0, 5),
                       ),
                     ],
                   ),
@@ -553,68 +668,62 @@ class _WorkoutSessionPlayerScreenState
                         ? Icons.pause_rounded
                         : Icons.play_arrow_rounded,
                     color: Colors.white,
-                    size: 36,
+                    size: 34,
                   ),
                 ),
               ),
               _controlBtn(
                 icon: Icons.skip_next_rounded,
                 onTap: _nextExercise,
-                size: 28,
+                size: 26,
               ),
             ],
           ),
           if (nextEx != null) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: 10),
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: const Color(0xFFF5F0FF),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
                 children: [
-                  Text(nextEx.illustration,
-                      style: const TextStyle(fontSize: 28)),
-                  const SizedBox(width: 10),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Up next',
-                          style: TextStyle(
-                              fontSize: 11, color: Colors.grey[600])),
-                      Text(nextEx.title,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 14)),
-                    ],
+                  Text(nextEx.illustration.startsWith('http') ? '🧘' : nextEx.illustration,
+                      style: const TextStyle(fontSize: 20)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('UP NEXT',
+                            style: TextStyle(
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFFB07FD4),
+                                letterSpacing: 0.5)),
+                        Text(nextEx.title,
+                            style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.black87),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis),
+                      ],
+                    ),
                   ),
-                  const Spacer(),
-                  Text(
-                    _fmt(nextEx.durationSeconds),
-                    style: const TextStyle(
-                        color: Color(0xFFB07FD4),
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13),
-                  ),
+                  Text(_fmt(nextEx.durationSeconds),
+                      style: const TextStyle(
+                          fontSize: 11, color: Colors.black54)),
                 ],
               ),
             ),
           ],
-          const SizedBox(height: 12),
-          Center(
-            child: TextButton(
-              onPressed: _finishWorkout,
-              child: const Text(
-                'Finish Workout',
-                style: TextStyle(
-                    color: Color(0xFFB07FD4), fontWeight: FontWeight.w600),
-              ),
-            ),
-          ),
         ],
       ),
     );
   }
+
 
   Widget _controlBtn({
     required IconData icon,

@@ -32,19 +32,170 @@ class YogaState extends ChangeNotifier {
 
   Future<void> init(String? userId) async {
     await _loadLocalExercises();
-    if (userId != null) {
-      await fetchYogaExpandedData(userId);
-    }
+    await fetchYogaExpandedData(userId);
   }
 
   Future<void> _loadLocalExercises() async {
     try {
-      final String jsonStr = await rootBundle.loadString('assets/yoga_sessions.json');
-      final List<dynamic> list = jsonDecode(jsonStr) as List<dynamic>;
+      // Load seed exercises map for fallback enrichment
+      Map<String, Exercise> seedMap = {};
+      try {
+        final String jsonStr = await rootBundle.loadString('assets/data/exercises.json');
+        final Map<String, dynamic> data = jsonDecode(jsonStr);
+        final List<dynamic> list = data['exercises'] as List<dynamic>;
+        for (final item in list) {
+          final ex = Exercise.fromJson(item as Map<String, dynamic>);
+          seedMap[ex.id.toLowerCase()] = ex;
+          seedMap[ex.name.toLowerCase()] = ex;
+          final clean = ex.name.split(' — ')[0].trim().toLowerCase();
+          seedMap[clean] = ex;
+          final norm = clean.replaceAll('-', ' ').replaceAll('_', ' ');
+          seedMap[norm] = ex;
+        }
+      } catch (e) {
+        debugPrint('Could not pre-load exercises seed JSON: $e');
+      }
+
+      // 1. Try to fetch from Supabase first
+      try {
+        final res = await Supabase.instance.client.from('exercises').select();
+        if ((res as List).isNotEmpty) {
+          // Map Supabase SQL format back to local JSON Exercise format for the UI
+          _exercises = res.map((e) {
+            final id = (e['slug'] ?? e['id'] ?? '').toString();
+            final name = (e['name'] ?? '').toString();
+            final cleanName = name.split(' — ')[0].trim().toLowerCase();
+            final normName = cleanName.replaceAll('-', ' ').replaceAll('_', ' ');
+            final seed = seedMap[id.toLowerCase()] ??
+                seedMap[name.toLowerCase()] ??
+                seedMap[cleanName] ??
+                seedMap[normName];
+
+            final parsedTags = (e['women_wellness_tags'] as List<dynamic>? ?? [])
+                .map((t) => t.toString())
+                .toList();
+            final tags = parsedTags.isNotEmpty
+                ? parsedTags
+                : (seed?.womenWellnessTags ?? _defaultTags(name, e['exercise_type'] ?? 'Yoga', e['intensity'] ?? 'Low'));
+
+            final rawMenstrual = e['menstrual_cycle'];
+            final menstrual = (rawMenstrual is Map && rawMenstrual.isNotEmpty)
+                ? Exercise.fromJson({'menstrual_cycle': rawMenstrual}).menstrualCycle
+                : (seed?.menstrualCycle.isNotEmpty == true
+                    ? seed!.menstrualCycle
+                    : _defaultMenstrualCycle(name, e['intensity'] ?? 'Low'));
+
+            final rawPregnancy = e['pregnancy'];
+            final pregnancy = (rawPregnancy is Map && rawPregnancy.isNotEmpty)
+                ? Exercise.fromJson({'pregnancy': rawPregnancy}).pregnancy
+                : (seed?.pregnancy.isNotEmpty == true
+                    ? seed!.pregnancy
+                    : _defaultPregnancy(e['exercise_type'] ?? 'Yoga', name));
+
+            final img = (e['image_url'] != null && e['image_url'].toString().isNotEmpty)
+                ? e['image_url'].toString()
+                : (seed?.imageUrl.isNotEmpty == true ? seed!.imageUrl : '');
+            final thumb = (e['thumbnail_url'] != null && e['thumbnail_url'].toString().isNotEmpty)
+                ? e['thumbnail_url'].toString()
+                : (seed?.thumbnailUrl.isNotEmpty == true ? seed!.thumbnailUrl : img);
+
+            return Exercise(
+              id: id,
+              name: name,
+              category: e['exercise_type'] ?? 'Yoga',
+              subcategory: e['morning_exercise'] == true ? 'Morning' : (e['evening_exercise'] == true ? 'Evening' : ''),
+              difficulty: e['difficulty'] ?? 'Beginner',
+              durationOptionsSeconds: [e['duration_seconds'] ?? 600],
+              equipment: ((e['equipment'] as String?) ?? '').split(',').map((s) => s.trim()).toList(),
+              equipmentRequired: e['equipment'] != null && e['equipment'].toString().toLowerCase() != 'none' && e['equipment'].toString().trim().isNotEmpty,
+              bodyArea: ((e['target_area'] as String?) ?? '').split(',').map((s) => s.trim()).toList(),
+              goal: seed?.goal ?? [],
+              intensity: e['intensity'] ?? 'Low',
+              workoutType: e['exercise_type'] ?? 'Flow',
+              location: seed?.location ?? [],
+              impact: 'Low',
+              muscleGroups: (e['muscle_groups'] as List<dynamic>? ?? []).map((m) => m.toString()).toList(),
+              primaryMuscles: seed?.primaryMuscles ?? [],
+              secondaryMuscles: seed?.secondaryMuscles ?? [],
+              movementType: 'Dynamic',
+              instructions: e['instructions'] ?? seed?.instructions ?? '',
+              benefits: e['benefits'] ?? seed?.benefits ?? '',
+              estimatedCaloriesPerMinute: 4,
+              precautions: e['contraindications'] ?? '',
+              contraindications: e['contraindications'] ?? '',
+              beginnerFriendly: e['suitable_for_beginner'] == true,
+              womenWellnessTags: tags,
+              ageGroups: seed?.ageGroups ?? [],
+              menstrualCycle: menstrual,
+              pregnancy: pregnancy,
+              postpartum: seed?.postpartum ?? {},
+              menopause: seed?.menopause ?? {},
+              videoUrl: seed?.videoUrl ?? '',
+              imageUrl: img,
+              thumbnailUrl: thumb,
+              searchKeywords: seed?.searchKeywords ?? [],
+              cyclePersonalizationNote: seed?.cyclePersonalizationNote ?? '',
+              pregnancySafetyNote: seed?.pregnancySafetyNote ?? '',
+              postpartumSafetyNote: seed?.postpartumSafetyNote ?? '',
+            );
+          }).toList();
+          
+          notifyListeners();
+          return;
+        }
+      } catch (e) {
+        debugPrint('Supabase fetch exercises failed, falling back to local JSON: $e');
+      }
+
+      // 2. Fallback to local JSON if Supabase is empty or errors
+      final String jsonStr = await rootBundle.loadString('assets/data/exercises.json');
+      final Map<String, dynamic> data = jsonDecode(jsonStr);
+      final List<dynamic> list = data['exercises'] as List<dynamic>;
       _exercises = list.map((e) => Exercise.fromJson(e as Map<String, dynamic>)).toList();
       notifyListeners();
     } catch (_) {
-      // No mock fallback — exercises load from asset or Supabase
+      // Fallback mock exercises if asset or Supabase fails
+      _exercises = [
+        Exercise(
+          id: 'mock_1',
+          name: 'Morning Flow',
+          category: 'Yoga',
+          subcategory: 'Morning',
+          difficulty: 'Beginner',
+          durationOptionsSeconds: [900],
+          equipment: [],
+          equipmentRequired: false,
+          bodyArea: [],
+          goal: ['Energy'],
+          intensity: 'Low',
+          workoutType: 'Flow',
+          location: ['Home'],
+          impact: 'Low',
+          muscleGroups: [],
+          primaryMuscles: [],
+          secondaryMuscles: [],
+          movementType: 'Dynamic',
+          instructions: 'A quick full body routine to energize your body and boost your mood.',
+          benefits: '',
+          estimatedCaloriesPerMinute: 3,
+          precautions: '',
+          contraindications: '',
+          beginnerFriendly: true,
+          womenWellnessTags: [],
+          ageGroups: [],
+          menstrualCycle: {},
+          pregnancy: {},
+          postpartum: {},
+          menopause: {},
+          videoUrl: '',
+          imageUrl: 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=800&auto=format&fit=crop',
+          thumbnailUrl: 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=800&auto=format&fit=crop',
+          searchKeywords: [],
+          cyclePersonalizationNote: '',
+          pregnancySafetyNote: '',
+          postpartumSafetyNote: '',
+        ),
+      ];
       notifyListeners();
     }
   }
@@ -61,7 +212,7 @@ class YogaState extends ChangeNotifier {
     }
   }
 
-  Future<void> fetchYogaExpandedData(String userId) async {
+  Future<void> fetchYogaExpandedData(String? userId) async {
     try {
       final client = Supabase.instance.client;
 
@@ -77,19 +228,21 @@ class YogaState extends ChangeNotifier {
       final pregRes = await client.from('pregnancy_yoga_weeks').select().order('week_number');
       _pregnancyYogaWeeks = (pregRes as List).map((e) => PregnancyYogaWeek.fromJson(e)).toList();
 
-      final historyRes = await client
-          .from('yoga_history')
-          .select()
-          .eq('user_id', userId)
-          .order('completed_at', ascending: false);
-      _yogaHistory = (historyRes as List).map((e) => YogaHistoryRecord.fromJson(e)).toList();
+      if (userId != null) {
+        final historyRes = await client
+            .from('yoga_history')
+            .select()
+            .eq('user_id', userId)
+            .order('completed_at', ascending: false);
+        _yogaHistory = (historyRes as List).map((e) => YogaHistoryRecord.fromJson(e)).toList();
 
-      final savedRes = await client
-          .from('yoga_saved_sessions')
-          .select()
-          .eq('user_id', userId)
-          .order('saved_at', ascending: false);
-      _yogaSavedSessions = (savedRes as List).map((e) => YogaSavedSession.fromJson(e)).toList();
+        final savedRes = await client
+            .from('yoga_saved_sessions')
+            .select()
+            .eq('user_id', userId)
+            .order('saved_at', ascending: false);
+        _yogaSavedSessions = (savedRes as List).map((e) => YogaSavedSession.fromJson(e)).toList();
+      }
 
       notifyListeners();
     } catch (e) {
@@ -208,4 +361,57 @@ class YogaState extends ChangeNotifier {
     notifyListeners();
   }
 
+  List<String> _defaultTags(String name, String type, String intensity) {
+    final lower = name.toLowerCase();
+    final tags = <String>[];
+    if (lower.contains('yin') || lower.contains('restorative') || lower.contains('stretch') || lower.contains('child') || intensity.toLowerCase() == 'low') {
+      tags.addAll(['period_relief', 'cramp_relief', 'menstrual', 'gentle']);
+    }
+    if (lower.contains('core') || lower.contains('strength') || lower.contains('flow') || lower.contains('vinyasa')) {
+      tags.addAll(['energy_boost', 'follicular', 'ovulation']);
+    }
+    if (lower.contains('prenatal') || lower.contains('pregnancy') || type.toLowerCase() == 'yoga') {
+      tags.addAll(['pregnancy_safe', 'prenatal']);
+    }
+    return tags;
   }
+
+  Map<String, WellnessModification> _defaultMenstrualCycle(String name, String intensity) {
+    final lower = name.toLowerCase();
+    final isLow = intensity.toLowerCase() == 'low' || lower.contains('gentle') || lower.contains('yin') || lower.contains('restorative') || lower.contains('stretch');
+    final isHigh = intensity.toLowerCase() == 'high' || lower.contains('hiit') || lower.contains('power');
+
+    return {
+      'menstruation': WellnessModification(
+        status: isLow ? 'recommended' : (isHigh ? 'avoid' : 'modify'),
+        modification: isLow ? 'Gentle restorative movements' : 'Reduce intensity and skip inversions',
+      ),
+      'period': WellnessModification(
+        status: isLow ? 'recommended' : (isHigh ? 'avoid' : 'modify'),
+        modification: isLow ? 'Gentle restorative movements' : 'Reduce intensity',
+      ),
+      'follicular': const WellnessModification(status: 'recommended', modification: 'Build strength and energy'),
+      'ovulation': const WellnessModification(status: 'recommended', modification: 'Peak energy phase'),
+      'luteal': WellnessModification(
+        status: isHigh ? 'modify' : 'recommended',
+        modification: isHigh ? 'Reduce intensity 20%' : 'Focus on grounding',
+      ),
+    };
+  }
+
+  Map<String, WellnessModification> _defaultPregnancy(String type, String name) {
+    final lower = name.toLowerCase();
+    final isSafe = type.toLowerCase() == 'yoga' || lower.contains('prenatal') || lower.contains('gentle') || lower.contains('stretch') || lower.contains('relax');
+    final isAvoid = lower.contains('hiit') || lower.contains('jump') || lower.contains('heavy') || lower.contains('intense');
+
+    final status = isAvoid ? 'avoid' : (isSafe ? 'recommended' : 'modify');
+    return {
+      'trimester_1': WellnessModification(status: status, modification: 'Listen to body, stay hydrated'),
+      'trimester_2': WellnessModification(status: status, modification: 'Avoid lying flat on back'),
+      'trimester_3': WellnessModification(status: isAvoid ? 'avoid' : 'modify', modification: 'Use props and support'),
+      'first': WellnessModification(status: status, modification: 'Listen to body'),
+      'second': WellnessModification(status: status, modification: 'Avoid supine position'),
+      'third': WellnessModification(status: isAvoid ? 'avoid' : 'modify', modification: 'Use chair or wall for balance'),
+    };
+  }
+}

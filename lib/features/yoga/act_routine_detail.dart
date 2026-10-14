@@ -188,7 +188,10 @@ class _RoutineDetailScreenState extends State<RoutineDetailScreen>
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       const SizedBox(height: 60),
-                      Text(routine.emoji, style: const TextStyle(fontSize: 56)),
+                      if (routine.imageUrl != null && routine.imageUrl!.isNotEmpty)
+                        ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.network(routine.imageUrl!, width: 80, height: 80, fit: BoxFit.cover))
+                      else
+                        Text(routine.emoji, style: const TextStyle(fontSize: 56)),
                       const SizedBox(height: 8),
                       Text(routine.title, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
                       Text('${routine.durationMinutes} min · ${routine.difficulty}', style: TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 14)),
@@ -299,7 +302,12 @@ class _RoutineDetailScreenState extends State<RoutineDetailScreen>
             animation: _pulseController,
             builder: (ctx, _) => Transform.scale(
               scale: _isPlaying ? (1.0 + _pulseController.value * 0.05) : 1.0,
-              child: Text(pose.emoji, style: const TextStyle(fontSize: 64)),
+              child: pose.imageUrl != null && pose.imageUrl!.isNotEmpty
+                  ? ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: Image.network(pose.imageUrl!, width: 140, height: 140, fit: BoxFit.cover),
+                    )
+                  : Text(pose.emoji, style: const TextStyle(fontSize: 64)),
             ),
           ),
           const SizedBox(height: 8),
@@ -378,8 +386,13 @@ class _RoutineDetailScreenState extends State<RoutineDetailScreen>
               ),
             ),
             const SizedBox(width: 12),
-            // Emoji
-            Text(pose?.emoji ?? '🧘', style: const TextStyle(fontSize: 28)),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: Colors.grey[100], shape: BoxShape.circle),
+              child: pose?.imageUrl != null && pose!.imageUrl!.isNotEmpty
+                  ? ClipRRect(borderRadius: BorderRadius.circular(24), child: Image.network(pose.imageUrl!, width: 40, height: 40, fit: BoxFit.cover))
+                  : Text(pose?.emoji ?? '🧘', style: const TextStyle(fontSize: 28)),
+            ),
             const SizedBox(width: 12),
             // Details
             Expanded(

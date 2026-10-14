@@ -10,6 +10,7 @@ import '../../widgets/global_gradient_background.dart';
 import '../bestie/act_ai_bestie_chat.dart';
 import '../insights/frag_insights.dart';
 import 'package:provider/provider.dart';
+import '../partner/widgets/partner_nudge_listener.dart';
 
 class ShellScreen extends StatefulWidget {
 
@@ -73,16 +74,17 @@ class _ShellScreenState extends State<ShellScreen> {
         }
 
         return Scaffold(
-      backgroundColor: Colors.transparent, // Let gradient show through
-      body: GlobalGradientBackground(
-        child: Stack(
-          children: [
+          backgroundColor: Colors.transparent, // Let gradient show through
+          body: PartnerNudgeListener(
+            child: GlobalGradientBackground(
+              child: Stack(
+                children: [
             // Main app content
           SafeArea(
             child: Column(
               children: [
                 // App Bar
-                if (_currentIndex != 4) // hide shell header for profile to avoid duplication
+                if (_currentIndex != 4 && _currentIndex != 3) // hide shell header for profile and shop to avoid duplication
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     child: Row(
@@ -157,6 +159,7 @@ class _ShellScreenState extends State<ShellScreen> {
         ],
       ),
     ),
+  ),
 
       // Bottom Navigation Bar
       bottomNavigationBar: Container(

@@ -46,15 +46,15 @@ const List<Color> palette = [
 
 class TrimesterHelper {
   static Color colorForWeek(int week) {
-    if (week <= 13) return const Color(0xFFFF7E98);
-    if (week <= 26) return const Color(0xFFB07FD4);
-    return const Color(0xFF6BBFB5);
+    if (week <= 13) return const Color(0xFFC28A54); // Copper/Gold
+    if (week <= 26) return const Color(0xFF5D9B51); // Green
+    return const Color(0xFF5387C6); // Blue
   }
 
   static Color lightForWeek(int week) {
-    if (week <= 13) return const Color(0xFFFFF0F3);
-    if (week <= 26) return const Color(0xFFF5EFFF);
-    return const Color(0xFFEEFAF9);
+    if (week <= 13) return const Color(0xFFF7EFE6);
+    if (week <= 26) return const Color(0xFFEAF4E9);
+    return const Color(0xFFE9F0F8);
   }
 
   static String labelForWeek(int week) {

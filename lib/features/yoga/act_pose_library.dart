@@ -194,14 +194,20 @@ class _PoseLibraryScreenState extends State<PoseLibraryScreen> {
               height: 100,
               width: double.infinity,
               decoration: BoxDecoration(
-                gradient: LinearGradient(
+                color: pose.imageUrl != null && pose.imageUrl!.isNotEmpty ? Colors.black12 : null,
+                gradient: pose.imageUrl == null || pose.imageUrl!.isEmpty ? LinearGradient(
                   colors: [const Color(0xFF9D88E3).withOpacity(0.15), const Color(0xFFFF6B8A).withOpacity(0.1)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                ),
+                ) : null,
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
               ),
-              child: Center(child: Text(pose.emoji, style: const TextStyle(fontSize: 48))),
+              child: pose.imageUrl != null && pose.imageUrl!.isNotEmpty
+                  ? ClipRRect(
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                      child: Image.network(pose.imageUrl!, fit: BoxFit.cover),
+                    )
+                  : Center(child: Text(pose.emoji, style: const TextStyle(fontSize: 48))),
             ),
             Padding(
               padding: const EdgeInsets.all(10),

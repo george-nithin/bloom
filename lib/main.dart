@@ -9,6 +9,7 @@ import 'state/pregnancy_state.dart';
 import 'state/partner_state.dart';
 import 'state/journal_state.dart';
 import 'state/assessment_state.dart';
+import 'features/doctors/services/appointment_service.dart';
 import './features/home/act_shell.dart';
 import './features/auth/act_login.dart';
 import './features/auth/act_onboarding.dart';
@@ -70,6 +71,7 @@ class _BloomAppState extends State<BloomApp> {
   late PartnerState _partnerState;
   late JournalState _journalState;
   late AssessmentState _assessmentState;
+  late AppointmentService _appointmentService;
   bool _showSplash = true;
   bool _continueAsGuest = false;
   bool _wasLoggedIn = false;
@@ -84,6 +86,7 @@ class _BloomAppState extends State<BloomApp> {
     _partnerState = PartnerState();
     _journalState = JournalState();
     _assessmentState = AssessmentState();
+    _appointmentService = AppointmentService();
     _state.attachControllers(
       yoga: _yogaState,
       cycle: _cycleState,
@@ -114,6 +117,7 @@ class _BloomAppState extends State<BloomApp> {
     _yogaState.dispose();
     _cycleState.dispose();
     _pregnancyState.dispose();
+    _partnerState.dispose();
     super.dispose();
   }
 
@@ -138,6 +142,7 @@ class _BloomAppState extends State<BloomApp> {
         ChangeNotifierProvider<PartnerState>.value(value: _partnerState),
         ChangeNotifierProvider<JournalState>.value(value: _journalState),
         ChangeNotifierProvider<AssessmentState>.value(value: _assessmentState),
+        ChangeNotifierProvider<AppointmentService>.value(value: _appointmentService),
       ],
       child: MaterialApp(
         navigatorKey: navigatorKey,
@@ -155,7 +160,7 @@ class _BloomAppState extends State<BloomApp> {
           fontFamily: '.SF UI Text',
         ),
         home: AnimatedBuilder(
-          animation: _state,
+          animation: Listenable.merge([_state, _partnerState]),
           builder: (context, child) {
             final isReady = _state.initialized && !_showSplash;
             final isLoggedIn = _state.currentUser != null;
@@ -164,10 +169,10 @@ class _BloomAppState extends State<BloomApp> {
             if (!isReady) {
               activeWidget = const SplashScreen();
             } else if (isLoggedIn || _continueAsGuest) {
-              if (!_state.hasCompletedOnboarding) {
-                activeWidget = const OnboardingScreen();
-              } else if (_state.isPartnerUser) {
+              if (_partnerState.isPartnerUser || _state.isPartnerUser) {
                 activeWidget = const PartnerShellScreen();
+              } else if (!_state.hasCompletedOnboarding) {
+                activeWidget = const OnboardingScreen();
               } else {
                 activeWidget = const ShellScreen();
               }

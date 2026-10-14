@@ -5,6 +5,8 @@ import '../../theme/bloom_theme.dart';
 import 'package:provider/provider.dart';
 import '../../state/partner_state.dart';
 
+import 'shell/act_partner_shell.dart';
+
 class PartnerOnboardingScreen extends StatefulWidget {
   const PartnerOnboardingScreen({Key? key}) : super(key: key);
 
@@ -51,9 +53,12 @@ class _PartnerOnboardingScreenState extends State<PartnerOnboardingScreen> {
       return;
     }
     
-    // Pop back to root so main.dart AnimatedBuilder renders PartnerShellScreen
+    // Direct seamless transition to PartnerShellScreen
     if (mounted) {
-      Navigator.of(context).popUntil((route) => route.isFirst);
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const PartnerShellScreen()),
+        (route) => false,
+      );
     }
   }
 

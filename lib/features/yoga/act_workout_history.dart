@@ -51,7 +51,7 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
   }
 
   Widget _buildListView() {
-    final history = context.read<BloomState>().yogaHistory;
+    final history = context.read<YogaState>().yogaHistory;
 
     if (history.isEmpty) {
       return const Center(child: Text("No history available."));
@@ -63,7 +63,7 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
       itemCount: history.length,
       itemBuilder: (context, i) {
         final record = history[i];
-        final session = context.read<BloomState>().exercises.cast<Exercise?>().firstWhere((s) => s?.id == record.sessionId, orElse: () => null);
+        final session = context.read<YogaState>().exercises.cast<Exercise?>().firstWhere((s) => s?.id == record.sessionId, orElse: () => null);
         if (session == null) return const SizedBox.shrink();
 
         final date = DateFormat('MMM d, h:mm a').format(record.completedAt);

@@ -31,6 +31,7 @@ class _CalendarWidgetState extends State<CalendarWidget> {
   @override
   Widget build(BuildContext context) {
       final state = context.watch<CycleState>();
+      final bloomState = context.watch<BloomState>(); // Watch for log changes
     int daysInMonth = DateUtils.getDaysInMonth(
       _currentMonth.year,
       _currentMonth.month,

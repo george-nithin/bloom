@@ -65,11 +65,12 @@ class _PartnerHomeDashboardState extends State<PartnerHomeDashboard> {
 
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<BloomState>();
-    final partner = context.read<BloomState>().partner;
+    final partnerState = context.watch<PartnerState>();
+    final partner = partnerState.partner;
     final data = partner.partnerData;
-    final name = context.read<BloomState>().partnerNickname;
-    final myName = context.read<BloomState>().name.isEmpty ? 'You' : context.read<BloomState>().name;
+    final name = partnerState.partnerNickname;
+    final bloomState = context.watch<BloomState>();
+    final myName = bloomState.name.isEmpty ? 'You' : bloomState.name;
 
     return Scaffold(
       backgroundColor: const Color(0xFFFDF5FA),

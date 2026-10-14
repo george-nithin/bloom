@@ -4,7 +4,7 @@ import '../../state/yoga_state.dart';
 import '../../models/yoga_models.dart';
 import '../../models/exercise_model.dart';
 import '../widgets/streak_overview_card.dart';
-import 'act_daily_workout_overview.dart';
+import 'act_exercise_detail.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
@@ -77,119 +77,145 @@ class WeeklyChallengeScreen extends StatelessWidget {
 
   Widget _buildWeeklyChallengeDayCard(BuildContext context, YogaWeeklyChallenge day) {
     // Check if completed today in history
-    final isCompleted = context.read<BloomState>().yogaHistory.whereType<YogaHistoryRecord>().any((h) => 
+    final isCompleted = context.read<YogaState>().yogaHistory.whereType<YogaHistoryRecord>().any((h) => 
         h.sessionId == day.sessionId && 
         h.completedAt.isAfter(DateTime.now().subtract(const Duration(hours: 24))));
         
     return GestureDetector(
       onTap: () {
-        if (day.sessionId == null) return;
-        final session = context.read<BloomState>().exercises.cast<Exercise?>().firstWhere((s) => s?.id == day.sessionId, orElse: () => null);
+        final exercises = context.read<YogaState>().exercises;
+        final targetId = day.exerciseId ?? day.sessionId;
+        Exercise? session;
+        if (targetId != null) {
+          session = exercises.cast<Exercise?>().firstWhere(
+              (s) => s?.id == targetId,
+              orElse: () => null);
+        }
+        session ??= exercises.isNotEmpty
+            ? exercises[(day.dayNumber - 1) % exercises.length]
+            : null;
+
         if (session != null) {
-          final hasImage = session.imageUrl.isNotEmpty || session.thumbnailUrl.isNotEmpty;
-          final displayImage = session.imageUrl.isNotEmpty ? session.imageUrl : session.thumbnailUrl;
-          final int durationMinutes = session.durationOptionsSeconds.isNotEmpty ? session.durationOptionsSeconds.first ~/ 60 : 0;
-          // Temporarily mock it as a YogaWorkout for the player screen
-          final workout = YogaWorkout(
-            id: session.id,
-            title: session.name,
-            durationMinutes: durationMinutes,
-            difficulty: session.difficulty.isNotEmpty ? session.difficulty : "Intermediate",
-            calories: day.calories,
-            equipment: session.equipmentRequired ? session.equipment.join(", ") : "Yoga Mat",
-            illustration: hasImage ? displayImage : "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=600&auto=format&fit=crop",
-            exercises: [],
-            isDailyChallenge: true,
-          );
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => DailyWorkoutOverviewScreen(
-                suggestedWorkout: workout,
-              ),
+              builder: (_) => ExerciseDetailScreen(exercise: session!),
             ),
           );
         }
       },
       child: Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: isCompleted 
-                ? [const Color(0xFF4CAF50), const Color(0xFF2E7D32)]
-                : [const Color(0xFF2C2C2C), const Color(0xFF1A1A1A)],
-          ),
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: isCompleted ? Colors.green.withValues(alpha: 0.2) : Colors.black.withValues(alpha: 0.1),
+              color: isCompleted ? Colors.green.withOpacity(0.25) : Colors.black.withOpacity(0.12),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
           ],
         ),
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Stack(
+            children: [
+              if (day.imageUrl.startsWith('http'))
+                Image.network(
+                  day.imageUrl,
+                  width: double.infinity,
+                  height: double.infinity,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(
+                    color: isCompleted ? const Color(0xFF4CAF50) : const Color(0xFF2C2C2C),
+                  ),
+                )
+              else
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    "Day ${day.dayNumber}",
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  color: isCompleted ? const Color(0xFF4CAF50) : const Color(0xFF2C2C2C),
+                ),
+              Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withOpacity(0.2),
+                      Colors.black.withOpacity(0.85),
+                    ],
                   ),
                 ),
-                if (isCompleted)
-                  const Icon(Icons.check_circle, color: Colors.white, size: 20)
-                else
-                  const Icon(Icons.play_circle_fill, color: Colors.white, size: 20),
-              ],
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  day.title,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 6),
-                Row(
+              ),
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Icon(Icons.timer_outlined, color: Colors.white70, size: 14),
-                    const SizedBox(width: 4),
-                    Text(
-                      "${day.durationMinutes} min",
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 12,
-                      ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.25),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            "Day ${day.dayNumber}",
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        Icon(
+                          isCompleted ? Icons.check_circle : Icons.bolt,
+                          color: isCompleted ? const Color(0xFF26DE81) : const Color(0xFFFFCA57),
+                          size: 18,
+                        ),
+                      ],
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          day.title,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Text(
+                              "${day.durationMinutes} mins",
+                              style: const TextStyle(color: Colors.white70, fontSize: 11),
+                            ),
+                            const Spacer(),
+                            Text(
+                              "+${day.xp} XP",
+                              style: const TextStyle(
+                                  color: Color(0xFFFFCA57),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
+

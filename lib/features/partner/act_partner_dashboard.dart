@@ -47,8 +47,8 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<BloomState>();
-    final partner = context.read<BloomState>().partner;
+    final partnerState = context.watch<PartnerState>();
+    final partner = partnerState.partner;
     final data = partner.partnerData;
     final name = partner.partnerName ?? 'Partner';
 

@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import '../../state/bloom_state.dart';
 import '../../widgets/generic_modals.dart';
@@ -52,6 +53,31 @@ class _ShopTabState extends State<ShopTab> {
   }
 
   Widget _buildProductIllustration(String imagePath, Color accent, Color bg, {double size = 72}) {
+    if (imagePath.startsWith('http')) {
+      return Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(16),
+          image: DecorationImage(
+            image: NetworkImage(imagePath),
+            fit: BoxFit.cover,
+          ),
+        ),
+      );
+    } else if (imagePath.startsWith('/')) {
+      return Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(16),
+          image: DecorationImage(
+            image: FileImage(File(imagePath)),
+            fit: BoxFit.cover,
+          ),
+        ),
+      );
+    }
     final iconData = _mapIcon(imagePath);
     return Container(
       width: double.infinity,

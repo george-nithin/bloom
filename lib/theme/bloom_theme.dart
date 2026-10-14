@@ -53,6 +53,16 @@ abstract class BloomColors {
   );
 }
 
+/// Compatibility alias for components referencing BloomTheme
+abstract class BloomTheme {
+  static const Color background = BloomColors.scaffoldBg;
+  static const Color cardBackground = BloomColors.surface;
+  static const Color textPrimary = BloomColors.textDark;
+  static const Color textSecondary = BloomColors.textMuted;
+  static const Color primary = BloomColors.primary;
+  static const Color secondary = BloomColors.secondary;
+}
+
 /// A full-screen gradient container matching the Bloom brand palette.
 class BloomGradientScaffold extends StatelessWidget {
   final Widget child;

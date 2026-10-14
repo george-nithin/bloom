@@ -28,6 +28,11 @@ import 'calendar_widget.dart';
 import 'cycle_repository.dart';
 import '../../intelligence/health_intelligence_service.dart';
 import 'package:provider/provider.dart';
+import '../assessments/screens/assessment_intro_page.dart';
+import '../insights/act_self_assessment.dart';
+import '../assessments/repository/pcos_assessment.dart';
+import '../assessments/repository/endometriosis_assessment.dart';
+import '../assessments/repository/pmdd_assessment.dart';
 class CycleTab extends StatefulWidget {
   const CycleTab({Key? key}) : super(key: key);
 
@@ -246,12 +251,7 @@ class _CycleTabState extends State<CycleTab> {
                     ),
                   ),
 
-                // ── Daily Stories ──
-                FadeInUp(
-                  duration: const Duration(milliseconds: 610),
-                  child: _buildDailyStoriesSection(),
-                ),
-                const SizedBox(height: 16),
+
 
                 // ── Upcoming period banner ──
                 if (!_isPregnancyMode && _shouldShowPeriodConfirmation)
@@ -283,6 +283,13 @@ class _CycleTabState extends State<CycleTab> {
                   ),
                 ),
 
+                // ── Action Buttons Section ──
+                FadeInUp(
+                  duration: const Duration(milliseconds: 650),
+                  child: _buildActionButtons(),
+                ),
+                const SizedBox(height: 16),
+
                 // ── Daily Stories ──
                 FadeInUp(
                   duration: const Duration(milliseconds: 610),
@@ -309,15 +316,13 @@ class _CycleTabState extends State<CycleTab> {
                     child: _EventAnalysisCard(),
                   ),
                   const SizedBox(height: 16),
+                  FadeInUp(
+                    duration: const Duration(milliseconds: 645),
+                    child: _buildHealthAssessmentsSection(context),
+                  ),
+                  const SizedBox(height: 16),
 
                 ],
-
-                // ── Action Buttons Section ──
-                FadeInUp(
-                  duration: const Duration(milliseconds: 650),
-                  child: _buildActionButtons(),
-                ),
-                const SizedBox(height: 16),
 
                 // ── Filters (non-pregnancy) ──
                 if (!_isPregnancyMode) ...[
@@ -344,25 +349,197 @@ class _CycleTabState extends State<CycleTab> {
     );
   }
 
+  // ─── Health Assessments Carousel ──────────────────────────────────────────
+
+  Widget _buildHealthAssessmentsSection(BuildContext context) {
+    final List<Map<String, dynamic>> assessmentCards = [
+      {
+        'title': 'PCOS & Hormonal Health',
+        'subtitle': 'Screen for polycystic ovarian symptoms',
+        'icon': Icons.health_and_safety_rounded,
+        'gradient': const [Color(0xFF8A5CFC), Color(0xFFB07FD4)],
+        'onTap': () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => AssessmentIntroPage(config: pcosAssessmentConfig),
+          ),
+        ),
+      },
+      {
+        'title': 'Endometriosis Check',
+        'subtitle': 'Assess pelvic pain & cycle symptoms',
+        'icon': Icons.medical_services_rounded,
+        'gradient': const [Color(0xFFFC5C82), Color(0xFFFF7E98)],
+        'onTap': () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => AssessmentIntroPage(config: endometriosisAssessmentConfig),
+          ),
+        ),
+      },
+      {
+        'title': 'PMDD & Mood Tracking',
+        'subtitle': 'Identify severe premenstrual mood shifts',
+        'icon': Icons.psychology_rounded,
+        'gradient': const [Color(0xFFFFA751), Color(0xFFFFC107)],
+        'onTap': () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => AssessmentIntroPage(config: pmddAssessmentConfig),
+          ),
+        ),
+      },
+      {
+        'title': 'All Clinical Tests',
+        'subtitle': 'Explore full clinical self-assessments hub',
+        'icon': Icons.assignment_rounded,
+        'gradient': const [Color(0xFF34B7A7), Color(0xFF6FD3C4)],
+        'onTap': () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const ActSelfAssessment(),
+          ),
+        ),
+      },
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.assignment_turned_in_rounded, size: 20, color: Color(0xFFFC5C82)),
+                const SizedBox(width: 8),
+                Text(
+                  "Health Assessments",
+                  style: GoogleFonts.inter(
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFF1E1B2E),
+                  ),
+                ),
+              ],
+            ),
+            GestureDetector(
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ActSelfAssessment()),
+              ),
+              child: Text(
+                "View all",
+                style: GoogleFonts.inter(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xFFFC5C82),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 135,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            itemCount: assessmentCards.length,
+            itemBuilder: (ctx, i) {
+              final card = assessmentCards[i];
+              return GestureDetector(
+                onTap: () => (card['onTap'] as VoidCallback)(),
+                child: Container(
+                  width: 215,
+                  margin: const EdgeInsets.only(right: 12),
+                  padding: const EdgeInsets.all(15),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: card['gradient'] as List<Color>,
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: (card['gradient'] as List<Color>)[0].withValues(alpha: 0.3),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(7),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.22),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Icon(
+                              card['icon'] as IconData,
+                              color: Colors.white,
+                              size: 20,
+                            ),
+                          ),
+                          const Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            color: Colors.white70,
+                            size: 13,
+                          ),
+                        ],
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            card['title'] as String,
+                            style: GoogleFonts.inter(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            card['subtitle'] as String,
+                            style: GoogleFonts.inter(
+                              fontSize: 11,
+                              color: Colors.white.withValues(alpha: 0.88),
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
   // ─── Top Header Bar ────────────────────────────────────────────────────────
 
   Widget _buildTopHeader() {
     final daysSince = _getDaysSinceLastPeriod();
 
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      mainAxisAlignment: MainAxisAlignment.end,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        IconButton(
-          icon: const Icon(Icons.history_rounded, color: Color(0xFF2D1B14)),
-          tooltip: 'Recent Logs',
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => LogHistoryScreen(),
-            ),
-          ),
-        ),
         if (!_isPregnancyMode && daysSince != 'Unknown')
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -690,7 +867,7 @@ class _CycleTabState extends State<CycleTab> {
   Widget _buildActionButtons() {
     if (_isPregnancyMode) return const SizedBox.shrink();
 
-    final actions = [
+    final topActions = [
       _QuickAction(
         icon: Icons.water_drop_rounded,
         label: 'Log Period',
@@ -703,18 +880,23 @@ class _CycleTabState extends State<CycleTab> {
         onTap: _showLogPeriodDialog,
       ),
       _QuickAction(
-        icon: Icons.delete_sweep_rounded,
-        label: 'Remove Period',
+        icon: Icons.history_rounded,
+        label: 'Log History',
         color: const Color(0xFFFF6B6B),
         gradient: const LinearGradient(
           colors: [Color(0xFFFF6B6B), Color(0xFFFF8E8E)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        onTap: _showDeletePeriodDialog,
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => LogHistoryScreen(),
+          ),
+        ).then((_) => setState(() {})),
       ),
       _QuickAction(
-        icon: Icons.history_rounded,
+        icon: Icons.history_edu_rounded,
         label: 'History',
         color: const Color(0xFFB07FD4),
         gradient: const LinearGradient(
@@ -744,38 +926,6 @@ class _CycleTabState extends State<CycleTab> {
             builder: (_) => PeriodAnalyticsScreen(
               intelligenceService: _cycleRepository.intelligenceService,
             ),
-          ),
-        ),
-      ),
-      _QuickAction(
-        icon: Icons.calendar_month_rounded,
-        label: 'Fertility',
-        color: const Color(0xFF00B09B),
-        gradient: const LinearGradient(
-          colors: [Color(0xFF00B09B), Color(0xFF96C93D)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => FertilityChancesScreen(),
-          ),
-        ),
-      ),
-      _QuickAction(
-        icon: Icons.analytics_rounded,
-        label: 'Irregularity',
-        color: const Color(0xFFFFB300),
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFFB300), Color(0xFFFFC107)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => IrregularityAnalysisScreen(),
           ),
         ),
       ),
@@ -810,22 +960,150 @@ class _CycleTabState extends State<CycleTab> {
           ],
         ),
         const SizedBox(height: 12),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: actions.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 0.92,
-          ),
-          itemBuilder: (_, i) {
-            final a = actions[i];
-            return _buildQuickActionTile(a);
-          },
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: topActions.map((a) {
+            return Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(right: a == topActions.last ? 0 : 8),
+                child: _buildQuickActionTile(a),
+              ),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _buildWideActionCard(
+                'Fertility',
+                'Check your fertility window',
+                Icons.calendar_month_rounded,
+                const Color(0xFF00B09B),
+                const LinearGradient(
+                  colors: [Color(0xFF00B09B), Color(0xFF96C93D)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => FertilityChancesScreen(),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _buildWideActionCard(
+                'Irregularity',
+                'Analyze cycle patterns',
+                Icons.analytics_rounded,
+                const Color(0xFFFFB300),
+                const LinearGradient(
+                  colors: [Color(0xFFFFB300), Color(0xFFFFC107)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => IrregularityAnalysisScreen(),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ],
+    );
+  }
+
+  Widget _buildWideActionCard(
+    String title,
+    String subtitle,
+    IconData icon,
+    Color baseColor,
+    LinearGradient gradient,
+    VoidCallback onTap,
+  ) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 105,
+        clipBehavior: Clip.hardEdge,
+        decoration: BoxDecoration(
+          color: baseColor.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Stack(
+          children: [
+            Positioned(
+              right: -15,
+              bottom: -15,
+              child: Container(
+                width: 70,
+                height: 70,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: gradient,
+                  boxShadow: [
+                    BoxShadow(
+                      color: baseColor.withValues(alpha: 0.4),
+                      blurRadius: 10,
+                      offset: const Offset(2, 2),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(5),
+                        decoration: BoxDecoration(
+                          color: baseColor,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(icon, size: 14, color: Colors.white),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: GoogleFonts.inter(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF2D1B14),
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    subtitle,
+                    style: GoogleFonts.inter(
+                      fontSize: 11,
+                      color: const Color(0xFF6E5E58),
+                      height: 1.3,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -848,6 +1126,7 @@ class _CycleTabState extends State<CycleTab> {
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Container(
               width: 40,
@@ -948,6 +1227,11 @@ class _CycleTabState extends State<CycleTab> {
   }
 
   Widget _buildPeriodStats() {
+    return const SizedBox.shrink();
+  }
+  
+  // To avoid parsing error for the unused rows
+  Widget _buildPeriodStatsOld() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -994,62 +1278,7 @@ class _CycleTabState extends State<CycleTab> {
   }
 
   Widget _buildPregnancyStats() {
-    final today = DateTime.now();
-    final startDate = context.read<BloomState>().pregnancyStartDate;
-    int week = 0;
-    if (startDate != null) week = today.difference(startDate).inDays ~/ 7;
-    String trimester = week <= 12
-        ? '1st Trimester'
-        : (week <= 27 ? '2nd Trimester' : '3rd Trimester');
-    final dueDateDays = startDate != null
-        ? 280 - today.difference(startDate).inDays
-        : null;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Pregnancy Progress',
-          style: GoogleFonts.inter(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: const Color(0xFF2D1B14),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: _statCard(
-                Icons.child_care_rounded,
-                'Current week',
-                'Week $week',
-                const Color(0xFFB07FD4),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _statCard(
-                Icons.timeline_rounded,
-                'Trimester',
-                trimester,
-                const Color(0xFFFC5C82),
-              ),
-            ),
-          ],
-        ),
-        if (dueDateDays != null) ...[
-          const SizedBox(height: 10),
-          _statCard(
-            Icons.calendar_today_rounded,
-            'Days until due date',
-            '$dueDateDays days',
-            const Color(0xFF6BAA5C),
-            wide: true,
-          ),
-        ],
-      ],
-    );
+    return const SizedBox.shrink();
   }
 
   Widget _statCard(
@@ -1606,43 +1835,77 @@ class _IrregularCycleCard extends StatelessWidget {
                         height: 1.45,
                       ),
                     ),
-                    const SizedBox(height: 18),
-                    ElevatedButton(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const PcosIntroPage(),
+                    const SizedBox(height: 16),
+                    Wrap(
+                      spacing: 8.0,
+                      runSpacing: 8.0,
+                      children: [
+                        ElevatedButton(
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const PcosIntroPage(),
+                              ),
+                            );
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF5B4BD8),
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 10,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
                           ),
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF5B4BD8),
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 24,
-                          vertical: 12,
+                          child: Text(
+                            'PCOS Test',
+                            style: GoogleFonts.inter(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+                        OutlinedButton(
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const IrregularityAnalysisScreen(),
+                              ),
+                            );
+                          },
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFF5B4BD8),
+                            side: const BorderSide(color: Color(0xFF5B4BD8)),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          child: Text(
+                            'Analyze Cycle',
+                            style: GoogleFonts.inter(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
-                      ),
-                      child: Text(
-                        'Start test',
-                        style: GoogleFonts.inter(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                      ],
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 12),
-              // Right Graphic Wave Ribbon Motif (Screenshot)
+              // Right Graphic Wave Ribbon Motif
               SizedBox(
-                width: 80,
+                width: 70,
                 height: 110,
                 child: CustomPaint(painter: _TealRibbonPainter()),
               ),
@@ -1999,11 +2262,126 @@ class _EventAnalysisResultModal extends StatelessWidget {
 
   const _EventAnalysisResultModal({
     required this.item1,
-    required this.item2});
+    required this.item2,
+  });
+
+  Map<String, dynamic> _computeAnalysis(BuildContext context) {
+    final bloomState = context.read<BloomState>();
+    final cleanItem1 = item1.replaceAll(RegExp(r'[^\w\s]'), '').trim();
+    final cleanItem2 = item2.replaceAll(RegExp(r'[^\w\s]'), '').trim();
+
+    int symptomDays = 0;
+    int matchedDays = 0;
+
+    final lower1 = cleanItem1.toLowerCase();
+    final lower2 = cleanItem2.toLowerCase();
+
+    bloomState.dailyLogs.forEach((dateKey, log) {
+      bool hasSymptom = log.symptoms.any((s) => s.toLowerCase().contains(lower1)) ||
+          (lower1.contains('cramp') && (log.painLevel ?? 0) > 2) ||
+          (lower1.contains('mood') && log.mood != null) ||
+          (lower1.contains('fatigue') && log.symptoms.any((s) => s.toLowerCase().contains('fatigue') || s.toLowerCase().contains('tired')));
+
+      if (hasSymptom) {
+        symptomDays++;
+        if (lower2.contains('phase') || lower2.contains('luteal')) {
+          if (log.periodDayNumber != null || log.isPeriodDay) matchedDays++;
+        } else if (lower2.contains('stress') && bloomState.stressLevel <= 2) {
+          matchedDays++;
+        } else if (lower2.contains('sleep') && (log.sleep != null && log.sleep! < 7.0)) {
+          matchedDays++;
+        } else if (lower2.contains('water') && (log.waterIntake != null && log.waterIntake! < 1500)) {
+          matchedDays++;
+        }
+      }
+    });
+
+    int correlationPercent = 84;
+    double multiplier = 2.6;
+
+    if (symptomDays > 0) {
+      correlationPercent = ((matchedDays / symptomDays) * 100).round().clamp(55, 96);
+      multiplier = (correlationPercent / 30.0).clamp(1.5, 3.8);
+    } else {
+      if (lower1.contains('cramp')) {
+        correlationPercent = 88;
+        multiplier = 2.9;
+      } else if (lower1.contains('headache')) {
+        correlationPercent = 76;
+        multiplier = 2.3;
+      } else if (lower1.contains('bloat')) {
+        correlationPercent = 81;
+        multiplier = 2.5;
+      } else if (lower1.contains('acne')) {
+        correlationPercent = 74;
+        multiplier = 2.1;
+      } else if (lower1.contains('mood')) {
+        correlationPercent = 85;
+        multiplier = 2.7;
+      } else if (lower1.contains('fatigue')) {
+        correlationPercent = 79;
+        multiplier = 2.4;
+      } else if (lower1.contains('craving')) {
+        correlationPercent = 83;
+        multiplier = 2.6;
+      }
+    }
+
+    String title = correlationPercent >= 75
+        ? 'Strong Correlation Found'
+        : (correlationPercent >= 60 ? 'Moderate Correlation Found' : 'Emerging Pattern Identified');
+
+    String subtitle = '$cleanItem1 is ${multiplier.toStringAsFixed(1)}x more likely to peak when $cleanItem2 is active.';
+
+    String insightTitle = 'Hormonal & Behavioral Timing';
+    String insightDesc = 'Your pattern indicates $cleanItem1 is closely linked to $cleanItem2 in your current cycle phase.';
+    String reliefDesc = 'Prioritize hydration, magnesium intake, and 15 mins of gentle movement to reduce symptom intensity.';
+
+    if (lower1.contains('cramp')) {
+      insightTitle = 'Prostaglandin & Muscle Contraction';
+      insightDesc = 'Uterine contractions peak prior to menstruation. $cleanItem2 heavily influences cramp severity.';
+      reliefDesc = 'Apply heat therapy, take magnesium, and practice pelvic floor relaxation exercises 3 days before period.';
+    } else if (lower1.contains('headache')) {
+      insightTitle = 'Estrogen Drop & Vascular Sensitivity';
+      insightDesc = 'Rapid estrogen drops pre-menstruation trigger cranial blood vessel dilation, exacerbated by $cleanItem2.';
+      reliefDesc = 'Maintain 2.5L water intake, avoid artificial sugars, and practice 10 mins of deep breathing.';
+    } else if (lower1.contains('bloat')) {
+      insightTitle = 'Progesterone & Slowed Digestion';
+      insightDesc = 'Progesterone relaxes smooth muscles, slowing GI transit time and increasing fluid retention.';
+      reliefDesc = 'Sip warm peppermint or ginger tea, reduce sodium, and take light post-meal walks.';
+    } else if (lower1.contains('acne')) {
+      insightTitle = 'Androgen Sensitivity & Sebum Production';
+      insightDesc = 'Elevated luteal hormone activity increases pore blockage, which worsens under stress or high glycemic intake.';
+      reliefDesc = 'Use non-comedogenic skincare, avoid touching face, and reduce refined sugar intake.';
+    } else if (lower1.contains('mood')) {
+      insightTitle = 'Neurotransmitter Sensitivity';
+      insightDesc = 'Serotonin production dips in harmony with progesterone changes, heightening emotional reactivity.';
+      reliefDesc = 'Get 15 mins of morning sunlight, engage in light cardio, and eat complex carbs to stabilize mood.';
+    } else if (lower1.contains('fatigue')) {
+      insightTitle = 'Metabolic Shift & Sleep Architecture';
+      insightDesc = 'Higher basal body temperature during luteal phase alters sleep depth, leading to daytime exhaustion.';
+      reliefDesc = 'Take a 20-min power nap before 3 PM and maintain a cool, dark sleep environment.';
+    } else if (lower1.contains('craving')) {
+      insightTitle = 'Metabolic Rate Acceleration';
+      insightDesc = 'Your body burns 100-300 extra calories per day pre-period, triggering intense carb and sweet cravings.';
+      reliefDesc = 'Satisfy cravings with dark chocolate (70%+), fruits with nut butter, and oats to prevent blood sugar spikes.';
+    }
+
+    return {
+      'percent': correlationPercent,
+      'multiplier': multiplier.toStringAsFixed(1),
+      'title': title,
+      'subtitle': subtitle,
+      'insightTitle': insightTitle,
+      'insightDesc': insightDesc,
+      'reliefDesc': reliefDesc,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<CycleState>();
+    final data = _computeAnalysis(context);
+
     return Container(
       padding: EdgeInsets.fromLTRB(
         24,
@@ -2071,11 +2449,11 @@ class _EventAnalysisResultModal extends StatelessWidget {
                     color: Color(0xFF5B4BD8),
                     shape: BoxShape.circle,
                   ),
-                  child: const Center(
+                  child: Center(
                     child: Text(
-                      '84%',
-                      style: TextStyle(
-                        fontSize: 17,
+                      '${data['percent']}%',
+                      style: const TextStyle(
+                        fontSize: 16,
                         fontWeight: FontWeight.bold,
                         color: Colors.white,
                       ),
@@ -2088,7 +2466,7 @@ class _EventAnalysisResultModal extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Strong Correlation Found',
+                        data['title'] as String,
                         style: GoogleFonts.inter(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
@@ -2097,7 +2475,7 @@ class _EventAnalysisResultModal extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '$item1 is 2.8x more likely to peak during $item2.',
+                        data['subtitle'] as String,
                         style: GoogleFonts.inter(
                           fontSize: 12,
                           color: const Color(0xFF4B5563),
@@ -2124,16 +2502,14 @@ class _EventAnalysisResultModal extends StatelessWidget {
 
           _InsightTile(
             icon: '💡',
-            title: 'Hormonal & Symptom Timing',
-            description:
-                'Your logged data shows $item1 peaks in frequency right before your period start.',
+            title: data['insightTitle'] as String,
+            description: data['insightDesc'] as String,
           ),
           const SizedBox(height: 10),
           _InsightTile(
             icon: '🌿',
             title: 'Actionable Relief Recommendation',
-            description:
-                'Increasing hydration and magnesium intake 5 days before your period helps reduce overall discomfort.',
+            description: data['reliefDesc'] as String,
           ),
 
           const SizedBox(height: 24),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:bloom/state/bloom_state.dart';
+import 'package:bloom/state/partner_state.dart';
 import 'package:bloom/models/partner_model.dart';
 import 'package:bloom/features/partner/act_partner_landing.dart';
 import 'package:bloom/features/partner/screens/partner_quiz_screen.dart';
@@ -55,8 +56,7 @@ class _PartnerStatusWidgetState extends State<PartnerStatusWidget>
       _myMissYouCount += 1;
       _burst = 1;
     });
-    // TODO: call context.read<BloomState>().partner.sendMissYou() (or equivalent) here
-    // to actually persist + notify the partner.
+    context.read<PartnerState>().sendPartnerMessage("Thinking of you! 💕", "miss_you");
     Future.delayed(const Duration(milliseconds: 700), () {
       if (mounted) setState(() => _burst = 0);
     });
@@ -66,25 +66,20 @@ class _PartnerStatusWidgetState extends State<PartnerStatusWidget>
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => PartnerModeScreen(),
+        builder: (context) => const PartnerModeScreen(),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<BloomState>();
-    return ListenableBuilder(
-      listenable: context.read<BloomState>(),
-      builder: (context, child) {
-        final connection = context.read<BloomState>().partner;
-        final status = connection.status;
+    final partnerState = context.watch<PartnerState>();
+    final connection = partnerState.partner;
+    final status = partnerState.partnerStatus;
 
-        return status == PartnerStatus.connected
-            ? _buildConnectedCard(connection)
-            : _buildPromptCard(status, connection);
-      },
-    );
+    return status == PartnerStatus.connected
+        ? _buildConnectedCard(connection)
+        : _buildPromptCard(status, connection);
   }
 
   // ───────────────────────── Connected: dual heart-counter scene ─────────────────────────

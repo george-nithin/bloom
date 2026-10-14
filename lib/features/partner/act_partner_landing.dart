@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../models/partner_model.dart';
 import '../../state/bloom_state.dart';
+import '../../state/partner_state.dart';
 import 'act_pairing_code.dart';
 import 'act_enter_code.dart';
 import 'act_partner_dashboard.dart';
@@ -41,19 +42,16 @@ class _PartnerModeScreenState extends State<PartnerModeScreen> {
 
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<BloomState>();
-    return ListenableBuilder(
-      listenable: context.read<BloomState>(),
-      builder: (context, _) {
-        final status = context.read<BloomState>().partnerStatus;
+    final partnerState = context.watch<PartnerState>();
+    final status = partnerState.partnerStatus;
 
-        // Redirect if already paired
-        if (status == PartnerStatus.connected) {
-          return PartnerDashboardScreen();
-        }
-        if (status == PartnerStatus.waitingForPartner) {
-          return WaitingForPartnerScreen();
-        }
+    // Redirect if already paired
+    if (status == PartnerStatus.connected) {
+      return const PartnerDashboardScreen();
+    }
+    if (status == PartnerStatus.waitingForPartner) {
+      return const WaitingForPartnerScreen();
+    }
 
         return Scaffold(
           backgroundColor: const Color(0xFFFAFAFA),
@@ -217,8 +215,6 @@ class _PartnerModeScreenState extends State<PartnerModeScreen> {
             ],
           ),
         );
-      }
-    );
   }
 }
 

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../models/daily_log.dart';
 import '../../state/bloom_state.dart';
 import '../../state/cycle_state.dart';
+import '../../state/partner_state.dart';
 import '../../theme/bloom_theme.dart';
 import 'package:provider/provider.dart';
 
@@ -171,7 +172,13 @@ class _PeriodSymptomLogScreenState extends State<PeriodSymptomLogScreen>
       notes: notes,
       updatedAt: DateTime.now().toIso8601String(),
     );
-    await context.read<CycleState>().addOrUpdateDailyLog(updated, context.read<BloomState>().currentUser!.id);
+    await context.read<CycleState>().addOrUpdateDailyLog(
+      updated,
+      context.read<BloomState>().currentUser?.id,
+    );
+    try {
+      context.read<PartnerState>().broadcastHealthDataUpdated();
+    } catch (_) {}
     if (mounted) {
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(

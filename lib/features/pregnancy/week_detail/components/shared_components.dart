@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+export 'internal_components.dart';
+export 'metric_card.dart';
+export 'pill_tag.dart';
 
 import '../../../../theme/bloom_theme.dart';
 
@@ -58,49 +61,21 @@ class HeaderBadge extends StatelessWidget {
   }
 }
 
-class PulsingIcon extends StatefulWidget {
+class PulsingIcon extends StatelessWidget {
   final IconData icon;
   final Color color;
   const PulsingIcon({required this.icon, required this.color});
-  @override
-  State<PulsingIcon> createState() => _PulsingIconState();
-}
-
-class _PulsingIconState extends State<PulsingIcon>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1200),
-    )..repeat(reverse: true);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) {
-        final scale = 1 + _controller.value * 0.15;
-        return Transform.scale(scale: scale, child: child);
-      },
-      child: Container(
-        width: 46,
-        height: 46,
-        decoration: BoxDecoration(
-          color: widget.color.withValues(alpha: 0.15),
-          shape: BoxShape.circle,
-        ),
-        child: Icon(widget.icon, color: widget.color, size: 22),
+    return Container(
+      width: 46,
+      height: 46,
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.15),
+        shape: BoxShape.circle,
       ),
+      child: Icon(icon, color: color, size: 22),
     );
   }
 }
@@ -186,26 +161,19 @@ class _SectionCardState extends State<SectionCard> {
                       ),
                     ),
                   ),
-                  AnimatedRotation(
-                    turns: _expanded ? 0 : -0.25,
-                    duration: const Duration(milliseconds: 200),
+                  Transform.rotate(
+                    angle: _expanded ? 0 : -0.25 * 2 * 3.141592653589793,
                     child: Icon(Icons.expand_more, color: widget.color),
                   ),
                 ],
               ),
             ),
           ),
-          AnimatedCrossFade(
-            duration: const Duration(milliseconds: 250),
-            firstChild: Padding(
+          if (_expanded)
+            Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
               child: widget.child,
             ),
-            secondChild: const SizedBox.shrink(),
-            crossFadeState: _expanded
-                ? CrossFadeState.showFirst
-                : CrossFadeState.showSecond,
-          ),
         ],
       ),
     );

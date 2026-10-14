@@ -31,7 +31,9 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
 
   Future<void> _initAudio() async {
     await _audioPlayer.setReleaseMode(ReleaseMode.loop);
-    await _audioPlayer.setSourceAsset('audio/calm_yoga.wav');
+    final isYoga = widget.workout.title.toLowerCase().contains('yoga') || widget.workout.categoryId == 'c1';
+    final assetPath = isYoga ? 'audio/calm_yoga.wav' : 'audio/workout_music.wav';
+    await _audioPlayer.setSourceAsset(assetPath);
   }
 
   @override

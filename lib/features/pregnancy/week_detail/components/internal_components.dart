@@ -24,8 +24,7 @@ class ProductCard extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(20),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+      child: Container(
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
@@ -91,8 +90,7 @@ class ProductCard extends StatelessWidget {
                           color: color,
                         ),
                       ),
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
+                      Container(
                         width: 26,
                         height: 26,
                         alignment: Alignment.center,

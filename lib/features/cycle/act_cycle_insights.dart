@@ -119,9 +119,9 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
       'illustrationStyle': _IllustrationStyle.moon,
       'moodMotifs': [_Motif.fatigue, _Motif.moonRest, _Motif.breath],
       'physicalIcons': [
-        {'motif': _Motif.cramp, 'label': 'Cramping'},
-        {'motif': _Motif.backPain, 'label': 'Lower Back'},
-        {'motif': _Motif.tenderness, 'label': 'Tenderness'},
+        {'motif': _Motif.cramp, 'asset': 'assets/images/pregnancy/symptoms/cramps.png', 'label': 'Cramping'},
+        {'motif': _Motif.backPain, 'asset': 'assets/images/pregnancy/symptoms/backpain.png', 'label': 'Lower Back'},
+        {'motif': _Motif.tenderness, 'asset': 'assets/images/pregnancy/symptoms/breasttenderness.png', 'label': 'Tenderness'},
       ]},
     'follicular phase': {
       'title': 'The Follicular Phase',
@@ -152,9 +152,9 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
       'illustrationStyle': _IllustrationStyle.bloom,
       'moodMotifs': [_Motif.sparkle, _Motif.leafCalm, _Motif.glow],
       'physicalIcons': [
-        {'motif': _Motif.glow, 'label': 'Clearer Skin'},
-        {'motif': _Motif.resilience, 'label': 'Resilience'},
-        {'motif': _Motif.bolt, 'label': 'Strength'},
+        {'motif': _Motif.glow, 'asset': 'assets/images/pregnancy/symptoms/clear-skin.png', 'label': 'Clearer Skin'},
+        {'motif': _Motif.resilience, 'asset': 'assets/images/pregnancy/symptoms/resilience.png', 'label': 'Resilience'},
+        {'motif': _Motif.bolt, 'asset': 'assets/images/pregnancy/symptoms/physicalstrength.png', 'label': 'Strength'},
       ]},
     'ovulation': {
       'title': 'The Ovulation Phase',
@@ -184,9 +184,9 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
       'illustrationStyle': _IllustrationStyle.sun,
       'moodMotifs': [_Motif.sparkle, _Motif.heart, _Motif.sunBurst],
       'physicalIcons': [
-        {'motif': _Motif.libido, 'label': 'Libido Up'},
-        {'motif': _Motif.waterDrop, 'label': 'Fertile Signs'},
-        {'motif': _Motif.sunBurst, 'label': 'Peak Glow'},
+        {'motif': _Motif.libido, 'asset': 'assets/images/pregnancy/symptoms/increased-libido.png', 'label': 'Libido Up'},
+        {'motif': _Motif.waterDrop, 'asset': 'assets/images/pregnancy/symptoms/discharge.png', 'label': 'Fertile Signs'},
+        {'motif': _Motif.sunBurst, 'asset': 'assets/images/pregnancy/symptoms/clear-skin.png', 'label': 'Peak Glow'},
       ]},
     'luteal phase': {
       'title': 'The Luteal Phase',
@@ -218,9 +218,9 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
       'illustrationStyle': _IllustrationStyle.leaf,
       'moodMotifs': [_Motif.fatigue, _Motif.breath, _Motif.tenderness],
       'physicalIcons': [
-        {'motif': _Motif.bloating, 'label': 'Bloating'},
-        {'motif': _Motif.tenderness, 'label': 'Tenderness'},
-        {'motif': _Motif.headache, 'label': 'Headaches'},
+        {'motif': _Motif.bloating, 'asset': 'assets/images/pregnancy/symptoms/bloating.png', 'label': 'Bloating'},
+        {'motif': _Motif.tenderness, 'asset': 'assets/images/pregnancy/symptoms/breasttenderness.png', 'label': 'Tenderness'},
+        {'motif': _Motif.headache, 'asset': 'assets/images/pregnancy/symptoms/headache.png', 'label': 'Headaches'},
       ]},
     'early luteal phase': {
       'title': 'The Early Luteal Phase',
@@ -251,9 +251,9 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
       'illustrationStyle': _IllustrationStyle.leaf,
       'moodMotifs': [_Motif.leafCalm, _Motif.journal, _Motif.breath],
       'physicalIcons': [
-        {'motif': _Motif.digestion, 'label': 'Digestion Shift'},
-        {'motif': _Motif.tenderness, 'label': 'Tenderness Begins'},
-        {'motif': _Motif.leafCalm, 'label': 'Grounding'},
+        {'motif': _Motif.digestion, 'asset': 'assets/images/pregnancy/symptoms/constipation.png', 'label': 'Digestion Shift'},
+        {'motif': _Motif.tenderness, 'asset': 'assets/images/pregnancy/symptoms/breasttenderness.png', 'label': 'Tenderness Begins'},
+        {'motif': _Motif.leafCalm, 'asset': 'assets/images/pregnancy/symptoms/resilience.png', 'label': 'Grounding'},
       ]},
     'late luteal phase': {
       'title': 'The Late Luteal Phase',
@@ -283,13 +283,18 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
       'illustrationStyle': _IllustrationStyle.leaf,
       'moodMotifs': [_Motif.fatigue, _Motif.moonRest, _Motif.tenderness],
       'physicalIcons': [
-        {'motif': _Motif.bloating, 'label': 'Bloating'},
-        {'motif': _Motif.acne, 'label': 'Breakouts'},
-        {'motif': _Motif.cravings, 'label': 'Cravings'},
+        {'motif': _Motif.bloating, 'asset': 'assets/images/pregnancy/symptoms/bloating.png', 'label': 'Bloating'},
+        {'motif': _Motif.acne, 'asset': 'assets/images/pregnancy/symptoms/acne.png', 'label': 'Breakouts'},
+        {'motif': _Motif.cravings, 'asset': 'assets/images/pregnancy/symptoms/food cravings.png', 'label': 'Cravings'},
       ]}};
 
   Map<String, dynamic> _getPhaseData() {
     String key = widget.phase.toLowerCase();
+    
+    // Normalize phase names that might come with ' phase' suffix from the home screen
+    if (key == 'menstrual phase') key = 'menstruation';
+    if (key == 'ovulation phase') key = 'ovulation';
+
     if (_phaseData.containsKey(key)) {
       return _phaseData[key]!;
     }
@@ -673,10 +678,10 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            "Understand Your\nBody Today",
-                            style: TextStyle(
-                              fontSize: 26,
+                          Text(
+                            data['subtitle'] ?? "Understand Your\nBody Today",
+                            style: const TextStyle(
+                              fontSize: 24,
                               fontWeight: FontWeight.bold,
                               height: 1.15,
                               color: BloomColors.textDark,
@@ -684,7 +689,7 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            "Everything changes throughout your cycle — here's what your body is experiencing today and how to support it.",
+                            data['description'] ?? "Everything changes throughout your cycle — here's what your body is experiencing today and how to support it.",
                             style: TextStyle(
                               fontSize: 13.5,
                               height: 1.4,
@@ -901,6 +906,7 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
           baseColor: const Color(0xFF3F9E96),
           visual: _PulseMotif(
             motif: physicalIcons.first['motif'] as _Motif,
+            assetPath: physicalIcons.first['asset'] as String?,
             color: const Color(0xFF3F9E96),
             pulse: _pulseController,
           ),
@@ -975,7 +981,7 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
               SizedBox(
                 height: 100,
                 width: double.infinity,
-                child: _HormoneChart(pulse: _pulseController),
+                child: _HormoneChart(pulse: _pulseController, progressPercent: progressPercent),
               ),
               const SizedBox(height: 10),
               Row(
@@ -1037,8 +1043,7 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
     final items = <_ToolkitItem>[
       _ToolkitItem(
         title: "Move With\nYour Body",
-        description:
-            "Choose workouts designed for your current hormone levels and energy.",
+        description: data['movement'] ?? "Choose workouts designed for your current hormone levels and energy.",
         motif: _Motif.resilience,
         color: const Color(0xFF6BAA5C),
         buttonLabel: "Explore Yoga",
@@ -1053,8 +1058,7 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
       ),
       _ToolkitItem(
         title: "Fuel Your\nCycle",
-        description:
-            "Foods rich in iron, magnesium, and healthy fats can help reduce symptoms and improve recovery.",
+        description: data['nutrition'] ?? "Foods rich in iron, magnesium, and healthy fats can help reduce symptoms and improve recovery.",
         motif: _Motif.meal,
         color: const Color(0xFFE07A3E),
         buttonLabel: "View Nutrition",
@@ -1078,8 +1082,7 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
       ),
       _ToolkitItem(
         title: "Self-Care\nIdeas",
-        description:
-            "Simple activities designed to help you feel calmer, more rested, and emotionally balanced.",
+        description: data['support'] ?? "Simple activities designed to help you feel calmer, more rested, and emotionally balanced.",
         motif: _Motif.heart,
         color: const Color(0xFF4A76D4),
         buttonLabel: "View Tips",
@@ -1337,11 +1340,13 @@ class _FadeSlideIn extends StatelessWidget {
 /// consistent illustration language instead of mixed emoji/system icons.
 /// ---------------------------------------------------------------------
 class _IllustratedIcon extends StatelessWidget {
-  final _Motif motif;
+  final _Motif? motif;
+  final String? assetPath;
   final Color color;
   final double size;
   const _IllustratedIcon({
-    required this.motif,
+    this.motif,
+    this.assetPath,
     required this.color,
     this.size = 44});
 
@@ -1357,10 +1362,12 @@ class _IllustratedIcon extends StatelessWidget {
           colors: [color.withOpacity(0.24), color.withOpacity(0.1)],
         ),
       ),
-      padding: EdgeInsets.all(size * 0.24),
-      child: CustomPaint(
-        painter: _MotifPainter(motif: motif, color: color),
-      ),
+      padding: EdgeInsets.all(assetPath != null ? size * 0.15 : size * 0.24),
+      child: assetPath != null
+          ? Image.asset(assetPath!, width: size * 0.7, height: size * 0.7)
+          : (motif != null ? CustomPaint(
+              painter: _MotifPainter(motif: motif!, color: color),
+            ) : const SizedBox.shrink()),
     );
   }
 }
@@ -2148,10 +2155,12 @@ class _MoodIllustrationRow extends StatelessWidget {
 /// "physical changes" visual next to the icon-grid footer.
 class _PulseMotif extends StatelessWidget {
   final _Motif motif;
+  final String? assetPath;
   final Color color;
   final Animation<double> pulse;
   const _PulseMotif({
     required this.motif,
+    this.assetPath,
     required this.color,
     required this.pulse});
 
@@ -2164,7 +2173,7 @@ class _PulseMotif extends StatelessWidget {
         final scale = 1.0 + pulse.value * 0.08;
         return Transform.scale(
           scale: scale,
-          child: _IllustratedIcon(motif: motif, color: color, size: 56),
+          child: _IllustratedIcon(motif: motif, assetPath: assetPath, color: color, size: 56),
         );
       },
     );
@@ -2208,6 +2217,7 @@ class _PhysicalIconGrid extends StatelessWidget {
                   children: [
                     _IllustratedIcon(
                       motif: items[i]['motif'] as _Motif,
+                      assetPath: items[i]['asset'] as String?,
                       color: color,
                       size: 46,
                     ),
@@ -2236,7 +2246,8 @@ class _PhysicalIconGrid extends StatelessWidget {
 /// with a softly pulsing "today" marker on the estrogen curve.
 class _HormoneChart extends StatelessWidget {
   final Animation<double> pulse;
-  const _HormoneChart({required this.pulse});
+  final double progressPercent;
+  const _HormoneChart({required this.pulse, required this.progressPercent});
 
   @override
   Widget build(BuildContext context) {
@@ -2245,7 +2256,7 @@ class _HormoneChart extends StatelessWidget {
       animation: pulse,
       builder: (context, _) {
         return CustomPaint(
-          painter: _HormoneChartPainter(pulseValue: pulse.value),
+          painter: _HormoneChartPainter(pulseValue: pulse.value, progressPercent: progressPercent),
         );
       },
     );
@@ -2254,7 +2265,8 @@ class _HormoneChart extends StatelessWidget {
 
 class _HormoneChartPainter extends CustomPainter {
   final double pulseValue;
-  _HormoneChartPainter({required this.pulseValue});
+  final double progressPercent;
+  _HormoneChartPainter({required this.pulseValue, required this.progressPercent});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -2302,23 +2314,33 @@ class _HormoneChartPainter extends CustomPainter {
       ..strokeWidth = 2.6
       ..strokeCap = StrokeCap.round;
 
-    canvas.drawPath(buildCurve(estrogenPoints), estrogenPaint);
-    canvas.drawPath(buildCurve(progesteronePoints), progesteronePaint);
+    final estrogenPath = buildCurve(estrogenPoints);
+    final progesteronePath = buildCurve(progesteronePoints);
+    
+    canvas.drawPath(estrogenPath, estrogenPaint);
+    canvas.drawPath(progesteronePath, progesteronePaint);
 
-    final pulseRadius = 4.5 + pulseValue * 1.5;
-    canvas.drawCircle(
-      estrogenPoints[2],
-      pulseRadius,
-      Paint()..color = estrogenColor,
-    );
-    canvas.drawCircle(
-      estrogenPoints[2],
-      8 + pulseValue * 3,
-      Paint()
-        ..color = estrogenColor.withOpacity(0.25 - pulseValue * 0.1)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
-    );
+    final metrics = estrogenPath.computeMetrics().toList();
+    if (metrics.isNotEmpty) {
+      final metric = metrics.first;
+      // Approximate the x position along the curve based on cycle progress
+      final pos = metric.getTangentForOffset(metric.length * progressPercent)?.position ?? estrogenPoints[2];
+
+      final pulseRadius = 4.5 + pulseValue * 1.5;
+      canvas.drawCircle(
+        pos,
+        pulseRadius,
+        Paint()..color = estrogenColor,
+      );
+      canvas.drawCircle(
+        pos,
+        8 + pulseValue * 3,
+        Paint()
+          ..color = estrogenColor.withOpacity(0.25 - pulseValue * 0.1)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+    }
   }
 
   @override
@@ -2427,19 +2449,21 @@ class _ProgressRing extends StatelessWidget {
     return CustomPaint(
       painter: _ProgressRingPainter(percent: percent, color: color),
       child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              centerText,
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-            ),
-            Text(
-              "completed",
-              style: TextStyle(fontSize: 7.5, color: Colors.grey.shade500),
-            ),
-          ],
-        ),
+        child: centerText.isNotEmpty 
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  centerText,
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                ),
+                Text(
+                  "completed",
+                  style: TextStyle(fontSize: 7.5, color: Colors.grey.shade500),
+                ),
+              ],
+            )
+          : const SizedBox.shrink(),
       ),
     );
   }
@@ -2992,7 +3016,7 @@ class _CycleProgressCard extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.calendar_today_rounded, size: 13),
+                      const Icon(Icons.calendar_today_rounded, size: 13, color: Colors.black87),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Column(
@@ -3001,6 +3025,7 @@ class _CycleProgressCard extends StatelessWidget {
                             Text(
                               "Day $dayNumber",
                               style: const TextStyle(
+                                color: Colors.black87,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 11,
                               ),

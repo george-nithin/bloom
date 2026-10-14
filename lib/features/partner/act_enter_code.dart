@@ -4,6 +4,7 @@ import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
 import 'package:provider/provider.dart';
 import '../../state/partner_state.dart';
+import 'shell/act_partner_shell.dart';
 
 /// Screen for entering a code received from a partner
 class EnterCodeScreen extends StatefulWidget {
@@ -264,7 +265,12 @@ class _PartnerConnectedScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 40),
               child: BloomDarkButton(
                 label: "Let's go! 💞",
-                onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst),
+                onPressed: () {
+                  Navigator.of(context).pushAndRemoveUntil(
+                    MaterialPageRoute(builder: (_) => const PartnerShellScreen()),
+                    (route) => false,
+                  );
+                },
               ),
             ),
           ],

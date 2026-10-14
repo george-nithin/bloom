@@ -30,7 +30,7 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen>
   late TabController _tabController;
   bool _isProcessing = false;
   String _processingMessage = "Scanning medical PDF document...";
-  String _geminiApiKey = "AQ.Ab8RN6KdZlbJpwRyJCIX6pn0Pmg4isQXcHtXtHxgc7OEHSdPEw";
+  String _geminiApiKey = "AQ.Ab8RN6LsAGz2v7rIPujMyUzzw5UKvEUDWKaJsX-Dmo8l6pDUQQ";
 
   LabReport? _currentReport;
   String _selectedSeverityFilter = "All";
@@ -146,13 +146,69 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen>
         if (errorMsg.startsWith("Exception: ")) {
           errorMsg = errorMsg.substring(11);
         }
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(errorMsg),
-            backgroundColor: Colors.redAccent,
-            duration: const Duration(seconds: 4),
-          ),
-        );
+
+        final isInvalidDoc = errorMsg.toLowerCase().contains("invalid document") ||
+            errorMsg.toLowerCase().contains("not appear to be a");
+
+        if (isInvalidDoc) {
+          // Show a clear, informative dialog for rejected non-medical files
+          showDialog(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              contentPadding: EdgeInsets.zero,
+              content: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF0F5),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.block_rounded, color: Color(0xFFFC5C82), size: 36),
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      "Not a Medical Report",
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      "The file you uploaded does not appear to be a medical or diagnostic lab report.\n\nPlease upload a valid lab report such as:\n• Blood test / CBC report\n• Thyroid panel (TSH, T3, T4)\n• Hormonal / PCOS panel\n• Vitamin & mineral profile\n• Lipid / metabolic report",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 13, height: 1.5, color: Color(0xFF554841)),
+                    ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFFC5C82),
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        onPressed: () => Navigator.pop(ctx),
+                        child: const Text("Got it, Upload Correct File"),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(errorMsg),
+              backgroundColor: Colors.redAccent,
+              duration: const Duration(seconds: 4),
+            ),
+          );
+        }
       }
     }
   }
@@ -1184,7 +1240,7 @@ class _AnimatedLoadingView extends StatefulWidget {
 class _AnimatedLoadingViewState extends State<_AnimatedLoadingView> with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _glowAnimation;
-  int _currentStep = 1;
+  int _percentage = 0;
   Timer? _timer;
 
   @override
@@ -1199,11 +1255,11 @@ class _AnimatedLoadingViewState extends State<_AnimatedLoadingView> with SingleT
       CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
     );
 
-    // Fake progress sequence
-    _timer = Timer.periodic(const Duration(seconds: 3), (timer) {
-      if (mounted && _currentStep < 4) {
+    // Fake progress to 99%
+    _timer = Timer.periodic(const Duration(milliseconds: 150), (timer) {
+      if (mounted && _percentage < 99) {
         setState(() {
-          _currentStep++;
+          _percentage++;
         });
       }
     });
@@ -1214,16 +1270,6 @@ class _AnimatedLoadingViewState extends State<_AnimatedLoadingView> with SingleT
     _controller.dispose();
     _timer?.cancel();
     super.dispose();
-  }
-
-  String get _stepTitle {
-    switch (_currentStep) {
-      case 1: return "Uploading Document";
-      case 2: return "Extracting Text (OCR)";
-      case 3: return "Analyzing with AI";
-      case 4: return "Generating Insights";
-      default: return "Processing";
-    }
   }
 
   @override
@@ -1239,8 +1285,8 @@ class _AnimatedLoadingViewState extends State<_AnimatedLoadingView> with SingleT
               shape: BoxShape.circle,
               gradient: RadialGradient(
                 colors: [
-                  const Color(0xFF69F0AE).withValues(alpha: 0.6 * _glowAnimation.value),
-                  const Color(0xFF69F0AE).withValues(alpha: 0.1 * _glowAnimation.value),
+                  const Color(0xFFFC5C82).withValues(alpha: 0.6 * _glowAnimation.value),
+                  const Color(0xFFFC5C82).withValues(alpha: 0.1 * _glowAnimation.value),
                   Colors.transparent,
                 ],
                 stops: const [0.3, 0.7, 1.0],
@@ -1250,52 +1296,31 @@ class _AnimatedLoadingViewState extends State<_AnimatedLoadingView> with SingleT
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Text(
-                        "$_currentStep",
-                        style: const TextStyle(
-                          fontSize: 80,
-                          fontWeight: FontWeight.w300,
-                          color: Colors.white,
-                          height: 1.0,
-                          shadows: [
-                            Shadow(
-                              color: Colors.black12,
-                              blurRadius: 4,
-                              offset: Offset(0, 2),
-                            )
-                          ],
-                        ),
-                      ),
-                      const Text(
-                        "/4",
-                        style: TextStyle(
-                          fontSize: 32,
-                          fontWeight: FontWeight.w300,
-                          color: Colors.white70,
-                        ),
-                      ),
-                    ],
+                  Text(
+                    "$_percentage%",
+                    style: GoogleFonts.outfit(
+                      fontSize: 80,
+                      fontWeight: FontWeight.w300,
+                      color: const Color(0xFF2D1B14),
+                      height: 1.0,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    _stepTitle,
+                    widget.message,
+                    textAlign: TextAlign.center,
                     style: const TextStyle(
-                      fontSize: 18,
+                      fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF2D1B14), // Using BloomColors.textDark equivalent
+                      color: Color(0xFF2D1B14), 
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 8),
                   const Text(
-                    "- Please wait -",
+                    "Please wait while we read the PDF",
                     style: TextStyle(
                       fontSize: 14,
-                      color: Color(0xFFA89B94), // Using BloomColors.textMuted equivalent
+                      color: Color(0xFFA89B94),
                     ),
                   ),
                 ],

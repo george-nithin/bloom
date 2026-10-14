@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -29,31 +30,16 @@ class HeroHeader extends StatefulWidget {
   State<HeroHeader> createState() => _HeroHeaderState();
 }
 
-class _HeroHeaderState extends State<HeroHeader>
-    with SingleTickerProviderStateMixin {
+class _HeroHeaderState extends State<HeroHeader> with SingleTickerProviderStateMixin {
   late AnimationController _animController;
-  late Animation<Alignment> _beginAnim;
-  late Animation<Alignment> _endAnim;
 
   @override
   void initState() {
     super.initState();
     _animController = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 8),
-    )..repeat(reverse: true);
-
-    _beginAnim = Tween<Alignment>(
-      begin: const Alignment(-1.0, -1.0),
-      end: const Alignment(-0.6, -1.2),
-    ).animate(CurvedAnimation(
-        parent: _animController, curve: Curves.easeInOutSine));
-
-    _endAnim = Tween<Alignment>(
-      begin: const Alignment(1.0, 1.0),
-      end: const Alignment(0.6, 1.2),
-    ).animate(CurvedAnimation(
-        parent: _animController, curve: Curves.easeInOutSine));
+      duration: const Duration(seconds: 12),
+    )..repeat();
   }
 
   @override
@@ -64,26 +50,12 @@ class _HeroHeaderState extends State<HeroHeader>
 
   @override
   Widget build(BuildContext context) {
-    final bool inPeriod =
-        widget.phaseLabel.toUpperCase().contains("MENSTRUAL");
-
-    // Dynamic strings as requested by the user
+    final bool inPeriod = widget.phaseLabel.toUpperCase().contains("MENSTRUAL");
     final String mainValue = "Day ${widget.cycleDayNumber}";
     
-    String periodStatusTitle = "";
-    String periodStatusValue = "";
-    
-    if (inPeriod) {
-      periodStatusTitle = "Status:";
-      periodStatusValue = "You are in your period";
-    } else {
-      periodStatusTitle = "Next period:";
-      periodStatusValue = "in ${widget.daysUntilPeriod} days";
-    }
-
-    String ovulationStatus = widget.daysUntilOvulation > 0
-        ? "in ${widget.daysUntilOvulation} days"
-        : "Passed";
+    String periodStatusTitle = inPeriod ? "Status:" : "Next period:";
+    String periodStatusValue = inPeriod ? "You are in your period" : "in ${widget.daysUntilPeriod} days";
+    String ovulationStatus = widget.daysUntilOvulation > 0 ? "in ${widget.daysUntilOvulation} days" : "Passed";
 
     return Padding(
       padding: EdgeInsets.only(
@@ -98,162 +70,107 @@ class _HeroHeaderState extends State<HeroHeader>
           builder: (context, child) {
             return Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(24),
+              height: 340,
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: _beginAnim.value,
-                  end: _endAnim.value,
-                  colors: const [
-                    Color.fromARGB(255, 250, 78, 156),
-                    Color(0xFFFCAE68),
-                    Color.fromARGB(255, 205, 3, 155),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(32),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFFF9388F).withOpacity(0.3),
-                    blurRadius: 15,
-                    offset: const Offset(0, 8),
+                    color: const Color(0xFFD2B4FE).withValues(alpha: 0.3),
+                    blurRadius: 20,
+                    offset: const Offset(0, 10),
                   ),
                 ],
               ),
+              clipBehavior: Clip.antiAlias,
               child: Stack(
-                clipBehavior: Clip.none,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Phase Name & Cycle Day
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.25),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              widget.phaseLabel.toUpperCase(),
-                              style: GoogleFonts.inter(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                                letterSpacing: 0.5,
+                  // Structured animated background
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: _StructuredOrganicPainter(
+                        animationValue: _animController.value,
+                        isPeriod: inPeriod,
+                      ),
+                    ),
+                  ),
+
+                  // Overlay Content
+                  Padding(
+                    padding: const EdgeInsets.all(28.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Phase Name & Cycle Day
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.25),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(color: Colors.white.withValues(alpha: 0.5)),
+                              ),
+                              child: Text(
+                                widget.phaseLabel.toUpperCase(),
+                                style: GoogleFonts.inter(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                  letterSpacing: 1.0,
+                                ),
                               ),
                             ),
-                          ),
-                          const Spacer(),
-                          Text(
-                            mainValue,
-                            style: GoogleFonts.inter(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white,
+                            const Spacer(),
+                            Text(
+                              mainValue,
+                              style: GoogleFonts.inter(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Phase description
-                      Text(
-                        widget.phaseDescription,
-                        style: GoogleFonts.inter(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                          height: 1.2,
+                          ],
                         ),
-                      ),
-                      const SizedBox(height: 16),
+                        
+                        const Spacer(),
 
-                      // Period Status
-                      Row(
-                        children: [
-                          Icon(
-                            inPeriod ? Icons.water_drop : Icons.calendar_month,
-                            color: Colors.white.withOpacity(0.9),
-                            size: 18,
+                        // Phase description
+                        Text(
+                          widget.phaseDescription,
+                          style: GoogleFonts.inter(
+                            fontSize: 32,
+                            fontWeight: FontWeight.w400,
+                            color: Colors.white,
+                            height: 1.1,
+                            letterSpacing: -0.5,
                           ),
-                          const SizedBox(width: 8),
-                          Text(
-                            periodStatusTitle,
-                            style: GoogleFonts.inter(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w400,
-                              color: Colors.white.withOpacity(0.9),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            periodStatusValue,
-                            style: GoogleFonts.inter(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
+                        ),
+                        
+                        const SizedBox(height: 24),
 
-                      // Ovulation Status
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.egg_outlined,
-                            color: Colors.white.withOpacity(0.9),
-                            size: 18,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            "Next ovulation:",
-                            style: GoogleFonts.inter(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w400,
-                              color: Colors.white.withOpacity(0.9),
+                        // Stats Cards
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _buildStatCard(
+                                icon: inPeriod ? Icons.water_drop : Icons.calendar_month,
+                                title: periodStatusTitle,
+                                value: periodStatusValue,
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            ovulationStatus,
-                            style: GoogleFonts.inter(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _buildStatCard(
+                                icon: Icons.favorite,
+                                title: "Ovulation:",
+                                value: ovulationStatus,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-
-                      // Pregnancy Chance Label
-                      if (!widget.tryingToConceive) ...[
-                        const SizedBox(height: 20),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.2),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            widget.pregnancyChanceLabel,
-                            style: GoogleFonts.inter(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white,
-                            ),
-                          ),
+                          ],
                         ),
                       ],
-                    ],
+                    ),
                   ),
                 ],
               ),
@@ -262,5 +179,132 @@ class _HeroHeaderState extends State<HeroHeader>
         ),
       ),
     );
+  }
+
+  Widget _buildStatCard({required IconData icon, required String title, required String value}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.2),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: Colors.white.withValues(alpha: 0.9), size: 14),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  title,
+                  style: GoogleFonts.inter(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.white.withValues(alpha: 0.9),
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            value,
+            style: GoogleFonts.inter(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StructuredOrganicPainter extends CustomPainter {
+  final double animationValue;
+  final bool isPeriod;
+
+  _StructuredOrganicPainter({
+    required this.animationValue,
+    required this.isPeriod,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Background gradient
+    final rect = Offset.zero & size;
+    final bgPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: isPeriod
+            ? [const Color(0xFFFF8FA3), const Color(0xFFFF4D6D)]
+            : [const Color(0xFFE2C2FF), const Color(0xFFFFC2D1)], // Soft purple/pink
+      ).createShader(rect);
+    canvas.drawRect(rect, bgPaint);
+
+    final t = animationValue * 2 * math.pi;
+
+    // Draw structured intersecting waves (like flower petals)
+    _drawPetalLayer(
+      canvas, size,
+      color: Colors.white.withValues(alpha: 0.15),
+      offset: math.sin(t) * 20,
+      phaseShift: 0,
+      amplitude: 60,
+    );
+    
+    _drawPetalLayer(
+      canvas, size,
+      color: Colors.white.withValues(alpha: 0.1),
+      offset: math.cos(t) * 30,
+      phaseShift: math.pi / 3,
+      amplitude: 80,
+    );
+    
+    _drawPetalLayer(
+      canvas, size,
+      color: (isPeriod ? const Color(0xFFFFB3C6) : const Color(0xFFC8B6FF)).withValues(alpha: 0.3),
+      offset: math.sin(t + math.pi / 2) * 25,
+      phaseShift: math.pi / 1.5,
+      amplitude: 70,
+    );
+  }
+
+  void _drawPetalLayer(Canvas canvas, Size size, {
+    required Color color,
+    required double offset,
+    required double phaseShift,
+    required double amplitude,
+  }) {
+    final path = Path();
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+
+    path.moveTo(0, size.height * 0.4 + offset);
+    
+    for (double i = 0; i <= size.width; i += 10) {
+      final y = size.height * 0.4 + offset + math.sin((i / size.width) * math.pi * 2 + phaseShift) * amplitude;
+      path.lineTo(i, y);
+    }
+    
+    path.lineTo(size.width, size.height);
+    path.lineTo(0, size.height);
+    path.close();
+
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _StructuredOrganicPainter oldDelegate) {
+    return oldDelegate.animationValue != animationValue || oldDelegate.isPeriod != isPeriod;
   }
 }

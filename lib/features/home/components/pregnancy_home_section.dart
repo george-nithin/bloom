@@ -636,9 +636,10 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
     final insightCards = [
       _InsightCardData(
         title: 'Log your\nsymptoms',
-        emoji: '➕',
-        bgColor: Colors.white,
-        accentColor: const Color(0xFFE85DA0),
+        imagePath: 'assets/images/pregnancy/symptoms.png',
+        bgColor: const Color(0xFFFFF0F3), // Very pale pink
+        accentColor: const Color(0xFFD86475),
+
         isAction: true,
         onTap: () {
           AnalyticsService.logEvent(eventType: 'open_symptom_log');
@@ -648,75 +649,75 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
       ),
       _InsightCardData(
         title: 'Set\nappointment',
-        emoji: '🏥',
-        bgColor: const Color(0xFFD0E4F0),
-        accentColor: const Color(0xFF2E6DA4),
+        imagePath: 'assets/images/pregnancy/appointment.png',
+        bgColor: const Color(0xFFF0F7FF), // Very pale blue
+        accentColor: const Color(0xFF6A9BCF),
         isAction: false,
         onTap: () => Navigator.push(context,
           MaterialPageRoute(builder: (_) => DoctorListScreen())),
       ),
       _InsightCardData(
         title: 'Your baby\nat $week weeks',
-        emoji: '👶',
-        bgColor: const Color(0xFFFDE8D0),
-        accentColor: const Color(0xFFD4895A),
+        imagePath: 'assets/images/pregnancy/yourbaby.png',
+        bgColor: const Color(0xFFFFF7ED), // Very pale orange
+        accentColor: const Color(0xFFD69A55),
         isAction: false,
         onTap: () => Navigator.push(context,
-          MaterialPageRoute(builder: (_) => WeekDetailScreen(week: week))),
+          MaterialPageRoute(builder: (_) => WeekDetailScreen(week: week, initialTab: 0))),
       ),
       _InsightCardData(
         title: 'Your body\nat $week weeks',
-        emoji: '🤰',
-        bgColor: const Color(0xFFEDD5C4),
-        accentColor: const Color(0xFF9B5A3A),
+        imagePath: 'assets/images/pregnancy/yourbody.png',
+        bgColor: const Color(0xFFFFF0F3), // Very pale pink
+        accentColor: const Color(0xFFD86475),
         isAction: false,
         onTap: () => Navigator.push(context,
-          MaterialPageRoute(builder: (_) => WeekDetailScreen(week: week))),
+          MaterialPageRoute(builder: (_) => WeekDetailScreen(week: week, initialTab: 1))),
       ),
       _InsightCardData(
         title: 'Nutrition\nthis week',
-        emoji: '🥗',
-        bgColor: const Color(0xFFD4EAD0),
-        accentColor: const Color(0xFF4A7C59),
+        imagePath: 'assets/images/pregnancy/nutrition.png',
+        bgColor: const Color(0xFFF4F9F1), // Very pale green
+        accentColor: const Color(0xFF75A977),
         isAction: false,
         onTap: () => Navigator.push(context,
-          MaterialPageRoute(builder: (_) => WeekDetailScreen(week: week))),
+          MaterialPageRoute(builder: (_) => WeekDetailScreen(week: week, initialTab: 2))),
       ),
       _InsightCardData(
         title: 'Symptoms\nto watch',
-        emoji: '⚠️',
-        bgColor: const Color(0xFFFDE9D0),
-        accentColor: const Color(0xFFC0622D),
+        imagePath: 'assets/images/pregnancy/symptoms.png',
+        bgColor: const Color(0xFFFFF0F3), // Very pale pink
+        accentColor: const Color(0xFFD86475),
         isAction: false,
         onTap: () => Navigator.push(context,
-          MaterialPageRoute(builder: (_) => WeekDetailScreen(week: week))),
+          MaterialPageRoute(builder: (_) => WeekDetailScreen(week: week, initialTab: 1))),
       ),
       _InsightCardData(
         title: 'Baby\nmovements',
-        emoji: '🌀',
-        bgColor: const Color(0xFFECE0F5),
-        accentColor: const Color(0xFF7B3FAF),
+        imagePath: 'assets/images/pregnancy/babymovement.png',
+        bgColor: const Color(0xFFFFF7ED), // Very pale orange
+        accentColor: const Color(0xFFD69A55),
         isAction: false,
         onTap: () => Navigator.push(context,
-          MaterialPageRoute(builder: (_) => WeekDetailScreen(week: week))),
+          MaterialPageRoute(builder: (_) => WeekDetailScreen(week: week, initialTab: 0))),
       ),
       _InsightCardData(
         title: 'Self care\nfor mom',
-        emoji: '🛁',
-        bgColor: const Color(0xFFFFE4E8),
-        accentColor: const Color(0xFFD44A6A),
+        imagePath: 'assets/images/pregnancy/selfcare.png',
+        bgColor: const Color(0xFFF8F0FA), // Very pale purple
+        accentColor: const Color(0xFFA579B0),
         isAction: false,
         onTap: () => Navigator.push(context,
-          MaterialPageRoute(builder: (_) => WeekDetailScreen(week: week))),
+          MaterialPageRoute(builder: (_) => WeekDetailScreen(week: week, initialTab: 2))),
       ),
       _InsightCardData(
         title: 'Partner\ntips',
-        emoji: '💑',
-        bgColor: const Color(0xFFFFF3D0),
-        accentColor: const Color(0xFFC07A1A),
+        imagePath: 'assets/images/pregnancy/partners.png',
+        bgColor: const Color(0xFFF0FAFB), // Very pale cyan
+        accentColor: const Color(0xFF5AB6C3),
         isAction: false,
         onTap: () => Navigator.push(context,
-          MaterialPageRoute(builder: (_) => WeekDetailScreen(week: week))),
+          MaterialPageRoute(builder: (_) => WeekDetailScreen(week: week, initialTab: 1))),
       ),
     ];
 
@@ -750,7 +751,7 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
         ),
         const SizedBox(height: 12),
         SizedBox(
-          height: 150, // Increased height to prevent overflow
+          height: 140, // Reduced height as requested
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
@@ -768,7 +769,7 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
 
 class _InsightCardData {
   final String title;
-  final String emoji;
+  final String imagePath;
   final Color bgColor;
   final Color accentColor;
   final bool isAction;
@@ -776,7 +777,7 @@ class _InsightCardData {
 
   const _InsightCardData({
     required this.title,
-    required this.emoji,
+    required this.imagePath,
     required this.bgColor,
     required this.accentColor,
     required this.isAction,
@@ -791,7 +792,6 @@ class _InsightCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<BloomState>();
     return GestureDetector(
       onTap: data.onTap,
       child: Container(
@@ -802,13 +802,13 @@ class _InsightCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: data.isAction
-                ? const Color(0xFFE85DA0).withValues(alpha: 0.25)
-                : data.accentColor.withValues(alpha: 0.2),
+                ? const Color(0xFFE85DA0).withOpacity(0.25)
+                : data.accentColor.withOpacity(0.2),
             width: 1.5,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.06),
+              color: Colors.black.withOpacity(0.06),
               blurRadius: 8,
               offset: const Offset(0, 3),
             ),
@@ -825,35 +825,47 @@ class _InsightCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Text(
             data.title,
-            style: TextStyle(
+            textAlign: TextAlign.center,
+            style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: const Color(0xFF1E1B2E),
+              color: Color(0xFF1E1B2E),
               height: 1.25,
             ),
           ),
           const Spacer(),
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: const Color(0xFFE85DA0),
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFFE85DA0).withValues(alpha: 0.35),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Image.asset(
+                data.imagePath,
+                width: 40,
+                height: 40,
+                errorBuilder: (context, error, stackTrace) => const SizedBox(width: 40, height: 40),
+              ),
+              Container(
+                width: 28,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE85DA0),
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFFE85DA0).withOpacity(0.35),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            child: const Center(
-              child: Icon(Icons.add_rounded, color: Colors.white, size: 22),
-            ),
+                child: const Center(
+                  child: Icon(Icons.add_rounded, color: Colors.white, size: 18),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -864,17 +876,23 @@ class _InsightCard extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(18),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Top color band with emoji
+          // Top image
           Container(
-            height: 72,
+            height: 70,
             width: double.infinity,
             decoration: BoxDecoration(
               color: data.bgColor,
             ),
             child: Center(
-              child: Text(data.emoji, style: const TextStyle(fontSize: 38)),
+              child: Image.asset(
+                data.imagePath,
+                width: 54,
+                height: 54,
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) => const SizedBox(width: 54, height: 54),
+              ),
             ),
           ),
           // Bottom label
@@ -883,13 +901,16 @@ class _InsightCard extends StatelessWidget {
               width: double.infinity,
               color: data.bgColor,
               padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
-              child: Text(
-                data.title,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  color: data.accentColor,
-                  height: 1.25,
+              child: Center(
+                child: Text(
+                  data.title,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: data.accentColor,
+                    height: 1.25,
+                  ),
                 ),
               ),
             ),

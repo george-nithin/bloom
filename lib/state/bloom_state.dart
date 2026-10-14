@@ -122,6 +122,19 @@ class CuratedProduct {
 const List<CuratedProduct> CURATED_PRODUCTS = [
   // Skin Care
   CuratedProduct(
+    name: "Bakuchiol Plumping Serum",
+    brand: "Glow & Co",
+    description: "A plant-based retinol alternative that improves skin elasticity and firmness without irritation.",
+    suitability: "Best for: All Phases (Daily Use)",
+    price: r"$24.00",
+    url: "https://www.amazon.in/Bakuchiol-Plumping-Serum-Alternative-Elasticity/dp/B0D8W2W8C2?pd_rd_w=cNkhC&content-id=amzn1.sym.f834d454-55cc-4825-9252-c75a5f644237&pf_rd_p=f834d454-55cc-4825-9252-c75a5f644237&pf_rd_r=0YJ7P7BBC04KGFDBTAHF&pd_rd_wg=GGt9C&pd_rd_r=ca2b3604-b9f8-4f36-8a09-f1879b3af559&pd_rd_i=B0D8W2W8C2&psc=1&linkCode=ll2&tag=nithingeorge-21&linkId=2ba08b9b5a39fec4aa53669685ab101a&ref_=as_li_ss_tl",
+    imagePath: "/Users/nithin/.gemini/antigravity-ide/brain/ff186c45-428c-410d-919a-c7851649946e/bakuchiol_serum_1789466955845.jpg",
+    category: "skin",
+    phase: "all",
+    whoItIsFor: "For anyone seeking an anti-aging, firming serum that is gentle enough for sensitive skin.",
+    skinType: "All Skin Types, Sensitive Skin",
+  ),
+  CuratedProduct(
     name: "Calming Centella Moisturizer",
     brand: "Soothe Lab",
     description: "Soothes skin redness and sensitivity during your period phase when estrogen levels drop.",
@@ -392,16 +405,22 @@ class BloomState extends ChangeNotifier {
     _partnerController = partner;
     _journalController = journal;
     _assessmentController = assessment;
+    _partnerController?.syncFromBloomState(
+      this,
+      _partner,
+      _isPartnerUser,
+      _partnerNickname,
+      _partnerQuizAnswers,
+    );
+    _partnerController?.addListener(() {
+      notifyListeners();
+    });
   }
 
   String _name = "You";
-  List<Cycle> _cycles = [];
-  Map<String, DailyLog> _dailyLogs = {};
-  List<JournalEntry> _journal = [];
   List<Bestie> _friends = [];
   List<SharedEvent> _events = [];
   List<Reminder> _reminders = [];
-  List<MoodLog> _moods = [];
   List<SelfCareLog> _selfCareLogs = [];
   Map<String, List<String>> _sc = {};
 
@@ -439,8 +458,6 @@ class BloomState extends ChangeNotifier {
     }
     notifyListeners();
   }
-  int _cyLen = 28;
-  int _pLen = 5;
   int _calM = DateTime.now().month - 1; // 0-indexed month
   double? _height;
   double? _weight;
@@ -480,7 +497,6 @@ class BloomState extends ChangeNotifier {
   int _gems = 0;
   int _stressLevel = 2;
   bool _isPregnant = false;
-  bool _tryingToConceive = true;
   DateTime? _pregnancyStartDate;
   DateTime? _pregnancyConfirmationDate;
   DateTime? _estimatedDueDate;
@@ -535,12 +551,12 @@ class BloomState extends ChangeNotifier {
   // Getters
   String get name => _name;
   List<Cycle> get cycles => _cycleController?.cycles ?? [];
-  Map<String, DailyLog> get dailyLogs => _dailyLogs;
-  List<JournalEntry> get journal => _journal;
+  Map<String, DailyLog> get dailyLogs => _cycleController?.dailyLogs ?? {};
+  List<JournalEntry> get journal => _journalController?.journal ?? [];
   List<Bestie> get friends => _friends;
   List<SharedEvent> get events => _events;
   List<Reminder> get reminders => _reminders;
-  List<MoodLog> get moods => _moods;
+  List<MoodLog> get moods => _cycleController?.moodLogs ?? [];
   List<FeedingLog> get feedingLogs => _pregnancyController?.feedingLogs ?? [];
   List<PregnancyWeekDetail> get weekDetails => _weekDetails;
   PregnancyWeekDetail? weekDetailFor(int week) => _weekDetailCache[week];
@@ -581,37 +597,8 @@ class BloomState extends ChangeNotifier {
   }
   Map<String, List<AssessmentResult>> get assessmentHistory => _assessmentHistory;
   Map<String, List<String>> get sc => _sc;
-  int get cyLen {
-    if (_cycles.length >= 2) {
-      final sortedCycles = List<Cycle>.from(_cycles)
-        ..sort((a, b) => a.startDate.compareTo(b.startDate));
-      int totalDays = 0;
-      for (int i = 0; i < sortedCycles.length - 1; i++) {
-        final d1 = DateTime.parse(sortedCycles[i].startDate);
-        final d2 = DateTime.parse(sortedCycles[i+1].startDate);
-        totalDays += d2.difference(d1).inDays.abs();
-      }
-      return totalDays ~/ (sortedCycles.length - 1);
-    }
-    return _cyLen;
-  }
-  
-  int get pLen {
-    if (_cycles.isNotEmpty) {
-      int totalDays = 0;
-      int count = 0;
-      for (var c in _cycles) {
-        if (c.endDate != null) {
-          final d1 = DateTime.parse(c.startDate);
-          final d2 = DateTime.parse(c.endDate!);
-          totalDays += d2.difference(d1).inDays.abs() + 1;
-          count++;
-        }
-      }
-      if (count > 0) return totalDays ~/ count;
-    }
-    return _pLen;
-  }
+  int get cyLen => _cycleController?.cyLen ?? 28;
+  int get pLen => _cycleController?.pLen ?? 5;
   int get calM => _calM;
   double? get height => _height;
   double? get weight => _weight;
@@ -642,19 +629,39 @@ class BloomState extends ChangeNotifier {
   bool get hasPostpartumPlan => currentTier == BloomPlanTier.postpartum || isPremium;
 
   // Partner getters
-  PartnerConnection get partner => _partner;
+  PartnerConnection get partner => _partnerController?.partner ?? _partner;
   PartnerStatus get partnerStatus {
-    if (_partner.status == PartnerStatus.waitingForPartner && _partner.isCodeExpired) {
+    final p = _partnerController?.partner ?? _partner;
+    if (p.status == PartnerStatus.waitingForPartner && p.isCodeExpired) {
       return PartnerStatus.notConnected;
     }
-    return _partner.status;
+    return _partnerController?.partnerStatus ?? p.status;
   }
-  bool get hasPartner => _partner.status == PartnerStatus.connected;
-  bool get isPartnerUser => _isPartnerUser;
-  String get partnerNickname => _partner.partnerName?.isNotEmpty == true ? _partner.partnerName! : _partnerNickname;
+  bool get hasPartner => _partnerController?.hasPartner ?? (_partner.status == PartnerStatus.connected);
+  bool get isPartnerUser => _partnerController?.isPartnerUser ?? _isPartnerUser;
+  String get partnerNickname => _partnerController?.partnerNickname ?? (_partner.partnerName?.isNotEmpty == true ? _partner.partnerName! : _partnerNickname);
   QuizQuestion get currentDailyQuiz => kSampleQuizQuestions[0];
-  QuizAnswer? getQuizAnswer(String quizId) => _partnerQuizAnswers[quizId];
-  List<SentPartnerGift> get sentPartnerGifts => List.unmodifiable(_sentPartnerGifts);
+  QuizAnswer? getQuizAnswer(String quizId) => _partnerController?.getQuizAnswer(quizId) ?? _partnerQuizAnswers[quizId];
+  List<SentPartnerGift> get sentPartnerGifts =>
+      _partnerController?.sentPartnerGifts ?? List.unmodifiable(_sentPartnerGifts);
+
+  void addSentPartnerGift(SentPartnerGift gift) {
+    _sentPartnerGifts.insert(0, gift);
+    _saveState();
+    notifyListeners();
+  }
+
+  void setPartnerUser(bool isPartner) {
+    _isPartnerUser = isPartner;
+    _saveState();
+    notifyListeners();
+  }
+
+  void setPartner(PartnerConnection connection) {
+    _partner = connection;
+    _saveState();
+    notifyListeners();
+  }
 
   List<Article> articlesForPhase(String phase) =>
       articles.where((a) => a.isPublished && a.matchesPhase(phase)).toList();
@@ -667,7 +674,7 @@ class BloomState extends ChangeNotifier {
     return grouped;
   }
   bool get isPregnant => _isPregnant;
-  bool get tryingToConceive => _tryingToConceive;
+  bool get tryingToConceive => _cycleController?.tryingToConceive ?? false;
   DateTime? get pregnancyStartDate => _pregnancyStartDate;
   DateTime? get pregnancyConfirmationDate => _pregnancyConfirmationDate;
   DateTime? get estimatedDueDate => _estimatedDueDate;
@@ -675,15 +682,14 @@ class BloomState extends ChangeNotifier {
   List<PregnancyOutcome> get pregnancyOutcomes => _pregnancyOutcomes;
 
   void setTryingToConceive(bool val) {
-    _tryingToConceive = val;
+    _cycleController?.setTryingToConceive(val);
     _saveState();
-    notifyListeners();
   }
 
   /// Returns the next predicted period start date, or null if no cycles.
   DateTime? getNextPredictedPeriodDate() {
-    if (_cycles.isEmpty) return null;
-    final sorted = List.from(_cycles)..sort((a, b) => b.startDate.compareTo(a.startDate));
+    if (_cycleController!.cycles.isEmpty) return null;
+    final sorted = List.from(_cycleController!.cycles)..sort((a, b) => b.startDate.compareTo(a.startDate));
     final lastStart = DateTime.parse(sorted.first.startDate);
     final avgLen = cyLen > 0 ? cyLen : 28;
     final daysSince = DateTime.now().difference(lastStart).inDays;
@@ -794,7 +800,7 @@ class BloomState extends ChangeNotifier {
   }
 
   // Supabase dynamic catalog getters (fall back to local defaults if empty)
-  List<CuratedProduct> get productsDb => _productsDb.isEmpty ? CURATED_PRODUCTS : _productsDb;
+  List<CuratedProduct> get productsDb => _productsDb.isEmpty ? CURATED_PRODUCTS : [CURATED_PRODUCTS.first, ..._productsDb];
   List<JournalTheme> get themesDb => _themesDb.isEmpty ? JOURNAL_THEMES : _themesDb;
 
   User? get currentUser {
@@ -807,9 +813,8 @@ class BloomState extends ChangeNotifier {
 
   void _initDefaults() {
     _name = "You";
-    _cycles = [];
-    _dailyLogs = {};
-    _journal = [];
+    _cycleController?.syncFromBloomState(cycles: [], dailyLogs: {}, moodLogs: []);
+    _journalController?.syncFromBloomState(this, [], 'coquette', null);
     _friends = [
       Bestie(id: "f1", name: "Mia", color: "#E85D75", status: "cycle day 2", st: "period", on: true),
       Bestie(id: "f2", name: "Zara", color: "#F4A261", status: "feeling good", st: "good", on: true),
@@ -947,34 +952,42 @@ class BloomState extends ChangeNotifier {
       if (raw != null) {
         final decoded = json.decode(raw) as Map<String, dynamic>;
         
+        int? parsedCyLen;
+        int? parsedPLen;
+        List<Cycle>? parsedCycles;
+        Map<String, DailyLog>? parsedDailyLogs;
+        
         if (decoded.containsKey('name')) _name = decoded['name'];
-        if (decoded.containsKey('cyLen')) _cyLen = decoded['cyLen'];
-        if (decoded.containsKey('pLen')) _pLen = decoded['pLen'];
+        if (decoded.containsKey('cyLen')) parsedCyLen = decoded['cyLen'];
+        if (decoded.containsKey('pLen')) parsedPLen = decoded['pLen'];
         if (decoded.containsKey('calM')) _calM = decoded['calM'];
         if (decoded.containsKey('calY')) _calY = decoded['calY'];
 
         
         if (decoded.containsKey('cycles')) {
-          _cycles = (decoded['cycles'] as List)
+          parsedCycles = (decoded['cycles'] as List)
               .map((p) => Cycle.fromJson(p))
               .toList();
         }
         if (decoded.containsKey('dailyLogs')) {
           final dlMap = decoded['dailyLogs'] as Map<String, dynamic>;
-          _dailyLogs = dlMap.map((key, value) => MapEntry(key, DailyLog.fromJson(value)));
+          parsedDailyLogs = dlMap.map((key, value) => MapEntry(key, DailyLog.fromJson(value)));
         } else if (decoded.containsKey('periods')) {
           // Migration from periods to cycles and dailyLogs
           final legacyPeriods = (decoded['periods'] as List).map((p) => p as Map<String, dynamic>).toList();
+          parsedCycles = [];
+          parsedDailyLogs = {};
           for (var lp in legacyPeriods) {
              final c = Cycle(id: lp['id'] ?? DateTime.now().millisecondsSinceEpoch.toString(), startDate: lp['start_date'] ?? lp['date'], endDate: lp['end_date'], createdAt: DateTime.now().toIso8601String());
-             _cycles.add(c);
+             parsedCycles.add(c);
              final d = DailyLog(date: c.startDate, cycleId: c.id, isPeriodDay: true, periodDayNumber: 1, flow: lp['flow_level'] ?? lp['flow'], painLevel: lp['pain_level'], symptoms: List<String>.from(lp['symptoms'] ?? []), notes: lp['notes'] != null && lp['notes'].isNotEmpty ? [NoteEntry(text: lp['notes'], timestamp: DateTime.now().toIso8601String())] : [], createdAt: DateTime.now().toIso8601String(), updatedAt: DateTime.now().toIso8601String());
-             _dailyLogs[c.startDate] = d;
+             parsedDailyLogs[c.startDate] = d;
           }
         }
 
+        List<JournalEntry>? parsedJournal;
         if (decoded.containsKey('journal')) {
-          _journal = (decoded['journal'] as List)
+          parsedJournal = (decoded['journal'] as List)
               .map((j) => JournalEntry.fromJson(j))
               .toList();
         }
@@ -1046,8 +1059,9 @@ class BloomState extends ChangeNotifier {
             ),
           ];
         }
+        List<MoodLog>? parsedMoods;
         if (decoded.containsKey('moods')) {
-          _moods = (decoded['moods'] as List)
+          parsedMoods = (decoded['moods'] as List)
               .map((m) => MoodLog.fromJson(m))
               .toList();
         }
@@ -1078,7 +1092,8 @@ class BloomState extends ChangeNotifier {
         if (decoded.containsKey('notificationsEnabled')) _notificationsEnabled = decoded['notificationsEnabled'];
         if (decoded.containsKey('hasCompletedOnboarding')) _hasCompletedOnboarding = decoded['hasCompletedOnboarding'];
         if (decoded.containsKey('isPregnant')) _isPregnant = decoded['isPregnant'];
-        if (decoded.containsKey('tryingToConceive')) _tryingToConceive = decoded['tryingToConceive'];
+        bool? parsedTryingToConceive;
+        if (decoded.containsKey('tryingToConceive')) parsedTryingToConceive = decoded['tryingToConceive'];
         if (decoded.containsKey('pregnancyStartDate') && decoded['pregnancyStartDate'] != null) {
           _pregnancyStartDate = DateTime.tryParse(decoded['pregnancyStartDate']);
         }
@@ -1119,17 +1134,40 @@ class BloomState extends ChangeNotifier {
         if (decoded.containsKey('isPartnerUser')) {
           _isPartnerUser = decoded['isPartnerUser'] ?? false;
         }
+
+        _cycleController?.syncFromBloomState(
+          cycles: parsedCycles,
+          dailyLogs: parsedDailyLogs,
+          moodLogs: parsedMoods,
+          cyLen: parsedCyLen,
+          pLen: parsedPLen,
+          tryingToConceive: parsedTryingToConceive,
+        );
+        _journalController?.syncFromBloomState(
+          this,
+          parsedJournal ?? [],
+          _journalThemeId,
+          _journalBgImage,
+        );
+        _partnerController?.syncFromBloomState(
+          this,
+          _partner,
+          _isPartnerUser,
+          _partnerNickname,
+          _partnerQuizAnswers,
+        );
       }
     } catch (e) {
       // Failed to load, fall back to defaults
     } finally {
       try {
+        // These can run concurrently — they don't block initialization
         fetchProductsFromSupabase();
         fetchThemesFromSupabase();
-        fetchUserDataFromSupabase();
         fetchEducationalGuidesFromSupabase();
         fetchArticlesFromSupabase();
         fetchYogaHistoryRecordsFromSupabase();
+        _yogaController?.init(currentUser?.id);
         fetchYogaExpandedData();
       } catch (e) {
         debugPrint('Error during post-load fetch: $e');
@@ -1145,6 +1183,19 @@ class BloomState extends ChangeNotifier {
           _labReports = (jsonDecode(prefs.getString('labReports')!) as List)
               .map((r) => LabReport.fromJson(r as Map<String, dynamic>))
               .toList();
+      }
+
+      // FIX: For authenticated users, await the Supabase profile fetch so that
+      // `has_completed_onboarding` is populated BEFORE _initialized is set to true.
+      // Without this await, after a reinstall (cleared SharedPreferences), the app
+      // shows the onboarding screen briefly because _initialized=true fires before
+      // the async Supabase fetch completes with the real onboarding status.
+      try {
+        if (currentUser != null) {
+          await fetchUserDataFromSupabase();
+        }
+      } catch (e) {
+        debugPrint('Error fetching user data during init: $e');
       }
 
       _initialized = true;
@@ -1176,8 +1227,8 @@ class BloomState extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       final data = {
         'name': _name,
-        'cyLen': _cyLen,
-        'pLen': _pLen,
+        'cyLen': cyLen,
+        'pLen': pLen,
         'calM': _calM,
         'calY': _calY,
         'cycles': cycles.map((p) => p.toJson()).toList(),
@@ -1186,7 +1237,7 @@ class BloomState extends ChangeNotifier {
         'friends': _friends.map((f) => f.toJson()).toList(),
         'events': _events.map((e) => e.toJson()).toList(),
         'reminders': _reminders.map((r) => r.toJson()).toList(),
-        'moods': _moods.map((m) => m.toJson()).toList(),
+        'moods': moods.map((m) => m.toJson()).toList(),
 
         'feedingLogs': feedingLogs.map((e) => e.toJson()).toList(),
         'diaperLogs': diaperLogs.map((e) => e.toJson()).toList(),
@@ -1205,7 +1256,7 @@ class BloomState extends ChangeNotifier {
         'height': _height,
         'weight': _weight,
         'isPregnant': _isPregnant,
-        'tryingToConceive': _tryingToConceive,
+        'tryingToConceive': tryingToConceive,
         'pregnancyStartDate': _pregnancyStartDate?.toIso8601String(),
         'pregnancyConfirmationDate': _pregnancyConfirmationDate?.toIso8601String(),
         'estimatedDueDate': _estimatedDueDate?.toIso8601String(),
@@ -1335,6 +1386,7 @@ class BloomState extends ChangeNotifier {
       codeExpiresAt: expiresAt,
       status: PartnerStatus.waitingForPartner,
     );
+    _partnerController?.setPartnerConnection(_partner);
     await _saveState();
     notifyListeners();
     return code;
@@ -1557,8 +1609,8 @@ class BloomState extends ChangeNotifier {
   /* ===== STATE MUTATIONS ===== */
 
   DailyLog getDailyLog(String date) {
-    if (_dailyLogs.containsKey(date)) {
-      return _dailyLogs[date]!;
+    if (_cycleController!.dailyLogs.containsKey(date)) {
+      return _cycleController!.dailyLogs[date]!;
     }
     
     // Check if it's a period day by checking cycles
@@ -1566,7 +1618,7 @@ class BloomState extends ChangeNotifier {
     int? periodDayNumber;
     String? cycleId;
     
-    for (var cycle in _cycles) {
+    for (var cycle in _cycleController!.cycles) {
       if (cycle.startDate.compareTo(date) <= 0) {
         if (cycle.endDate == null || (cycle.endDate ?? '').compareTo(date) >= 0) {
           isPeriodDay = true;
@@ -1590,13 +1642,7 @@ class BloomState extends ChangeNotifier {
   
   
   void addOrUpdateCycle(Cycle cycle) {
-    final idx = _cycles.indexWhere((c) => c.id == cycle.id);
-    if (idx != -1) {
-      _cycles[idx] = cycle;
-    } else {
-      _cycles.add(cycle);
-    }
-    _cycles.sort((a, b) => b.startDate.compareTo(a.startDate));
+    _cycleController?.addOrUpdateCycle(cycle);
     
     // Auto-generate daily logs for period
     if (cycle.endDate != null) {
@@ -1609,7 +1655,7 @@ class BloomState extends ChangeNotifier {
           periodDayNumber: i + 1,
           cycleId: cycle.id,
         );
-        _dailyLogs[dStr] = dl;
+        _cycleController?.setDailyLogLocal(dStr, dl);
       }
     }
     
@@ -1636,6 +1682,10 @@ class BloomState extends ChangeNotifier {
       }
     }
     
+    try {
+      _partnerController?.broadcastHealthDataUpdated();
+    } catch (_) {}
+
     notifyListeners();
   }
   
@@ -1644,12 +1694,12 @@ class BloomState extends ChangeNotifier {
   /// (we always keep at least one cycle as the tracking anchor).
   bool deleteCycle(String id) {
     // ── Guard: never delete the very last cycle ────────────────────────────
-    if (_cycles.length <= 1) return false;
+    if (_cycleController!.cycles.length <= 1) return false;
 
     // Find the cycle before removing so we can clear its daily log entries
-    final cycle = _cycles.firstWhere((c) => c.id == id, orElse: () => Cycle(id: '', startDate: '', createdAt: ''));
+    final cycle = _cycleController!.cycles.firstWhere((c) => c.id == id, orElse: () => Cycle(id: '', startDate: '', createdAt: ''));
     
-    _cycles.removeWhere((c) => c.id == id);
+    _cycleController?.removeCycle(id);
     
     // Clear isPeriodDay from daily logs that belonged to this cycle
     final List<DailyLog> modifiedLogs = [];
@@ -1665,12 +1715,13 @@ class BloomState extends ChangeNotifier {
         DateTime cur = start;
         while (!cur.isAfter(end)) {
           final dStr = "${cur.year}-${cur.month.toString().padLeft(2,'0')}-${cur.day.toString().padLeft(2,'0')}";
-          if (_dailyLogs.containsKey(dStr)) {
-            _dailyLogs[dStr] = _dailyLogs[dStr]!.copyWith(
+          if (_cycleController!.dailyLogs.containsKey(dStr)) {
+            final updatedLog = _cycleController!.dailyLogs[dStr]!.copyWith(
               isPeriodDay: false,
               periodDayNumber: null,
             );
-            modifiedLogs.add(_dailyLogs[dStr]!);
+            _cycleController?.setDailyLogLocal(dStr, updatedLog);
+            modifiedLogs.add(updatedLog);
           }
           cur = cur.add(const Duration(days: 1));
         }
@@ -1717,6 +1768,10 @@ class BloomState extends ChangeNotifier {
       }
     }
     
+    try {
+      _partnerController?.broadcastHealthDataUpdated();
+    } catch (_) {}
+
     notifyListeners();
     return true;
   }
@@ -1728,6 +1783,8 @@ class BloomState extends ChangeNotifier {
     syncProfileToSupabase();
     notifyListeners();
   }
+
+  void setName(String newName) => updateName(newName);
 
   void addGems(int amount) {
     if (amount <= 0) return;
@@ -1755,8 +1812,7 @@ class BloomState extends ChangeNotifier {
   }
 
   void updateCyclePreferences(int periodLength, {int? cycleLength}) {
-    _pLen = periodLength;
-    if (cycleLength != null) _cyLen = cycleLength;
+    _cycleController?.updateCyclePreferences(periodLength, cycleLength: cycleLength);
     _saveState();
     syncProfileToSupabase();
     notifyListeners();
@@ -1781,11 +1837,11 @@ class BloomState extends ChangeNotifier {
     _isPostpartum = false;
     _postpartumStartDate = null;
     
-    _cycles.removeWhere((c) {
+    _cycleController?.removeAllCyclesWhere((c) {
       final dt = DateTime.tryParse(c.startDate);
       return dt != null && !dt.isBefore(startDate);
     });
-    _dailyLogs.removeWhere((key, log) {
+    _cycleController?.removeAllDailyLogsWhere((key, log) {
       final dt = DateTime.tryParse(key);
       return dt != null && !dt.isBefore(startDate) && log.isPeriodDay;
     });
@@ -1834,11 +1890,11 @@ class BloomState extends ChangeNotifier {
   /// Removes any period logs that were entered after pregnancy started.
   void removePeriodLogsDuringPregnancy() {
     if (_isPregnant && _pregnancyStartDate != null) {
-      _cycles.removeWhere((c) {
+      _cycleController?.removeAllCyclesWhere((c) {
         final dt = DateTime.tryParse(c.startDate);
         return dt != null && !dt.isBefore(_pregnancyStartDate!);
       });
-      _dailyLogs.removeWhere((key, log) {
+      _cycleController?.removeAllDailyLogsWhere((key, log) {
         final dt = DateTime.tryParse(key);
         return dt != null && !dt.isBefore(_pregnancyStartDate!) && log.isPeriodDay;
       });
@@ -1876,46 +1932,21 @@ class BloomState extends ChangeNotifier {
   }
 
   void addJournalEntry(JournalEntry entry) async {
-    _journal.add(entry);
-    _journal.sort((a, b) => b.date.compareTo(a.date));
+    _journalController?.addJournalEntryV2(entry);
     _saveState();
     syncProfileToSupabase();
-    notifyListeners();
+  }
 
-    final user = currentUser;
-    if (user != null) {
-      try {
-        await Supabase.instance.client.from('journals').upsert({
-          'id': entry.id,
-          'user_id': user.id,
-          'log_date': entry.date,
-          'emotion': entry.mood,
-          'title': entry.title,
-          'description': entry.desc,
-          'photo_urls': entry.photo_urls,
-          'voice_note_url': entry.voice_note_url,
-          'tags': entry.tags,
-          'weather': entry.weather,
-          'location': entry.location,
-          'created_at': DateTime.now().toIso8601String(),
-        });
-      } catch (e) {
-        debugPrint("Error syncing journal to supabase: $e");
-      }
-    }
+  void updateJournalEntry(JournalEntry entry) async {
+    _journalController?.addJournalEntryV2(entry);
+    _saveState();
+    syncProfileToSupabase();
   }
 
   void deleteJournalEntry(String id) async {
-    _journal.removeWhere((j) => j.id == id);
+    _journalController?.deleteJournalEntryV2(id);
     _saveState();
     syncProfileToSupabase();
-    notifyListeners();
-
-    try {
-      await Supabase.instance.client.from('journals').delete().eq('id', id);
-    } catch (e) {
-      debugPrint("Error deleting journal from supabase: $e");
-    }
   }
 
   void addSelfCareLog(SelfCareLog log) {
@@ -2200,7 +2231,7 @@ class BloomState extends ChangeNotifier {
 
   CycleInfoResult cycInfo() {
     final todayStr = _formatDate(DateTime.now());
-    if (_cycles.isEmpty) {
+    if (_cycleController!.cycles.isEmpty) {
       return CycleInfoResult(
         phase: "NO DATA YET",
         status: "Start Tracking",
@@ -2210,7 +2241,7 @@ class BloomState extends ChangeNotifier {
     }
     
     // Sort periods desc
-    final sorted = List<Cycle>.from(_cycles)
+    final sorted = List<Cycle>.from(_cycleController!.cycles)
       ..sort((a, b) => b.startDate.compareTo(a.startDate));
     
     final last = sorted.first;
@@ -2225,17 +2256,17 @@ class BloomState extends ChangeNotifier {
       );
     }
     
-    if (ds < _pLen) {
+    if (ds < _cycleController!.pLen) {
       final d = ds + 1;
       return CycleInfoResult(
         phase: "PERIOD ERA — DAY $d",
         status: "Red Flag Day Energy",
-        sub: d == 1 ? "it just started, sending hugs" : "day $d of $_pLen, you got this",
+        sub: d == 1 ? "it just started, sending hugs" : "day $d of ${_cycleController!.pLen}, you got this",
         day: d.clamp(1, 7),
       );
     }
     
-    if (ds < _pLen + 4) {
+    if (ds < _cycleController!.pLen + 4) {
       return CycleInfoResult(
         phase: "FOLLICULAR PHASE",
         status: "Energy Coming Back",
@@ -2244,7 +2275,7 @@ class BloomState extends ChangeNotifier {
       );
     }
     
-    if (ds < _cyLen - 14) {
+    if (ds < _cycleController!.cyLen - 14) {
       return CycleInfoResult(
         phase: "BUILDING UP",
         status: "Getting Stronger",
@@ -2253,7 +2284,7 @@ class BloomState extends ChangeNotifier {
       );
     }
     
-    if (ds < _cyLen - 7) {
+    if (ds < _cycleController!.cyLen - 7) {
       return CycleInfoResult(
         phase: "OVULATION WEEK",
         status: "Peak Era",
@@ -2262,7 +2293,7 @@ class BloomState extends ChangeNotifier {
       );
     }
     
-    final left = _cyLen - ds;
+    final left = _cycleController!.cyLen - ds;
     return CycleInfoResult(
       phase: "LUTEAL PHASE",
       status: "$left Days Until Next Cycle",
@@ -2512,17 +2543,27 @@ class BloomState extends ChangeNotifier {
   void _initSupabaseListeners() {
     try {
       Supabase.instance.client.auth.onAuthStateChange.listen((data) {
+        final event = data.event;
         final session = data.session;
         if (session != null) {
           _name = session.user.userMetadata?['full_name'] ?? _name;
-          syncProfileToSupabase();
-          fetchUserDataFromSupabase();
-          _listenToPartnerChanges();
+
+          if (event == AuthChangeEvent.signedIn ||
+              event == AuthChangeEvent.initialSession ||
+              event == AuthChangeEvent.tokenRefreshed) {
+            // Fresh sign-in or session restored on launch.
+            // We fetch the profile first, set hasCompletedOnboarding, then notify listeners.
+            _listenToPartnerChanges();
+            fetchUserDataFromSupabase().then((_) {
+              syncProfileToSupabase();
+              notifyListeners(); // Rebuild UI with restored onboarding state
+            });
+            return;
+          }
         } else {
-          // Clear local state variables
+          // Signed out — clear local state
           _hasCompletedOnboarding = false;
-          _cycles.clear();
-          _dailyLogs.clear();
+          _cycleController?.syncFromBloomState(cycles: [], dailyLogs: {}, moodLogs: []);
           _partnerChannel?.unsubscribe();
           _partnerChannel = null;
           _saveState();
@@ -2659,44 +2700,44 @@ class BloomState extends ChangeNotifier {
     try {
       final client = Supabase.instance.client;
       final user = client.auth.currentUser;
-      if (user != null) {
-        final completedCount = _reminders.where((r) => r.completed).length;
-        final totalCount = _reminders.length;
-        
-        await client.from('profiles').upsert({
-          'id': user.id,
-          'name': _name,
-          'email': user.email ?? '',
-          'has_completed_onboarding': _hasCompletedOnboarding,
-          'dob': _dob,
-          'height': _height,
-          'weight': _weight,
-          'cy_len': _cyLen,
-          'p_len': _pLen,
-          'cycle_phase': cycInfo().phase,
-          'journal_count': _journal.length,
-          'reminders_completed': '$completedCount/$totalCount',
-          'joined_date': _formatDate(DateTime.now()),
-          'is_pregnant': _isPregnant,
-          'pregnancy_start_date': _pregnancyStartDate?.toIso8601String(),
-          'is_postpartum': _isPostpartum,
-          'postpartum_start_date': _postpartumStartDate?.toIso8601String(),
-          'trying_to_conceive': _tryingToConceive,
-          'stress_level': _stressLevel,
-          'xp': _xp,
-          'level': _level,
-          'total_xp': _totalXp,
-          'gems': _gems,
-          'unlocked_achievements': _unlockedAchievements.toList(),
-          'achievement_progress': _achievementProgress,
-          'journal_theme_id': _journalThemeId,
-          'journal_bg_image': _journalBgImage,
-          'notifications_enabled': _notificationsEnabled,
-          'updated_at': DateTime.now().toIso8601String(),
-        });
-      }
+      if (user == null) return;
+
+      final completedCount = _reminders.where((r) => r.completed).length;
+      final totalCount = _reminders.length;
+
+      await client.from('profiles').upsert({
+        'id': user.id,
+        'name': _name,
+        'email': user.email ?? '',
+        'has_completed_onboarding': _hasCompletedOnboarding || _hasCompletedOnboardingDevice,
+        'dob': _dob,
+        'height': _height,
+        'weight': _weight,
+        'cy_len': _cycleController?.cyLen,
+        'p_len': _cycleController?.pLen,
+        'cycle_phase': cycInfo().phase,
+        'journal_count': _journalController?.journal.length ?? 0,
+        'reminders_completed': '$completedCount/$totalCount',
+        'joined_date': _formatDate(DateTime.now()),
+        'is_pregnant': _isPregnant,
+        'pregnancy_start_date': _pregnancyStartDate?.toIso8601String(),
+        'is_postpartum': _isPostpartum,
+        'postpartum_start_date': _postpartumStartDate?.toIso8601String(),
+        'trying_to_conceive': _cycleController?.tryingToConceive ?? false,
+        'stress_level': _stressLevel,
+        'xp': _xp,
+        'level': _level,
+        'total_xp': _totalXp,
+        'gems': _gems,
+        'journal_theme_id': _journalThemeId,
+        'journal_bg_image': _journalBgImage,
+        'notifications_enabled': _notificationsEnabled,
+        'unlocked_achievements': _unlockedAchievements.toList(),
+        'achievement_progress': _achievementProgress,
+        'updated_at': DateTime.now().toIso8601String(),
+      });
     } catch (e) {
-      debugPrint("syncProfileToSupabase Error: $e");
+      debugPrint('syncProfileToSupabase Error: $e');
     }
   }
 
@@ -2705,44 +2746,36 @@ class BloomState extends ChangeNotifier {
       // Web: let Supabase handle the redirect entirely
       await Supabase.instance.client.auth.signInWithOAuth(
         OAuthProvider.google,
+        redirectTo: 'https://bloomaura.app/auth/callback',
       );
       return true;
     }
 
-    try {
-      // Attempt Native Google Sign-In (hides the Supabase URL browser)
-      final googleSignIn = GoogleSignIn();
-      final googleUser = await googleSignIn.signIn();
-      if (googleUser == null) return false;
+    final googleSignIn = GoogleSignIn(
+      serverClientId:
+          '758404671659-bjjghe9cu5halhkpeplcl6n0iene28rd.apps.googleusercontent.com',
+    );
+    final googleUser = await googleSignIn.signIn();
 
-      final googleAuth = await googleUser.authentication;
-      final idToken = googleAuth.idToken;
-      final accessToken = googleAuth.accessToken;
+    if (googleUser == null) return false;
 
-      if (idToken == null) {
-        throw 'No ID Token found from Native Google Sign-In.';
-      }
+    final googleAuth = await googleUser.authentication;
+    final idToken = googleAuth.idToken;
+    final accessToken = googleAuth.accessToken;
 
-      await Supabase.instance.client.auth.signInWithIdToken(
-        provider: OAuthProvider.google,
-        idToken: idToken,
-        accessToken: accessToken,
+    if (idToken == null) {
+      throw Exception(
+        'Google Sign-In failed: no ID token received. '
+        'Please try again.',
       );
-      return true;
-    } catch (e) {
-      debugPrint('[Bloom] Native Google Sign-In failed, falling back to OAuth: $e');
-      // Fallback to In-App Browser OAuth
-      try {
-        final res = await Supabase.instance.client.auth.signInWithOAuth(
-          OAuthProvider.google,
-          redirectTo: 'io.supabase.bloom://login-callback/',
-        );
-        return res;
-      } catch (e2) {
-        debugPrint('[Bloom] Google OAuth error: $e2');
-        rethrow;
-      }
     }
+
+    await Supabase.instance.client.auth.signInWithIdToken(
+      provider: OAuthProvider.google,
+      idToken: idToken,
+      accessToken: accessToken,
+    );
+    return true;
   }
 
 
@@ -2767,8 +2800,8 @@ class BloomState extends ChangeNotifier {
         if (profileRes['dob'] != null) _dob = profileRes['dob'];
         if (profileRes['height'] != null) _height = (profileRes['height'] as num).toDouble();
         if (profileRes['weight'] != null) _weight = (profileRes['weight'] as num).toDouble();
-        if (profileRes['cy_len'] != null) _cyLen = profileRes['cy_len'];
-        if (profileRes['p_len'] != null) _pLen = profileRes['p_len'];
+        if (profileRes['cy_len'] != null) _cycleController?.updateCyclePreferences(_cycleController!.pLen, cycleLength: profileRes['cy_len']);
+        if (profileRes['p_len'] != null) _cycleController?.updatePeriodLength(profileRes['p_len']);
         if (profileRes['is_pregnant'] != null) _isPregnant = profileRes['is_pregnant'];
         if (profileRes['pregnancy_start_date'] != null) {
           _pregnancyStartDate = DateTime.tryParse(profileRes['pregnancy_start_date']);
@@ -2777,7 +2810,7 @@ class BloomState extends ChangeNotifier {
         if (profileRes['postpartum_start_date'] != null) {
           _postpartumStartDate = DateTime.tryParse(profileRes['postpartum_start_date']);
         }
-        if (profileRes['trying_to_conceive'] != null) _tryingToConceive = profileRes['trying_to_conceive'];
+        if (profileRes['trying_to_conceive'] != null) _cycleController?.setTryingToConceive(profileRes['trying_to_conceive']);
         if (profileRes['stress_level'] != null) _stressLevel = profileRes['stress_level'];
         if (profileRes['xp'] != null) _xp = profileRes['xp'];
         if (profileRes['level'] != null) _level = profileRes['level'];
@@ -2795,6 +2828,18 @@ class BloomState extends ChangeNotifier {
         if (profileRes['has_completed_onboarding'] != null) {
           _hasCompletedOnboarding = profileRes['has_completed_onboarding'] as bool;
         }
+
+        final hasProfileData = profileRes['dob'] != null ||
+            profileRes['height'] != null ||
+            profileRes['weight'] != null ||
+            profileRes['cy_len'] != null ||
+            profileRes['p_len'] != null ||
+            profileRes['has_completed_onboarding'] == true;
+
+        if (hasProfileData) {
+          _hasCompletedOnboarding = true;
+          _hasCompletedOnboardingDevice = true;
+        }
       }
 
       // 2. Fetch Moods
@@ -2802,19 +2847,20 @@ class BloomState extends ChangeNotifier {
           .from('mood_logs')
           .select()
           .eq('user_id', user.id);
-      _moods = (moodsResponse as List).map((json) => MoodLog.fromJson(json)).toList();
-      _moods.sort((a, b) => b.date.compareTo(a.date));
+      final fetchedMoods = (moodsResponse as List).map((json) => MoodLog.fromJson(json)).toList();
+      fetchedMoods.sort((a, b) => b.date.compareTo(a.date));
 
       // 3. Fetch Period Cycles
       final periodsResponse = await Supabase.instance.client
           .from('period_logs')
           .select()
           .eq('user_id', user.id);
-      _cycles = (periodsResponse as List).map((json) => Cycle.fromJson(json)).toList();
-      _cycles.sort((a, b) => b.startDate.compareTo(a.startDate));
+      final fetchedCycles = (periodsResponse as List).map((json) => Cycle.fromJson(json)).toList();
+      fetchedCycles.sort((a, b) => b.startDate.compareTo(a.startDate));
 
-      if (_cycles.isNotEmpty) {
+      if (fetchedCycles.isNotEmpty || _hasCompletedOnboardingDevice) {
         _hasCompletedOnboarding = true;
+        _hasCompletedOnboardingDevice = true;
       }
 
       // 4. Fetch Daily Logs
@@ -2824,6 +2870,7 @@ class BloomState extends ChangeNotifier {
             .select()
             .eq('user_id', user.id);
         final List dailyLogsList = dailyLogsResponse as List;
+        final Map<String, DailyLog> fetchedDailyLogs = {};
         for (var item in dailyLogsList) {
           final Map<String, dynamic> jsonMap = {
             'date': item['date'],
@@ -2845,8 +2892,13 @@ class BloomState extends ChangeNotifier {
             'createdAt': item['created_at'] ?? DateTime.now().toIso8601String(),
             'updatedAt': item['updated_at'] ?? DateTime.now().toIso8601String(),
           };
-          _dailyLogs[item['date']] = DailyLog.fromJson(jsonMap);
+          fetchedDailyLogs[item['date']] = DailyLog.fromJson(jsonMap);
         }
+        _cycleController?.syncFromBloomState(
+          cycles: fetchedCycles,
+          dailyLogs: fetchedDailyLogs,
+          moodLogs: fetchedMoods,
+        );
       } catch (e) {
         debugPrint("Fetch Daily Logs Error: $e");
       }
@@ -2856,8 +2908,14 @@ class BloomState extends ChangeNotifier {
           .from('journals')
           .select()
           .eq('user_id', user.id);
-      _journal = (journalsResponse as List).map((json) => JournalEntry.fromJson(json)).toList();
-      _journal.sort((a, b) => b.date.compareTo(a.date));
+      final fetchedJournal = (journalsResponse as List).map((json) => JournalEntry.fromJson(json)).toList();
+      fetchedJournal.sort((a, b) => b.date.compareTo(a.date));
+      _journalController?.syncFromBloomState(
+        this,
+        fetchedJournal,
+        _journalThemeId,
+        _journalBgImage,
+      );
 
       // 5.5 Fetch Lab Reports
       try {
@@ -3074,9 +3132,11 @@ class BloomState extends ChangeNotifier {
       notes: notes,
     );
 
-    _moods.removeWhere((m) => m.date == todayStr);
-    _moods.add(newLog);
-    _moods.sort((a, b) => b.date.compareTo(a.date));
+    final newMoods = List<MoodLog>.from(_cycleController!.moodLogs);
+    newMoods.removeWhere((m) => m.date == todayStr);
+    newMoods.add(newLog);
+    newMoods.sort((a, b) => b.date.compareTo(a.date));
+    _cycleController?.syncFromBloomState(moodLogs: newMoods);
     _saveState();
     notifyListeners();
 
@@ -3204,15 +3264,9 @@ class BloomState extends ChangeNotifier {
     
     // Clear local state variables
     _name = "Bestie";
-    _cyLen = 28;
-    _pLen = 5;
-    _cycles.clear();
-    _dailyLogs.clear();
-    _journal.clear();
-    _friends.clear();
-    _events.clear();
-    _reminders.clear();
-    _moods.clear();
+    _cycleController?.updateCyclePreferences(5, cycleLength: 28);
+    _cycleController?.syncFromBloomState(cycles: [], dailyLogs: {}, moodLogs: []);
+    _journalController?.syncFromBloomState(this, [], 'coquette', null);
     _selfCareLogs.clear();
     _xp = 0;
     _level = 1;

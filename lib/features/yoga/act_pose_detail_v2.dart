@@ -73,7 +73,13 @@ class _PoseDetailV2ScreenState extends State<PoseDetailV2Screen>
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     const SizedBox(height: 80),
-                    Text(pose.emoji, style: const TextStyle(fontSize: 72)),
+                    if (pose.imageUrl != null && pose.imageUrl!.isNotEmpty)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: Image.network(pose.imageUrl!, height: 120, width: 120, fit: BoxFit.cover),
+                      )
+                    else
+                      Text(pose.emoji, style: const TextStyle(fontSize: 72)),
                     const SizedBox(height: 12),
                     Text(pose.name, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.black87)),
                     if (pose.sanskrit.isNotEmpty)

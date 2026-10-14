@@ -143,6 +143,11 @@ class YogaWeeklyChallenge {
   final int durationMinutes;
   final int calories;
   final int xp;
+  final String imageUrl;
+  final String description;
+  final String? exerciseId;
+  final String badgeLabel;
+  final String difficulty;
 
   const YogaWeeklyChallenge({
     required this.id,
@@ -154,19 +159,43 @@ class YogaWeeklyChallenge {
     required this.durationMinutes,
     required this.calories,
     required this.xp,
+    this.imageUrl = '',
+    this.description = '',
+    this.exerciseId,
+    this.badgeLabel = '',
+    this.difficulty = 'Beginner',
   });
 
   factory YogaWeeklyChallenge.fromJson(Map<String, dynamic> json) {
+    final dayNum = json['day_number'] as int? ?? 1;
+    final fallbackImages = [
+      'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=600&auto=format&fit=crop',
+      'https://images.unsplash.com/photo-1506126613408-eca07ce68773?q=80&w=600&auto=format&fit=crop',
+      'https://images.unsplash.com/photo-1599901860904-17e6ed7083a0?q=80&w=600&auto=format&fit=crop',
+      'https://images.unsplash.com/photo-1518611012118-696072aa579a?q=80&w=600&auto=format&fit=crop',
+      'https://images.unsplash.com/photo-1506629082955-511b1aa562c8?q=80&w=600&auto=format&fit=crop',
+      'https://images.unsplash.com/photo-1575052814086-f385e2e2ad1b?q=80&w=600&auto=format&fit=crop',
+      'https://images.unsplash.com/photo-1552196563-5523098319f3?q=80&w=600&auto=format&fit=crop',
+    ];
+    final defaultImg = fallbackImages[(dayNum - 1) % fallbackImages.length];
+
     return YogaWeeklyChallenge(
       id: json['id'] as String? ?? '',
       weekNumber: json['week_number'] as int? ?? 1,
-      dayNumber: json['day_number'] as int? ?? 1,
-      dayName: json['day_name'] as String? ?? '',
-      title: json['title'] as String? ?? '',
+      dayNumber: dayNum,
+      dayName: json['day_name'] as String? ?? 'Day $dayNum',
+      title: json['title'] as String? ?? 'Daily Yoga Flow',
       sessionId: json['session_id'] as String?,
       durationMinutes: json['duration_minutes'] as int? ?? 15,
       calories: json['calories'] as int? ?? 50,
       xp: json['xp'] as int? ?? 50,
+      imageUrl: (json['image_url'] as String?)?.isNotEmpty == true
+          ? json['image_url'] as String
+          : defaultImg,
+      description: json['description'] as String? ?? 'Revitalizing mind & body movement session',
+      exerciseId: json['exercise_id'] as String? ?? json['session_id'] as String?,
+      badgeLabel: json['badge_label'] as String? ?? 'Day $dayNum',
+      difficulty: json['difficulty'] as String? ?? 'Beginner',
     );
   }
 }

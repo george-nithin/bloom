@@ -1,3 +1,4 @@
+export '../sections/baby_hero_overview.dart';
 export '../sections/size_card.dart';
 export '../sections/overview_card.dart';
 export '../sections/baby_development_section.dart';
@@ -14,3 +15,4 @@ export '../sections/shopping_section.dart';
 export '../sections/myth_fact_section.dart';
 export '../sections/red_flags_section.dart';
 export '../sections/references_section.dart';
+export '../sections/lifestyle_section.dart';

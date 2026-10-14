@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -592,9 +593,8 @@ class LabOcrService {
         );
       } catch (e) {
         debugPrint("Gemini AI fallback error: $e");
-        if (report == null) {
-          rethrow;
-        }
+        // Always rethrow so "Invalid Document" errors surface to the user
+        rethrow;
       }
     }
 
@@ -612,20 +612,21 @@ class LabOcrService {
     List<int>? fileBytes,
     required String apiKey,
   }) async {
-    final uri = Uri.parse(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=$apiKey",
-    );
+    // Truncate text to avoid huge payloads causing timeouts (keep first 12000 chars which covers most lab reports)
+    final truncatedText = text.length > 12000 ? text.substring(0, 12000) : text;
 
     final promptText = """
 You are a board-certified clinical laboratory pathologist and medical AI analyzer.
-Analyze the following medical lab report text/document and extract ALL diagnostic test markers, their values, units, reference ranges, and health statuses.
+First, verify if this document is actually a medical or diagnostic lab report. If it is NOT a medical report (e.g., it's a resume, a bill, a normal letter, or random text), set "isMedicalReport" to false and return empty arrays. Do not try to extract names, ages, dates, or non-medical parameters as biomarkers.
+If it is a medical report, set "isMedicalReport" to true and extract ALL diagnostic test markers, their values, units, reference ranges, and health statuses.
 
 Report Filename: $fileName
 Extracted Document Text:
-$text
+$truncatedText
 
 Return strict JSON only (no markdown wrapping, no extra text) matching this JSON structure:
 {
+  "isMedicalReport": true,
   "title": "Comprehensive Diagnostic Lab Report",
   "overallScore": 80,
   "overallStatus": "Good — Minor Biomarker Adjustments Needed",
@@ -708,11 +709,36 @@ Category should be one of: "Blood & Iron", "Thyroid", "Hormones", "Vitamins", "M
       throw Exception("No text or image data available for Gemini AI analysis.");
     }
 
-    final response = await http.post(
-      uri,
-      headers: {"Content-Type": "application/json"},
-      body: jsonEncode(requestBody),
-    ).timeout(const Duration(seconds: 25));
+    // Support both AQ. auth keys (x-goog-api-key header) and AIza standard API keys (?key= param)
+    final isAuthKey = apiKey.startsWith('AQ.');
+    final Uri uri;
+    final Map<String, String> headers;
+
+    if (isAuthKey) {
+      uri = Uri.parse(
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent",
+      );
+      headers = {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      };
+    } else {
+      uri = Uri.parse(
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=$apiKey",
+      );
+      headers = {"Content-Type": "application/json"};
+    }
+
+    http.Response response;
+    try {
+      response = await http.post(
+        uri,
+        headers: headers,
+        body: jsonEncode(requestBody),
+      ).timeout(const Duration(seconds: 60));
+    } on TimeoutException {
+      throw Exception("Gemini AI timed out. The report may be too large. Please try again or use a smaller/clearer PDF.");
+    }
 
     if (response.statusCode == 200) {
       final resJson = jsonDecode(response.body);
@@ -730,6 +756,11 @@ Category should be one of: "Blood & Iron", "Thyroid", "Hormones", "Vitamins", "M
       }
 
       final parsedData = jsonDecode(rawJson) as Map<String, dynamic>;
+
+      final isMedicalReport = parsedData['isMedicalReport'] as bool? ?? true;
+      if (!isMedicalReport) {
+        throw Exception("Invalid Document: The uploaded file does not appear to be a valid medical laboratory report.");
+      }
 
       final title = parsedData['title'] as String? ?? "AI Medical Analysis Report";
       final overallScore = (parsedData['overallScore'] as num?)?.toInt() ?? 78;
@@ -855,21 +886,26 @@ Category should be one of: "Blood & Iron", "Thyroid", "Hormones", "Vitamins", "M
       throw Exception("Could not extract any readable text from this document. If this is a scanned image/PDF, please ensure it has clear selectable text.");
     }
 
-    // Step 1: Pre-clean boilerplate text lines (MethodName, dates, page footers)
+    // Step 1: STRICT medical-first gate — validate BEFORE any extraction attempt.
+    // This prevents car insurance, resumes, bills, etc. from ever reaching the parser.
+    if (!_verifyIsMedicalReport(text, [])) {
+      throw Exception(
+        "Invalid Document: The uploaded file does not appear to be a medical or laboratory report. Please upload a valid lab report PDF.",
+      );
+    }
+
+    // Step 2: Pre-clean boilerplate text lines (MethodName, dates, page footers)
     final cleanedText = _cleanRawText(text);
 
     List<LabBiomarker> parsedList = [];
 
-    // Step 2: Line-by-Line & Context-Window Extraction Engine
+    // Step 3: Line-by-Line & Context-Window Extraction Engine
     _extractAllBiomarkersFromText(cleanedText, parsedList);
 
-    // Step 3: Deduplication & Clean Up
+    // Step 4: Deduplication & Clean Up
     final uniqueList = _deduplicateBiomarkers(parsedList);
 
-    // Step 4: Medical Document Verification
-    final isMedical = _verifyIsMedicalReport(cleanedText, uniqueList);
-
-    if (!isMedical || uniqueList.isEmpty) {
+    if (uniqueList.isEmpty) {
       throw Exception(
         "Invalid Document: The uploaded file does not appear to be a recognized medical or laboratory report. Please upload a valid lab report PDF.",
       );
@@ -1109,6 +1145,11 @@ Category should be one of: "Blood & Iron", "Thyroid", "Hormones", "Vitamins", "M
         ),
       );
 
+      // If it has no unit and is not a known catalog biomarker, it's likely junk text (e.g. "Age 24")
+      if (matchedUnit == null && catalogMatch.name.isEmpty) {
+        continue;
+      }
+
       String category = catalogMatch.category.isNotEmpty && catalogMatch.category != "General Diagnostics"
           ? catalogMatch.category
           : _categorizeTestName(namePart);
@@ -1159,26 +1200,74 @@ Category should be one of: "Blood & Iron", "Thyroid", "Hormones", "Vitamins", "M
   }
 
   /// Medical Report Validation Engine
+  /// Returns true ONLY if the document is highly likely to be a medical/laboratory report.
+  /// Requires both structural lab keywords AND biomedical terms to be present.
   static bool _verifyIsMedicalReport(String text, List<LabBiomarker> parsedCatalogMarkers) {
-    if (parsedCatalogMarkers.isNotEmpty) return true;
-
     final lower = text.toLowerCase();
-    final medicalKeywords = [
-      'patient', 'doctor', 'physician', 'lab', 'laboratory', 'pathology',
-      'diagnostic', 'test', 'result', 'reference range', 'units', 'clinical',
-      'hospital', 'blood', 'serum', 'plasma', 'urine', 'biomarker', 'specimen',
-      'investigation', 'report', 'biological', 'observed', 'method', 'department',
-      'sample', 'haematology', 'biochemistry', 'immunology', 'serology', 'thyroid',
-      'hemoglobin', 'cholesterol', 'glucose', 'creatinine', 'bilirubin', 'triglycerides'
+
+    // IMMEDIATE REJECTION: documents with these strong non-medical signals
+    final nonMedicalSignals = [
+      'insurance policy', 'car insurance', 'vehicle insurance', 'motor insurance',
+      'premium amount', 'policy number', 'policy no', 'insured vehicle',
+      'sum insured', 'nominee', 'claim form', 'invoice', 'quotation',
+      'terms and conditions', 'dear customer', 'sincerely yours',
+      'regards,', 'resume', 'curriculum vitae', 'work experience',
+      'job description', 'cover letter', 'to whom it may concern',
+      'rental agreement', 'lease agreement', 'bank statement',
+    ];
+    for (final signal in nonMedicalSignals) {
+      if (lower.contains(signal)) return false;
+    }
+
+    // STRUCTURAL LAB KEYWORDS — these appear in actual lab reports
+    final structuralKeywords = [
+      'reference range', 'ref. range', 'ref range', 'normal range',
+      'observed value', 'test result', 'investigation', 'haematology',
+      'biochemistry', 'pathology', 'specimen', 'sample type',
+      'reporting laboratory', 'clinical laboratory', 'diagnostic report',
     ];
 
-    int matchCount = 0;
-    for (var kw in medicalKeywords) {
-      if (lower.contains(kw)) {
-        matchCount++;
-      }
+    // BIOMEDICAL TERMS — actual biological parameters
+    final biomedicalTerms = [
+      'hemoglobin', 'haemoglobin', 'platelet', 'creatinine', 'bilirubin',
+      'cholesterol', 'triglycerides', 'glucose', 'insulin', 'ferritin',
+      'thyroid', 'tsh', 'estradiol', 'progesterone', 'testosterone',
+      'prolactin', 'vitamin d', 'vitamin b12', 'serum iron', 'tibc',
+      'wbc', 'rbc', 'hba1c', 'uric acid', 'sgpt', 'sgot', 'alkaline phosphatase',
+      'blood urea', 'sodium', 'potassium', 'lymphocyte', 'neutrophil',
+    ];
+
+    // MEDICAL UNITS — only found in lab reports
+    final medicalUnits = [
+      'g/dl', 'mg/dl', 'ng/ml', 'pg/ml', 'miu/l', 'miu/ml', 'u/l',
+      'iu/l', 'mmol/l', 'µmol/l', 'umol/l', 'µg/dl', 'ug/dl',
+      'ng/dl', '10^3/ul', '10^6/ul', 'k/ul', 'm/ul', 'mm/hr',
+    ];
+
+    int structuralCount = 0;
+    for (final kw in structuralKeywords) {
+      if (lower.contains(kw)) structuralCount++;
     }
-    return matchCount >= 2;
+
+    int biomedicalCount = 0;
+    for (final term in biomedicalTerms) {
+      if (lower.contains(term)) biomedicalCount++;
+    }
+
+    int unitCount = 0;
+    for (final unit in medicalUnits) {
+      if (lower.contains(unit)) unitCount++;
+    }
+
+    // A valid lab report must satisfy AT LEAST ONE of:
+    // 1. Has 1+ structural lab keyword AND 1+ biomedical term
+    // 2. Has 3+ biomedical terms (clearly a panel)
+    // 3. Has 2+ medical units AND 1+ biomedical term
+    if (structuralCount >= 1 && biomedicalCount >= 1) return true;
+    if (biomedicalCount >= 3) return true;
+    if (unitCount >= 2 && biomedicalCount >= 1) return true;
+
+    return false;
   }
 
 

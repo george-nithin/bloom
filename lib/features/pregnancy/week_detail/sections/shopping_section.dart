@@ -42,13 +42,16 @@ class _ShoppingSectionState extends State<ShoppingSection> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Tap a card to add to your cart',
-                style: AppTextStyles.sf(
-                  fontSize: 12,
-                  color: BloomColors.textMuted,
+              Expanded(
+                child: Text(
+                  'Tap a card to add to your cart',
+                  style: AppTextStyles.sf(
+                    fontSize: 12,
+                    color: BloomColors.textMuted,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,

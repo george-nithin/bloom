@@ -10,6 +10,42 @@ import '../components/shared_components.dart';
 class RedFlagsSection extends StatelessWidget {
   final List<String> items;
   const RedFlagsSection({Key? key, required this.items}) : super(key: key);
+
+  String _getRedFlagAssetPath(String text) {
+    final t = text.toLowerCase();
+    String filename = 'symptoms.png'; // default fallback
+
+    if (t.contains('bleed') || t.contains('blood') || t.contains('spotting') || t.contains('hemorrhage')) {
+      filename = 'spotting.png';
+    } else if (t.contains('fever') || t.contains('temperatur')) {
+      filename = 'hot-flashes.png';
+    } else if (t.contains('cramp') || t.contains('contract') || t.contains('painful')) {
+      filename = 'cramps.png';
+    } else if (t.contains('shoulder')) {
+      filename = 'shoulder-pain.png';
+    } else if (t.contains('pain') || t.contains('ach')) {
+      filename = 'pelvic-pressure.png';
+    } else if (t.contains('vision') || t.contains('blur') || t.contains('spot')) {
+      filename = 'dizziness.png';
+    } else if (t.contains('movement') || t.contains('kick') || t.contains('baby')) {
+      filename = 'first-fetal-movement.png';
+    } else if (t.contains('swell') || t.contains('puff') || t.contains('edema')) {
+      filename = 'swelling.png';
+    } else if (t.contains('fluid') || t.contains('water') || t.contains('leak') || t.contains('gush')) {
+      filename = 'discharge.png';
+    } else if (t.contains('headache')) {
+      filename = 'headache.png';
+    } else if (t.contains('faint') || t.contains('dizzi') || t.contains('collapse')) {
+      filename = 'fainting.png';
+    } else if (t.contains('vomit') || t.contains('nausea') || t.contains('sick')) {
+      filename = 'vomiting.png';
+    } else if (t.contains('breath')) {
+      filename = 'shortness-of-breath.png';
+    }
+
+    return 'assets/images/pregnancy/symptoms/$filename';
+  }
+
   @override
   Widget build(BuildContext context) {
     const color = Color(0xFFE85D75);
@@ -25,27 +61,45 @@ class RedFlagsSection extends StatelessWidget {
         children: items
             .map(
               (item) => Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.all(12),
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.06),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: color.withValues(alpha: 0.2)),
+                  color: color.withValues(alpha: 0.05),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: color.withValues(alpha: 0.15)),
                 ),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    const Icon(
-                      Icons.priority_high_rounded,
-                      color: color,
-                      size: 18,
+                    Container(
+                      width: 48,
+                      height: 48,
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: color.withOpacity(0.1),
+                            blurRadius: 4,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Image.asset(
+                        _getRedFlagAssetPath(item),
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Icon(Icons.warning_rounded, color: color, size: 24);
+                        },
+                      ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 16),
                     Expanded(
                       child: Text(
                         item,
                         style: AppTextStyles.sf(
-                          fontSize: 14.5,
+                          fontSize: 15,
                           color: BloomColors.textDark,
                           height: 1.5,
                           fontWeight: FontWeight.w600,

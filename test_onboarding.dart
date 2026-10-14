@@ -6,7 +6,7 @@ import 'package:bloom/state/bloom_state.dart';
 void main() {
   testWidgets('OnboardingScreen test', (WidgetTester tester) async {
     final state = BloomState();
-    await tester.pumpWidget(MaterialApp(home: OnboardingScreen(state: state)));
+    await tester.pumpWidget(MaterialApp(home: OnboardingScreen()));
     await tester.pumpAndSettle();
     
     // Tap continue

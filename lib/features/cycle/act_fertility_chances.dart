@@ -295,77 +295,111 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
       padding: const EdgeInsets.only(bottom: 24),
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE8D5FF), width: 1),
+          gradient: const LinearGradient(
+            colors: [Color(0xFFE9D5FF), Color(0xFFF3E8FF)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: Colors.white, width: 2),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFFB07FD4).withValues(alpha: 0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 4)),
-          ]),
-        padding: const EdgeInsets.all(16),
+              color: const Color(0xFF9333EA).withValues(alpha: 0.15),
+              blurRadius: 20,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                const Text('✨', style: TextStyle(fontSize: 14)),
-                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.05),
+                        blurRadius: 4,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: const Text('✨', style: TextStyle(fontSize: 16)),
+                ),
+                const SizedBox(width: 12),
                 Text(
                   'Daily Intelligence',
                   style: GoogleFonts.inter(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF1E1B2E))),
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: const Color(0xFF4C1D95),
+                  ),
+                ),
                 const Spacer(),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF8A55C8).withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(20)),
+                    color: Colors.white.withValues(alpha: 0.8),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
                   child: Text(
                     '${stability.toStringAsFixed(0)}% confident',
                     style: GoogleFonts.inter(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      color: const Color(0xFF8A55C8)))),
-              ]),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF7E22CE),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
             if (insights.isNotEmpty) ...[
-              const SizedBox(height: 12),
               ...insights.take(2).map((insight) => Padding(
-                padding: const EdgeInsets.only(bottom: 6),
+                padding: const EdgeInsets.only(bottom: 12),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(insight.icon, style: const TextStyle(fontSize: 14)),
-                    const SizedBox(width: 8),
+                    Text(insight.icon, style: const TextStyle(fontSize: 16)),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         insight.text,
                         style: GoogleFonts.inter(
-                          fontSize: 12,
-                          color: const Color(0xFF374151),
-                          height: 1.4))),
-                  ]))),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: const Color(0xFF4B5563),
+                          height: 1.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              )),
             ],
             if (recs.isNotEmpty) ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               ...recs.take(2).map((rec) => Container(
-                margin: const EdgeInsets.only(bottom: 6),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFBF5FF),
-                  borderRadius: BorderRadius.circular(10)),
+                  color: Colors.white.withValues(alpha: 0.7),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.9)),
+                ),
                 child: Row(
                   children: [
-                    Text(rec.icon, style: const TextStyle(fontSize: 13)),
-                    const SizedBox(width: 8),
+                    Text(rec.icon, style: const TextStyle(fontSize: 16)),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         rec.text,
                         style: GoogleFonts.inter(
-                          fontSize: 12,
                           color: const Color(0xFF374151),
                           height: 1.3))),
                   ]))),

@@ -33,8 +33,8 @@ class _SavedWorkoutsScreenState extends State<SavedWorkoutsScreen>
   @override
   Widget build(BuildContext context) {
       final state = context.watch<YogaState>();
-    final savedWorkouts = context.read<BloomState>().yogaSavedSessions.whereType<YogaSavedSession>().map((saved) {
-      final sessions = context.read<BloomState>().exercises.whereType<Exercise>();
+    final savedWorkouts = context.read<YogaState>().yogaSavedSessions.whereType<YogaSavedSession>().map((saved) {
+      final sessions = context.read<YogaState>().exercises.whereType<Exercise>();
       final s = sessions.any((s) => s.id == saved.sessionId) ? sessions.firstWhere((s) => s.id == saved.sessionId) : null;
       if (s == null) return null;
       

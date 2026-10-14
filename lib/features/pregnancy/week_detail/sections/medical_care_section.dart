@@ -25,6 +25,16 @@ class MedicalCareSection extends StatefulWidget {
 }
 
 class _MedicalCareSectionState extends State<MedicalCareSection> {
+  IconData _getMedicalIcon(String text) {
+    final t = text.toLowerCase();
+    if (t.contains('blood') || t.contains('test')) return Icons.water_drop_rounded;
+    if (t.contains('ultrasound') || t.contains('scan')) return Icons.monitor_heart_rounded;
+    if (t.contains('glucose')) return Icons.science_rounded;
+    if (t.contains('vaccine') || t.contains('shot')) return Icons.vaccines_rounded;
+    if (t.contains('heartbeat')) return Icons.favorite_rounded;
+    return Icons.medical_information_rounded;
+  }
+
   @override
   Widget build(BuildContext context) {
     final points = _splitSentences(widget.text);
@@ -39,37 +49,51 @@ class _MedicalCareSectionState extends State<MedicalCareSection> {
           ...points.map((p) {
             final reminderOn = widget.checkedItems['reminder::$p'] == true;
             return Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.all(12),
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: widget.color.withValues(alpha: 0.06),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: widget.color.withValues(alpha: 0.15)),
+                color: widget.color.withOpacity(0.08),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: widget.color.withOpacity(0.2)),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    margin: const EdgeInsets.only(top: 7),
-                    width: 7,
-                    height: 7,
+                    padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: [
+                        BoxShadow(
+                          color: widget.color.withOpacity(0.2),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Icon(
+                      _getMedicalIcon(p),
                       color: widget.color,
-                      shape: BoxShape.circle,
+                      size: 20,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 14),
                   Expanded(
-                    child: Text(
-                      p,
-                      style: AppTextStyles.sf(
-                        fontSize: 14.5,
-                        color: BloomColors.textDark,
-                        height: 1.55,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        p,
+                        style: AppTextStyles.sf(
+                          fontSize: 14.5,
+                          height: 1.5,
+                          color: const Color(0xFF2D1B14),
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 12),
                   InkWell(
                     onTap: () => setState(() {
                       widget.checkedItems['reminder::$p'] = !reminderOn;
@@ -84,39 +108,26 @@ class _MedicalCareSectionState extends State<MedicalCareSection> {
                         ),
                       );
                     }),
-                    borderRadius: BorderRadius.circular(20),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
+                    borderRadius: BorderRadius.circular(24),
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: reminderOn
                             ? widget.color
-                            : widget.color.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(20),
+                            : Colors.white,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(
+                          color: reminderOn ? widget.color : widget.color.withOpacity(0.3),
+                        ),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            reminderOn
-                                ? Icons.notifications_active
-                                : Icons.notifications_none,
-                            size: 14,
-                            color: reminderOn ? Colors.white : widget.color,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            reminderOn ? 'Set' : 'Remind',
-                            style: AppTextStyles.sf(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: reminderOn ? Colors.white : widget.color,
-                            ),
-                          ),
-                        ],
+                      child: Icon(
+                        reminderOn
+                            ? Icons.notifications_active_rounded
+                            : Icons.add_alert_rounded,
+                        size: 20,
+                        color: reminderOn ? Colors.white : widget.color,
                       ),
                     ),
                   ),
@@ -124,29 +135,29 @@ class _MedicalCareSectionState extends State<MedicalCareSection> {
               ),
             );
           }),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           SizedBox(
             width: double.infinity,
             child: InkWell(
               onTap: () => _showAppointmentBooking(context, widget.color),
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(20),
               child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 14),
+                padding: const EdgeInsets.symmetric(vertical: 16),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
                       widget.color,
-                      widget.color.withValues(alpha: 0.75),
+                      widget.color.withOpacity(0.85),
                     ],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: widget.color.withValues(alpha: 0.3),
-                      blurRadius: 12,
-                      offset: const Offset(0, 5),
+                      color: widget.color.withOpacity(0.35),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
                     ),
                   ],
                 ),
@@ -154,17 +165,18 @@ class _MedicalCareSectionState extends State<MedicalCareSection> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     const Icon(
-                      Icons.calendar_month,
-                      size: 17,
+                      Icons.calendar_month_rounded,
+                      size: 22,
                       color: Colors.white,
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 10),
                     Text(
                       'Book Your Appointment',
                       style: AppTextStyles.sf(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
                         color: Colors.white,
+                        letterSpacing: 0.2,
                       ),
                     ),
                   ],

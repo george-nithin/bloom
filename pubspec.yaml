@@ -101,8 +101,13 @@ flutter:
     - assets/images/blobs/
     - assets/audio/
     - assets/images/icons/
-    - assets/images/periods/
     - assets/data/
+    - assets/images/periods/
+    - assets/images/pregnancy/
+    - assets/images/pregnancy/fruits/
+    - assets/images/pregnancy/symptoms/
+    - assets/images/pregnancy/wellness/
+    - assets/images/pregnancy/special-conditions/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

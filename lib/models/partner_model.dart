@@ -233,6 +233,7 @@ class PartnerConnection {
   final DateTime? codeExpiresAt;
   final String? partnerCode;
   final String? partnerName;
+  final String? partnerUserId;
   final PartnerPrivacySettings privacy;
   final PartnerData? partnerData;
 
@@ -242,6 +243,7 @@ class PartnerConnection {
     this.codeExpiresAt,
     this.partnerCode,
     this.partnerName,
+    this.partnerUserId,
     this.privacy = const PartnerPrivacySettings(),
     this.partnerData,
   });
@@ -255,7 +257,7 @@ class PartnerConnection {
 
   PartnerConnection copyWith({
     PartnerStatus? status, String? myCode, DateTime? codeExpiresAt,
-    String? partnerCode, String? partnerName, PartnerPrivacySettings? privacy,
+    String? partnerCode, String? partnerName, String? partnerUserId, PartnerPrivacySettings? privacy,
     PartnerData? partnerData, bool clearPartnerData = false, bool clearMyCode = false,
   }) => PartnerConnection(
     status: status ?? this.status,
@@ -263,6 +265,7 @@ class PartnerConnection {
     codeExpiresAt: clearMyCode ? null : (codeExpiresAt ?? this.codeExpiresAt),
     partnerCode: partnerCode ?? this.partnerCode,
     partnerName: partnerName ?? this.partnerName,
+    partnerUserId: partnerUserId ?? this.partnerUserId,
     privacy: privacy ?? this.privacy,
     partnerData: clearPartnerData ? null : (partnerData ?? this.partnerData),
   );
@@ -271,6 +274,7 @@ class PartnerConnection {
     'status': status.index, 'myCode': myCode,
     'codeExpiresAt': codeExpiresAt?.toIso8601String(),
     'partnerCode': partnerCode, 'partnerName': partnerName,
+    'partnerUserId': partnerUserId,
     'privacy': privacy.toJson(), 'partnerData': partnerData?.toJson(),
   };
 
@@ -280,7 +284,44 @@ class PartnerConnection {
     codeExpiresAt: j['codeExpiresAt'] != null ? DateTime.tryParse(j['codeExpiresAt']) : null,
     partnerCode: j['partnerCode'],
     partnerName: j['partnerName'],
+    partnerUserId: j['partnerUserId'],
     privacy: j['privacy'] != null ? PartnerPrivacySettings.fromJson(Map<String, dynamic>.from(j['privacy'])) : const PartnerPrivacySettings(),
     partnerData: j['partnerData'] != null ? PartnerData.fromJson(Map<String, dynamic>.from(j['partnerData'])) : null,
+  );
+}
+
+class PartnerNudgeEvent {
+  final String senderId;
+  final String senderName;
+  final String message;
+  final String type; // 'hug', 'miss_you', 'gift', 'quiz'
+  final DateTime timestamp;
+  final Map<String, dynamic>? extra;
+
+  PartnerNudgeEvent({
+    required this.senderId,
+    required this.senderName,
+    required this.message,
+    required this.type,
+    required this.timestamp,
+    this.extra,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'senderId': senderId,
+    'senderName': senderName,
+    'message': message,
+    'type': type,
+    'timestamp': timestamp.toIso8601String(),
+    'extra': extra,
+  };
+
+  factory PartnerNudgeEvent.fromJson(Map<String, dynamic> j) => PartnerNudgeEvent(
+    senderId: j['senderId'] as String? ?? '',
+    senderName: j['senderName'] as String? ?? 'Partner',
+    message: j['message'] as String? ?? '',
+    type: j['type'] as String? ?? 'hug',
+    timestamp: j['timestamp'] != null ? (DateTime.tryParse(j['timestamp']) ?? DateTime.now()) : DateTime.now(),
+    extra: j['extra'] != null ? Map<String, dynamic>.from(j['extra']) : null,
   );
 }

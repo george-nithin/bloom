@@ -102,9 +102,9 @@ class CyclePhasesRow extends StatelessWidget {
             onTap: () {
               onNavigateWithIntro(
                 CycleInsightsScreen(
-                  dayNumber: menstruationActive
+                  dayNumber: follicularActive
                       ? today.difference(cycleStart).inDays + 1
-                      : menstruationStart.difference(cycleStart).inDays + 1,
+                      : follicularStart.difference(cycleStart).inDays + 3,
                   phase: "Follicular Phase",
                 ),
                 "Follicular Phase",
@@ -128,9 +128,9 @@ class CyclePhasesRow extends StatelessWidget {
             onTap: () {
               onNavigateWithIntro(
                 CycleInsightsScreen(
-                  dayNumber: menstruationActive
+                  dayNumber: ovulationActive
                       ? today.difference(cycleStart).inDays + 1
-                      : menstruationStart.difference(cycleStart).inDays + 1,
+                      : ovulationStart.difference(cycleStart).inDays + 1,
                   phase: "Ovulation",
                 ),
                 "Ovulation",
@@ -154,9 +154,9 @@ class CyclePhasesRow extends StatelessWidget {
             onTap: () {
               onNavigateWithIntro(
                 CycleInsightsScreen(
-                  dayNumber: menstruationActive
+                  dayNumber: lutealActive
                       ? today.difference(cycleStart).inDays + 1
-                      : menstruationStart.difference(cycleStart).inDays + 1,
+                      : lutealStart.difference(cycleStart).inDays + 5,
                   phase: "Luteal Phase",
                 ),
                 "Luteal Phase",

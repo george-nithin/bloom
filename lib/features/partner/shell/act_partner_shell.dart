@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../../state/bloom_state.dart';
 import '../screens/partner_home_dashboard.dart';
 import '../screens/partner_quiz_screen.dart';
 import '../screens/partner_gifting_screen.dart';
 import '../screens/partner_cycle_timeline.dart';
 import '../screens/partner_profile_settings.dart';
-import 'package:provider/provider.dart';
+import '../widgets/partner_nudge_listener.dart';
 
 class PartnerShellScreen extends StatefulWidget {
   const PartnerShellScreen({Key? key}) : super(key: key);
@@ -41,10 +40,9 @@ class _PartnerShellScreenState extends State<PartnerShellScreen> {
 
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<BloomState>();
     return Scaffold(
       backgroundColor: const Color(0xFF130C1E),
-      body: _screen(),
+      body: PartnerNudgeListener(child: _screen()),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: const Color(0xFF1A1228),
