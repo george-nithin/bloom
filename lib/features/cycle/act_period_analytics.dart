@@ -12,6 +12,7 @@ import '../../state/cycle_state.dart';
 import '../../theme/bloom_theme.dart';
 import '../../intelligence/health_intelligence_service.dart';
 import 'act_period_history.dart';
+import 'dialogs/log_period_dialog.dart';
 import 'package:provider/provider.dart';
 
 class PeriodAnalyticsScreen extends StatefulWidget {
@@ -49,13 +50,21 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
     return c;
   }
 
-  int get _avgCycleLen => context.read<BloomState>().cyLen > 0 ? context.read<BloomState>().cyLen : 28;
+  int get _avgCycleLen {
+    final lens = _cycleLengths;
+    if (lens.isNotEmpty) {
+      return (lens.reduce((a, b) => a + b) / lens.length).round();
+    }
+    return context.read<BloomState>().cyLen > 0 ? context.read<BloomState>().cyLen : 28;
+  }
 
   int get _avgPeriodLen {
     final cycles = context.read<BloomState>().cycles.where((c) => c.periodLength != null).toList();
-    if (cycles.isEmpty) return 5;
-    final total = cycles.fold<int>(0, (sum, c) => sum + c.periodLength!);
-    return (total / cycles.length).round();
+    if (cycles.isNotEmpty) {
+      final total = cycles.fold<int>(0, (sum, c) => sum + c.periodLength!);
+      return (total / cycles.length).round();
+    }
+    return context.read<BloomState>().pLen > 0 ? context.read<BloomState>().pLen : 5;
   }
 
   List<int> get _cycleLengths {
@@ -72,11 +81,30 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
   List<int> get _periodLengths =>
       _sortedCycles.where((c) => c.periodLength != null).map((c) => c.periodLength!).toList();
 
-  /// All daily logs for period days only
+  /// All daily logs for period days (from daily logs + period cycles)
   List<DailyLog> get _periodLogs {
+    final cycles = _sortedCycles;
     final logs = <DailyLog>[];
     for (final log in context.read<BloomState>().dailyLogs.values) {
-      if (log.isPeriodDay) logs.add(log);
+      bool isPeriod = log.isPeriodDay || (log.flow != null && log.flow!.isNotEmpty);
+      if (!isPeriod && cycles.isNotEmpty) {
+        final logDate = DateTime.tryParse(log.date);
+        if (logDate != null) {
+          for (final c in cycles) {
+            final s = DateTime.tryParse(c.startDate);
+            if (s != null) {
+              final e = c.endDate != null
+                  ? DateTime.tryParse(c.endDate!)
+                  : s.add(Duration(days: (c.periodLength ?? 5) - 1));
+              if (e != null && !logDate.isBefore(s) && !logDate.isAfter(e)) {
+                isPeriod = true;
+                break;
+              }
+            }
+          }
+        }
+      }
+      if (isPeriod) logs.add(log);
     }
     logs.sort((a, b) => a.date.compareTo(b.date));
     return logs;
@@ -131,7 +159,7 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
         : 100);
 
     return SizedBox(
-      height: 110,
+      height: 125,
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -161,7 +189,7 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
     return Container(
       width: 110,
       margin: const EdgeInsets.only(right: 12),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.8),
         borderRadius: BorderRadius.circular(20),
@@ -606,28 +634,72 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
     );
   }
 
-  Widget _emptyChart(String msg) {
+  Widget _emptyChart(
+    String msg, {
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) {
     return Container(
       margin: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-      padding: const EdgeInsets.all(32),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.7),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFFC5C82).withOpacity(0.15)),
+        border: Border.all(color: const Color(0xFFFFD6E4)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.03),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         children: [
-          const Text('📊', style: TextStyle(fontSize: 36)),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: const BoxDecoration(
+              color: Color(0xFFFFF0F5),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.bar_chart_rounded,
+              color: Color(0xFFF9388F),
+              size: 32,
+            ),
+          ),
           const SizedBox(height: 12),
           Text(
             msg,
             textAlign: TextAlign.center,
             style: GoogleFonts.inter(
               fontSize: 13,
-              color: const Color(0xFFA89B94),
+              color: const Color(0xFF6B5E59),
               height: 1.5,
+              fontWeight: FontWeight.w500,
             ),
           ),
+          if (onAction != null && actionLabel != null) ...[
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: onAction,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFF9388F),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+              ),
+              child: Text(
+                actionLabel,
+                style: GoogleFonts.inter(
+                    fontSize: 12, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -696,7 +768,8 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
 
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<CycleState>();
+    final state = context.watch<CycleState>();
+    final bloomState = context.watch<BloomState>();
     return Scaffold(
       backgroundColor: BloomColors.scaffoldBg,
       body: Stack(
@@ -849,6 +922,9 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
   // ── New Designs ────────────────────────────────────────────────────────────
 
   Widget _buildHeaderStats() {
+    final cycles = _sortedCycles;
+    final hasData = cycles.isNotEmpty;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Row(
@@ -869,9 +945,14 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${_avgCycleLen} days',
+                    hasData ? '$_avgCycleLen days' : '—',
                     style: GoogleFonts.outfit(fontSize: 24, fontWeight: FontWeight.w500, color: Colors.black),
                   ),
+                  if (!hasData)
+                    Text(
+                      'No cycles logged yet',
+                      style: GoogleFonts.inter(fontSize: 10, color: BloomColors.textMuted),
+                    ),
                 ],
               ),
             ),
@@ -893,9 +974,14 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${_avgPeriodLen} days',
+                    hasData ? '$_avgPeriodLen days' : '—',
                     style: GoogleFonts.outfit(fontSize: 24, fontWeight: FontWeight.w500, color: Colors.black),
                   ),
+                  if (!hasData)
+                    Text(
+                      'No periods logged yet',
+                      style: GoogleFonts.inter(fontSize: 10, color: BloomColors.textMuted),
+                    ),
                 ],
               ),
             ),
@@ -938,6 +1024,15 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
 
   Widget _buildCycleHistoryCard() {
     final cycles = _sortedCycles.reversed.take(3).toList();
+    if (cycles.isEmpty) {
+      return _emptyChart(
+        'No cycle history recorded yet.\nLog your period on the calendar to view your cycle history here.',
+        actionLabel: 'Log Period',
+        onAction: () => showLogPeriodDialog(context, context.read<BloomState>(), () {
+          setState(() {});
+        }),
+      );
+    }
     
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20),
@@ -1097,11 +1192,13 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
     }
     
     if (spots.length < 2) {
-       // mock data if not enough cycles
-       spots.clear();
-       spots.addAll([
-         FlSpot(0, 24), FlSpot(1, 22), FlSpot(2, 28), FlSpot(3, 26), FlSpot(4, 38), FlSpot(5, 27)
-       ]);
+      return _emptyChart(
+        'Not enough cycle data.\nLog at least 2 consecutive cycles to see your cycle graph.',
+        actionLabel: 'Log Period',
+        onAction: () => showLogPeriodDialog(context, context.read<BloomState>(), () {
+          setState(() {});
+        }),
+      );
     }
 
     return Container(

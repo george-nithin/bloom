@@ -379,12 +379,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     // Subscribed user — plan badge + manage
     return GestureDetector(
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => MySubscriptionScreen(),
-        ),
-      ),
+      onTap: () => showManageSubscriptionBottomSheet(context),
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(26),
@@ -1288,14 +1283,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildPremiumBanner(BuildContext context) {
+    final state = context.watch<BloomState>();
+    final isPremium = state.isPremium;
     return GestureDetector(
       onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => MySubscriptionScreen(),
-          ),
-        );
+        if (isPremium) {
+          showManageSubscriptionBottomSheet(context);
+        } else {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const SubscriptionPlansScreen(),
+            ),
+          );
+        }
       },
       child: Container(
         padding: const EdgeInsets.all(16),
@@ -1336,7 +1337,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    "Manage your subscription",
+                    isPremium ? "Manage your active subscription" : "Unlock your full Bloom experience",
                     style: TextStyle(
                       color: Colors.white.withOpacity(0.9),
                       fontSize: 13,

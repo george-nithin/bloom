@@ -4,9 +4,11 @@ import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
 import '../../widgets/notification_promo_dialog.dart';
 import '../../widgets/whoop_analytics_card.dart';
+import '../cycle/dialogs/log_period_dialog.dart';
 import 'act_mood_analytics.dart';
 import 'act_weight_analytics.dart';
 import 'package:provider/provider.dart';
+import '../../models/cycle.dart';
 
 class AnalysisTab extends StatelessWidget {
 
@@ -14,13 +16,32 @@ class AnalysisTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<BloomState>();
+    final state = context.watch<BloomState>();
     final ci = state.cycInfo();
 
-    int avgCycle = state.cyLen;
-    int avgPeriod = state.pLen;
-    int cycleDay = ci.day;
-    String pregnancyChance = ci.phase == "Ovulation" ? "HIGH" : "LOW";
+    final hasPeriodLogs = state.cycles.isNotEmpty ||
+        state.dailyLogs.values.any((l) => l.isPeriodDay || (l.flow != null && l.flow!.isNotEmpty));
+
+    final periodCycles = state.cycles.where((c) => c.periodLength != null).toList();
+    final int avgPeriod = periodCycles.isNotEmpty
+        ? (periodCycles.fold<int>(0, (sum, c) => sum + c.periodLength!) / periodCycles.length).round()
+        : (state.pLen > 0 ? state.pLen : 5);
+
+    final sortedCycles = List<Cycle>.from(state.cycles)..sort((a, b) => a.startDate.compareTo(b.startDate));
+    final List<int> cycleIntervals = [];
+    for (int i = 1; i < sortedCycles.length; i++) {
+      final prev = DateTime.tryParse(sortedCycles[i - 1].startDate);
+      final curr = DateTime.tryParse(sortedCycles[i].startDate);
+      if (prev != null && curr != null) {
+        cycleIntervals.add(curr.difference(prev).inDays);
+      }
+    }
+    final int avgCycle = cycleIntervals.isNotEmpty
+        ? (cycleIntervals.reduce((a, b) => a + b) / cycleIntervals.length).round()
+        : (state.cyLen > 0 ? state.cyLen : 28);
+
+    final int cycleDay = ci.day;
+    final String pregnancyChance = ci.phase == "Ovulation" ? "HIGH" : "LOW";
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
@@ -115,25 +136,102 @@ class AnalysisTab extends StatelessWidget {
           ),
           const SizedBox(height: 36),
 
-          // WHOOP CONCEPT CARD 2: Cycle Energy & Phase Wave
-          WhoopWaveCard(
-            title: "Cycle Harmony",
-            score: "94%",
-            startTime: "Day 1",
-            startLabel: "follicular\nphase",
-            endTime: "Day 28",
-            endLabel: "luteal\nphase",
-            peakLabel: "ovulation peak",
-            peakValue: "94%",
-            buttonText: "view phase details",
-            theme: WhoopCardTheme.pinkCycle,
-            showStackedHeaders: false,
-            onButtonPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text("Cycle Day $cycleDay - $pregnancyChance Pregnancy Chance")),
-              );
-            },
-          ),
+          // WHOOP CONCEPT CARD 2: Cycle Energy & Phase Wave (or Empty State)
+          if (!hasPeriodLogs)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: const Color(0xFFFFD6E4)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.04),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Column(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFFFF0F5),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.water_drop_rounded,
+                      size: 36,
+                      color: Color(0xFFF9388F),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'No Period Logs Yet',
+                    style: GoogleFonts.outfit(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF2D1B14),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Log your period to unlock cycle harmony, phase analysis, and personalized health metrics.',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      color: const Color(0xFFA89B94),
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  ElevatedButton.icon(
+                    onPressed: () {
+                      showLogPeriodDialog(context, state, () {});
+                    },
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: const Text('Log Period'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFF9388F),
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 22,
+                        vertical: 12,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            WhoopWaveCard(
+              title: "Cycle Harmony",
+              score: "${((ci.day / avgCycle.clamp(1, 100)) * 100).round().clamp(1, 100)}%",
+              startTime: "Day 1",
+              startLabel: "follicular\nphase",
+              endTime: "Day $avgCycle",
+              endLabel: "luteal\nphase",
+              peakLabel: "ovulation peak",
+              peakValue: "Day ${(avgCycle - 14).clamp(1, avgCycle)}",
+              buttonText: "view phase details",
+              theme: WhoopCardTheme.pinkCycle,
+              showStackedHeaders: false,
+              onButtonPressed: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      "Cycle Day $cycleDay (${ci.phase}) • $pregnancyChance Pregnancy Chance",
+                    ),
+                  ),
+                );
+              },
+            ),
           const SizedBox(height: 32),
 
           // WHOOP CONCEPT CARD 3: Stress & Recovery Rhythm
@@ -190,8 +288,18 @@ class AnalysisTab extends StatelessWidget {
                         child: Icon(Icons.water_drop, color: Color(0xFFFC5C82), size: 26),
                       ),
                       const SizedBox(height: 12),
-                      Text("$avgPeriod Days", style: GoogleFonts.spaceMono(fontSize: 20, fontWeight: FontWeight.bold, color: const Color(0xFFFC5C82))),
-                      Text("Average period", style: TextStyle(fontSize: 13, color: const Color(0xFFFC5C82))),
+                      Text(
+                        hasPeriodLogs ? "$avgPeriod Days" : "—",
+                        style: GoogleFonts.spaceMono(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFFFC5C82),
+                        ),
+                      ),
+                      Text(
+                        hasPeriodLogs ? "Average period" : "No period logs yet",
+                        style: const TextStyle(fontSize: 12, color: Color(0xFFFC5C82)),
+                      ),
                     ],
                   ),
                 ),
@@ -212,8 +320,18 @@ class AnalysisTab extends StatelessWidget {
                         child: Icon(Icons.data_usage, color: BloomColors.gradientBottom, size: 26),
                       ),
                       const SizedBox(height: 12),
-                      Text("$avgCycle Days", style: GoogleFonts.spaceMono(fontSize: 20, fontWeight: FontWeight.bold, color: const Color(0xFF9E6535))),
-                      Text("Average cycle", style: TextStyle(fontSize: 13, color: const Color(0xFF9E6535))),
+                      Text(
+                        hasPeriodLogs ? "$avgCycle Days" : "—",
+                        style: GoogleFonts.spaceMono(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF9E6535),
+                        ),
+                      ),
+                      Text(
+                        hasPeriodLogs ? "Average cycle" : "No cycles logged yet",
+                        style: const TextStyle(fontSize: 12, color: Color(0xFF9E6535)),
+                      ),
                     ],
                   ),
                 ),

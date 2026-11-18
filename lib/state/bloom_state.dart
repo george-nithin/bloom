@@ -391,6 +391,14 @@ class BloomState extends ChangeNotifier {
   JournalState? _journalController;
   AssessmentState? _assessmentController;
 
+  // Cached cycle state for safe fallback and pre-controller hydration
+  List<Cycle> _cachedCycles = [];
+  Map<String, DailyLog> _cachedDailyLogs = {};
+  List<MoodLog> _cachedMoodLogs = [];
+  int _cachedCyLen = 28;
+  int _cachedPLen = 5;
+  bool _cachedTryingToConceive = false;
+
   void attachControllers({
     required YogaState yoga,
     required CycleState cycle,
@@ -405,6 +413,22 @@ class BloomState extends ChangeNotifier {
     _partnerController = partner;
     _journalController = journal;
     _assessmentController = assessment;
+
+    // Immediately sync loaded/cached cycle state to the cycle controller
+    _cycleController?.syncFromBloomState(
+      cycles: _cachedCycles.isNotEmpty ? _cachedCycles : null,
+      dailyLogs: _cachedDailyLogs.isNotEmpty ? _cachedDailyLogs : null,
+      moodLogs: _cachedMoodLogs.isNotEmpty ? _cachedMoodLogs : null,
+      cyLen: _cachedCyLen > 0 ? _cachedCyLen : null,
+      pLen: _cachedPLen > 0 ? _cachedPLen : null,
+      tryingToConceive: _cachedTryingToConceive,
+    );
+
+    // Listen to cycle controller so BloomState consumers re-render reactively
+    _cycleController?.addListener(() {
+      notifyListeners();
+    });
+
     _partnerController?.syncFromBloomState(
       this,
       _partner,
@@ -550,13 +574,13 @@ class BloomState extends ChangeNotifier {
 
   // Getters
   String get name => _name;
-  List<Cycle> get cycles => _cycleController?.cycles ?? [];
-  Map<String, DailyLog> get dailyLogs => _cycleController?.dailyLogs ?? {};
+  List<Cycle> get cycles => _cycleController?.cycles ?? _cachedCycles;
+  Map<String, DailyLog> get dailyLogs => _cycleController?.dailyLogs ?? _cachedDailyLogs;
   List<JournalEntry> get journal => _journalController?.journal ?? [];
   List<Bestie> get friends => _friends;
   List<SharedEvent> get events => _events;
   List<Reminder> get reminders => _reminders;
-  List<MoodLog> get moods => _cycleController?.moodLogs ?? [];
+  List<MoodLog> get moods => _cycleController?.moodLogs ?? _cachedMoodLogs;
   List<FeedingLog> get feedingLogs => _pregnancyController?.feedingLogs ?? [];
   List<PregnancyWeekDetail> get weekDetails => _weekDetails;
   PregnancyWeekDetail? weekDetailFor(int week) => _weekDetailCache[week];
@@ -597,8 +621,8 @@ class BloomState extends ChangeNotifier {
   }
   Map<String, List<AssessmentResult>> get assessmentHistory => _assessmentHistory;
   Map<String, List<String>> get sc => _sc;
-  int get cyLen => _cycleController?.cyLen ?? 28;
-  int get pLen => _cycleController?.pLen ?? 5;
+  int get cyLen => _cycleController?.cyLen ?? _cachedCyLen;
+  int get pLen => _cycleController?.pLen ?? _cachedPLen;
   int get calM => _calM;
   double? get height => _height;
   double? get weight => _weight;
@@ -688,8 +712,8 @@ class BloomState extends ChangeNotifier {
 
   /// Returns the next predicted period start date, or null if no cycles.
   DateTime? getNextPredictedPeriodDate() {
-    if (_cycleController!.cycles.isEmpty) return null;
-    final sorted = List.from(_cycleController!.cycles)..sort((a, b) => b.startDate.compareTo(a.startDate));
+    if (cycles.isEmpty) return null;
+    final sorted = List.from(cycles)..sort((a, b) => b.startDate.compareTo(a.startDate));
     final lastStart = DateTime.parse(sorted.first.startDate);
     final avgLen = cyLen > 0 ? cyLen : 28;
     final daysSince = DateTime.now().difference(lastStart).inDays;
@@ -1135,13 +1159,20 @@ class BloomState extends ChangeNotifier {
           _isPartnerUser = decoded['isPartnerUser'] ?? false;
         }
 
+        if (parsedCycles != null && parsedCycles.isNotEmpty) _cachedCycles = parsedCycles;
+        if (parsedDailyLogs != null && parsedDailyLogs.isNotEmpty) _cachedDailyLogs = parsedDailyLogs;
+        if (parsedMoods != null && parsedMoods.isNotEmpty) _cachedMoodLogs = parsedMoods;
+        if (parsedCyLen != null) _cachedCyLen = parsedCyLen;
+        if (parsedPLen != null) _cachedPLen = parsedPLen;
+        if (parsedTryingToConceive != null) _cachedTryingToConceive = parsedTryingToConceive;
+
         _cycleController?.syncFromBloomState(
-          cycles: parsedCycles,
-          dailyLogs: parsedDailyLogs,
-          moodLogs: parsedMoods,
-          cyLen: parsedCyLen,
-          pLen: parsedPLen,
-          tryingToConceive: parsedTryingToConceive,
+          cycles: _cachedCycles,
+          dailyLogs: _cachedDailyLogs,
+          moodLogs: _cachedMoodLogs,
+          cyLen: _cachedCyLen,
+          pLen: _cachedPLen,
+          tryingToConceive: _cachedTryingToConceive,
         );
         _journalController?.syncFromBloomState(
           this,
@@ -1273,7 +1304,7 @@ class BloomState extends ChangeNotifier {
         'partner': _partner.toJson(),
         'isPartnerUser': _isPartnerUser,
       };
-      final String jsonStr = await compute(_encodeStateData, data);
+      final String jsonStr = json.encode(data);
       await prefs.setString("bloom_v2", jsonStr);
     } catch (e) {
       debugPrint("Error saving state: $e");
@@ -1618,7 +1649,7 @@ class BloomState extends ChangeNotifier {
     int? periodDayNumber;
     String? cycleId;
     
-    for (var cycle in _cycleController!.cycles) {
+    for (var cycle in cycles) {
       if (cycle.startDate.compareTo(date) <= 0) {
         if (cycle.endDate == null || (cycle.endDate ?? '').compareTo(date) >= 0) {
           isPeriodDay = true;
@@ -1639,24 +1670,32 @@ class BloomState extends ChangeNotifier {
     );
   }
 
-  
-  
   void addOrUpdateCycle(Cycle cycle) {
     _cycleController?.addOrUpdateCycle(cycle);
+    final idx = _cachedCycles.indexWhere((c) => c.id == cycle.id);
+    if (idx != -1) {
+      _cachedCycles[idx] = cycle;
+    } else {
+      _cachedCycles.add(cycle);
+    }
+    _cachedCycles.sort((a, b) => b.startDate.compareTo(a.startDate));
     
     // Auto-generate daily logs for period
-    if (cycle.endDate != null) {
-      int length = diffDays(cycle.startDate, cycle.endDate!) + 1;
-      for (int i = 0; i < length; i++) {
-        final d = DateTime.parse("${cycle.startDate}T12:00:00").add(Duration(days: i));
-        final dStr = _formatDate(d);
-        final dl = getDailyLog(dStr).copyWith(
-          isPeriodDay: true,
-          periodDayNumber: i + 1,
-          cycleId: cycle.id,
-        );
-        _cycleController?.setDailyLogLocal(dStr, dl);
-      }
+    final DateTime start = DateTime.parse("${cycle.startDate}T12:00:00");
+    final DateTime end = (cycle.endDate != null && cycle.endDate!.isNotEmpty)
+        ? DateTime.parse("${cycle.endDate}T12:00:00")
+        : start.add(Duration(days: (pLen > 0 ? pLen : 5) - 1));
+    final int length = end.difference(start).inDays + 1;
+    for (int i = 0; i < length; i++) {
+      final d = start.add(Duration(days: i));
+      final dStr = _formatDate(d);
+      final dl = getDailyLog(dStr).copyWith(
+        isPeriodDay: true,
+        periodDayNumber: i + 1,
+        cycleId: cycle.id,
+      );
+      _cycleController?.setDailyLogLocal(dStr, dl);
+      _cachedDailyLogs[dStr] = dl;
     }
     
     _saveState();
@@ -1683,7 +1722,7 @@ class BloomState extends ChangeNotifier {
     }
     
     try {
-      _partnerController?.broadcastHealthDataUpdated();
+      _partnerController?.broadcastHealthDataUpdated().catchError((_) {});
     } catch (_) {}
 
     notifyListeners();
@@ -1694,12 +1733,13 @@ class BloomState extends ChangeNotifier {
   /// (we always keep at least one cycle as the tracking anchor).
   bool deleteCycle(String id) {
     // ── Guard: never delete the very last cycle ────────────────────────────
-    if (_cycleController!.cycles.length <= 1) return false;
+    if (cycles.length <= 1) return false;
 
     // Find the cycle before removing so we can clear its daily log entries
-    final cycle = _cycleController!.cycles.firstWhere((c) => c.id == id, orElse: () => Cycle(id: '', startDate: '', createdAt: ''));
+    final cycle = cycles.firstWhere((c) => c.id == id, orElse: () => Cycle(id: '', startDate: '', createdAt: ''));
     
     _cycleController?.removeCycle(id);
+    _cachedCycles.removeWhere((c) => c.id == id);
     
     // Clear isPeriodDay from daily logs that belonged to this cycle
     final List<DailyLog> modifiedLogs = [];
@@ -1715,12 +1755,13 @@ class BloomState extends ChangeNotifier {
         DateTime cur = start;
         while (!cur.isAfter(end)) {
           final dStr = "${cur.year}-${cur.month.toString().padLeft(2,'0')}-${cur.day.toString().padLeft(2,'0')}";
-          if (_cycleController!.dailyLogs.containsKey(dStr)) {
-            final updatedLog = _cycleController!.dailyLogs[dStr]!.copyWith(
+          if (dailyLogs.containsKey(dStr)) {
+            final updatedLog = dailyLogs[dStr]!.copyWith(
               isPeriodDay: false,
               periodDayNumber: null,
             );
             _cycleController?.setDailyLogLocal(dStr, updatedLog);
+            _cachedDailyLogs[dStr] = updatedLog;
             modifiedLogs.add(updatedLog);
           }
           cur = cur.add(const Duration(days: 1));
@@ -1733,7 +1774,7 @@ class BloomState extends ChangeNotifier {
     final user = currentUser;
     if (user != null) {
       try {
-        Supabase.instance.client.from('period_logs').delete().eq('id', id).catchError((e) {
+        Supabase.instance.client.from('period_logs').delete().eq('id', id).eq('user_id', user.id).catchError((e) {
           debugPrint("Error deleting cycle from Supabase: $e");
         });
         
@@ -1757,7 +1798,7 @@ class BloomState extends ChangeNotifier {
             'water_intake': log.waterIntake,
             'sleep': log.sleep,
             'activity': log.activity,
-            'notes': log.notes?.map((n) => n.toJson()).toList(),
+            'notes': log.notes.map((n) => n.toJson()).toList(),
             'updated_at': DateTime.now().toIso8601String(),
           }).catchError((e) {
             debugPrint("Error syncing daily log during cycle delete: $e");
@@ -1769,7 +1810,7 @@ class BloomState extends ChangeNotifier {
     }
     
     try {
-      _partnerController?.broadcastHealthDataUpdated();
+      _partnerController?.broadcastHealthDataUpdated().catchError((_) {});
     } catch (_) {}
 
     notifyListeners();
@@ -2742,8 +2783,12 @@ class BloomState extends ChangeNotifier {
   }
 
   Future<bool> signInWithGoogle() async {
+    debugPrint("\n========================================");
+    debugPrint("[Auth Debug] >>> signInWithGoogle started");
+    debugPrint("========================================");
+
     if (kIsWeb) {
-      // Web: let Supabase handle the redirect entirely
+      debugPrint("[Auth Debug] Web platform detected. Triggering signInWithOAuth redirect...");
       await Supabase.instance.client.auth.signInWithOAuth(
         OAuthProvider.google,
         redirectTo: 'https://bloomaura.app/auth/callback',
@@ -2751,31 +2796,70 @@ class BloomState extends ChangeNotifier {
       return true;
     }
 
-    final googleSignIn = GoogleSignIn(
-      serverClientId:
-          '758404671659-bjjghe9cu5halhkpeplcl6n0iene28rd.apps.googleusercontent.com',
-    );
-    final googleUser = await googleSignIn.signIn();
+    try {
+      const serverClientId =
+          '758404671659-bjjghe9cu5halhkpeplcl6n0iene28rd.apps.googleusercontent.com';
+      debugPrint("[Auth Debug] Step 1: Initializing GoogleSignIn with serverClientId: $serverClientId");
 
-    if (googleUser == null) return false;
-
-    final googleAuth = await googleUser.authentication;
-    final idToken = googleAuth.idToken;
-    final accessToken = googleAuth.accessToken;
-
-    if (idToken == null) {
-      throw Exception(
-        'Google Sign-In failed: no ID token received. '
-        'Please try again.',
+      final googleSignIn = GoogleSignIn(
+        serverClientId: serverClientId,
+        scopes: const ['email', 'profile'],
       );
-    }
 
-    await Supabase.instance.client.auth.signInWithIdToken(
-      provider: OAuthProvider.google,
-      idToken: idToken,
-      accessToken: accessToken,
-    );
-    return true;
+      debugPrint("[Auth Debug] Step 2: Clearing any prior session (googleSignIn.signOut())...");
+      try {
+        await googleSignIn.signOut();
+        debugPrint("[Auth Debug] Prior session cleared successfully.");
+      } catch (signOutErr) {
+        debugPrint("[Auth Debug] Note: signOut returned: $signOutErr (safe to ignore)");
+      }
+
+      debugPrint("[Auth Debug] Step 3: Prompting Google Sign-In UI (googleSignIn.signIn())...");
+      final googleUser = await googleSignIn.signIn();
+      if (googleUser == null) {
+        debugPrint("[Auth Debug] Result: User dismissed or cancelled the Google Sign-In prompt.");
+        return false;
+      }
+
+      debugPrint("[Auth Debug] Step 4: Account selected: ${googleUser.email} (ID: ${googleUser.id}, Name: ${googleUser.displayName})");
+
+      debugPrint("[Auth Debug] Step 5: Requesting authentication tokens...");
+      final googleAuth = await googleUser.authentication;
+      final idToken = googleAuth.idToken;
+      final accessToken = googleAuth.accessToken;
+
+      debugPrint("[Auth Debug] Tokens received:");
+      debugPrint("  - idToken: ${idToken != null ? 'PRESENT (length ${idToken.length})' : 'NULL'}");
+      debugPrint("  - accessToken: ${accessToken != null ? 'PRESENT (length ${accessToken.length})' : 'NULL'}");
+
+      if (idToken == null) {
+        debugPrint("[Auth Debug] ERROR: idToken is NULL! Google Play Services did not return an ID token.");
+        throw Exception(
+          'Google Sign-In failed: no ID token received. '
+          'Please verify serverClientId matches your Web Client ID.',
+        );
+      }
+
+      debugPrint("[Auth Debug] Step 6: Sending idToken to Supabase (auth.signInWithIdToken)...");
+      final authResponse = await Supabase.instance.client.auth.signInWithIdToken(
+        provider: OAuthProvider.google,
+        idToken: idToken,
+      );
+
+      debugPrint("[Auth Debug] Step 7: Supabase authentication SUCCESS!");
+      debugPrint("  - User ID: ${authResponse.user?.id}");
+      debugPrint("  - Email: ${authResponse.user?.email}");
+      debugPrint("  - Session active: ${authResponse.session != null}");
+      debugPrint("========================================\n");
+      return true;
+    } catch (e, stack) {
+      debugPrint("\n!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
+      debugPrint("[Auth Debug] ERROR in signInWithGoogle: $e");
+      debugPrint("[Auth Debug] Error Type: ${e.runtimeType}");
+      debugPrint("[Auth Debug] Stack Trace:\n$stack");
+      debugPrint("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n");
+      rethrow;
+    }
   }
 
 
@@ -2858,19 +2942,32 @@ class BloomState extends ChangeNotifier {
       final fetchedCycles = (periodsResponse as List).map((json) => Cycle.fromJson(json)).toList();
       fetchedCycles.sort((a, b) => b.startDate.compareTo(a.startDate));
 
-      if (fetchedCycles.isNotEmpty || _hasCompletedOnboardingDevice) {
+      // Merge with existing local cycles so we preserve data and avoid duplicates
+      final Map<String, Cycle> mergedCyclesMap = {};
+      for (final c in cycles) {
+        final key = c.startDate.isNotEmpty ? c.startDate : c.id;
+        mergedCyclesMap[key] = c;
+      }
+      for (final c in fetchedCycles) {
+        final key = c.startDate.isNotEmpty ? c.startDate : c.id;
+        mergedCyclesMap[key] = c;
+      }
+      final mergedCycles = mergedCyclesMap.values.toList()
+        ..sort((a, b) => b.startDate.compareTo(a.startDate));
+
+      if (mergedCycles.isNotEmpty || _hasCompletedOnboardingDevice) {
         _hasCompletedOnboarding = true;
         _hasCompletedOnboardingDevice = true;
       }
 
       // 4. Fetch Daily Logs
+      final Map<String, DailyLog> fetchedDailyLogs = {};
       try {
         final dailyLogsResponse = await Supabase.instance.client
             .from('daily_logs')
             .select()
             .eq('user_id', user.id);
         final List dailyLogsList = dailyLogsResponse as List;
-        final Map<String, DailyLog> fetchedDailyLogs = {};
         for (var item in dailyLogsList) {
           final Map<String, dynamic> jsonMap = {
             'date': item['date'],
@@ -2894,14 +2991,26 @@ class BloomState extends ChangeNotifier {
           };
           fetchedDailyLogs[item['date']] = DailyLog.fromJson(jsonMap);
         }
-        _cycleController?.syncFromBloomState(
-          cycles: fetchedCycles,
-          dailyLogs: fetchedDailyLogs,
-          moodLogs: fetchedMoods,
-        );
       } catch (e) {
         debugPrint("Fetch Daily Logs Error: $e");
       }
+
+      // Merge daily logs preserving offline user entries
+      final Map<String, DailyLog> mergedDailyLogs = Map.from(dailyLogs);
+      for (final entry in fetchedDailyLogs.entries) {
+        mergedDailyLogs[entry.key] = entry.value;
+      }
+
+      _cachedCycles = mergedCycles;
+      _cachedDailyLogs = mergedDailyLogs;
+      if (fetchedMoods.isNotEmpty) _cachedMoodLogs = fetchedMoods;
+
+      _cycleController?.syncFromBloomState(
+        cycles: mergedCycles,
+        dailyLogs: mergedDailyLogs,
+        moodLogs: _cachedMoodLogs,
+      );
+      _saveState();
 
       // 5. Fetch Journals
       final journalsResponse = await Supabase.instance.client

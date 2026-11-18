@@ -99,7 +99,7 @@ void showLogPeriodDialog(BuildContext context, BloomState state, VoidCallback on
                         selectedStart == null
                             ? 'Tap the start date of your period'
                             : selectedEnd == null
-                            ? 'Now tap the end date'
+                            ? '${DateFormat("MMM d").format(selectedStart!)} • Tap end date or tap Save'
                             : '${DateFormat("MMM d").format(selectedStart!)} → ${DateFormat("MMM d").format(selectedEnd!)}',
                         textAlign: TextAlign.center,
                         style: GoogleFonts.inter(
@@ -344,7 +344,7 @@ void showLogPeriodDialog(BuildContext context, BloomState state, VoidCallback on
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(16),
                               boxShadow:
-                                  (selectedStart != null && selectedEnd != null)
+                                  (selectedStart != null)
                                   ? [
                                       BoxShadow(
                                         color: CycleColors.primary.withValues(alpha: 0.35),
@@ -356,15 +356,16 @@ void showLogPeriodDialog(BuildContext context, BloomState state, VoidCallback on
                             ),
                             child: ElevatedButton(
                               onPressed:
-                                  (selectedStart != null && selectedEnd != null)
+                                  (selectedStart != null)
                                   ? () {
+                                      final effectiveEnd = selectedEnd ?? selectedStart!;
                                       final diff =
-                                          selectedEnd!.difference(selectedStart!).inDays + 1;
+                                          effectiveEnd.difference(selectedStart!).inDays + 1;
                                       state.addOrUpdateCycle(
                                         Cycle(
                                           id: DateTime.now().millisecondsSinceEpoch.toString(),
                                           startDate: selectedStart!.toIso8601String().split('T')[0],
-                                          endDate: selectedEnd!.toIso8601String().split('T')[0],
+                                          endDate: effectiveEnd.toIso8601String().split('T')[0],
                                           periodLength: diff,
                                           createdAt: DateTime.now().toIso8601String(),
                                         ),

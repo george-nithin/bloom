@@ -23,18 +23,28 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() {
       _loading = true;
     });
+    debugPrint("[Auth Debug] === _handleGoogleSignIn Button Clicked ===");
     try {
-      await context.read<BloomState>().signInWithGoogle();
-      // Log login event with profile data
-      AnalyticsService.logLogin(
-        cyclePhase: context.read<BloomState>().cycInfo().phase,
-        weight: context.read<BloomState>().weight,
-        height: context.read<BloomState>().height,
-      );
-    } catch (e) {
+      final success = await context.read<BloomState>().signInWithGoogle();
+      debugPrint("[Auth Debug] signInWithGoogle completed with result: $success");
+      if (success) {
+        // Log login event with profile data
+        AnalyticsService.logLogin(
+          cyclePhase: context.read<BloomState>().cycInfo().phase,
+          weight: context.read<BloomState>().weight,
+          height: context.read<BloomState>().height,
+        );
+      }
+    } catch (e, stack) {
+      debugPrint("[Auth Debug] _handleGoogleSignIn Caught Error: $e");
+      debugPrint("[Auth Debug] Stack: $stack");
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Sign in failed: ${e.toString()}")),
+          SnackBar(
+            content: Text("Sign in failed: ${e.toString()}"),
+            duration: const Duration(seconds: 6),
+            backgroundColor: Colors.redAccent,
+          ),
         );
       }
     } finally {

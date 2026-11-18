@@ -29,6 +29,31 @@ class _CalendarWidgetState extends State<CalendarWidget> {
   DateTime _currentMonth = DateTime.now();
 
   @override
+  void initState() {
+    super.initState();
+    widget.repository.addListener(_onRepoChange);
+  }
+
+  @override
+  void didUpdateWidget(CalendarWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.repository != widget.repository) {
+      oldWidget.repository.removeListener(_onRepoChange);
+      widget.repository.addListener(_onRepoChange);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.repository.removeListener(_onRepoChange);
+    super.dispose();
+  }
+
+  void _onRepoChange() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   Widget build(BuildContext context) {
       final state = context.watch<CycleState>();
       final bloomState = context.watch<BloomState>(); // Watch for log changes
@@ -284,7 +309,11 @@ class _CalendarWidgetState extends State<CalendarWidget> {
     }
 
     if (dayState.isToday) {
-      border = Border.all(color: CycleColors.primary, width: 2.0);
+      if (dayState.isLoggedPeriod || dayState.isOvulation) {
+        border = Border.all(color: Colors.white, width: 2.2);
+      } else {
+        border = Border.all(color: CycleColors.primary, width: 2.0);
+      }
     }
 
     if (!widget.isPregnancyMode) {

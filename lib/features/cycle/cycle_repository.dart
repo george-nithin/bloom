@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import '../../state/bloom_state.dart';
 import '../../models/cycle.dart';
 import 'cycle_engine.dart';
@@ -5,14 +6,28 @@ import '../../utils/cycle_validator.dart';
 import '../../intelligence/health_intelligence_service.dart';
 import '../../intelligence/models/health_data_snapshot.dart';
 
-class CycleRepository {
+class CycleRepository extends ChangeNotifier {
   final BloomState state;
   late CycleEngine engine;
   late HealthIntelligenceService intelligenceService;
+  bool _disposed = false;
 
   CycleRepository(this.state) {
     _initEngine();
     _initIntelligence();
+    state.addListener(_onStateChange);
+  }
+
+  void _onStateChange() {
+    if (_disposed) return;
+    refresh();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    state.removeListener(_onStateChange);
+    super.dispose();
   }
 
   void _initEngine() {
@@ -49,11 +64,6 @@ class CycleRepository {
     intelligenceService = HealthIntelligenceService.fromSnapshot(snapshot);
 
     // ── Inject smart prediction dates into the calendar engine ──────────
-    // CyclePredictionEngine uses weighted moving average with recency bias;
-    // OvulationEngine uses BBT + mucus + symptom signals. Both are strictly
-    // better than the simple averageCycleLength arithmetic. We write the
-    // overrides after both engine and intelligence are initialised so the
-    // cache is rebuilt with the smarter dates.
     final pred = intelligenceService.cyclePrediction;
     final ovul = intelligenceService.ovulationPrediction;
     if (pred != null) {
@@ -70,8 +80,10 @@ class CycleRepository {
 
   /// Rebuilds the engine and intelligence service when the state updates.
   void refresh() {
+    if (_disposed) return;
     _initEngine();
     _initIntelligence();
+    notifyListeners();
   }
 
   /// Retrieves the pre-calculated day state.

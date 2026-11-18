@@ -311,7 +311,7 @@ void showDeletePeriodDialog(BuildContext context, BloomState state, VoidCallback
                                               isPeriodDay: false,
                                               periodDayNumber: null,
                                             ),
-                                            state.currentUser!.id,
+                                            state.currentUser?.id,
                                           );
                                         }
                                         cur = cur.add(const Duration(days: 1));

@@ -79,8 +79,9 @@ class PartnerState extends ChangeNotifier {
   // ─────────────────────────────────────────────────────────────────────────
 
   void _initRealtimeSubscriptions() {
-    final user = Supabase.instance.client.auth.currentUser;
-    if (user == null) return;
+    try {
+      final user = Supabase.instance.client.auth.currentUser;
+      if (user == null) return;
 
     // 1. Listen for partner_pairings table changes (pairing created, accepted, cancelled)
     if (_pairingsChannel == null) {
@@ -234,7 +235,10 @@ class PartnerState extends ChangeNotifier {
     } else {
       _livenessTimer?.cancel();
     }
+  } catch (e) {
+    debugPrint('PartnerState._initRealtimeSubscriptions error: $e');
   }
+}
 
   void _handleRemoteDisconnect() {
     _partner = const PartnerConnection();
@@ -443,9 +447,9 @@ class PartnerState extends ChangeNotifier {
   }
 
   Future<void> broadcastHealthDataUpdated() async {
-    final user = Supabase.instance.client.auth.currentUser;
-    if (_chatBroadcastChannel != null && user != null) {
-      try {
+    try {
+      final user = Supabase.instance.client.auth.currentUser;
+      if (_chatBroadcastChannel != null && user != null) {
         await _chatBroadcastChannel!.sendBroadcastMessage(
           event: 'partner_health_update',
           payload: {
@@ -453,8 +457,8 @@ class PartnerState extends ChangeNotifier {
             'timestamp': DateTime.now().toIso8601String(),
           },
         );
-      } catch (_) {}
-    }
+      }
+    } catch (_) {}
   }
 
   Future<bool> enterPartnerCode(String rawCode, String partnerName) async {

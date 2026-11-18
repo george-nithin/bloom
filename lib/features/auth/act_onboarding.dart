@@ -61,13 +61,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   void _finishOnboarding() {
-    context.read<BloomState>().updateHeightWeight(_selectedHeightCm, _selectedWeightKg);
-    context.read<BloomState>().updateStressLevel(_selectedStressLevel);
-    context.read<BloomState>().updateCyclePreferences(_selectedPeriodLength);
-    context.read<BloomState>().updateDob(_dob.toIso8601String().split('T')[0]);
+    final bloomState = context.read<BloomState>();
+    bloomState.updateHeightWeight(_selectedHeightCm, _selectedWeightKg);
+    bloomState.updateStressLevel(_selectedStressLevel);
+    bloomState.updateCyclePreferences(_selectedPeriodLength, cycleLength: 28);
+    bloomState.updateDob(_dob.toIso8601String().split('T')[0]);
     
     if (_isPregnant) {
-      context.read<BloomState>().updatePregnancyState(true, _lastPeriodDate);
+      bloomState.updatePregnancyState(true, _lastPeriodDate);
     } else {
       // Create the initial cycle from Step 2
       final cycle = Cycle(
@@ -75,13 +76,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         startDate: _lastPeriodDate.toIso8601String().split('T')[0],
         endDate: _lastPeriodDate.add(Duration(days: _selectedPeriodLength - 1)).toIso8601String().split('T')[0],
         periodLength: _selectedPeriodLength,
+        cycleLength: 28,
         createdAt: DateTime.now().toIso8601String(),
       );
-      context.read<BloomState>().addOrUpdateCycle(cycle);
-      context.read<BloomState>().updatePregnancyState(false, null);
+      bloomState.addOrUpdateCycle(cycle);
+      bloomState.updatePregnancyState(false, null);
     }
 
-    context.read<BloomState>().completeOnboarding();
+    bloomState.completeOnboarding();
   }
 
   @override

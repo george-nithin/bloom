@@ -26,6 +26,9 @@ import 'package:bloom/features/widgets/yoga_widget.dart';
 import '../../intelligence/health_intelligence_service.dart';
 import '../../intelligence/models/health_data_snapshot.dart';
 import '../cycle/act_fertility_chances.dart';
+import '../cycle/dialogs/confirmation_dialog.dart';
+import '../cycle/dialogs/log_period_dialog.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
 
 const List<String> _monthAbbr = [
@@ -45,11 +48,53 @@ const List<String> _monthAbbr = [
 
 String _fmtDate(DateTime d) => '${d.day} ${_monthAbbr[d.month - 1]}';
 
-class HomeTab extends StatelessWidget {
+class HomeTab extends StatefulWidget {
   final Function(int) onTabSelect;
 
   const HomeTab({Key? key, required this.onTabSelect})
     : super(key: key);
+
+  @override
+  State<HomeTab> createState() => _HomeTabState();
+}
+
+class _HomeTabState extends State<HomeTab> {
+  bool _periodConfirmationDismissed = false;
+  String _todayKey = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _todayKey = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    _loadPromptDismissState();
+  }
+
+  Future<void> _loadPromptDismissState() async {
+    final prefs = await SharedPreferences.getInstance();
+    final confDismissed = prefs.getString('period_confirmation_dismissed_date');
+    if (mounted && confDismissed == _todayKey) {
+      setState(() => _periodConfirmationDismissed = true);
+    }
+  }
+
+  Future<void> _dismissPeriodConfirmation() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('period_confirmation_dismissed_date', _todayKey);
+    if (mounted) setState(() => _periodConfirmationDismissed = true);
+  }
+
+  bool _shouldShowPeriodConfirmation(BloomState state, Cycle? activePeriod) {
+    if (_periodConfirmationDismissed) return false;
+    if (state.isPregnant || state.isPostpartum) return false;
+    if (activePeriod != null) return false;
+    final next = state.getNextPredictedPeriodDate();
+    if (next == null) return false;
+    final today = DateTime.now();
+    final todayNorm = DateTime(today.year, today.month, today.day);
+    final nextNorm = DateTime(next.year, next.month, next.day);
+    final diff = nextNorm.difference(todayNorm).inDays;
+    return diff >= 0 && diff <= 2;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -251,7 +296,7 @@ class HomeTab extends StatelessWidget {
                   context,
                   MaterialPageRoute(
                     builder: (context) => PostpartumHubScreen(
-                      onTabSelect: onTabSelect,
+                      onTabSelect: widget.onTabSelect,
                     ),
                   ),
                 );
@@ -260,6 +305,7 @@ class HomeTab extends StatelessWidget {
           ] else ...[
             HeroHeader(
               userInitials: _initialsFor(state),
+              userName: state.name.isNotEmpty ? state.name : null,
               phaseLabel: phaseLabel,
               daysUntilPeriod: daysUntilPeriod,
               cycleDayNumber: cycleDayNumber,
@@ -282,7 +328,22 @@ class HomeTab extends StatelessWidget {
                 );
               },
             ),
-            SizedBox(height: 24),
+            const SizedBox(height: 20),
+
+            // ── Integrated Period Confirmation Card ──
+            if (_shouldShowPeriodConfirmation(state, activePeriod)) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: PeriodConfirmationCard(
+                  onDismiss: _dismissPeriodConfirmation,
+                  onConfirm: () {
+                    showLogPeriodDialog(context, state, () {});
+                  },
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
+
             // Cycle Phases section (only shown in cycle tracking mode)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -413,7 +474,7 @@ class HomeTab extends StatelessWidget {
                                 context,
                                 MaterialPageRoute(
                                   builder: (context) => PostpartumHubScreen(
-                                    onTabSelect: onTabSelect,
+                                    onTabSelect: widget.onTabSelect,
                                   ),
                                 ),
                               );

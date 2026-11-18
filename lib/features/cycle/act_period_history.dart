@@ -6,6 +6,7 @@ import '../../models/cycle.dart';
 import '../../state/bloom_state.dart';
 import '../../state/cycle_state.dart';
 import 'act_day_details.dart';
+import 'dialogs/log_period_dialog.dart';
 import 'package:provider/provider.dart';
 
 class PeriodHistoryScreen extends StatefulWidget {
@@ -57,10 +58,76 @@ class _PeriodHistoryScreenState extends State<PeriodHistoryScreen> {
         ),
         title: Text('Cycle History', style: GoogleFonts.outfit(fontSize: 22, color: Colors.black)),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        physics: const BouncingScrollPhysics(),
-        child: Container(
+      body: cycles.isEmpty
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 32),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(22),
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFFFF0F5),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.calendar_today_rounded,
+                        size: 50,
+                        color: Color(0xFFF9388F),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      'No Cycle History Yet',
+                      style: GoogleFonts.outfit(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: const Color(0xFF2D1B14),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Log your period dates to track your cycle length, period duration, and regularity history.',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.inter(
+                        fontSize: 14,
+                        color: const Color(0xFFA89B94),
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    ElevatedButton.icon(
+                      onPressed: () {
+                        showLogPeriodDialog(
+                          context,
+                          context.read<BloomState>(),
+                          () => setState(() {}),
+                        );
+                      },
+                      icon: const Icon(Icons.add_rounded, size: 18),
+                      label: const Text('Log Period'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFF9388F),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 12,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              physics: const BouncingScrollPhysics(),
+              child: Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: Colors.white,

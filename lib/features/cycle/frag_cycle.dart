@@ -58,7 +58,12 @@ class _CycleTabState extends State<CycleTab> {
     _todayKey = DateFormat('yyyy-MM-dd').format(DateTime.now());
     _loadPromptDismissState();
     _fetchStories();
+  }
 
+  @override
+  void dispose() {
+    _cycleRepository.dispose();
+    super.dispose();
   }
 
   Future<void> _loadPromptDismissState() async {
@@ -196,6 +201,7 @@ class _CycleTabState extends State<CycleTab> {
 
   void _showDeletePeriodDialog() {
     showDeletePeriodDialog(context, context.read<BloomState>(), () {
+      _cycleRepository.refresh();
       if (mounted) setState(() {});
     });
   }
@@ -204,6 +210,7 @@ class _CycleTabState extends State<CycleTab> {
 
   void _showLogPeriodDialog() {
     showLogPeriodDialog(context, context.read<BloomState>(), () {
+      _cycleRepository.refresh();
       if (mounted) setState(() {});
     });
   }
@@ -534,13 +541,27 @@ class _CycleTabState extends State<CycleTab> {
   // ─── Top Header Bar ────────────────────────────────────────────────────────
 
   Widget _buildTopHeader() {
-    final daysSince = _getDaysSinceLastPeriod();
+    final periodDay = _currentPeriodDay;
+    String badgeText = '';
+    if (periodDay != null) {
+      badgeText = 'Period Day $periodDay';
+    } else {
+      final cycles = context.watch<BloomState>().cycles;
+      if (cycles.isNotEmpty) {
+        final sorted = List.from(cycles)..sort((a, b) => b.startDate.compareTo(a.startDate));
+        final lastStart = DateTime.tryParse(sorted.first.startDate);
+        if (lastStart != null) {
+          final diff = DateTime.now().difference(lastStart).inDays;
+          badgeText = 'Cycle Day ${diff + 1}';
+        }
+      }
+    }
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.end,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        if (!_isPregnancyMode && daysSince != 'Unknown')
+        if (!_isPregnancyMode && badgeText.isNotEmpty)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
@@ -572,7 +593,7 @@ class _CycleTabState extends State<CycleTab> {
                 ),
                 const SizedBox(width: 6),
                 Text(
-                  'Day $daysSince', // "Bloom Cycle" text removed
+                  badgeText,
                   style: GoogleFonts.inter(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
@@ -2296,35 +2317,26 @@ class _EventAnalysisResultModal extends StatelessWidget {
       }
     });
 
-    int correlationPercent = 84;
-    double multiplier = 2.6;
+    int correlationPercent = 0;
+    double multiplier = 0.0;
+    final bool hasData = symptomDays > 0;
 
-    if (symptomDays > 0) {
+    if (hasData) {
       correlationPercent = ((matchedDays / symptomDays) * 100).round().clamp(55, 96);
       multiplier = (correlationPercent / 30.0).clamp(1.5, 3.8);
-    } else {
-      if (lower1.contains('cramp')) {
-        correlationPercent = 88;
-        multiplier = 2.9;
-      } else if (lower1.contains('headache')) {
-        correlationPercent = 76;
-        multiplier = 2.3;
-      } else if (lower1.contains('bloat')) {
-        correlationPercent = 81;
-        multiplier = 2.5;
-      } else if (lower1.contains('acne')) {
-        correlationPercent = 74;
-        multiplier = 2.1;
-      } else if (lower1.contains('mood')) {
-        correlationPercent = 85;
-        multiplier = 2.7;
-      } else if (lower1.contains('fatigue')) {
-        correlationPercent = 79;
-        multiplier = 2.4;
-      } else if (lower1.contains('craving')) {
-        correlationPercent = 83;
-        multiplier = 2.6;
-      }
+    }
+
+    if (!hasData) {
+      return {
+        'hasData': false,
+        'percent': 0,
+        'multiplier': '0.0',
+        'title': 'No Event Data Logged Yet',
+        'subtitle': 'No logs were found for $cleanItem1 in your period logs.',
+        'insightTitle': 'Start Tracking to Build Patterns',
+        'insightDesc': 'Log days with $cleanItem1 on your calendar or daily log to calculate correlations with $cleanItem2.',
+        'reliefDesc': 'Consistency is key: logging symptoms across your period and cycle reveals accurate personalized trends.',
+      };
     }
 
     String title = correlationPercent >= 75
@@ -2450,14 +2462,20 @@ class _EventAnalysisResultModal extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                   child: Center(
-                    child: Text(
-                      '${data['percent']}%',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
+                    child: (data['hasData'] as bool? ?? true)
+                        ? Text(
+                            '${data['percent']}%',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(
+                            Icons.query_stats_rounded,
+                            color: Colors.white,
+                            size: 24,
+                          ),
                   ),
                 ),
                 const SizedBox(width: 14),

@@ -19,35 +19,42 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 class PushNotificationService {
   final GlobalKey<NavigatorState> navigatorKey;
   final BloomState appState;
-  late final FirebaseMessaging _fcm;
+  FirebaseMessaging? _fcm;
   final FlutterLocalNotificationsPlugin _localNotifications =
       FlutterLocalNotificationsPlugin();
 
-  PushNotificationService(this.navigatorKey, this.appState);
+  PushNotificationService(this.navigatorKey, this.appState) {
+    appState.addListener(_onAppStateChanged);
+  }
+
+  void _onAppStateChanged() {
+    generateLocalReminders();
+  }
 
   Future<void> initialize() async {
+    // 1. Setup local notifications & smart dynamic cycle reminders
+    await _setupLocalNotifications();
+    await generateLocalReminders();
+
     if (Firebase.apps.isEmpty) {
-      debugPrint('PushNotificationService: Firebase is not initialized, skipping setup.');
+      debugPrint('PushNotificationService: Firebase is not initialized, skipping FCM setup.');
       return;
     }
 
     _fcm = FirebaseMessaging.instance;
 
-    // 1. Request permissions for iOS
-    NotificationSettings settings = await _fcm.requestPermission(
+    // 2. Request permissions for iOS
+    NotificationSettings settings = await _fcm!.requestPermission(
       alert: true,
       badge: true,
       sound: true);
     print('User granted permission: ${settings.authorizationStatus}');
 
-    // 2. Setup foreground notifications (for Android specifically)
-    await _setupLocalNotifications();
-
     // 3. Register Background Handler
     FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
     // 4. Handle initial message if app was terminated and opened via push
-    RemoteMessage? initialMessage = await _fcm.getInitialMessage();
+    RemoteMessage? initialMessage = await _fcm!.getInitialMessage();
     if (initialMessage != null) {
       _handleMessage(initialMessage);
     }
@@ -68,13 +75,13 @@ class PushNotificationService {
     try {
       if (defaultTargetPlatform == TargetPlatform.iOS) {
         // Wait for APNs token before getting the FCM token on iOS
-        String? apnsToken = await _fcm.getAPNSToken();
+        String? apnsToken = await _fcm!.getAPNSToken();
         if (apnsToken == null) {
           print('APNS token not available. Push notifications might not work on this simulator/device.');
           return;
         }
       }
-      String? token = await _fcm.getToken();
+      String? token = await _fcm!.getToken();
       print('FCM Device Token: $token');
     } catch(e) {
       if (e.toString().contains('apns-token-not-set')) {
