@@ -13,6 +13,7 @@ import '../../theme/bloom_theme.dart';
 import '../../intelligence/health_intelligence_service.dart';
 import 'act_period_history.dart';
 import 'dialogs/log_period_dialog.dart';
+import '../../widgets/bloom_dial_chart.dart';
 import 'package:provider/provider.dart';
 
 class PeriodAnalyticsScreen extends StatefulWidget {
@@ -159,7 +160,7 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
         : 100);
 
     return SizedBox(
-      height: 125,
+      height: 142,
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -204,23 +205,30 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, color: color, size: 20),
           const Spacer(),
-          Text(
-            value,
-            style: GoogleFonts.outfit(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: color,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: GoogleFonts.outfit(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
             ),
           ),
+          const SizedBox(height: 2),
           Text(
             label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: GoogleFonts.inter(
               fontSize: 10,
               color: const Color(0xFF6B5E59),
-              height: 1.3,
+              height: 1.2,
             ),
           ),
         ],
@@ -768,8 +776,8 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<CycleState>();
-    final bloomState = context.watch<BloomState>();
+    context.watch<CycleState>();
+    context.watch<BloomState>();
     return Scaffold(
       backgroundColor: BloomColors.scaffoldBg,
       body: Stack(
@@ -866,6 +874,8 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
                         padding: const EdgeInsets.only(bottom: 32),
                         child: Column(
                           children: [
+                            _buildHeroDialCard(),
+                            const SizedBox(height: 24),
                             _buildHeaderStats(),
                             const SizedBox(height: 16),
                             Padding(
@@ -913,6 +923,152 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
                 ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Reference Image Arc Dial & Segmented Gauges ────────────────────────────
+
+  Widget _buildHeroDialCard() {
+    final state = context.watch<BloomState>();
+    final ci = state.cycInfo();
+    final cycles = _sortedCycles;
+    final hasData = cycles.isNotEmpty;
+    final avgCycle = _avgCycleLen;
+    final avgPeriod = _avgPeriodLen;
+
+    final stabilityResult = widget.intelligenceService?.stabilityEngine.compute();
+    final irregCount = cycles.asMap().entries.where((e) => _isIrregular(e.key, cycles)).length;
+    final consistency = stabilityResult?.score ?? (cycles.length > 1
+        ? ((cycles.length - 1 - irregCount) / (cycles.length - 1) * 100).round()
+        : (hasData ? 100 : 0));
+
+    final double progress = hasData ? (ci.day / avgCycle.clamp(1, 100)).clamp(0.0, 1.0) : 0.0;
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
+        border: Border.all(color: const Color(0xFFF0EAE6)),
+      ),
+      child: Column(
+        children: [
+          // Header Row with title and shortcut
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFFFF0F5),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.track_changes_rounded, color: Color(0xFFF9388F), size: 18),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    'Cycle Rhythm Dial',
+                    style: GoogleFonts.outfit(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF2D1B14),
+                    ),
+                  ),
+                ],
+              ),
+              IconButton(
+                icon: const Icon(Icons.add_circle_outline_rounded, color: Color(0xFFF9388F), size: 24),
+                tooltip: 'Log Period',
+                onPressed: () => showLogPeriodDialog(context, state, () {
+                  setState(() {});
+                }),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          // Arc Dial
+          BloomArcGauge(
+            progress: progress,
+            heroValue: hasData ? 'Day ${ci.day}' : '—',
+            subtitle: hasData ? '${ci.phase} Phase' : 'No Period Logged',
+            statusLabel: hasData ? '${ci.phase}' : 'No Data',
+            statusIcon: hasData
+                ? (ci.phase == 'Menstrual'
+                    ? Icons.water_drop_rounded
+                    : ci.phase == 'Ovulation'
+                        ? Icons.wb_sunny_rounded
+                        : Icons.spa_rounded)
+                : Icons.info_outline,
+            statusColor: hasData ? const Color(0xFFF9388F) : const Color(0xFF8A93A0),
+            thumbLabel: hasData ? 'Day ${ci.day}' : null,
+            minLabel: 'Day 1',
+            maxLabel: 'Day $avgCycle',
+            activeGradient: const [
+              Color(0xFFFC5C82),
+              Color(0xFFFFA751),
+            ],
+            size: 260,
+          ),
+
+          const SizedBox(height: 14),
+
+          // Dual Dark Metric Pills from reference design
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              BloomMetricPill(
+                icon: Icons.calendar_month_rounded,
+                label: hasData ? '${avgCycle}d Avg Cycle' : '— d Cycle',
+              ),
+              const SizedBox(width: 12),
+              BloomMetricPill(
+                icon: Icons.water_drop_rounded,
+                label: hasData ? '${avgPeriod}d Avg Period' : '— d Period',
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 20),
+
+          // Segmented Tick Bar from reference design
+          BloomSegmentedTickBar(
+            progress: hasData ? consistency / 100.0 : 0.0,
+            icon: Icons.graphic_eq_rounded,
+            activeColor: const Color(0xFFFC5C82),
+            trailingText: hasData ? '$consistency% Stability' : '0% Stability',
+          ),
+
+          const SizedBox(height: 20),
+
+          // Mode Selector circular buttons from reference design
+          BloomModeSelector(
+            items: const [
+              BloomModeItem(label: 'Cycles', icon: Icons.loop),
+              BloomModeItem(label: 'Pain', icon: Icons.sentiment_very_dissatisfied),
+              BloomModeItem(label: 'Flow', icon: Icons.water_drop),
+              BloomModeItem(label: 'Symptoms', icon: Icons.medical_services_outlined),
+            ],
+            selectedIndex: _tabController.index,
+            activeColor: const Color(0xFFF9388F),
+            onSelected: (index) {
+              setState(() {
+                _tabController.animateTo(index);
+              });
+            },
           ),
         ],
       ),

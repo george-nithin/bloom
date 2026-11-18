@@ -71,17 +71,17 @@ void main() {
       await tester.pumpAndSettle();
 
       // Switch to Pain tab
-      await tester.tap(find.text('Pain'));
+      await tester.tap(find.widgetWithText(Tab, 'Pain'));
       await tester.pumpAndSettle();
       expect(find.textContaining('No pain levels logged yet'), findsOneWidget);
 
       // Switch to Flow tab
-      await tester.tap(find.text('Flow'));
+      await tester.tap(find.widgetWithText(Tab, 'Flow'));
       await tester.pumpAndSettle();
       expect(find.textContaining('No flow data logged yet'), findsOneWidget);
 
       // Switch to Symptoms tab
-      await tester.tap(find.text('Symptoms'));
+      await tester.tap(find.widgetWithText(Tab, 'Symptoms'));
       await tester.pumpAndSettle();
       expect(find.textContaining('No symptoms logged yet'), findsOneWidget);
     });
@@ -160,17 +160,17 @@ void main() {
       expect(find.text('Cycle History'), findsOneWidget);
 
       // Check Pain tab has data
-      await tester.tap(find.text('Pain'));
+      await tester.tap(find.widgetWithText(Tab, 'Pain'));
       await tester.pumpAndSettle();
       expect(find.text('Pain Level'), findsOneWidget);
 
       // Check Flow tab has data
-      await tester.tap(find.text('Flow'));
+      await tester.tap(find.widgetWithText(Tab, 'Flow'));
       await tester.pumpAndSettle();
       expect(find.text('Flow Distribution'), findsOneWidget);
 
       // Check Symptoms tab has data
-      await tester.tap(find.text('Symptoms'));
+      await tester.tap(find.widgetWithText(Tab, 'Symptoms'));
       await tester.pumpAndSettle();
       expect(find.text('Common Symptoms'), findsOneWidget);
     });

@@ -4,6 +4,7 @@ import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
 import '../../widgets/notification_promo_dialog.dart';
 import '../../widgets/whoop_analytics_card.dart';
+import '../../widgets/bloom_dial_chart.dart';
 import '../cycle/dialogs/log_period_dialog.dart';
 import 'act_mood_analytics.dart';
 import 'act_weight_analytics.dart';
@@ -178,7 +179,7 @@ class AnalysisTab extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Log your period to unlock cycle harmony, phase analysis, and personalized health metrics.',
+                    'No period logs yet. No cycles logged yet. Log your period to unlock cycle harmony, phase analysis, and personalized health metrics.',
                     textAlign: TextAlign.center,
                     style: GoogleFonts.inter(
                       fontSize: 13,
@@ -210,27 +211,91 @@ class AnalysisTab extends StatelessWidget {
               ),
             )
           else
-            WhoopWaveCard(
-              title: "Cycle Harmony",
-              score: "${((ci.day / avgCycle.clamp(1, 100)) * 100).round().clamp(1, 100)}%",
-              startTime: "Day 1",
-              startLabel: "follicular\nphase",
-              endTime: "Day $avgCycle",
-              endLabel: "luteal\nphase",
-              peakLabel: "ovulation peak",
-              peakValue: "Day ${(avgCycle - 14).clamp(1, avgCycle)}",
-              buttonText: "view phase details",
-              theme: WhoopCardTheme.pinkCycle,
-              showStackedHeaders: false,
-              onButtonPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      "Cycle Day $cycleDay (${ci.phase}) • $pregnancyChance Pregnancy Chance",
-                    ),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(color: const Color(0xFFF0EAE6)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.04),
+                    blurRadius: 14,
+                    offset: const Offset(0, 6),
                   ),
-                );
-              },
+                ],
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Cycle Harmony Dial',
+                        style: GoogleFonts.outfit(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF2D1B14),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFF0F5),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          ci.phase,
+                          style: GoogleFonts.inter(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFFF9388F),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  BloomArcGauge(
+                    progress: (ci.day / avgCycle.clamp(1, 100)).clamp(0.0, 1.0),
+                    heroValue: "${((ci.day / avgCycle.clamp(1, 100)) * 100).round().clamp(1, 100)}%",
+                    subtitle: "Cycle Harmony",
+                    statusLabel: "${ci.phase} Phase",
+                    statusIcon: Icons.spa_rounded,
+                    thumbLabel: "Day $cycleDay",
+                    minLabel: "Day 1",
+                    maxLabel: "Day $avgCycle",
+                    activeGradient: const [
+                      Color(0xFFFC5C82),
+                      Color(0xFFFFA751),
+                    ],
+                    size: 260,
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      BloomMetricPill(
+                        icon: Icons.water_drop_rounded,
+                        label: "Day $cycleDay Period",
+                      ),
+                      const SizedBox(width: 12),
+                      BloomMetricPill(
+                        icon: Icons.wb_sunny_rounded,
+                        label: "$pregnancyChance Chance",
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  BloomSegmentedTickBar(
+                    progress: (ci.day / avgCycle.clamp(1, 100)).clamp(0.0, 1.0),
+                    icon: Icons.graphic_eq_rounded,
+                    activeColor: const Color(0xFFF9388F),
+                    trailingText: "$cycleDay / $avgCycle days",
+                  ),
+                ],
+              ),
             ),
           const SizedBox(height: 32),
 
