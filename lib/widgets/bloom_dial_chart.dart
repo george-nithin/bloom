@@ -73,17 +73,19 @@ class BloomArcGauge extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          // Custom Painted Arc & Ticks
-          CustomPaint(
-            size: Size(size, size * 0.95),
-            painter: _ArcDialPainter(
-              progress: clampedProgress,
-              activeGradient: activeGradient,
-              trackColor: trackColor,
-              tickColor: tickColor,
-              thumbLabel: thumbLabel,
-              minLabel: minLabel,
-              maxLabel: maxLabel,
+          // Custom Painted Arc & Ticks isolated in RepaintBoundary
+          RepaintBoundary(
+            child: CustomPaint(
+              size: Size(size, size * 0.95),
+              painter: _ArcDialPainter(
+                progress: clampedProgress,
+                activeGradient: activeGradient,
+                trackColor: trackColor,
+                tickColor: tickColor,
+                thumbLabel: thumbLabel,
+                minLabel: minLabel,
+                maxLabel: maxLabel,
+              ),
             ),
           ),
 

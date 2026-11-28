@@ -23,36 +23,32 @@ import 'services/tts_audio_handler.dart';
 import 'services/ad_service.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
-late AudioHandler audioHandler;
+AudioHandler audioHandler = TtsAudioHandler();
+final Stopwatch appStartupStopwatch = Stopwatch();
 
 void main() async {
+  appStartupStopwatch.start();
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Initialize Google Mobile Ads
-  await AdService.instance.init();
-
-  audioHandler = await AudioService.init(
-    builder: () => TtsAudioHandler(),
-    config: const AudioServiceConfig(
-      androidNotificationChannelId: 'com.bloom.audio',
-      androidNotificationChannelName: 'Bloom Audio Playback',
-      androidNotificationOngoing: true,
-    ),
-  );
-
-  await Supabase.initialize(
-    url: 'https://mzlrqjlcoyczztpkqikb.supabase.co',
-    anonKey: 'sb_publishable_nS7kHLRfO3uhncsx1jyq4g_RGD__G4I',
-  );
-
-  try {
-    await Firebase.initializeApp(
+  // Only run essential backend/auth initialization in parallel before runApp().
+  // Non-essential SDKs (AdMob, AudioService, FCM) are deferred until after first frame.
+  await Future.wait([
+    Supabase.initialize(
+      url: 'https://mzlrqjlcoyczztpkqikb.supabase.co',
+      anonKey: 'sb_publishable_nS7kHLRfO3uhncsx1jyq4g_RGD__G4I',
+    ).catchError((Object e) {
+      debugPrint('Supabase initialization failed: $e');
+      throw e;
+    }),
+    Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
-    );
-  } catch (e) {
-    debugPrint('Firebase initialization failed: $e');
-  }
+    ).catchError((Object e) {
+      debugPrint('Firebase initialization failed: $e');
+      return Firebase.apps.first;
+    }),
+  ]);
 
+  debugPrint('[Startup] Pre-runApp init completed in ${appStartupStopwatch.elapsedMilliseconds}ms');
   runApp(const BloomApp());
 }
 
@@ -72,9 +68,10 @@ class _BloomAppState extends State<BloomApp> {
   late JournalState _journalState;
   late AssessmentState _assessmentState;
   late AppointmentService _appointmentService;
-  bool _showSplash = true;
+  PushNotificationService? _pushService;
   bool _continueAsGuest = false;
   bool _wasLoggedIn = false;
+  bool _firstMeaningfulScreenLogged = false;
 
   @override
   void initState() {
@@ -97,27 +94,48 @@ class _BloomAppState extends State<BloomApp> {
     );
     _state.addListener(_onStateChange);
 
-    // Initialize Push Notifications
-    PushNotificationService(navigatorKey, _state).initialize();
-
-    // Hold splash screen for 2.8 seconds to let the ribbon-grow animation
-    // play out fully before switching to the next screen.
-    Future.delayed(const Duration(milliseconds: 2800), () {
-      if (mounted) {
-        setState(() {
-          _showSplash = false;
-        });
-      }
+    // Defer non-essential SDKs until after the first frame is painted
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      debugPrint('[Startup] First frame rendered in ${appStartupStopwatch.elapsedMilliseconds}ms');
+      _initDeferredServices();
     });
+  }
+
+  Future<void> _initDeferredServices() async {
+    _pushService = PushNotificationService(navigatorKey, _state);
+    // Run non-essential initializations concurrently in the background
+    Future.wait<void>([
+      AdService.instance.init(),
+      _pushService!.initialize().catchError((Object e) {
+        debugPrint('PushNotificationService init failed: $e');
+      }),
+      AudioService.init(
+        builder: () => TtsAudioHandler(),
+        config: const AudioServiceConfig(
+          androidNotificationChannelId: 'com.bloom.audio',
+          androidNotificationChannelName: 'Bloom Audio Playback',
+          androidNotificationOngoing: true,
+        ),
+      ).then((handler) {
+        audioHandler = handler;
+      }).catchError((Object e) {
+        debugPrint('AudioService init failed: $e');
+      }),
+    ]);
   }
 
   @override
   void dispose() {
+    _pushService?.dispose();
     _state.removeListener(_onStateChange);
+    _state.dispose();
     _yogaState.dispose();
     _cycleState.dispose();
     _pregnancyState.dispose();
     _partnerState.dispose();
+    _journalState.dispose();
+    _assessmentState.dispose();
+    _appointmentService.dispose();
     super.dispose();
   }
 
@@ -159,19 +177,30 @@ class _BloomAppState extends State<BloomApp> {
           ),
           fontFamily: '.SF UI Text',
         ),
-        home: AnimatedBuilder(
-          animation: Listenable.merge([_state, _partnerState]),
-          builder: (context, child) {
-            final isReady = _state.initialized && !_showSplash;
-            final isLoggedIn = _state.currentUser != null;
+        home: Selector2<BloomState, PartnerState, (bool, bool, bool, bool)>(
+          selector: (_, bloom, partner) => (
+            bloom.initialized,
+            bloom.currentUser != null,
+            partner.isPartnerUser || bloom.isPartnerUser,
+            bloom.hasCompletedOnboarding,
+          ),
+          builder: (context, routeState, child) {
+            final (isReady, isLoggedIn, isPartner, hasCompletedOnboarding) = routeState;
+
+            if (isReady && !_firstMeaningfulScreenLogged) {
+              _firstMeaningfulScreenLogged = true;
+              debugPrint(
+                '[Startup] First meaningful screen ready in ${appStartupStopwatch.elapsedMilliseconds}ms',
+              );
+            }
 
             Widget activeWidget;
             if (!isReady) {
               activeWidget = const SplashScreen();
             } else if (isLoggedIn || _continueAsGuest) {
-              if (_partnerState.isPartnerUser || _state.isPartnerUser) {
+              if (isPartner) {
                 activeWidget = const PartnerShellScreen();
-              } else if (!_state.hasCompletedOnboarding) {
+              } else if (!hasCompletedOnboarding) {
                 activeWidget = const OnboardingScreen();
               } else {
                 activeWidget = const ShellScreen();
@@ -187,12 +216,12 @@ class _BloomAppState extends State<BloomApp> {
             }
 
             return AnimatedSwitcher(
-              duration: const Duration(milliseconds: 500),
+              duration: const Duration(milliseconds: 350),
               transitionBuilder: (child, animation) {
                 return FadeTransition(
                   opacity: animation,
                   child: ScaleTransition(
-                    scale: Tween<double>(begin: 1.08, end: 1.0).animate(
+                    scale: Tween<double>(begin: 1.04, end: 1.0).animate(
                       CurvedAnimation(parent: animation, curve: Curves.easeInOut),
                     ),
                     child: child,

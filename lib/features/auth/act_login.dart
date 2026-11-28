@@ -27,12 +27,13 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       final success = await context.read<BloomState>().signInWithGoogle();
       debugPrint("[Auth Debug] signInWithGoogle completed with result: $success");
-      if (success) {
+      if (success && mounted) {
+        final bloom = context.read<BloomState>();
         // Log login event with profile data
         AnalyticsService.logLogin(
-          cyclePhase: context.read<BloomState>().cycInfo().phase,
-          weight: context.read<BloomState>().weight,
-          height: context.read<BloomState>().height,
+          cyclePhase: bloom.cycInfo().phase,
+          weight: bloom.weight,
+          height: bloom.height,
         );
       }
     } catch (e, stack) {
@@ -58,7 +59,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<BloomState>();
     return Scaffold(
       body: Container(
         width: double.infinity,

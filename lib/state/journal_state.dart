@@ -3,10 +3,11 @@ import 'bloom_state.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'dart:convert';
 import '../models/journal_entry.dart';
+import 'safe_change_notifier.dart';
 
 /// Manages journal related state.
 /// Extracted from BloomState to enable selective rebuilds.
-class JournalState extends ChangeNotifier {
+class JournalState extends ChangeNotifier with SafeChangeNotifier {
   BloomState? _bloomState;
 
   List<JournalEntry> _journal = [];
@@ -38,12 +39,12 @@ class JournalState extends ChangeNotifier {
       _journal.add(entry);
     }
     _journal.sort((a, b) => b.date.compareTo(a.date));
-    _bloomState!.syncProfileToSupabase();
+    await _bloomState?.persistLocalState();
     notifyListeners();
 
-    final user = Supabase.instance.client.auth.currentUser;
-    if (user != null) {
-      try {
+    try {
+      final user = Supabase.instance.client.auth.currentUser;
+      if (user != null) {
         await Supabase.instance.client.from('journals').upsert({
           'id': entry.id,
           'user_id': user.id,
@@ -57,30 +58,35 @@ class JournalState extends ChangeNotifier {
           'weather': entry.weather,
           'location': entry.location,
         });
-      } catch (e) {
-        debugPrint("Journal Supabase Sync Error: $e");
       }
+    } catch (e) {
+      debugPrint("Journal Supabase Sync Error: $e");
     }
   }
 
-Future<void> deleteJournalEntryV2(String id) async {
+  Future<void> deleteJournalEntryV2(String id) async {
     _journal.removeWhere((j) => j.id == id);
-    _bloomState!.syncProfileToSupabase();
+    await _bloomState?.persistLocalState();
     notifyListeners();
 
-    final user = Supabase.instance.client.auth.currentUser;
-    if (user != null) {
-      try {
-        await Supabase.instance.client.from('journals').delete().eq('id', id);
-      } catch (e) {
-        debugPrint("Journal Supabase Delete Error: $e");
+    try {
+      final user = Supabase.instance.client.auth.currentUser;
+      if (user != null) {
+        await Supabase.instance.client
+            .from('journals')
+            .delete()
+            .eq('id', id)
+            .eq('user_id', user.id);
       }
+    } catch (e) {
+      debugPrint("Journal Supabase Delete Error: $e");
     }
   }
 
-void updateJournalTheme(String themeId, String? bgImage) {
+  void updateJournalTheme(String themeId, String? bgImage) {
     _journalThemeId = themeId;
     _journalBgImage = bgImage;
+    _bloomState?.persistLocalState();
     notifyListeners();
   }
 }

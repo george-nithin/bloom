@@ -15,21 +15,20 @@ class AdService {
     if (_isInitialized) return;
     try {
       await MobileAds.instance.initialize();
-      // Configure test device mode for connected device (Device Hash: 3151368C5517C1461A0329679FE4C79E)
-      await MobileAds.instance.updateRequestConfiguration(
-        RequestConfiguration(
-          testDeviceIds: <String>['3151368C5517C1461A0329679FE4C79E'],
-        ),
-      );
-      _isInitialized = true;
       if (kDebugMode) {
-        print("✅ Google Mobile Ads SDK Initialized Successfully!");
+        await MobileAds.instance.updateRequestConfiguration(
+          RequestConfiguration(
+            testDeviceIds: <String>['3151368C5517C1461A0329679FE4C79E'],
+          ),
+        );
+        debugPrint("Google Mobile Ads SDK Initialized Successfully!");
       }
+      _isInitialized = true;
       // Pre-load a rewarded video ad
       loadRewardedAd();
     } catch (e) {
       if (kDebugMode) {
-        print("❌ Error initializing Mobile Ads: $e");
+        debugPrint("Error initializing Mobile Ads: $e");
       }
     }
   }

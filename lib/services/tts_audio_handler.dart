@@ -2,16 +2,18 @@ import 'package:audio_service/audio_service.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
 class TtsAudioHandler extends BaseAudioHandler {
-  final FlutterTts _tts = FlutterTts();
+  FlutterTts? _tts;
+  bool _ttsInitialized = false;
   String _currentText = '';
 
-  TtsAudioHandler() {
-    _initTts();
-  }
+  TtsAudioHandler();
 
-  Future<void> _initTts() async {
-    await _tts.setSharedInstance(true);
-    await _tts.setIosAudioCategory(
+  Future<FlutterTts> _ensureTts() async {
+    if (_ttsInitialized && _tts != null) return _tts!;
+    final tts = _tts ??= FlutterTts();
+    _ttsInitialized = true;
+    await tts.setSharedInstance(true);
+    await tts.setIosAudioCategory(
       IosTextToSpeechAudioCategory.playback,
       [
         IosTextToSpeechAudioCategoryOptions.allowBluetooth,
@@ -20,10 +22,10 @@ class TtsAudioHandler extends BaseAudioHandler {
       ],
     );
 
-    await _tts.setSpeechRate(0.40);
-    await _tts.setPitch(0.95);
+    await tts.setSpeechRate(0.40);
+    await tts.setPitch(0.95);
 
-    _tts.setStartHandler(() {
+    tts.setStartHandler(() {
       playbackState.add(playbackState.value.copyWith(
         playing: true,
         controls: [MediaControl.pause, MediaControl.stop],
@@ -33,7 +35,7 @@ class TtsAudioHandler extends BaseAudioHandler {
       ));
     });
 
-    _tts.setCompletionHandler(() {
+    tts.setCompletionHandler(() {
       playbackState.add(playbackState.value.copyWith(
         playing: false,
         controls: [MediaControl.play, MediaControl.stop],
@@ -43,7 +45,7 @@ class TtsAudioHandler extends BaseAudioHandler {
       ));
     });
 
-    _tts.setPauseHandler(() {
+    tts.setPauseHandler(() {
       playbackState.add(playbackState.value.copyWith(
         playing: false,
         controls: [MediaControl.play, MediaControl.stop],
@@ -53,7 +55,7 @@ class TtsAudioHandler extends BaseAudioHandler {
       ));
     });
 
-    _tts.setCancelHandler(() {
+    tts.setCancelHandler(() {
       playbackState.add(playbackState.value.copyWith(
         playing: false,
         controls: [MediaControl.play, MediaControl.stop],
@@ -62,13 +64,15 @@ class TtsAudioHandler extends BaseAudioHandler {
         processingState: AudioProcessingState.idle,
       ));
     });
+    return tts;
   }
 
   @override
   Future<void> customAction(String name, [Map<String, dynamic>? extras]) async {
     if (name == 'speak') {
       _currentText = extras?['text'] ?? '';
-      await _tts.speak(_currentText);
+      final tts = await _ensureTts();
+      await tts.speak(_currentText);
     } else if (name == 'setMediaItem') {
       mediaItem.add(MediaItem(
         id: extras?['id'] ?? '1',
@@ -81,18 +85,19 @@ class TtsAudioHandler extends BaseAudioHandler {
   @override
   Future<void> play() async {
     if (_currentText.isNotEmpty) {
-      await _tts.speak(_currentText);
+      final tts = await _ensureTts();
+      await tts.speak(_currentText);
     }
   }
 
   @override
   Future<void> pause() async {
-    await _tts.pause();
+    await _tts?.pause();
   }
 
   @override
   Future<void> stop() async {
-    await _tts.stop();
+    await _tts?.stop();
   }
 
   @override

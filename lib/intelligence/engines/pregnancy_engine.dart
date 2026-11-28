@@ -19,11 +19,13 @@ class PregnancyEngine {
 
     final start = snapshot.pregnancyStartDate!;
     final today = DateTime.now();
-    final weeksPassed = today.difference(start).inDays ~/ 7;
-    final currentWeek = weeksPassed + 1; // 1-indexed
-    final daysUntilDue = 280 - today.difference(start).inDays;
+    final startUtc = DateTime.utc(start.year, start.month, start.day);
+    final todayUtc = DateTime.utc(today.year, today.month, today.day);
+    final elapsedDays = todayUtc.difference(startUtc).inDays;
+    final currentWeek = elapsedDays < 0 ? 1 : ((elapsedDays ~/ 7) + 1).clamp(1, 42);
+    final daysUntilDue = 280 - elapsedDays;
 
-    final trimester = currentWeek <= 12
+    final trimester = currentWeek <= 13
         ? 1
         : (currentWeek <= 27 ? 2 : 3);
 

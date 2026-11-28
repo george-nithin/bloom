@@ -108,33 +108,56 @@ class DailyLog {
         'illnessStatus': illnessStatus,
       };
 
+  /// Serializes to snake_case columns matching the Supabase `daily_logs` table.
+  Map<String, dynamic> toSupabaseJson(String userId) => {
+        'user_id': userId,
+        'date': date,
+        'cycle_id': cycleId,
+        'is_period_day': isPeriodDay,
+        'period_day_number': periodDayNumber,
+        'flow': flow,
+        'clots': clots,
+        'pain_level': painLevel,
+        'symptoms': symptoms,
+        'medicines': medicines,
+        'weight': weight,
+        'temperature': temperature,
+        'mood': mood,
+        'water_intake': waterIntake,
+        'sleep': sleep,
+        'activity': activity,
+        'notes': notes.map((n) => n.toJson()).toList(),
+        'created_at': createdAt,
+        'updated_at': updatedAt,
+      };
+
   factory DailyLog.fromJson(Map<String, dynamic> json) => DailyLog(
         date: json['date'] ?? '',
-        cycleId: json['cycleId'],
-        isPeriodDay: json['isPeriodDay'] ?? false,
-        periodDayNumber: json['periodDayNumber'],
+        cycleId: json['cycleId'] ?? json['cycle_id'],
+        isPeriodDay: json['isPeriodDay'] ?? json['is_period_day'] ?? false,
+        periodDayNumber: json['periodDayNumber'] ?? json['period_day_number'],
         flow: json['flow'],
         clots: json['clots'],
-        painLevel: json['painLevel'],
+        painLevel: json['painLevel'] ?? json['pain_level'],
         symptoms: List<String>.from(json['symptoms'] ?? []),
         medicines: List<String>.from(json['medicines'] ?? []),
-        weight: json['weight']?.toDouble(),
-        temperature: json['temperature']?.toDouble(),
+        weight: (json['weight'] as num?)?.toDouble(),
+        temperature: (json['temperature'] as num?)?.toDouble(),
         mood: json['mood'],
-        waterIntake: json['waterIntake'],
-        sleep: json['sleep']?.toDouble(),
+        waterIntake: json['waterIntake'] ?? json['water_intake'],
+        sleep: (json['sleep'] as num?)?.toDouble(),
         activity: json['activity'],
         notes: (json['notes'] as List<dynamic>?)
-                ?.map((n) => NoteEntry.fromJson(n))
+                ?.map((n) => NoteEntry.fromJson(Map<String, dynamic>.from(n as Map)))
                 .toList() ??
             [],
-        createdAt: json['createdAt'] ?? DateTime.now().toIso8601String(),
-        updatedAt: json['updatedAt'] ?? DateTime.now().toIso8601String(),
-        cervicalMucus: json['cervicalMucus'],
+        createdAt: json['createdAt'] ?? json['created_at'] ?? DateTime.now().toIso8601String(),
+        updatedAt: json['updatedAt'] ?? json['updated_at'] ?? DateTime.now().toIso8601String(),
+        cervicalMucus: json['cervicalMucus'] ?? json['cervical_mucus'],
         libido: json['libido'],
-        lhTestResult: json['lhTestResult'],
-        travelStatus: json['travelStatus'],
-        illnessStatus: json['illnessStatus'],
+        lhTestResult: json['lhTestResult'] ?? json['lh_test_result'],
+        travelStatus: json['travelStatus'] ?? json['travel_status'],
+        illnessStatus: json['illnessStatus'] ?? json['illness_status'],
       );
 
   DailyLog copyWith({

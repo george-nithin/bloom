@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -22,13 +23,31 @@ class PushNotificationService {
   FirebaseMessaging? _fcm;
   final FlutterLocalNotificationsPlugin _localNotifications =
       FlutterLocalNotificationsPlugin();
+  Timer? _reminderDebounce;
+  String? _lastReminderFingerprint;
+  StreamSubscription<RemoteMessage>? _onMessageOpenedSub;
+  StreamSubscription<RemoteMessage>? _onMessageSub;
 
   PushNotificationService(this.navigatorKey, this.appState) {
     appState.addListener(_onAppStateChanged);
   }
 
   void _onAppStateChanged() {
-    generateLocalReminders();
+    if (!appState.initialized) return;
+    final fp = '${appState.cycles.length}|${appState.cyLen}|${appState.pLen}|${appState.isPregnant}|${appState.reminders.length}';
+    if (fp == _lastReminderFingerprint) return;
+    _lastReminderFingerprint = fp;
+    _reminderDebounce?.cancel();
+    _reminderDebounce = Timer(const Duration(seconds: 2), () {
+      generateLocalReminders();
+    });
+  }
+
+  void dispose() {
+    _reminderDebounce?.cancel();
+    _onMessageOpenedSub?.cancel();
+    _onMessageSub?.cancel();
+    appState.removeListener(_onAppStateChanged);
   }
 
   Future<void> initialize() async {
@@ -60,12 +79,11 @@ class PushNotificationService {
     }
 
     // 5. Handle message when app is in background and user taps it
-    FirebaseMessaging.onMessageOpenedApp.listen(_handleMessage);
+    _onMessageOpenedSub = FirebaseMessaging.onMessageOpenedApp.listen(_handleMessage);
 
     // 6. Handle foreground messages
-    FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-      print('Got a message whilst in the foreground!');
-      print('Message data: ${message.data}');
+    _onMessageSub = FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+      debugPrint('Got a message whilst in the foreground!');
       if (message.notification != null) {
         _showForegroundNotification(message);
       }

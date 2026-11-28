@@ -2,8 +2,9 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/foundation.dart';
 import '../models/appointment.dart';
+import '../../../state/safe_change_notifier.dart';
 
-class AppointmentService extends ChangeNotifier {
+class AppointmentService extends ChangeNotifier with SafeChangeNotifier {
   static const String _prefsKey = 'doctor_appointments';
   List<DoctorAppointment> _appointments = [];
 
@@ -34,13 +35,27 @@ class AppointmentService extends ChangeNotifier {
   }
 
   Future<void> _loadAppointments() async {
-    final prefs = await SharedPreferences.getInstance();
-    final String? data = prefs.getString(_prefsKey);
-    if (data != null) {
-      final List<dynamic> decodedList = json.decode(data);
-      _appointments = decodedList.map((item) => DoctorAppointment.fromMap(item)).toList();
-      notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final String? data = prefs.getString(_prefsKey);
+      if (data != null && data.isNotEmpty) {
+        final List<dynamic> decodedList = json.decode(data);
+        _appointments = decodedList
+            .map((item) => DoctorAppointment.fromMap(Map<String, dynamic>.from(item as Map)))
+            .toList();
+        notifyListeners();
+      }
+    } catch (e) {
+      debugPrint('AppointmentService._loadAppointments error: $e');
+      _appointments = [];
     }
+  }
+
+  Future<void> clear() async {
+    _appointments.clear();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_prefsKey);
+    notifyListeners();
   }
 
   Future<void> saveAppointment(DoctorAppointment appointment) async {

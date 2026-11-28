@@ -5,10 +5,11 @@ import '../models/pregnancy_models.dart';
 import '../models/pregnancy_week_detail.dart';
 import '../models/baby_models.dart';
 import '../models/pregnancy_outcome.dart';
+import 'safe_change_notifier.dart';
 
 /// Manages pregnancy tracking, baby features, and postpartum state.
 /// Extracted from [BloomState] to enable selective rebuilds.
-class PregnancyState extends ChangeNotifier {
+class PregnancyState extends ChangeNotifier with SafeChangeNotifier {
   
 
   bool _isPregnant = false;
@@ -39,7 +40,16 @@ class PregnancyState extends ChangeNotifier {
 
   int get currentPregnancyWeek {
     if (!_isPregnant || _pregnancyStartDate == null) return 0;
-    return (DateTime.now().difference(_pregnancyStartDate!).inDays / 7).floor();
+    final now = DateTime.now();
+    final startUtc = DateTime.utc(
+      _pregnancyStartDate!.year,
+      _pregnancyStartDate!.month,
+      _pregnancyStartDate!.day,
+    );
+    final nowUtc = DateTime.utc(now.year, now.month, now.day);
+    final days = nowUtc.difference(startUtc).inDays;
+    if (days < 0) return 1;
+    return (days ~/ 7) + 1;
   }
 
   PregnancyWeekDetail? weekDetail(int week) => _weekDetailCache[week];
@@ -145,18 +155,26 @@ class PregnancyState extends ChangeNotifier {
     bool? isPostpartum,
     DateTime? postpartumStartDate,
     List<PregnancySymptom>? symptoms,
+    List<PregnancySymptom>? pregnancySymptoms,
     List<FeedingLog>? feedingLogs,
     List<DiaperLog>? diaperLogs,
     List<BabySleepLog>? babySleepLogs,
+    List<PregnancyOutcome>? pregnancyOutcomes,
   }) {
     if (isPregnant != null) _isPregnant = isPregnant;
-    if (pregnancyStartDate != null) _pregnancyStartDate = pregnancyStartDate;
+    if (pregnancyStartDate != null || isPregnant == false) {
+      _pregnancyStartDate = pregnancyStartDate;
+    }
     if (isPostpartum != null) _isPostpartum = isPostpartum;
-    if (postpartumStartDate != null) _postpartumStartDate = postpartumStartDate;
-    if (symptoms != null) _pregnancySymptoms = symptoms;
-    if (feedingLogs != null) _feedingLogs = feedingLogs;
-    if (diaperLogs != null) _diaperLogs = diaperLogs;
-    if (babySleepLogs != null) _babySleepLogs = babySleepLogs;
+    if (postpartumStartDate != null || isPostpartum == false) {
+      _postpartumStartDate = postpartumStartDate;
+    }
+    final resolvedSymptoms = pregnancySymptoms ?? symptoms;
+    if (resolvedSymptoms != null) _pregnancySymptoms = List.from(resolvedSymptoms);
+    if (feedingLogs != null) _feedingLogs = List.from(feedingLogs);
+    if (diaperLogs != null) _diaperLogs = List.from(diaperLogs);
+    if (babySleepLogs != null) _babySleepLogs = List.from(babySleepLogs);
+    if (pregnancyOutcomes != null) _pregnancyOutcomes = List.from(pregnancyOutcomes);
     notifyListeners();
   }
 

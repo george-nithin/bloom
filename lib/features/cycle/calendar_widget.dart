@@ -55,18 +55,20 @@ class _CalendarWidgetState extends State<CalendarWidget> {
 
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<CycleState>();
-      final bloomState = context.watch<BloomState>(); // Watch for log changes
-    int daysInMonth = DateUtils.getDaysInMonth(
+    final bloomState = context.watch<BloomState>();
+    final pregnancyStartDate = bloomState.pregnancyStartDate;
+    final dailyLogsMap = bloomState.dailyLogs;
+    final now = DateTime.now();
+    final int daysInMonth = DateUtils.getDaysInMonth(
       _currentMonth.year,
       _currentMonth.month,
     );
-    DateTime firstDay = DateTime(_currentMonth.year, _currentMonth.month, 1);
-    int firstOffset = firstDay.weekday % 7;
+    final DateTime firstDay = DateTime(_currentMonth.year, _currentMonth.month, 1);
+    final int firstOffset = firstDay.weekday % 7;
 
     final isCurrentMonthNow =
-        _currentMonth.year == DateTime.now().year &&
-        _currentMonth.month == DateTime.now().month;
+        _currentMonth.year == now.year &&
+        _currentMonth.month == now.month;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -214,22 +216,28 @@ class _CalendarWidgetState extends State<CalendarWidget> {
           ),
           const SizedBox(height: 8),
 
-          // Month grid
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: daysInMonth + firstOffset,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 7,
-              mainAxisSpacing: 4,
-              crossAxisSpacing: 2,
-              childAspectRatio: 0.78,
+          // Month grid isolated in RepaintBoundary for smooth scrolling
+          RepaintBoundary(
+            child: GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: daysInMonth + firstOffset,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 7,
+                mainAxisSpacing: 4,
+                crossAxisSpacing: 2,
+                childAspectRatio: 0.78,
+              ),
+              itemBuilder: (context, index) {
+                if (index < firstOffset) return const SizedBox.shrink();
+                final day = index - firstOffset + 1;
+                return _buildDayCell(
+                  day,
+                  pregnancyStartDate: pregnancyStartDate,
+                  dailyLogsMap: dailyLogsMap,
+                );
+              },
             ),
-            itemBuilder: (context, index) {
-              if (index < firstOffset) return const SizedBox.shrink();
-              final day = index - firstOffset + 1;
-              return _buildDayCell(day);
-            },
           ),
 
           const SizedBox(height: 14),
@@ -243,12 +251,16 @@ class _CalendarWidgetState extends State<CalendarWidget> {
     );
   }
 
-  Widget _buildDayCell(int day) {
+  Widget _buildDayCell(
+    int day, {
+    required DateTime? pregnancyStartDate,
+    required Map<String, dynamic> dailyLogsMap,
+  }) {
     final date = DateTime(_currentMonth.year, _currentMonth.month, day);
     final dateStr =
         "${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}";
 
-    // Retrieve state from our new CycleEngine lookup
+    // Retrieve state from our CycleEngine lookup
     final CalendarDayState dayState = widget.repository.getDayState(date);
 
     Color bgColor = Colors.transparent;
@@ -257,6 +269,18 @@ class _CalendarWidgetState extends State<CalendarWidget> {
     BoxBorder? border;
     List<BoxShadow>? shadows;
     String statusIcon = '';
+
+    bool isPregnancyWeekStart = false;
+    if (widget.isPregnancyMode && pregnancyStartDate != null) {
+      final dUtc = DateTime.utc(date.year, date.month, date.day);
+      final pUtc = DateTime.utc(
+        pregnancyStartDate.year,
+        pregnancyStartDate.month,
+        pregnancyStartDate.day,
+      );
+      final elapsed = dUtc.difference(pUtc).inDays;
+      isPregnancyWeekStart = elapsed >= 0 && elapsed % 7 == 0;
+    }
 
     if (!widget.isPregnancyMode) {
       if (dayState.isOvulation) {
@@ -274,8 +298,6 @@ class _CalendarWidgetState extends State<CalendarWidget> {
         textColor = CycleColors.primary;
         border = Border.all(color: CycleColors.borderPink, width: 1);
       } else if (dayState.isLoggedPeriod) {
-        // We'd ideally need isIrregular from the engine to show the warning icon,
-        // but for now we default to the regular styling.
         bgGradient = CycleColors.painGradient;
         textColor = Colors.white;
         shadows = [
@@ -296,16 +318,11 @@ class _CalendarWidgetState extends State<CalendarWidget> {
         bgColor = CycleColors.lightOrange;
         textColor = CycleColors.darkOrange;
       }
-    } else {
-      if (dayState.isPregnancy) {
-        final isWeekStart =
-            context.read<BloomState>().pregnancyStartDate != null &&
-            date.difference(context.read<BloomState>().pregnancyStartDate!).inDays % 7 == 0;
-        bgColor = isWeekStart
-            ? CycleColors.lightPurple
-            : CycleColors.bgPurple;
-        if (isWeekStart) textColor = Colors.white;
-      }
+    } else if (dayState.isPregnancy) {
+      bgColor = isPregnancyWeekStart
+          ? CycleColors.lightPurple
+          : CycleColors.bgPurple;
+      if (isPregnancyWeekStart) textColor = Colors.white;
     }
 
     if (dayState.isToday) {
@@ -317,31 +334,29 @@ class _CalendarWidgetState extends State<CalendarWidget> {
     }
 
     if (!widget.isPregnancyMode) {
-      if (dayState.isOvulation)
+      if (dayState.isOvulation) {
         statusIcon = '🥚';
-      else if (dayState.isFertile)
+      } else if (dayState.isFertile) {
         statusIcon = '💗';
-      else if (dayState.isLoggedPeriod)
+      } else if (dayState.isLoggedPeriod) {
         statusIcon = '🩸';
-      else if (dayState.isPMS)
+      } else if (dayState.isPMS) {
         statusIcon = '⚡';
-      else if (dayState.isPredictedPeriod)
+      } else if (dayState.isPredictedPeriod) {
         statusIcon = '🩸';
-    } else if (dayState.isPregnancy) {
-      if (context.read<BloomState>().pregnancyStartDate != null &&
-          date.difference(context.read<BloomState>().pregnancyStartDate!).inDays % 7 == 0)
-        statusIcon = '👶';
-      else if (date.day % 14 == 0)
-        statusIcon = '🩺';
+      }
+    } else if (dayState.isPregnancy && isPregnancyWeekStart) {
+      statusIcon = '👶';
     }
 
-    final dailyLog = context.read<BloomState>().getDailyLog(dateStr);
-    final hasLog =
-        dailyLog.medicines.isNotEmpty ||
+    // O(1) map lookup instead of O(C) getDailyLog scan per day cell
+    final dailyLog = dailyLogsMap[dateStr];
+    final hasLog = dailyLog != null &&
+        (dailyLog.medicines.isNotEmpty ||
         (dailyLog.waterIntake != null && dailyLog.waterIntake! > 0) ||
         dailyLog.mood != null ||
         dailyLog.symptoms.isNotEmpty ||
-        dailyLog.notes.isNotEmpty;
+        dailyLog.notes.isNotEmpty);
 
     return GestureDetector(
       onTap: () {

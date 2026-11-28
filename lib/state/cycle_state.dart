@@ -3,9 +3,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/cycle.dart';
 import '../models/daily_log.dart';
 import '../models/mood_log.dart';
+import 'safe_change_notifier.dart';
 
 /// Manages menstrual cycle, daily logs, and mood tracking state.
-class CycleState extends ChangeNotifier {
+class CycleState extends ChangeNotifier with SafeChangeNotifier {
   List<Cycle> _cycles = [];
   Map<String, DailyLog> _dailyLogs = {};
   List<MoodLog> _moodLogs = [];
@@ -22,12 +23,18 @@ class CycleState extends ChangeNotifier {
       final sortedCycles = List<Cycle>.from(_cycles)
         ..sort((a, b) => a.startDate.compareTo(b.startDate));
       int totalDays = 0;
+      int validPairs = 0;
       for (int i = 0; i < sortedCycles.length - 1; i++) {
-        final d1 = DateTime.parse(sortedCycles[i].startDate);
-        final d2 = DateTime.parse(sortedCycles[i+1].startDate);
-        totalDays += d2.difference(d1).inDays.abs();
+        final d1 = DateTime.tryParse(sortedCycles[i].startDate);
+        final d2 = DateTime.tryParse(sortedCycles[i + 1].startDate);
+        if (d1 != null && d2 != null) {
+          final u1 = DateTime.utc(d1.year, d1.month, d1.day);
+          final u2 = DateTime.utc(d2.year, d2.month, d2.day);
+          totalDays += u2.difference(u1).inDays.abs();
+          validPairs++;
+        }
       }
-      return totalDays ~/ (sortedCycles.length - 1);
+      if (validPairs > 0) return totalDays ~/ validPairs;
     }
     return _cyLen;
   }
@@ -38,10 +45,14 @@ class CycleState extends ChangeNotifier {
       int count = 0;
       for (var c in _cycles) {
         if (c.endDate != null) {
-          final d1 = DateTime.parse(c.startDate);
-          final d2 = DateTime.parse(c.endDate!);
-          totalDays += d2.difference(d1).inDays.abs() + 1;
-          count++;
+          final d1 = DateTime.tryParse(c.startDate);
+          final d2 = DateTime.tryParse(c.endDate!);
+          if (d1 != null && d2 != null) {
+            final u1 = DateTime.utc(d1.year, d1.month, d1.day);
+            final u2 = DateTime.utc(d2.year, d2.month, d2.day);
+            totalDays += u2.difference(u1).inDays.abs() + 1;
+            count++;
+          }
         }
       }
       if (count > 0) return totalDays ~/ count;
@@ -72,7 +83,7 @@ class CycleState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> addOrUpdateDailyLog(dynamic log, [String? userId]) async {
+  Future<void> addOrUpdateDailyLog(DailyLog log, [String? userId]) async {
     _dailyLogs[log.date] = log;
     notifyListeners();
     try {
@@ -80,21 +91,28 @@ class CycleState extends ChangeNotifier {
           ? userId
           : Supabase.instance.client.auth.currentUser?.id;
       if (actualUserId != null && actualUserId.isNotEmpty) {
-        final data = log.toJson();
-        data['user_id'] = actualUserId;
-        await Supabase.instance.client.from('daily_logs').upsert(data);
+        await Supabase.instance.client
+            .from('daily_logs')
+            .upsert(log.toSupabaseJson(actualUserId), onConflict: 'user_id, date');
       }
     } catch (e) {
       debugPrint('Error saving daily log: $e');
     }
   }
 
-  void setDailyLogLocal(String date, DailyLog log) {
+  void setDailyLogLocal(String date, DailyLog log, {bool notify = true}) {
     _dailyLogs[date] = log;
+    if (notify) notifyListeners();
+  }
+
+  /// Updates multiple daily log entries atomically with a single notification.
+  void setDailyLogsBatch(Map<String, DailyLog> updates) {
+    if (updates.isEmpty) return;
+    _dailyLogs.addAll(updates);
     notifyListeners();
   }
 
-  void addOrUpdateCycle(Cycle cycle) {
+  void addOrUpdateCycle(Cycle cycle, {bool notify = true}) {
     final idx = _cycles.indexWhere((c) => c.id == cycle.id);
     if (idx != -1) {
       _cycles[idx] = cycle;
@@ -102,12 +120,12 @@ class CycleState extends ChangeNotifier {
       _cycles.add(cycle);
     }
     _cycles.sort((a, b) => b.startDate.compareTo(a.startDate));
-    notifyListeners();
+    if (notify) notifyListeners();
   }
 
-  void removeCycle(String cycleId) {
+  void removeCycle(String cycleId, {bool notify = true}) {
     _cycles.removeWhere((c) => c.id == cycleId);
-    notifyListeners();
+    if (notify) notifyListeners();
   }
 
   void clearCycles() {

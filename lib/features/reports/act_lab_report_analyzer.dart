@@ -30,7 +30,9 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen>
   late TabController _tabController;
   bool _isProcessing = false;
   String _processingMessage = "Scanning medical PDF document...";
-  String _geminiApiKey = "AQ.Ab8RN6LsAGz2v7rIPujMyUzzw5UKvEUDWKaJsX-Dmo8l6pDUQQ";
+  /// Injected at build time via `--dart-define=GEMINI_API_KEY=...` (or proxy via
+  /// Supabase Edge Function in production). Never hardcode secret keys in source.
+  String _geminiApiKey = const String.fromEnvironment('GEMINI_API_KEY');
 
   LabReport? _currentReport;
   String _selectedSeverityFilter = "All";
@@ -92,11 +94,11 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen>
             await Supabase.instance.client.storage
                 .from('lab-report-pdf')
                 .upload(storagePath, File(file.path!));
-            final publicUrl = Supabase.instance.client.storage
+            final signedUrl = await Supabase.instance.client.storage
                 .from('lab-report-pdf')
-                .getPublicUrl(storagePath);
+                .createSignedUrl(storagePath, 3600);
             
-            // update report with file URL
+            // update report with short-lived signed URL for private bucket
             report = LabReport(
               id: report.id,
               fileName: report.fileName,
@@ -111,7 +113,7 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen>
               lifestyleRecommendations: report.lifestyleRecommendations,
               questionsForDoctor: report.questionsForDoctor,
               rawExtractedText: report.rawExtractedText,
-              fileUrl: publicUrl,
+              fileUrl: signedUrl,
               createdAt: report.createdAt,
             );
           } catch (e) {

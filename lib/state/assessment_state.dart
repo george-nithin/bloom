@@ -3,10 +3,11 @@ import 'bloom_state.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'dart:convert';
 import '../features/assessments/models/assessment_result.dart';
+import 'safe_change_notifier.dart';
 
 /// Manages assessment related state.
 /// Extracted from BloomState to enable selective rebuilds.
-class AssessmentState extends ChangeNotifier {
+class AssessmentState extends ChangeNotifier with SafeChangeNotifier {
   BloomState? _bloomState;
 
   Map<String, List<AssessmentResult>> _assessmentHistory = {};
@@ -26,12 +27,14 @@ class AssessmentState extends ChangeNotifier {
     if (!_assessmentHistory.containsKey(result.assessmentId)) {
       _assessmentHistory[result.assessmentId] = [];
     }
+    _assessmentHistory[result.assessmentId]!.removeWhere((r) => r.id == result.id);
     _assessmentHistory[result.assessmentId]!.insert(0, result);
+    _bloomState?.persistLocalState();
     notifyListeners();
 
-    final user = Supabase.instance.client.auth.currentUser;
-    if (user != null) {
-      try {
+    try {
+      final user = Supabase.instance.client.auth.currentUser;
+      if (user != null) {
         await Supabase.instance.client.from('assessment_results').upsert({
           'id': result.id,
           'user_id': user.id,
@@ -46,9 +49,9 @@ class AssessmentState extends ChangeNotifier {
           'answers': result.answers.map((a) => a.toJson()).toList(),
           'timestamp': result.completedAt.toIso8601String(),
         });
-      } catch (e) {
-        debugPrint("AssessmentResult Supabase Sync Error: $e");
       }
+    } catch (e) {
+      debugPrint("AssessmentResult Supabase Sync Error: $e");
     }
   }
 }

@@ -3,8 +3,9 @@ import 'package:uuid/uuid.dart';
 import '../models/hydration_models.dart';
 import 'hydration_repository.dart';
 import 'hydration_engine.dart';
+import '../../../state/safe_change_notifier.dart';
 
-class HydrationState extends ChangeNotifier {
+class HydrationState extends ChangeNotifier with SafeChangeNotifier {
   final HydrationRepository _repository;
   
   late HydrationSettings _settings;

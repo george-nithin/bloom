@@ -4,9 +4,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'bloom_state.dart';
 import '../models/partner_model.dart';
 import '../models/partner_quiz_model.dart';
+import 'safe_change_notifier.dart';
 
 /// Manages partner related state and bidirectional real-time synchronization.
-class PartnerState extends ChangeNotifier {
+class PartnerState extends ChangeNotifier with SafeChangeNotifier {
   BloomState? _bloomState;
 
   PartnerConnection _partner = const PartnerConnection();
@@ -141,10 +142,7 @@ class PartnerState extends ChangeNotifier {
                   _latestNudge = PartnerNudgeEvent.fromJson(Map<String, dynamic>.from(payload));
                   if (_partner.partnerData != null) {
                     _partner = _partner.copyWith(
-                      partnerData: PartnerData(
-                        name: _partner.partnerData!.name,
-                        cyclePhase: _partner.partnerData!.cyclePhase,
-                        cycleDay: _partner.partnerData!.cycleDay,
+                      partnerData: _partner.partnerData!.copyWith(
                         missYouCount: _partner.partnerData!.missYouCount + 1,
                       ),
                     );
@@ -885,6 +883,28 @@ class PartnerState extends ChangeNotifier {
     } catch (e) {
       debugPrint('Error syncing partner connection: $e');
     }
+  }
+
+  /// Resets all partner state and tears down active Realtime channels & timers.
+  /// Must be called on sign-out to prevent cross-account data leaks.
+  void reset() {
+    _livenessTimer?.cancel();
+    _livenessTimer = null;
+    _pairingsChannel?.unsubscribe();
+    _pairingsChannel = null;
+    _chatBroadcastChannel?.unsubscribe();
+    _chatBroadcastChannel = null;
+    _partnerDataChannel?.unsubscribe();
+    _partnerDataChannel = null;
+    _subscribedCode = null;
+    _subscribedPartnerUserId = null;
+    _partner = const PartnerConnection();
+    _isPartnerUser = false;
+    _partnerNickname = 'Babe';
+    _partnerQuizAnswers.clear();
+    _sentPartnerGifts.clear();
+    _latestNudge = null;
+    notifyListeners();
   }
 
   @override

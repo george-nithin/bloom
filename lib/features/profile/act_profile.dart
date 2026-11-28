@@ -1148,7 +1148,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         const SizedBox(height: 4),
         Text(
-          "user@example.com", // Mock email for UI
+          state.currentUser?.email ?? "Guest Account",
           style: TextStyle(
             fontFamily: 'Outfit',
             fontSize: 14,

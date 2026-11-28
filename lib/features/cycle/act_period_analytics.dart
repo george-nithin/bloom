@@ -13,6 +13,7 @@ import '../../theme/bloom_theme.dart';
 import '../../intelligence/health_intelligence_service.dart';
 import 'act_period_history.dart';
 import 'dialogs/log_period_dialog.dart';
+import '../subscription/act_subscription_plans.dart';
 import '../../widgets/bloom_dial_chart.dart';
 import 'package:provider/provider.dart';
 
@@ -1431,7 +1432,14 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              onPressed: () {}, // Premium upgrade
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const SubscriptionPlansScreen(isUpgrade: true),
+                  ),
+                );
+              },
               icon: const Icon(Icons.diamond_outlined, color: Colors.white, size: 18),
               label: Text('Unlock PRO', style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
               style: ElevatedButton.styleFrom(

@@ -30,7 +30,10 @@ class _ArticleListScreenState extends State<ArticleListScreen> {
   void initState() {
     super.initState();
     if (widget.initialPhase != null) _selectedPhase = widget.initialPhase!;
-    context.read<BloomState>().fetchArticlesFromSupabase();
+    final bloom = context.read<BloomState>();
+    if (bloom.articles.isEmpty) {
+      bloom.fetchArticlesFromSupabase();
+    }
   }
 
   List<Article> get _filtered {

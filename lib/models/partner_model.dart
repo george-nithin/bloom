@@ -223,6 +223,53 @@ class PartnerData {
     appointments: (j['appointments'] as List<dynamic>? ?? []).map((a) => PartnerAppointment.fromJson(Map<String, dynamic>.from(a))).toList(),
     missYouCount: j['missYouCount'] ?? 0,
   );
+
+  PartnerData copyWith({
+    String? name,
+    String? email,
+    String? cyclePhase,
+    int? cycleDay,
+    String? nextPeriodDate,
+    double? pregnancyChance,
+    int? ovulationDaysLeft,
+    String? moment,
+    String? sexDrive,
+    List<String>? symptoms,
+    int? waterIntakeMl,
+    int? waterGoalMl,
+    List<String>? medications,
+    String? journalSnippet,
+    List<PartnerCraving>? cravings,
+    bool? isPregnant,
+    int? pregnancyWeek,
+    String? pregnancyDueDate,
+    String? babySizeComparison,
+    List<PartnerAppointment>? appointments,
+    int? missYouCount,
+  }) =>
+      PartnerData(
+        name: name ?? this.name,
+        email: email ?? this.email,
+        cyclePhase: cyclePhase ?? this.cyclePhase,
+        cycleDay: cycleDay ?? this.cycleDay,
+        nextPeriodDate: nextPeriodDate ?? this.nextPeriodDate,
+        pregnancyChance: pregnancyChance ?? this.pregnancyChance,
+        ovulationDaysLeft: ovulationDaysLeft ?? this.ovulationDaysLeft,
+        moment: moment ?? this.moment,
+        sexDrive: sexDrive ?? this.sexDrive,
+        symptoms: symptoms ?? this.symptoms,
+        waterIntakeMl: waterIntakeMl ?? this.waterIntakeMl,
+        waterGoalMl: waterGoalMl ?? this.waterGoalMl,
+        medications: medications ?? this.medications,
+        journalSnippet: journalSnippet ?? this.journalSnippet,
+        cravings: cravings ?? this.cravings,
+        isPregnant: isPregnant ?? this.isPregnant,
+        pregnancyWeek: pregnancyWeek ?? this.pregnancyWeek,
+        pregnancyDueDate: pregnancyDueDate ?? this.pregnancyDueDate,
+        babySizeComparison: babySizeComparison ?? this.babySizeComparison,
+        appointments: appointments ?? this.appointments,
+        missYouCount: missYouCount ?? this.missYouCount,
+      );
 }
 
 // ── Full connection state ─────────────────────────────────────────────────────

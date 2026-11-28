@@ -95,19 +95,26 @@ class CycleEngine {
 
     if (isPregnancyMode) return;
 
+    final safePeriodLen = averagePeriodLength.clamp(1, 15);
     for (final cycle in cycles) {
       if (cycle.startDate.isEmpty) continue;
       final start = DateTime.tryParse(cycle.startDate)?.dateOnly;
       if (start == null) continue;
 
-      final end = cycle.endDate != null && cycle.endDate!.isNotEmpty
-          ? DateTime.tryParse(cycle.endDate!)?.dateOnly
-          : start.add(Duration(days: averagePeriodLength - 1));
-      
+      DateTime end = (cycle.endDate != null && cycle.endDate!.isNotEmpty
+              ? DateTime.tryParse(cycle.endDate!)?.dateOnly
+              : null) ??
+          start.add(Duration(days: safePeriodLen - 1));
+      if (end.isBefore(start)) {
+        end = start;
+      } else if (end.difference(start).inDays > 30) {
+        end = start.add(const Duration(days: 30));
+      }
+
       final irregular = cycle.isIrregular ?? false;
 
       var current = start;
-      while (!current.isAfter(end!)) {
+      while (!current.isAfter(end)) {
         final key = _formatter.format(current);
         _statusCache[key] = CycleStatus.loggedPeriod;
         if (irregular) _isIrregularCache[key] = true;
@@ -129,8 +136,10 @@ class CycleEngine {
     final start = DateTime.tryParse(latestCycle.startDate)?.dateOnly;
     if (start == null) return;
 
-    final nextPeriodStart = smartNextPeriodStart ?? start.add(Duration(days: averageCycleLength));
-    final nextPeriodEnd = nextPeriodStart.add(Duration(days: averagePeriodLength - 1));
+    final safeCycleLen = averageCycleLength.clamp(15, 90);
+    final safePeriodLen = averagePeriodLength.clamp(1, 15);
+    final nextPeriodStart = smartNextPeriodStart ?? start.add(Duration(days: safeCycleLen));
+    final nextPeriodEnd = nextPeriodStart.add(Duration(days: safePeriodLen - 1));
 
     var current = nextPeriodStart;
     while (!current.isAfter(nextPeriodEnd)) {
@@ -139,7 +148,8 @@ class CycleEngine {
       current = current.add(const Duration(days: 1));
     }
 
-    final ovulationDay = smartOvulationDay ?? start.add(Duration(days: averageCycleLength - 14));
+    final ovOffset = (safeCycleLen - 14).clamp(safePeriodLen, safeCycleLen - 1);
+    final ovulationDay = smartOvulationDay ?? start.add(Duration(days: ovOffset));
     final fertileStart = ovulationDay.subtract(const Duration(days: 5));
     final fertileEnd = ovulationDay.add(const Duration(days: 1));
 
