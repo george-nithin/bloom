@@ -214,7 +214,7 @@ class _InsightViewScreenState extends State<InsightViewScreen> {
                                 ),
                                 child: Text(
                                   category,
-                                  style: GoogleFonts.inter(
+                                  style: GoogleFonts.roboto(
                                     fontWeight: FontWeight.w700,
                                     fontSize: 12,
                                     color: const Color(0xFF6B4CA2),
@@ -288,7 +288,7 @@ class _InsightViewScreenState extends State<InsightViewScreen> {
                             // Title
                             Text(
                               title,
-                              style: GoogleFonts.lora( 
+                              style: GoogleFonts.roboto( 
                                 fontSize: 26, 
                                 fontWeight: FontWeight.w700, 
                                 color: const Color(0xFF1E1B2E), 
@@ -300,7 +300,7 @@ class _InsightViewScreenState extends State<InsightViewScreen> {
                               const SizedBox(height: 12),
                               Text(
                                 subtitle,
-                                style: GoogleFonts.inter(
+                                style: GoogleFonts.roboto(
                                   fontSize: 16, 
                                   color: const Color(0xFF6B7280), 
                                   height: 1.5, 
@@ -332,7 +332,7 @@ class _InsightViewScreenState extends State<InsightViewScreen> {
                                   Expanded(
                                     child: Text(
                                       "Medically reviewed by Bloom Medical Board",
-                                      style: GoogleFonts.inter(
+                                      style: GoogleFonts.roboto(
                                         fontSize: 13, 
                                         fontWeight: FontWeight.w600, 
                                         color: const Color(0xFF0055B3),
@@ -380,14 +380,14 @@ class _InsightViewScreenState extends State<InsightViewScreen> {
                                     if (heading != null && heading.isNotEmpty) ...[
                                       Text(
                                         heading,
-                                        style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w700, color: const Color(0xFF1E1B2E)),
+                                        style: GoogleFonts.roboto(fontSize: 20, fontWeight: FontWeight.w700, color: const Color(0xFF1E1B2E)),
                                       ),
                                       const SizedBox(height: 12),
                                     ],
                                     if (description != null && description.isNotEmpty)
                                       Text(
                                         description,
-                                        style: GoogleFonts.inter(fontSize: 15.5, color: const Color(0xFF374151), height: 1.7),
+                                        style: GoogleFonts.roboto(fontSize: 15.5, color: const Color(0xFF374151), height: 1.7),
                                       ),
                                   ],
                                 ),
@@ -406,7 +406,7 @@ class _InsightViewScreenState extends State<InsightViewScreen> {
                                   TextButton.icon(
                                     onPressed: hasPrev ? _goToPrevious : null,
                                     icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                                    label: Text("Previous", style: GoogleFonts.inter(fontWeight: FontWeight.w600)),
+                                    label: Text("Previous", style: GoogleFonts.roboto(fontWeight: FontWeight.w600)),
                                     style: TextButton.styleFrom(
                                       foregroundColor: BloomColors.primary,
                                       disabledForegroundColor: Colors.grey,
@@ -418,7 +418,7 @@ class _InsightViewScreenState extends State<InsightViewScreen> {
                                   TextButton.icon(
                                     onPressed: hasNext ? _goToNext : null,
                                     icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                                    label: Text("Next", style: GoogleFonts.inter(fontWeight: FontWeight.w600)),
+                                    label: Text("Next", style: GoogleFonts.roboto(fontWeight: FontWeight.w600)),
                                     style: TextButton.styleFrom(
                                       foregroundColor: BloomColors.primary,
                                       disabledForegroundColor: Colors.grey,
@@ -448,7 +448,7 @@ class _InsightViewScreenState extends State<InsightViewScreen> {
                                       const SizedBox(width: 8),
                                       Text(
                                         "Medical Disclaimer", 
-                                        style: GoogleFonts.inter(
+                                        style: GoogleFonts.roboto(
                                           fontWeight: FontWeight.w700, 
                                           fontSize: 13, 
                                           color: const Color(0xFF6B7280),
@@ -459,7 +459,7 @@ class _InsightViewScreenState extends State<InsightViewScreen> {
                                   const SizedBox(height: 12),
                                   Text(
                                     "This content is for informational purposes only, compiled from available research and references on the internet. It is not a substitute for professional medical advice, diagnosis, or treatment. Always consult a healthcare provider before making medical decisions or taking any actions based on this information.",
-                                    style: GoogleFonts.inter(
+                                    style: GoogleFonts.roboto(
                                       fontSize: 12, 
                                       color: const Color(0xFF9CA3AF), 
                                       height: 1.6,
@@ -500,7 +500,7 @@ class _InsightViewScreenState extends State<InsightViewScreen> {
             const SizedBox(width: 6),
             Text(
               label,
-              style: GoogleFonts.inter(
+              style: GoogleFonts.roboto(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: isActive ? BloomColors.primary : const Color(0xFF9CA3AF),

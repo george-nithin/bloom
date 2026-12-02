@@ -14,6 +14,8 @@ import '../cycle/act_phase_intro.dart';
 import '../../services/analytics_service.dart';
 import '../postpartum/act_postpartum_hub.dart';
 import 'components/hero_header.dart';
+import 'components/bloom_impact_comparison_card.dart';
+import 'components/daily_stories_section.dart';
 import 'components/pregnancy_home_section.dart';
 import 'components/postpartum_hero_header.dart';
 import 'components/cycle_phases_row.dart';
@@ -51,8 +53,7 @@ String _fmtDate(DateTime d) => '${d.day} ${_monthAbbr[d.month - 1]}';
 class HomeTab extends StatefulWidget {
   final Function(int) onTabSelect;
 
-  const HomeTab({Key? key, required this.onTabSelect})
-    : super(key: key);
+  const HomeTab({Key? key, required this.onTabSelect}) : super(key: key);
 
   @override
   State<HomeTab> createState() => _HomeTabState();
@@ -98,7 +99,7 @@ class _HomeTabState extends State<HomeTab> {
 
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<BloomState>();
+    final state = context.watch<BloomState>();
     Cycle? activePeriod;
     final todayDateStr = DateTime.now().toIso8601String().split('T')[0];
     for (var p in state.cycles) {
@@ -111,9 +112,9 @@ class _HomeTabState extends State<HomeTab> {
     }
 
     final ci = FertilityUtils.predictForDate(
-        date: DateTime.now(),
-        state: state,
-      );
+      date: DateTime.now(),
+      state: state,
+    );
 
     final snapshot = HealthDataSnapshot.fromBloomState(state);
     final intelligenceService = HealthIntelligenceService.fromSnapshot(
@@ -132,7 +133,9 @@ class _HomeTabState extends State<HomeTab> {
       final daysSince = DateTime.now().difference(lastRealStart).inDays;
       final len = state.cyLen > 0 ? state.cyLen : 28;
       if (daysSince >= len) {
-        cycleStart = lastRealStart.add(Duration(days: (daysSince ~/ len) * len));
+        cycleStart = lastRealStart.add(
+          Duration(days: (daysSince ~/ len) * len),
+        );
       } else {
         cycleStart = lastRealStart;
       }
@@ -295,9 +298,8 @@ class _HomeTabState extends State<HomeTab> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => PostpartumHubScreen(
-                      onTabSelect: widget.onTabSelect,
-                    ),
+                    builder: (context) =>
+                        PostpartumHubScreen(onTabSelect: widget.onTabSelect),
                   ),
                 );
               },
@@ -344,22 +346,43 @@ class _HomeTabState extends State<HomeTab> {
               const SizedBox(height: 20),
             ],
 
-            // Cycle Phases section (only shown in cycle tracking mode)
+            // Cycle Phases question strip (only shown in cycle tracking mode)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text(
-                "Your Cycle Phases",
-                style: GoogleFonts.inter(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFF2D1B14),
-                  letterSpacing: -0.5,
-                ),
+              child: Row(
+                children: [
+                  Text(
+                    "Your Cycle Phases",
+                    style: GoogleFonts.roboto(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF2D1B14),
+                      letterSpacing: -0.4,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  ShaderMask(
+                    shaderCallback: (bounds) => const LinearGradient(
+                      colors: [
+                        BloomColors.primary,
+                        Color(0xFF8C5CF2),
+                        Color(0xFF4FA8E8),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ).createShader(bounds),
+                    child: const Icon(
+                      Icons.auto_awesome_rounded,
+                      size: 19,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 10),
 
-            // Horizontal Phase Cards
+            // Compact Horizontal Question Strip
             CyclePhasesRow(
               today: today,
               cycleStart: cycleStart,
@@ -375,60 +398,18 @@ class _HomeTabState extends State<HomeTab> {
               onNavigateWithIntro: _navigateWithIntro,
             ),
           ],
-          const SizedBox(height: 30),
+          const SizedBox(height: 20),
 
-          // Decorative Separator
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Container(
-                    height: 2,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          BloomColors.primary.withValues(alpha: 0.0),
-                          BloomColors.primary.withValues(alpha: 0.5),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Icon(
-                    Icons.favorite_rounded,
-                    size: 16,
-                    color: BloomColors.primary,
-                  ),
-                ),
-                Expanded(
-                  child: Container(
-                    height: 2,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          BloomColors.primary.withValues(alpha: 0.5),
-                          BloomColors.primary.withValues(alpha: 0.0),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
+          // Daily Stories strip (synced from Calendar)
+          const DailyStoriesSection(),
+          const SizedBox(height: 20),
 
           // Cycle Phases section
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Text(
               "Your Mind & Body",
-              style: GoogleFonts.inter(
+              style: GoogleFonts.roboto(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
                 color: const Color(0xFF2D1B14),
@@ -490,8 +471,7 @@ class _HomeTabState extends State<HomeTab> {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) =>
-                                    YogaHomeScreen(),
+                                builder: (context) => YogaHomeScreen(),
                               ),
                             );
                           },
@@ -513,7 +493,9 @@ class _HomeTabState extends State<HomeTab> {
           ),
 
           // ── Trying-to-Conceive guide cards (cycle mode only) ──────────
-          if (state.tryingToConceive && !state.isPregnant && !state.isPostpartum) ...[
+          if (state.tryingToConceive &&
+              !state.isPregnant &&
+              !state.isPostpartum) ...[
             const SizedBox(height: 20),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -526,11 +508,18 @@ class _HomeTabState extends State<HomeTab> {
             ),
           ],
 
+          const SizedBox(height: 22),
+
+          // Bloom Impact Comparison Card at the bottom of the homepage
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: BloomImpactComparisonCard(
+              isPregnant: state.isPregnant,
+              tryingToConceive: state.tryingToConceive,
+            ),
+          ),
+
           const SizedBox(height: 30),
-
-
-
-
         ],
       ),
     );

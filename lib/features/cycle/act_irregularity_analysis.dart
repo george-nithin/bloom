@@ -164,7 +164,7 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
       ),
       title: Text(
         'Cycle Analysis',
-        style: GoogleFonts.inter(fontSize: 17, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14)),
+        style: GoogleFonts.roboto(fontSize: 17, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14)),
       ),
       centerTitle: true,
     );
@@ -191,7 +191,7 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
           ),
         ),
         title: Text('Cycle Analysis',
-            style: GoogleFonts.inter(fontSize: 17, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
+            style: GoogleFonts.roboto(fontSize: 17, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
         centerTitle: true,
       ),
       body: Center(
@@ -206,11 +206,11 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
             ),
             const SizedBox(height: 24),
             Text('No cycle data yet',
-                style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
+                style: GoogleFonts.roboto(fontSize: 22, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
             const SizedBox(height: 8),
             Text('Start logging your periods to see\nyour cycle analysis here.',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFFA89B94), height: 1.5)),
+                style: GoogleFonts.roboto(fontSize: 14, color: const Color(0xFFA89B94), height: 1.5)),
           ],
         ),
       ),
@@ -238,11 +238,11 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
             children: [
               TextSpan(
                 text: '${_sortedCycles.length}',
-                style: GoogleFonts.inter(fontSize: 64, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14), height: 1),
+                style: GoogleFonts.roboto(fontSize: 64, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14), height: 1),
               ),
               TextSpan(
                 text: ' cycles tracked',
-                style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w500, color: const Color(0xFFA89B94)),
+                style: GoogleFonts.roboto(fontSize: 18, fontWeight: FontWeight.w500, color: const Color(0xFFA89B94)),
               ),
             ],
           ),
@@ -250,7 +250,7 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
         const SizedBox(height: 4),
         Text(
           _consistencyLabel,
-          style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600, color: _consistencyColor),
+          style: GoogleFonts.roboto(fontSize: 15, fontWeight: FontWeight.w600, color: _consistencyColor),
         ),
         const SizedBox(height: 20),
         // Quick stats row
@@ -280,9 +280,9 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
         ),
         child: Column(
           children: [
-            Text(value, style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.bold, color: color)),
+            Text(value, style: GoogleFonts.roboto(fontSize: 16, fontWeight: FontWeight.bold, color: color)),
             const SizedBox(height: 3),
-            Text(label, style: GoogleFonts.inter(fontSize: 9, color: const Color(0xFFA89B94), fontWeight: FontWeight.w500),
+            Text(label, style: GoogleFonts.roboto(fontSize: 9, color: const Color(0xFFA89B94), fontWeight: FontWeight.w500),
                 textAlign: TextAlign.center),
           ],
         ),
@@ -305,9 +305,9 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text('Consistency Score',
-                style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
+                style: GoogleFonts.roboto(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
             Text('${(percent * 100).round()}%',
-                style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.bold, color: color)),
+                style: GoogleFonts.roboto(fontSize: 16, fontWeight: FontWeight.bold, color: color)),
           ],
         ),
         const SizedBox(height: 10),
@@ -348,9 +348,9 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
     return Expanded(
       child: Column(
         children: [
-          Text(val, style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.bold, color: color)),
+          Text(val, style: GoogleFonts.roboto(fontSize: 20, fontWeight: FontWeight.bold, color: color)),
           const SizedBox(height: 2),
-          Text(label, style: GoogleFonts.inter(fontSize: 10, color: const Color(0xFFA89B94)), textAlign: TextAlign.center),
+          Text(label, style: GoogleFonts.roboto(fontSize: 10, color: const Color(0xFFA89B94)), textAlign: TextAlign.center),
         ],
       ),
     );
@@ -370,10 +370,10 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('Cycle Length History',
-            style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
+            style: GoogleFonts.roboto(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
         const SizedBox(height: 4),
         Text('Days between each period start',
-            style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFFA89B94))),
+            style: GoogleFonts.roboto(fontSize: 12, color: const Color(0xFFA89B94))),
         const SizedBox(height: 16),
         Container(
           padding: const EdgeInsets.fromLTRB(12, 20, 12, 12),
@@ -390,17 +390,17 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
                   _legendDot(const Color(0xFFB07FD4)),
                   const SizedBox(width: 5),
                   Text('On time (±3 days)',
-                      style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF8A7B76))),
+                      style: GoogleFonts.roboto(fontSize: 11, color: const Color(0xFF8A7B76))),
                   const SizedBox(width: 16),
                   _legendDot(const Color(0xFFE8A035)),
                   const SizedBox(width: 5),
                   Text('Irregular',
-                      style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF8A7B76))),
+                      style: GoogleFonts.roboto(fontSize: 11, color: const Color(0xFF8A7B76))),
                   const SizedBox(width: 16),
                   Container(width: 20, height: 1.5,
                       color: const Color(0xFFB07FD4).withValues(alpha: 0.5)),
                   const SizedBox(width: 5),
-                  Text('avg', style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFFB07FD4))),
+                  Text('avg', style: GoogleFonts.roboto(fontSize: 11, color: const Color(0xFFB07FD4))),
                 ],
               ),
               const SizedBox(height: 16),
@@ -420,7 +420,7 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
                           label: HorizontalLineLabel(
                             show: true,
                             alignment: Alignment.topRight,
-                            style: GoogleFonts.inter(fontSize: 9, color: const Color(0xFFB07FD4)),
+                            style: GoogleFonts.roboto(fontSize: 9, color: const Color(0xFFB07FD4)),
                             labelResolver: (_) => 'avg ${_avgCycleLen}d',
                           ),
                         ),
@@ -433,7 +433,7 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
                           final len = lengths[group.x];
                           return BarTooltipItem(
                             '${len}d',
-                            GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+                            GoogleFonts.roboto(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
                           );
                         },
                       ),
@@ -448,7 +448,7 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
                             return Padding(
                               padding: const EdgeInsets.only(top: 4),
                               child: Text('C${idx + 2}',
-                                  style: GoogleFonts.inter(fontSize: 9, color: const Color(0xFFA89B94))),
+                                  style: GoogleFonts.roboto(fontSize: 9, color: const Color(0xFFA89B94))),
                             );
                           },
                         ),
@@ -459,7 +459,7 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
                           reservedSize: 30,
                           getTitlesWidget: (v, _) => Text(
                             '${v.round()}',
-                            style: GoogleFonts.inter(fontSize: 9, color: const Color(0xFFA89B94)),
+                            style: GoogleFonts.roboto(fontSize: 9, color: const Color(0xFFA89B94)),
                           ),
                         ),
                       ),
@@ -524,10 +524,10 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('Deviation from Predicted',
-            style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
+            style: GoogleFonts.roboto(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
         const SizedBox(height: 4),
         Text('Days early (−) or late (+) vs prediction',
-            style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFFA89B94))),
+            style: GoogleFonts.roboto(fontSize: 12, color: const Color(0xFFA89B94))),
         const SizedBox(height: 16),
         Container(
           padding: const EdgeInsets.fromLTRB(12, 20, 16, 12),
@@ -555,7 +555,7 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
                               : '${d}d late';
                       return LineTooltipItem(
                         label,
-                        GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+                        GoogleFonts.roboto(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
                       );
                     }).toList(),
                   ),
@@ -570,7 +570,7 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
                       label: HorizontalLineLabel(
                         show: true,
                         alignment: Alignment.topRight,
-                        style: GoogleFonts.inter(fontSize: 9, color: const Color(0xFF6BAA5C)),
+                        style: GoogleFonts.roboto(fontSize: 9, color: const Color(0xFF6BAA5C)),
                         labelResolver: (_) => 'on time',
                       ),
                     ),
@@ -593,7 +593,7 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
                         return Padding(
                           padding: const EdgeInsets.only(top: 4),
                           child: Text('C${devs[idx].cycleNumber}',
-                              style: GoogleFonts.inter(fontSize: 9, color: const Color(0xFFA89B94))),
+                              style: GoogleFonts.roboto(fontSize: 9, color: const Color(0xFFA89B94))),
                         );
                       },
                     ),
@@ -604,7 +604,7 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
                       reservedSize: 32,
                       getTitlesWidget: (v, _) => Text(
                         '${v.round()}d',
-                        style: GoogleFonts.inter(fontSize: 9, color: const Color(0xFFA89B94)),
+                        style: GoogleFonts.roboto(fontSize: 9, color: const Color(0xFFA89B94)),
                       ),
                     ),
                   ),
@@ -661,10 +661,10 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('Predicted vs Actual',
-            style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
+            style: GoogleFonts.roboto(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
         const SizedBox(height: 4),
         Text('How accurately your cycle was predicted',
-            style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFFA89B94))),
+            style: GoogleFonts.roboto(fontSize: 12, color: const Color(0xFFA89B94))),
         const SizedBox(height: 14),
         Container(
           decoration: BoxDecoration(
@@ -683,10 +683,10 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
                 ),
                 child: Row(
                   children: [
-                    Expanded(child: Text('Cycle', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFFA89B94)))),
-                    Expanded(child: Text('Predicted', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFFA89B94)))),
-                    Expanded(child: Text('Actual', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFFA89B94)))),
-                    SizedBox(width: 64, child: Text('Diff', textAlign: TextAlign.center, style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFFA89B94)))),
+                    Expanded(child: Text('Cycle', style: GoogleFonts.roboto(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFFA89B94)))),
+                    Expanded(child: Text('Predicted', style: GoogleFonts.roboto(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFFA89B94)))),
+                    Expanded(child: Text('Actual', style: GoogleFonts.roboto(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFFA89B94)))),
+                    SizedBox(width: 64, child: Text('Diff', textAlign: TextAlign.center, style: GoogleFonts.roboto(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFFA89B94)))),
                   ],
                 ),
               ),
@@ -725,15 +725,15 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
             children: [
               Expanded(
                 child: Text('Cycle ${d.cycleNumber}',
-                    style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: const Color(0xFF2D1B14))),
+                    style: GoogleFonts.roboto(fontSize: 13, fontWeight: FontWeight.w600, color: const Color(0xFF2D1B14))),
               ),
               Expanded(
                 child: Text(DateFormat('MMM d').format(d.predictedDate),
-                    style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF6B5E59))),
+                    style: GoogleFonts.roboto(fontSize: 12, color: const Color(0xFF6B5E59))),
               ),
               Expanded(
                 child: Text(DateFormat('MMM d').format(d.actualDate),
-                    style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF6B5E59))),
+                    style: GoogleFonts.roboto(fontSize: 12, color: const Color(0xFF6B5E59))),
               ),
               SizedBox(
                 width: 64,
@@ -745,7 +745,7 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
                   ),
                   child: Text(diffLabel,
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.bold, color: diffColor)),
+                      style: GoogleFonts.roboto(fontSize: 10, fontWeight: FontWeight.bold, color: diffColor)),
                 ),
               ),
             ],
@@ -766,7 +766,7 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('Irregularity Summary',
-            style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
+            style: GoogleFonts.roboto(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
         const SizedBox(height: 14),
         Row(
           children: [
@@ -794,7 +794,7 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
               Expanded(
                 child: Text(
                   'For medical advice about irregular cycles, always consult a healthcare provider.',
-                  style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF8A7B76), height: 1.45),
+                  style: GoogleFonts.roboto(fontSize: 11, color: const Color(0xFF8A7B76), height: 1.45),
                 ),
               ),
             ],
@@ -821,10 +821,10 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
               child: Icon(icon, color: color, size: 18),
             ),
             const SizedBox(height: 10),
-            Text(value, style: GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.bold, color: color)),
+            Text(value, style: GoogleFonts.roboto(fontSize: 24, fontWeight: FontWeight.bold, color: color)),
             const SizedBox(height: 4),
             Text(label,
-                style: GoogleFonts.inter(fontSize: 10, color: const Color(0xFFA89B94), height: 1.3),
+                style: GoogleFonts.roboto(fontSize: 10, color: const Color(0xFFA89B94), height: 1.3),
                 textAlign: TextAlign.center),
           ],
         ),
@@ -853,9 +853,9 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('Insights & Awareness',
-                    style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
+                    style: GoogleFonts.roboto(fontSize: 18, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
                 Text('What your cycle is telling you',
-                    style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFFA89B94))),
+                    style: GoogleFonts.roboto(fontSize: 12, color: const Color(0xFFA89B94))),
               ],
             ),
           ],
@@ -877,13 +877,13 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
         const SizedBox(height: 10),
 
         // Common causes
-        Text('Common Causes', style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
+        Text('Common Causes', style: GoogleFonts.roboto(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
         const SizedBox(height: 10),
         _causesGrid(),
         const SizedBox(height: 20),
 
         // Myth vs Fact
-        Text('Myth vs Fact', style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
+        Text('Myth vs Fact', style: GoogleFonts.roboto(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
         const SizedBox(height: 10),
         _mythFactCard(
           myth: 'Irregular periods always mean something is seriously wrong.',
@@ -906,7 +906,7 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
         const SizedBox(height: 20),
 
         // Lifestyle tips
-        Text('Lifestyle Tips', style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
+        Text('Lifestyle Tips', style: GoogleFonts.roboto(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
         const SizedBox(height: 10),
         _lifestyleTips(),
       ],
@@ -956,10 +956,10 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title,
-                    style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.bold, color: color)),
+                    style: GoogleFonts.roboto(fontSize: 14, fontWeight: FontWeight.bold, color: color)),
                 const SizedBox(height: 4),
                 Text(body,
-                    style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF6B5E59), height: 1.5)),
+                    style: GoogleFonts.roboto(fontSize: 12, color: const Color(0xFF6B5E59), height: 1.5)),
               ],
             ),
           ),
@@ -991,14 +991,14 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
               const SizedBox(width: 10),
               Expanded(
                 child: Text(title,
-                    style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
+                    style: GoogleFonts.roboto(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
               ),
               Container(width: 3, height: 36, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(4))),
             ],
           ),
           const SizedBox(height: 10),
           Text(body,
-              style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF6B5E59), height: 1.55)),
+              style: GoogleFonts.roboto(fontSize: 12, color: const Color(0xFF6B5E59), height: 1.55)),
         ],
       ),
     );
@@ -1044,13 +1044,13 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(c.$2,
-                        style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.bold, color: c.$4)),
+                        style: GoogleFonts.roboto(fontSize: 12, fontWeight: FontWeight.bold, color: c.$4)),
                   ),
                 ],
               ),
               const SizedBox(height: 6),
               Text(c.$3,
-                  style: GoogleFonts.inter(fontSize: 10, color: const Color(0xFF8A7B76), height: 1.4),
+                  style: GoogleFonts.roboto(fontSize: 10, color: const Color(0xFF8A7B76), height: 1.4),
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis),
             ],
@@ -1088,12 +1088,12 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text('MYTH',
-                      style: GoogleFonts.inter(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.white)),
+                      style: GoogleFonts.roboto(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.white)),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(myth,
-                      style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF6B5E59), height: 1.4,
+                      style: GoogleFonts.roboto(fontSize: 12, color: const Color(0xFF6B5E59), height: 1.4,
                           decoration: TextDecoration.lineThrough, decorationColor: const Color(0xFFE85D75))),
                 ),
               ],
@@ -1112,12 +1112,12 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text('FACT',
-                      style: GoogleFonts.inter(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.white)),
+                      style: GoogleFonts.roboto(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.white)),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(fact,
-                      style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF2D1B14), height: 1.4, fontWeight: FontWeight.w500)),
+                      style: GoogleFonts.roboto(fontSize: 12, color: const Color(0xFF2D1B14), height: 1.4, fontWeight: FontWeight.w500)),
                 ),
               ],
             ),
@@ -1166,9 +1166,9 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('When to See a Doctor',
-                        style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
+                        style: GoogleFonts.roboto(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
                     Text('Consult if any of the following apply',
-                        style: GoogleFonts.inter(fontSize: 10, color: const Color(0xFFA89B94))),
+                        style: GoogleFonts.roboto(fontSize: 10, color: const Color(0xFFA89B94))),
                   ],
                 ),
               ),
@@ -1187,7 +1187,7 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(item,
-                      style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF6B5E59), height: 1.4)),
+                      style: GoogleFonts.roboto(fontSize: 12, color: const Color(0xFF6B5E59), height: 1.4)),
                 ),
               ],
             ),
@@ -1236,10 +1236,10 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(tip.$2,
-                        style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
+                        style: GoogleFonts.roboto(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
                     const SizedBox(height: 2),
                     Text(tip.$3,
-                        style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF8A7B76), height: 1.4)),
+                        style: GoogleFonts.roboto(fontSize: 11, color: const Color(0xFF8A7B76), height: 1.4)),
                   ],
                 ),
               ),

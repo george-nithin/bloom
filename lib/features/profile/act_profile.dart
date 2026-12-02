@@ -3,9 +3,12 @@ import 'dart:ui';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../theme/bloom_theme.dart';
+import '../../widgets/bloom_avatar.dart';
 import '../../state/bloom_state.dart';
 import '../../models/partner_model.dart';
 import '../shop/act_saved_products.dart';
+import '../legal/act_legal_documents.dart';
+import '../shop/frag_shop.dart';
 import 'act_pregnancy_onboarding.dart';
 import 'act_pregnancy_offboarding.dart';
 import '../self_care/act_habits.dart';
@@ -177,7 +180,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Text(
             text,
             style: const TextStyle(
-              fontFamily: 'Outfit',
               fontSize: 11.5,
               fontWeight: FontWeight.w800,
               color: Color(0xFFA89B94),
@@ -207,7 +209,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Text(
               label,
               style: const TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 10,
                 fontWeight: FontWeight.w700,
                 color: Colors.white,
@@ -282,7 +283,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 const Text(
                                   'Unlock Bloom Premium',
                                   style: TextStyle(
-                                    fontFamily: 'Outfit',
                                     fontSize: 17,
                                     fontWeight: FontWeight.w800,
                                     color: Colors.white,
@@ -292,7 +292,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 Text(
                                   'Thoughtful care, made just for you 💕',
                                   style: TextStyle(
-                                    fontFamily: 'Outfit',
                                     fontSize: 12,
                                     color: Colors.white.withOpacity(0.9),
                                   ),
@@ -333,7 +332,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               Text(
                                 'Start Free Trial',
                                 style: TextStyle(
-                                  fontFamily: 'Outfit',
                                   fontWeight: FontWeight.bold,
                                   fontSize: 14,
                                   color: premium.primaryColor,
@@ -420,7 +418,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Text(
                         plan.name,
                         style: const TextStyle(
-                          fontFamily: 'Outfit',
                           fontSize: 16.5,
                           fontWeight: FontWeight.w800,
                           color: Colors.white,
@@ -430,7 +427,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Text(
                         plan.tagline,
                         style: TextStyle(
-                          fontFamily: 'Outfit',
                           fontSize: 12,
                           color: Colors.white.withOpacity(0.88),
                         ),
@@ -451,7 +447,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: const Text(
                     'Manage',
                     style: TextStyle(
-                      fontFamily: 'Outfit',
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
@@ -474,7 +469,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         Text(
           value,
           style: const TextStyle(
-            fontFamily: 'Outfit',
             fontSize: 14,
             fontWeight: FontWeight.w800,
             color: Colors.white,
@@ -484,7 +478,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         Text(
           label,
           style: TextStyle(
-            fontFamily: 'Outfit',
             fontSize: 10.5,
             color: Colors.white.withOpacity(0.75),
           ),
@@ -557,7 +550,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   Text(
                     '$gems',
                     style: const TextStyle(
-                      fontFamily: 'Outfit',
                       fontSize: 34,
                       fontWeight: FontWeight.w900,
                       color: Colors.white,
@@ -567,7 +559,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   Text(
                     'GEMS COLLECTED',
                     style: TextStyle(
-                      fontFamily: 'Outfit',
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 1.5,
@@ -617,7 +608,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   Text(
                                     'Watch Ad for +100',
                                     style: TextStyle(
-                                      fontFamily: 'Outfit',
                                       fontWeight: FontWeight.bold,
                                       fontSize: 13.5,
                                       color: Color(0xFF3F3D8A),
@@ -656,7 +646,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     child: Text(
                       'Use Gems in Store  →',
                       style: TextStyle(
-                        fontFamily: 'Outfit',
                         fontWeight: FontWeight.w700,
                         fontSize: 12.5,
                         color: Colors.white.withOpacity(0.92),
@@ -713,7 +702,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Text(
                         title,
                         style: const TextStyle(
-                          fontFamily: 'Outfit',
                           fontSize: 15.5,
                           fontWeight: FontWeight.w700,
                           color: Color(0xFF2D1B14),
@@ -723,7 +711,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Text(
                         subtitle,
                         style: const TextStyle(
-                          fontFamily: 'Outfit',
                           fontSize: 11.5,
                           color: Color(0xFFA89B94),
                         ),
@@ -774,7 +761,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   color: BloomColors.textDark,
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  fontFamily: 'Outfit',
                 ),
               ),
               centerTitle: true,
@@ -818,6 +804,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     context,
                     MaterialPageRoute(
                       builder: (_) => LabReportAnalyzerScreen(),
+                    ),
+                  );
+                },
+              ),
+              _buildDivider(),
+              _buildSimpleTile(
+                icon: Icons.shopping_bag_outlined,
+                title: "Bloom Shop",
+                subtitle: "Curated wellness, skincare & cycle essentials",
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => Scaffold(
+                        backgroundColor: BloomColors.scaffoldBg,
+                        appBar: AppBar(
+                          backgroundColor: Colors.white,
+                          elevation: 0,
+                          leading: IconButton(
+                            icon: const Icon(Icons.arrow_back, color: Colors.black),
+                            onPressed: () => Navigator.pop(context),
+                          ),
+                          title: const Text(
+                            "Bloom Shop",
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: BloomColors.textDark,
+                            ),
+                          ),
+                        ),
+                        body: const ShopTab(),
+                      ),
                     ),
                   );
                 },
@@ -910,14 +929,77 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 icon: Icons.description_outlined,
                 title: "Terms of Use",
                 subtitle: "Read our terms",
-                onTap: () {},
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const TermsOfUseScreen()),
+                ),
               ),
               _buildDivider(),
               _buildSimpleTile(
                 icon: Icons.privacy_tip_outlined,
                 title: "Privacy Policy",
                 subtitle: "How we protect your data",
-                onTap: () {},
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()),
+                ),
+              ),
+            ]),
+
+            const SizedBox(height: 16),
+            _buildSectionContainer([
+              InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () => _confirmLogout(context),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFDE8E8),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.logout_rounded,
+                          color: Color(0xFFD94F4F),
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              "Log Out",
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFFD94F4F),
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              "Sign out of your Bloom account",
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Color(0xFF8C7A76),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        color: Color(0xFFD94F4F),
+                        size: 20,
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ]),
           
@@ -925,6 +1007,54 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _confirmLogout(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          "Log Out?",
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+            color: BloomColors.textDark,
+          ),
+        ),
+        content: const Text(
+          "Are you sure you want to sign out of your Bloom account?",
+          style: TextStyle(color: Color(0xFF5D4F5A)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text(
+              "Cancel",
+              style: TextStyle(color: Color(0xFF6B5E59)),
+            ),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFD94F4F),
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text("Log Out"),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && context.mounted) {
+      await context.read<BloomState>().signOut();
+      if (context.mounted && !widget.isTab) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      }
+    }
   }
 
   Widget _buildGoalSelection(BuildContext context) {
@@ -1068,7 +1198,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   title,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                    fontFamily: 'Outfit',
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: Color(0xFF2D1B14),
@@ -1102,45 +1231,75 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Stack(
-          alignment: Alignment.center,
-          children: [
-            Container(
-              width: 90,
-              height: 90,
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: BloomColors.primary.withOpacity(0.2), width: 2),
-              ),
-              child: Container(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [BloomColors.primary, BloomColors.gradientBottom],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+        GestureDetector(
+          key: const ValueKey('profile_avatar_picker_trigger'),
+          onTap: () async {
+            final chosen = await showBloomAvatarPickerSheet(
+              context,
+              currentAvatarId: state.avatarId,
+            );
+            if (chosen != null) {
+              await state.setAvatarId(chosen);
+            }
+          },
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              Container(
+                width: 96,
+                height: 96,
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
+                  border: Border.all(
+                    color: BloomColors.primary.withValues(alpha: 0.28),
+                    width: 2.2,
+                  ),
                 ),
-                alignment: Alignment.center,
-                child: Text(
-                  _getInitials(state.name),
-                  style: const TextStyle(
-                    fontFamily: 'Outfit',
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
+                child: BloomAvatarWidget(
+                  avatarId: state.avatarId,
+                  size: 84,
+                  fallbackInitials: _getInitials(state.name),
+                  initialsFontSize: 28,
+                ),
+              ),
+              Positioned(
+                right: 0,
+                bottom: 2,
+                child: Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [BloomColors.primary, Color(0xFFE85D8A)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 2.2),
+                    boxShadow: [
+                      BoxShadow(
+                        color: BloomColors.primary.withValues(alpha: 0.28),
+                        blurRadius: 8,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.edit_rounded,
+                    size: 14,
                     color: Colors.white,
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 16),
         Text(
           state.name.isNotEmpty ? state.name : 'Bestie',
           style: const TextStyle(
-            fontFamily: 'Outfit',
             fontSize: 24,
             fontWeight: FontWeight.w800,
             color: BloomColors.textDark,
@@ -1150,7 +1309,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         Text(
           state.currentUser?.email ?? "Guest Account",
           style: TextStyle(
-            fontFamily: 'Outfit',
             fontSize: 14,
             color: BloomColors.textDark.withOpacity(0.5),
           ),
@@ -1170,7 +1328,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Text(
                 tier == BloomPlanTier.free ? "Free Plan" : "Bloom Premium",
                 style: const TextStyle(
-                  fontFamily: 'Outfit',
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: Color(0xFF4AC47F),
@@ -1221,7 +1378,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Text(
             title,
             style: const TextStyle(
-              fontFamily: 'Outfit',
               fontSize: 16,
               fontWeight: FontWeight.w700,
               color: BloomColors.textDark,
@@ -1231,7 +1387,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const Text(
               "Transactions",
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
                 color: Color(0xFF4AC47F), // Green accent for the text
@@ -1261,7 +1416,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       title: Text(
         title,
         style: const TextStyle(
-          fontFamily: 'Outfit',
           fontSize: 16,
           fontWeight: FontWeight.w600,
           color: BloomColors.textDark,
@@ -1271,7 +1425,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ? Text(
               subtitle,
               style: TextStyle(
-                fontFamily: 'Outfit',
                 fontSize: 13,
                 color: BloomColors.textDark.withOpacity(0.4),
               ),
@@ -1332,7 +1485,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       color: Colors.white,
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
-                      fontFamily: 'Outfit',
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -1341,7 +1493,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     style: TextStyle(
                       color: Colors.white.withOpacity(0.9),
                       fontSize: 13,
-                      fontFamily: 'Outfit',
                     ),
                   ),
                 ],
@@ -1370,7 +1521,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const Text(
                 "Choose Your Goal",
                 style: TextStyle(
-                  fontFamily: 'Outfit',
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
                   color: Color(0xFF2D1B14),
@@ -1380,7 +1530,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ListTile(
                 title: const Text(
                   "Cycle Tracking",
-                  style: TextStyle(fontFamily: 'Outfit'),
+                  style: TextStyle(),
                 ),
                 leading: const Icon(Icons.loop, color: BloomColors.primary),
                 onTap: () {
@@ -1404,7 +1554,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ListTile(
                 title: const Text(
                   "Pregnancy",
-                  style: TextStyle(fontFamily: 'Outfit'),
+                  style: TextStyle(),
                 ),
                 leading: const Icon(
                   Icons.pregnant_woman,
@@ -1427,7 +1577,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ListTile(
                 title: const Text(
                   "Postpartum",
-                  style: TextStyle(fontFamily: 'Outfit'),
+                  style: TextStyle(),
                 ),
                 leading: const Icon(
                   Icons.baby_changing_station,
@@ -1538,7 +1688,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           const Text(
                             'Gems Store & Perks',
                             style: TextStyle(
-                              fontFamily: 'Outfit',
                               fontSize: 20,
                               fontWeight: FontWeight.bold,
                               color: Color(0xFF2D1B14),
@@ -1548,7 +1697,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           Text(
                             'Redeem your earned video ad rewards',
                             style: TextStyle(
-                              fontFamily: 'Outfit',
                               fontSize: 12,
                               color: Colors.grey[600],
                             ),
@@ -1570,7 +1718,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         child: Text(
                           '💎 $currentGems Gems',
                           style: const TextStyle(
-                            fontFamily: 'Outfit',
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
                             color: Color(0xFF7C3AED),
@@ -1615,7 +1762,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     Text(
                                       item['title'] as String,
                                       style: const TextStyle(
-                                        fontFamily: 'Outfit',
                                         fontSize: 14,
                                         fontWeight: FontWeight.bold,
                                         color: Color(0xFF2D1B14),
@@ -1624,7 +1770,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     Text(
                                       item['desc'] as String,
                                       style: TextStyle(
-                                        fontFamily: 'Outfit',
                                         fontSize: 11,
                                         color: Colors.grey[600],
                                       ),
@@ -1687,7 +1832,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 child: Text(
                                   '$cost 💎',
                                   style: const TextStyle(
-                                    fontFamily: 'Outfit',
                                     fontWeight: FontWeight.bold,
                                     fontSize: 12,
                                   ),
@@ -1804,7 +1948,6 @@ class _VideoAdDialogState extends State<_VideoAdDialog>
                       child: const Text(
                         'SPONSORED AD',
                         style: TextStyle(
-                          fontFamily: 'Outfit',
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
                           color: Colors.amber,
@@ -1816,7 +1959,6 @@ class _VideoAdDialogState extends State<_VideoAdDialog>
                     const Text(
                       'Bloom Partner',
                       style: TextStyle(
-                        fontFamily: 'Outfit',
                         fontSize: 12,
                         color: Colors.white70,
                       ),
@@ -1844,7 +1986,6 @@ class _VideoAdDialogState extends State<_VideoAdDialog>
                     child: Text(
                       'Reward in ${_secondsRemaining}s',
                       style: const TextStyle(
-                        fontFamily: 'Outfit',
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: Colors.white,
@@ -1909,7 +2050,6 @@ class _VideoAdDialogState extends State<_VideoAdDialog>
                         const Text(
                           '✨ Hydrate & Glow Self-Care Water ✨',
                           style: TextStyle(
-                            fontFamily: 'Outfit',
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
                             color: Colors.white,
@@ -1919,7 +2059,6 @@ class _VideoAdDialogState extends State<_VideoAdDialog>
                         Text(
                           'Enjoy this short message from our partner',
                           style: TextStyle(
-                            fontFamily: 'Outfit',
                             fontSize: 12,
                             color: Colors.white.withOpacity(0.7),
                           ),
@@ -1953,7 +2092,6 @@ class _VideoAdDialogState extends State<_VideoAdDialog>
                         const Text(
                           '+100 GEMS CLAIMED!',
                           style: TextStyle(
-                            fontFamily: 'Outfit',
                             fontSize: 20,
                             fontWeight: FontWeight.w900,
                             color: Colors.amber,
@@ -1964,7 +2102,6 @@ class _VideoAdDialogState extends State<_VideoAdDialog>
                         Text(
                           'Added to your Bloom wallet',
                           style: TextStyle(
-                            fontFamily: 'Outfit',
                             fontSize: 13,
                             color: Colors.white.withOpacity(0.8),
                           ),
@@ -1995,7 +2132,6 @@ class _VideoAdDialogState extends State<_VideoAdDialog>
                   label: const Text(
                     'Collect 100 Gems',
                     style: TextStyle(
-                      fontFamily: 'Outfit',
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                     ),
@@ -2023,7 +2159,6 @@ class _VideoAdDialogState extends State<_VideoAdDialog>
                   Text(
                     'Keep video open for full 5s to receive reward',
                     style: TextStyle(
-                      fontFamily: 'Outfit',
                       fontSize: 11,
                       color: Colors.white.withOpacity(0.6),
                     ),
@@ -2188,7 +2323,6 @@ class _PartnerSharingSectionState extends State<_PartnerSharingSection>
                                   const Text(
                                     'Partner Sharing',
                                     style: TextStyle(
-                                      fontFamily: 'Outfit',
                                       fontSize: 16,
                                       fontWeight: FontWeight.w800,
                                       color: Color(0xFF2D1B14),
@@ -2215,7 +2349,6 @@ class _PartnerSharingSectionState extends State<_PartnerSharingSection>
                                       Text(
                                         'Live with $partnerName',
                                         style: const TextStyle(
-                                          fontFamily: 'Outfit',
                                           fontSize: 12,
                                           color: Color(0xFF3F9E71),
                                           fontWeight: FontWeight.w600,
@@ -2273,7 +2406,6 @@ class _PartnerSharingSectionState extends State<_PartnerSharingSection>
                           child: Text(
                             'Choose what $partnerName is allowed to see in their view',
                             style: const TextStyle(
-                              fontFamily: 'Outfit',
                               fontSize: 12,
                               color: Color(0xFFA89B94),
                             ),
@@ -2382,7 +2514,6 @@ class _PartnerSharingSectionState extends State<_PartnerSharingSection>
                   Text(
                     label,
                     style: const TextStyle(
-                      fontFamily: 'Outfit',
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
                       color: Color(0xFF2D1B14),
@@ -2391,7 +2522,6 @@ class _PartnerSharingSectionState extends State<_PartnerSharingSection>
                   Text(
                     subtitle,
                     style: const TextStyle(
-                      fontFamily: 'Outfit',
                       fontSize: 11,
                       color: Color(0xFFA89B94),
                     ),

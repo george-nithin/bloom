@@ -57,7 +57,7 @@ class PostpartumHeroHeader extends StatelessWidget {
                     ),
                     child: Text(
                       'Postpartum Care',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: Colors.white,
@@ -69,7 +69,7 @@ class PostpartumHeroHeader extends StatelessWidget {
                     children: [
                       Text(
                         'Postpartum Hub',
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.roboto(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
                           color: Colors.white.withValues(alpha: 0.95),
@@ -88,7 +88,7 @@ class PostpartumHeroHeader extends StatelessWidget {
               const SizedBox(height: 14),
               Text(
                 'Fourth Trimester Recovery',
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 24,
                   fontWeight: FontWeight.w800,
                   color: Colors.white,
@@ -98,7 +98,7 @@ class PostpartumHeroHeader extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 'Nurture your body, mind, and bond with baby 👶',
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w500,
                   color: Colors.white.withValues(alpha: 0.9),

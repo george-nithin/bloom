@@ -202,7 +202,7 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
       lastDate: lastDate ?? DateTime.now().add(const Duration(days: 365)),
       builder: (context, child) {
         return Theme(
-          data: ThemeData.light().copyWith(
+          data: Theme.of(context).copyWith(
             colorScheme: const ColorScheme.light(
               primary: Color(0xFFE4647A),
             ), // Updated to your button color
@@ -412,7 +412,7 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
                       if (_currentStep < 5)
                         Text(
                           '${((_currentStep + 1) / 5 * 100).round()}%',
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.roboto(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                             color: const Color(0xFF8A55C8),
@@ -501,7 +501,7 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
                 _currentStep == 4
                     ? 'Begin Journey'
                     : 'Add to bag', // Using text from image
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 17,
                   fontWeight: FontWeight.w600,
                   color: Colors.white,
@@ -542,7 +542,7 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
         const SizedBox(height: 8),
         Text(
           'Your Pregnancy',
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 28, // SMALLER
             fontWeight: FontWeight.bold,
             color: const Color(0xFF1E1B2E),
@@ -551,7 +551,7 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
         ),
         Text(
           'Journey Begins Here',
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 28, // SMALLER
             fontWeight: FontWeight.bold,
             // GRADIENT COLORS
@@ -565,7 +565,7 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
         const SizedBox(height: 16),
         Text(
           "We'll use a few details to accurately calculate your pregnancy timeline and personalize your experience.",
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 16,
             color: const Color(0xFF4A4A4A),
             height: 1.6,
@@ -623,7 +623,7 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
         const SizedBox(height: 8),
         Text(
           'First day of',
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 28, // SMALLER
             fontWeight: FontWeight.bold,
             color: const Color(0xFF1E1B2E),
@@ -632,7 +632,7 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
         ),
         Text(
           'your last period?',
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 28, // SMALLER
             fontWeight: FontWeight.bold,
             // GRADIENT COLORS
@@ -646,7 +646,7 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
         const SizedBox(height: 12),
         Text(
           "This is the most accurate way to calculate your current week.",
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 16,
             color: const Color(0xFF4A4A4A),
             height: 1.5,
@@ -684,7 +684,7 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
         const SizedBox(height: 8),
         Text(
           'When did you',
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 28, // SMALLER
             fontWeight: FontWeight.bold,
             color: const Color(0xFF1E1B2E),
@@ -693,7 +693,7 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
         ),
         Text(
           'find out?',
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 28, // SMALLER
             fontWeight: FontWeight.bold,
             // GRADIENT COLORS
@@ -707,7 +707,7 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
         const SizedBox(height: 12),
         Text(
           "The day you received your positive test or doctor confirmation.",
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 16,
             color: const Color(0xFF4A4A4A),
             height: 1.5,
@@ -743,7 +743,7 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
         const SizedBox(height: 8),
         Text(
           'Estimated',
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 28, // SMALLER
             fontWeight: FontWeight.bold,
             color: const Color(0xFF1E1B2E),
@@ -752,7 +752,7 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
         ),
         Text(
           'Due Date',
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 28, // SMALLER
             fontWeight: FontWeight.bold,
             // GRADIENT COLORS
@@ -766,7 +766,7 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
         const SizedBox(height: 12),
         Text(
           "Based on your LMP date, we have successfully calculated your estimated due date for you.",
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 16,
             color: const Color(0xFF4A4A4A),
             height: 1.5,
@@ -794,7 +794,7 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
                 children: [
                   Text(
                     "Automatically Calculated",
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: const Color(0xFF2D1B14),
@@ -807,7 +807,7 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
                             'MMMM d, yyyy',
                           ).format(_lmpDate!.add(const Duration(days: 280)))
                         : "Please go back and select LMP",
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       color: const Color(0xFFE4647A),
@@ -834,7 +834,7 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
         const SizedBox(height: 8),
         Text(
           'How was your',
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 28, // SMALLER
             fontWeight: FontWeight.bold,
             color: const Color(0xFF1E1B2E),
@@ -843,7 +843,7 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
         ),
         Text(
           'pregnancy confirmed?',
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 28, // SMALLER
             fontWeight: FontWeight.bold,
             // GRADIENT COLORS
@@ -930,7 +930,7 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
         const SizedBox(height: 32),
         Text(
           "You're all set! 🎉",
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 28,
             fontWeight: FontWeight.bold,
             // GRADIENT COLORS for the title
@@ -953,7 +953,7 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
             children: [
               Text(
                 'Week $weeks',
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
                   color: const Color(0xFFE4647A), // UPDATED COLOR
@@ -964,7 +964,7 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
               const SizedBox(width: 16),
               Text(
                 'Due ${dueDate != null ? DateFormat('MMM d').format(dueDate) : 'TBD'}',
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
                   color: const Color(0xFF8A55C8),
@@ -1026,7 +1026,7 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
                     children: [
                       Text(
                         label,
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.roboto(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
                           color: const Color(0xFFA89B94),
@@ -1037,7 +1037,7 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
                         date != null
                             ? DateFormat('MMMM d, yyyy').format(date!)
                             : hint,
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.roboto(
                           fontSize: 17,
                           fontWeight: FontWeight.w600,
                           color: date != null
@@ -1150,7 +1150,7 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
                 Expanded(
                   child: Text(
                     method,
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 16,
                       fontWeight: isSelected
                           ? FontWeight.w600
@@ -1212,7 +1212,7 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
               children: [
                 Text(
                   title,
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.roboto(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: const Color(0xFF2D1B14),
@@ -1221,7 +1221,7 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
                 const SizedBox(height: 4),
                 Text(
                   content,
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.roboto(
                     fontSize: 13,
                     color: const Color(0xFF6B5B54),
                     height: 1.4,
@@ -1251,7 +1251,7 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
           Expanded(
             child: Text(
               _validationError!,
-              style: GoogleFonts.inter(
+              style: GoogleFonts.roboto(
                 color: const Color(0xFFD32F2F),
                 fontSize: 14,
                 height: 1.4,
@@ -1287,7 +1287,7 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
         child: Center(
           child: Text(
             'Continue to Dashboard →',
-            style: GoogleFonts.inter(
+            style: GoogleFonts.roboto(
               fontSize: 16,
               fontWeight: FontWeight.w600,
               color: Colors.white,

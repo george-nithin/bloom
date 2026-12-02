@@ -138,7 +138,7 @@ class _PartnerStatusWidgetState extends State<PartnerStatusWidget>
                         Expanded(
                           child: Text(
                             'You & $partnerName',
-                            style: GoogleFonts.inter(
+                            style: GoogleFonts.roboto(
                               fontSize: 14.5,
                               fontWeight: FontWeight.w700,
                               color: const Color(0xFF3B2A52),
@@ -240,7 +240,7 @@ class _PartnerStatusWidgetState extends State<PartnerStatusWidget>
                             const SizedBox(width: 8),
                             Text(
                               'Miss U',
-                              style: GoogleFonts.inter(
+                              style: GoogleFonts.roboto(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 15,
@@ -282,7 +282,7 @@ class _PartnerStatusWidgetState extends State<PartnerStatusWidget>
                           const SizedBox(width: 8),
                           Text(
                             'Daily Partner Quiz',
-                            style: GoogleFonts.inter(
+                            style: GoogleFonts.roboto(
                               color: const Color(0xFF78350F),
                               fontWeight: FontWeight.w700,
                               fontSize: 14,
@@ -394,7 +394,7 @@ class _PartnerStatusWidgetState extends State<PartnerStatusWidget>
                         children: [
                           Text(
                             title,
-                            style: GoogleFonts.inter(
+                            style: GoogleFonts.roboto(
                               fontSize: 15.5,
                               fontWeight: FontWeight.w700,
                               color: const Color(0xFF3B2A52),
@@ -403,7 +403,7 @@ class _PartnerStatusWidgetState extends State<PartnerStatusWidget>
                           const SizedBox(height: 3),
                           Text(
                             subtitle,
-                            style: GoogleFonts.inter(
+                            style: GoogleFonts.roboto(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w500,
                               color: const Color(0xFF6E5F82),
@@ -424,7 +424,7 @@ class _PartnerStatusWidgetState extends State<PartnerStatusWidget>
                                   ),
                                   child: Text(
                                     _revealCode ? myCode : '••••••',
-                                    style: GoogleFonts.vt323(
+                                    style: GoogleFonts.roboto(
                                       color: const Color(0xFFE91E8C),
                                       fontSize: 18,
                                       letterSpacing: 2,
@@ -576,7 +576,7 @@ class _HeartScene extends StatelessWidget {
                             padding: const EdgeInsets.only(top: 6),
                             child: Text(
                               '$count',
-                              style: GoogleFonts.inter(
+                              style: GoogleFonts.roboto(
                                 fontSize: 21,
                                 fontWeight: FontWeight.w800,
                                 color: Colors.white,
@@ -620,7 +620,7 @@ class _HeartScene extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           label,
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 11.5,
             fontWeight: FontWeight.w600,
             color: const Color(0xFF6E5F82),

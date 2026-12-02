@@ -144,7 +144,7 @@ void showDeletePeriodDialog(BuildContext context, BloomState state, VoidCallback
                       children: [
                         Text(
                           'Remove Period',
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.roboto(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
                             color: Colors.white,
@@ -153,7 +153,7 @@ void showDeletePeriodDialog(BuildContext context, BloomState state, VoidCallback
                         const SizedBox(height: 2),
                         Text(
                           'Tap a period to remove it',
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.roboto(
                             fontSize: 12,
                             color: Colors.white.withValues(alpha: 0.9),
                           ),
@@ -224,7 +224,7 @@ void showDeletePeriodDialog(BuildContext context, BloomState state, VoidCallback
                     ),
                     title: Text(
                       label,
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: CycleColors.textDark,
@@ -232,7 +232,7 @@ void showDeletePeriodDialog(BuildContext context, BloomState state, VoidCallback
                     ),
                     subtitle: Text(
                       '$dayCount day${dayCount != 1 ? 's' : ''}',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 12,
                         color: CycleColors.textGray,
                       ),
@@ -324,7 +324,7 @@ void showDeletePeriodDialog(BuildContext context, BloomState state, VoidCallback
                                     SnackBar(
                                       content: Text(
                                         'Period removed 🗑️',
-                                        style: GoogleFonts.inter(color: Colors.white),
+                                        style: GoogleFonts.roboto(color: Colors.white),
                                       ),
                                       backgroundColor: CycleColors.coral,
                                       behavior: SnackBarBehavior.floating,
@@ -342,7 +342,7 @@ void showDeletePeriodDialog(BuildContext context, BloomState state, VoidCallback
                                       SnackBar(
                                         content: Text(
                                           'Period removed 🗑️',
-                                          style: GoogleFonts.inter(color: Colors.white),
+                                          style: GoogleFonts.roboto(color: Colors.white),
                                         ),
                                         backgroundColor: CycleColors.coral,
                                         behavior: SnackBarBehavior.floating,

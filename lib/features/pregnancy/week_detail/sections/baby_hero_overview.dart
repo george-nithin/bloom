@@ -138,7 +138,7 @@ class _BabyHeroOverviewState extends State<BabyHeroOverview>
                 // Trimester label
                 Text(
                   '${_palette.trimesterName}  ·  Week ${widget.week}',
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.roboto(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: _palette.accentColor.withValues(alpha: 0.72),
@@ -153,7 +153,7 @@ class _BabyHeroOverviewState extends State<BabyHeroOverview>
                   children: [
                     Text(
                       'Week',
-                      style: GoogleFonts.fraunces(
+                      style: GoogleFonts.roboto(
                         fontSize: 58,
                         fontWeight: FontWeight.w600,
                         color: _palette.labelPrimary,
@@ -166,7 +166,7 @@ class _BabyHeroOverviewState extends State<BabyHeroOverview>
                       padding: const EdgeInsets.only(bottom: 4),
                       child: Text(
                         '${widget.week}',
-                        style: GoogleFonts.fraunces(
+                        style: GoogleFonts.roboto(
                           fontSize: 58,
                           fontWeight: FontWeight.w300,
                           color: _palette.accentColor.withValues(alpha: 0.28),
@@ -183,7 +183,7 @@ class _BabyHeroOverviewState extends State<BabyHeroOverview>
                 // Headline
                 Text(
                   _extractHeadline(overview, widget.week),
-                  style: GoogleFonts.fraunces(
+                  style: GoogleFonts.roboto(
                     fontSize: 20,
                     fontWeight: FontWeight.w500,
                     color: _palette.labelPrimary,
@@ -198,7 +198,7 @@ class _BabyHeroOverviewState extends State<BabyHeroOverview>
                     overview,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 12.5,
                       color: _palette.accentColor.withValues(alpha: 0.62),
                       height: 1.55,
@@ -428,7 +428,7 @@ class _BabySizeCardState extends State<_BabySizeCard> {
             const SizedBox(height: 10),
             Text(
               'Size of a\n${d.fruitSizeName ?? 'Sweet Miracle'}',
-              style: GoogleFonts.fraunces(
+              style: GoogleFonts.roboto(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
                 color: p.labelPrimary,
@@ -440,7 +440,7 @@ class _BabySizeCardState extends State<_BabySizeCard> {
               children: [
                 Text(
                   'Tap to see comparison',
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.roboto(
                     fontSize: 11,
                     color: p.accentColor.withValues(alpha: 0.58),
                     fontWeight: FontWeight.w500,
@@ -532,7 +532,7 @@ class _GrowthCardState extends State<_GrowthCard> {
             const SizedBox(height: 10),
             Text(
               weight,
-              style: GoogleFonts.fraunces(
+              style: GoogleFonts.roboto(
                 fontSize: 26,
                 fontWeight: FontWeight.w700,
                 color: p.labelPrimary,
@@ -541,7 +541,7 @@ class _GrowthCardState extends State<_GrowthCard> {
             const SizedBox(height: 2),
             Text(
               length,
-              style: GoogleFonts.inter(
+              style: GoogleFonts.roboto(
                 fontSize: 12,
                 color: p.accentColor.withValues(alpha: 0.62),
                 fontWeight: FontWeight.w500,
@@ -633,7 +633,7 @@ class _InsightCardState extends State<_InsightCard> {
               _milestone,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.fraunces(
+              style: GoogleFonts.roboto(
                 fontSize: 22,
                 fontWeight: FontWeight.w700,
                 color: p.labelPrimary,
@@ -644,7 +644,7 @@ class _InsightCardState extends State<_InsightCard> {
               children: [
                 Text(
                   'Tap to explore',
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.roboto(
                     fontSize: 11,
                     color: p.accentColor.withValues(alpha: 0.58),
                     fontWeight: FontWeight.w500,
@@ -681,7 +681,7 @@ class _BadgeChip extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: GoogleFonts.inter(
+        style: GoogleFonts.roboto(
           fontSize: 9,
           fontWeight: FontWeight.w800,
           color: palette.tagText,
@@ -784,7 +784,7 @@ class _SizeDetailModal extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           Text('BABY SIZE',
-              style: GoogleFonts.inter(
+              style: GoogleFonts.roboto(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: palette.accentColor,
@@ -792,7 +792,7 @@ class _SizeDetailModal extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             'Week $week: $fruitName ${detail.fruitEmoji ?? ''}',
-            style: GoogleFonts.fraunces(
+            style: GoogleFonts.roboto(
                 fontSize: 24,
                 fontWeight: FontWeight.w700,
                 color: const Color(0xFF1E1822)),
@@ -828,7 +828,7 @@ class _SizeDetailModal extends StatelessWidget {
               'Their body is steadily growing in proportion, and vital internal '
               'structures are maturing every day.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.inter(
+              style: GoogleFonts.roboto(
                   fontSize: 13.5,
                   color: const Color(0xFF4A4250),
                   height: 1.55),
@@ -845,7 +845,7 @@ class _SizeDetailModal extends StatelessWidget {
               elevation: 0,
             ),
             child: Text('Got it',
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: Colors.white)),
@@ -895,14 +895,14 @@ class _MeasurementsDetailModal extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           Text('GROWTH',
-              style: GoogleFonts.inter(
+              style: GoogleFonts.roboto(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: palette.accentColor,
                   letterSpacing: 1.2)),
           const SizedBox(height: 6),
           Text('Week $week Growth Vitals',
-              style: GoogleFonts.fraunces(
+              style: GoogleFonts.roboto(
                   fontSize: 24,
                   fontWeight: FontWeight.w700,
                   color: const Color(0xFF1E1822))),
@@ -935,7 +935,7 @@ class _MeasurementsDetailModal extends StatelessWidget {
               elevation: 0,
             ),
             child: Text('Close',
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: Colors.white)),
@@ -968,13 +968,13 @@ class _MeasurementsDetailModal extends StatelessWidget {
               Icon(icon, size: 17, color: color),
               const SizedBox(width: 8),
               Text(title,
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.roboto(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                       color: color)),
               const Spacer(),
               Text(value,
-                  style: GoogleFonts.fraunces(
+                  style: GoogleFonts.roboto(
                       fontSize: 17,
                       fontWeight: FontWeight.w700,
                       color: BloomColors.textDark)),
@@ -992,7 +992,7 @@ class _MeasurementsDetailModal extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(target,
-              style: GoogleFonts.inter(
+              style: GoogleFonts.roboto(
                   fontSize: 11, color: Colors.grey.shade500)),
         ],
       ),
@@ -1030,14 +1030,14 @@ class _InsightDetailModal extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           Text('MILESTONE',
-              style: GoogleFonts.inter(
+              style: GoogleFonts.roboto(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: palette.accentColor,
                   letterSpacing: 1.2)),
           const SizedBox(height: 6),
           Text('Week $week Breakthrough',
-              style: GoogleFonts.fraunces(
+              style: GoogleFonts.roboto(
                   fontSize: 24,
                   fontWeight: FontWeight.w700,
                   color: const Color(0xFF1E1822))),
@@ -1058,7 +1058,7 @@ class _InsightDetailModal extends StatelessWidget {
                         size: 18, color: palette.accentColor),
                     const SizedBox(width: 8),
                     Text("What's happening this week?",
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.roboto(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w700,
                             color: palette.accentColor)),
@@ -1071,7 +1071,7 @@ class _InsightDetailModal extends StatelessWidget {
                       'Your baby is actively forming new nerve connections, '
                           'practicing breathing motions, and responding to your '
                           'touch and voice.',
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.roboto(
                       fontSize: 13.5,
                       color: const Color(0xFF2E2436),
                       height: 1.6),
@@ -1090,7 +1090,7 @@ class _InsightDetailModal extends StatelessWidget {
               elevation: 0,
             ),
             child: Text('Understood',
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: Colors.white)),

@@ -189,7 +189,7 @@ class _WeekDetailScreenState extends State<WeekDetailScreen>
         ),
         title: Text(
           'Week ${widget.week}',
-          style: GoogleFonts.outfit(
+          style: GoogleFonts.roboto(
             color: BloomColors.textDark,
             fontWeight: FontWeight.w700,
             fontSize: 18,
@@ -245,7 +245,7 @@ class _WeekDetailScreenState extends State<WeekDetailScreen>
                             const SizedBox(width: 4),
                             Text(
                               tab.label,
-                              style: GoogleFonts.inter(
+                              style: GoogleFonts.roboto(
                                 fontSize: 12,
                                 fontWeight: isSelected
                                     ? FontWeight.w600
@@ -415,7 +415,7 @@ class _MothersBodyHeroSection extends StatelessWidget {
             child: Text(
               "What's happening to your body in Week $week?",
               textAlign: TextAlign.center,
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.roboto(
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
                 color: color.withValues(alpha: 0.9),

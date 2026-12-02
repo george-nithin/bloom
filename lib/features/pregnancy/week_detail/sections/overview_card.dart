@@ -114,7 +114,7 @@ class _OverviewCardState extends State<OverviewCard> {
                     const SizedBox(width: 10),
                     Text(
                       'This week at a glance',
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.roboto(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                         color: const Color(0xFF2E214D),
@@ -131,7 +131,7 @@ class _OverviewCardState extends State<OverviewCard> {
                   ),
                   child: Text(
                     'Week ${detail.weekNumber}',
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: const Color(0xFF5B459B),
@@ -191,7 +191,7 @@ class _OverviewCardState extends State<OverviewCard> {
                         const SizedBox(height: 4),
                         Text(
                           cat.label,
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.roboto(
                             fontSize: 11,
                             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                             color: isSelected
@@ -307,7 +307,7 @@ class _OverviewCardState extends State<OverviewCard> {
         Text(
           headline,
           textAlign: TextAlign.center,
-          style: GoogleFonts.fraunces(
+          style: GoogleFonts.roboto(
             fontSize: 24,
             fontWeight: FontWeight.w500,
             color: const Color(0xFF1E1724),
@@ -322,7 +322,7 @@ class _OverviewCardState extends State<OverviewCard> {
         Text(
           widget.text,
           textAlign: TextAlign.center,
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 13.5,
             color: const Color(0xFF5A5260),
             height: 1.6,
@@ -371,7 +371,7 @@ class _OverviewCardState extends State<OverviewCard> {
         Text(
           'Your baby is the size of a ${detail.fruitSizeName ?? 'sweet little miracle'}',
           textAlign: TextAlign.center,
-          style: GoogleFonts.fraunces(
+          style: GoogleFonts.roboto(
             fontSize: 23,
             fontWeight: FontWeight.w500,
             color: const Color(0xFF1E1724),
@@ -418,7 +418,7 @@ class _OverviewCardState extends State<OverviewCard> {
             textAlign: TextAlign.center,
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.inter(
+            style: GoogleFonts.roboto(
               fontSize: 13,
               color: const Color(0xFF5A5260),
               height: 1.5,
@@ -441,7 +441,7 @@ class _OverviewCardState extends State<OverviewCard> {
         Text(
           'Embrace the miraculous changes in your body',
           textAlign: TextAlign.center,
-          style: GoogleFonts.fraunces(
+          style: GoogleFonts.roboto(
             fontSize: 23,
             fontWeight: FontWeight.w500,
             color: const Color(0xFF1E1724),
@@ -456,7 +456,7 @@ class _OverviewCardState extends State<OverviewCard> {
           detail.mothersBody ??
               'Your hormones and body adapt gracefully each day to nourish new life. Honor your rest and natural rhythms.',
           textAlign: TextAlign.center,
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 13.5,
             color: const Color(0xFF5A5260),
             height: 1.6,
@@ -483,7 +483,7 @@ class _OverviewCardState extends State<OverviewCard> {
         Text(
           'Week ${detail.weekNumber} of 40',
           textAlign: TextAlign.center,
-          style: GoogleFonts.fraunces(
+          style: GoogleFonts.roboto(
             fontSize: 25,
             fontWeight: FontWeight.w500,
             color: const Color(0xFF1E1724),
@@ -496,7 +496,7 @@ class _OverviewCardState extends State<OverviewCard> {
         Text(
           '$remainingWeeks weeks until you meet your little one',
           textAlign: TextAlign.center,
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 13.5,
             color: const Color(0xFF6E6577),
           ),
@@ -522,7 +522,7 @@ class _OverviewCardState extends State<OverviewCard> {
           children: [
             Text(
               '${(progressPct * 100).toInt()}% completed',
-              style: GoogleFonts.inter(
+              style: GoogleFonts.roboto(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: const Color(0xFF7C6CE6),
@@ -530,7 +530,7 @@ class _OverviewCardState extends State<OverviewCard> {
             ),
             Text(
               'Day ${(detail.weekNumber * 7)} of 280',
-              style: GoogleFonts.inter(
+              style: GoogleFonts.roboto(
                 fontSize: 12,
                 color: const Color(0xFF8C8296),
               ),
@@ -553,7 +553,7 @@ class _OverviewCardState extends State<OverviewCard> {
         Text(
           'Prioritize calm, nourishment & joy today',
           textAlign: TextAlign.center,
-          style: GoogleFonts.fraunces(
+          style: GoogleFonts.roboto(
             fontSize: 23,
             fontWeight: FontWeight.w500,
             color: const Color(0xFF1E1724),
@@ -568,7 +568,7 @@ class _OverviewCardState extends State<OverviewCard> {
               detail.mentalHealth ??
               'Hydrate generously, take peaceful breaths, and allow yourself moments of pure relaxation.',
           textAlign: TextAlign.center,
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 13.5,
             color: const Color(0xFF5A5260),
             height: 1.6,
@@ -590,7 +590,7 @@ class _OverviewCardState extends State<OverviewCard> {
         Text(
           'A remarkable chapter of formation and vitality',
           textAlign: TextAlign.center,
-          style: GoogleFonts.fraunces(
+          style: GoogleFonts.roboto(
             fontSize: 23,
             fontWeight: FontWeight.w500,
             color: const Color(0xFF1E1724),
@@ -603,7 +603,7 @@ class _OverviewCardState extends State<OverviewCard> {
         Text(
           'Every single day brings millions of new neural connections and steady structural development.',
           textAlign: TextAlign.center,
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 13.5,
             color: const Color(0xFF5A5260),
             height: 1.6,
@@ -636,7 +636,7 @@ class _OverviewCardState extends State<OverviewCard> {
       ),
       child: Text(
         label,
-        style: GoogleFonts.inter(
+        style: GoogleFonts.roboto(
           fontSize: 12,
           fontWeight: FontWeight.w600,
           color: const Color(0xFF3B2E48),
@@ -664,7 +664,7 @@ class _OverviewCardState extends State<OverviewCard> {
           const SizedBox(width: 5),
           Text(
             label,
-            style: GoogleFonts.inter(
+            style: GoogleFonts.roboto(
               fontSize: 11.5,
               fontWeight: FontWeight.w600,
               color: textColor,
@@ -700,7 +700,7 @@ class _OverviewCardState extends State<OverviewCard> {
             children: [
               Text(
                 label,
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 10,
                   fontWeight: FontWeight.w800,
                   color: color,
@@ -712,7 +712,7 @@ class _OverviewCardState extends State<OverviewCard> {
           const SizedBox(height: 6),
           Text(
             value,
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.roboto(
               fontSize: 17,
               fontWeight: FontWeight.w700,
               color: BloomColors.textDark,
@@ -721,7 +721,7 @@ class _OverviewCardState extends State<OverviewCard> {
           const SizedBox(height: 2),
           Text(
             subtitle,
-            style: GoogleFonts.inter(
+            style: GoogleFonts.roboto(
               fontSize: 11,
               color: BloomColors.textMuted,
             ),

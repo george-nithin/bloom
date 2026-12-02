@@ -1,10 +1,12 @@
-import 'dart:async';
-import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import '../../../state/bloom_state.dart';
-import '../../../models/partner_quiz_model.dart';
-import 'package:provider/provider.dart';
-import '../../../state/partner_state.dart';
+import'dart:async';
+import '../../../theme/bloom_theme.dart';
+import '../widgets/partner_ui_kit.dart';
+import'package:flutter/material.dart';
+import'package:google_fonts/google_fonts.dart';
+import'../../../state/bloom_state.dart';
+import'../../../models/partner_quiz_model.dart';
+import'package:provider/provider.dart';
+import'../../../state/partner_state.dart';
 
 /// ─────────────────────────────────────────────────────────────────────────────
 /// MAIN DAILY QUIZ SCREEN (Image 5)
@@ -43,7 +45,7 @@ class _PartnerDailyQuizScreenState extends State<PartnerDailyQuizScreen> {
     super.dispose();
   }
 
-  String _formatDigit(int n) => n.toString().padLeft(2, '0');
+  String _formatDigit(int n) => n.toString().padLeft(2,'0');
 
   void _openQuestionModal(QuizQuestion question) async {
     final result = await Navigator.push(
@@ -65,7 +67,7 @@ class _PartnerDailyQuizScreenState extends State<PartnerDailyQuizScreen> {
     final activeQuiz = context.read<BloomState>().currentDailyQuiz;
     final answerObj = context.read<BloomState>().getQuizAnswer(activeQuiz.id);
     final partnerName = context.read<BloomState>().partnerNickname;
-    final myName = context.read<BloomState>().name.isEmpty ? 'You' : context.read<BloomState>().name;
+    final myName = context.read<BloomState>().name.isEmpty ?'You': context.read<BloomState>().name;
     final hasUserAnswered = answerObj?.userAnswer != null && answerObj!.userAnswer.isNotEmpty;
     final hasPartnerAnswered = answerObj?.partnerAnswer != null && answerObj!.partnerAnswer!.isNotEmpty;
 
@@ -74,20 +76,20 @@ class _PartnerDailyQuizScreenState extends State<PartnerDailyQuizScreen> {
     final secs = _formatDigit(_timeLeft.inSeconds.remainder(60));
 
     return Scaffold(
-      backgroundColor: const Color(0xFF130C1E),
+      backgroundColor: PartnerTheme.surfaceBg,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 24),
+          icon: const Icon(Icons.arrow_back_rounded, color: BloomColors.textDark, size: 24),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          'Daily quiz',
-          style: GoogleFonts.plusJakartaSans(
+'Daily Quiz',
+          style: GoogleFonts.roboto(
             fontSize: 20,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
+            fontWeight: FontWeight.w800,
+            color: BloomColors.textDark,
           ),
         ),
         centerTitle: true,
@@ -98,28 +100,33 @@ class _PartnerDailyQuizScreenState extends State<PartnerDailyQuizScreen> {
         child: Column(
           children: [
             // ── Main Teaser Card ─────────────────────────────────────────────
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF2B1B47), Color(0xFF1D1231)],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
+            PartnerReveal(
+              delayMs: 0,
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  gradient: PartnerTheme.heroGradient,
+                  borderRadius: BorderRadius.circular(28),
+                  boxShadow: [
+                    BoxShadow(
+                      color: BloomColors.primary.withValues(alpha: 0.24),
+                      blurRadius: 24,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
                 ),
-                borderRadius: BorderRadius.circular(28),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF7C3AED).withValues(alpha: 0.2),
-                    blurRadius: 24,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
-              ),
-              child: Column(
-                children: [
-                  // Countdown timer box
+                child: Column(
+                  children: [
+                    SizedBox(
+                      height: 86,
+                      child: Image.asset(
+'assets/images/woman_flat.png',
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    // Countdown timer box
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -139,7 +146,7 @@ class _PartnerDailyQuizScreenState extends State<PartnerDailyQuizScreen> {
                   Text(
                     activeQuiz.question,
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: GoogleFonts.roboto(
                       fontSize: 24,
                       fontWeight: FontWeight.w800,
                       color: Colors.white,
@@ -159,10 +166,10 @@ class _PartnerDailyQuizScreenState extends State<PartnerDailyQuizScreen> {
                             children: [
                               CircleAvatar(
                                 radius: 28,
-                                backgroundColor: const Color(0xFF8B5CF6),
+                                backgroundColor: const Color(0xFFF9388F),
                                 child: Text(
                                   myName[0].toUpperCase(),
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: GoogleFonts.roboto(
                                     fontSize: 20,
                                     fontWeight: FontWeight.w800,
                                     color: Colors.white,
@@ -186,8 +193,8 @@ class _PartnerDailyQuizScreenState extends State<PartnerDailyQuizScreen> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            hasUserAnswered ? 'Done ✨' : 'Your turn',
-                            style: GoogleFonts.plusJakartaSans(
+                            hasUserAnswered ?'Done':'Your turn',
+                            style: GoogleFonts.roboto(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                               color: hasUserAnswered ? const Color(0xFF34D399) : Colors.white70,
@@ -221,7 +228,7 @@ class _PartnerDailyQuizScreenState extends State<PartnerDailyQuizScreen> {
                                 backgroundColor: const Color(0xFFD946EF),
                                 child: Text(
                                   partnerName[0].toUpperCase(),
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: GoogleFonts.roboto(
                                     fontSize: 20,
                                     fontWeight: FontWeight.w800,
                                     color: Colors.white,
@@ -253,8 +260,8 @@ class _PartnerDailyQuizScreenState extends State<PartnerDailyQuizScreen> {
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
-                              hasPartnerAnswered ? 'Done' : 'Waiting for U💕',
-                              style: GoogleFonts.plusJakartaSans(
+                              hasPartnerAnswered ?'Done':'Waiting for U',
+                              style: GoogleFonts.roboto(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color: hasPartnerAnswered ? const Color(0xFF34D399) : const Color(0xFFF472B6),
@@ -285,8 +292,8 @@ class _PartnerDailyQuizScreenState extends State<PartnerDailyQuizScreen> {
                               const Icon(Icons.stars_rounded, color: Color(0xFFFBBF24), size: 20),
                               const SizedBox(width: 6),
                               Text(
-                                answerObj.isMatch ? '100% Match! Perfect Connection! 💕' : 'Answers Shared!',
-                                style: GoogleFonts.plusJakartaSans(
+                                answerObj.isMatch ?'100% Match! Perfect Connection!':'Answers Shared!',
+                                style: GoogleFonts.roboto(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w800,
                                   color: const Color(0xFFFBBF24),
@@ -302,9 +309,9 @@ class _PartnerDailyQuizScreenState extends State<PartnerDailyQuizScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('You said:', style: GoogleFonts.plusJakartaSans(fontSize: 12, color: Colors.white60)),
+                                    Text('You said:', style: GoogleFonts.roboto(fontSize: 12, color: Colors.white60)),
                                     const SizedBox(height: 2),
-                                    Text(answerObj.userAnswer, style: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+                                    Text(answerObj.userAnswer, style: GoogleFonts.roboto(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
                                   ],
                                 ),
                               ),
@@ -313,9 +320,9 @@ class _PartnerDailyQuizScreenState extends State<PartnerDailyQuizScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
-                                    Text('$partnerName said:', style: GoogleFonts.plusJakartaSans(fontSize: 12, color: Colors.white60)),
+                                    Text('$partnerName said:', style: GoogleFonts.roboto(fontSize: 12, color: Colors.white60)),
                                     const SizedBox(height: 2),
-                                    Text(answerObj.partnerAnswer!, style: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.w700, color: const Color(0xFFF472B6))),
+                                    Text(answerObj.partnerAnswer!, style: GoogleFonts.roboto(fontSize: 14, fontWeight: FontWeight.w700, color: const Color(0xFFF472B6))),
                                   ],
                                 ),
                               ),
@@ -334,14 +341,14 @@ class _PartnerDailyQuizScreenState extends State<PartnerDailyQuizScreen> {
                     child: Container(
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
-                          colors: [Color(0xFF9333EA), Color(0xFF6366F1)],
+                          colors: [Color(0xFFF9388F), Color(0xFFF0A898)],
                           begin: Alignment.centerLeft,
                           end: Alignment.centerRight,
                         ),
                         borderRadius: BorderRadius.circular(27),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF9333EA).withValues(alpha: 0.4),
+                            color: const Color(0xFFF9388F).withValues(alpha: 0.4),
                             blurRadius: 16,
                             offset: const Offset(0, 6),
                           ),
@@ -357,8 +364,8 @@ class _PartnerDailyQuizScreenState extends State<PartnerDailyQuizScreen> {
                           ),
                         ),
                         child: Text(
-                          hasUserAnswered ? 'Change Answer' : 'Answer',
-                          style: GoogleFonts.plusJakartaSans(
+                          hasUserAnswered ?'Change Answer':'Answer',
+                          style: GoogleFonts.roboto(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
                             color: Colors.white,
@@ -369,6 +376,7 @@ class _PartnerDailyQuizScreenState extends State<PartnerDailyQuizScreen> {
                   ),
                 ],
               ),
+              ),
             ),
 
             const SizedBox(height: 32),
@@ -377,19 +385,20 @@ class _PartnerDailyQuizScreenState extends State<PartnerDailyQuizScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.diamond_outlined, color: Colors.white38, size: 14),
+                const PartnerGradientIcon(Icons.auto_awesome_rounded, size: 15),
                 const SizedBox(width: 8),
                 Text(
-                  'ABOUT',
-                  style: GoogleFonts.plusJakartaSans(
+'ABOUT',
+                  style: GoogleFonts.roboto(
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 2.0,
-                    color: Colors.white54,
+                    color: BloomColors.textMuted,
                   ),
                 ),
                 const SizedBox(width: 8),
                 const Icon(Icons.diamond_outlined, color: Colors.white38, size: 14),
+                const PartnerGradientIcon(Icons.auto_awesome_rounded, size: 15),
               ],
             ),
             const SizedBox(height: 16),
@@ -399,27 +408,44 @@ class _PartnerDailyQuizScreenState extends State<PartnerDailyQuizScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: PartnerTheme.borderSoft),
+                boxShadow: [
+                  BoxShadow(
+                    color: BloomColors.primary.withValues(alpha: 0.05),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Goal',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
+                  Row(
+                    children: [
+                      const PartnerIconBadge(
+                        icon: Icons.favorite_rounded,
+                        boxSize: 34,
+                        iconSize: 17,
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        'Goal',
+                        style: GoogleFonts.roboto(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: BloomColors.textDark,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   Text(
-                    'Understand each other better and spark conversations through playful questions.',
-                    style: GoogleFonts.plusJakartaSans(
+                    'Understand each other better and spark meaningful conversations through one fresh daily question.',
+                    style: GoogleFonts.roboto(
                       fontSize: 14,
-                      color: Colors.white70,
+                      color: const Color(0xFF5D4F5A),
                       height: 1.5,
                     ),
                   ),
@@ -433,27 +459,44 @@ class _PartnerDailyQuizScreenState extends State<PartnerDailyQuizScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: PartnerTheme.borderSoft),
+                boxShadow: [
+                  BoxShadow(
+                    color: BloomColors.primary.withValues(alpha: 0.05),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'How it works',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
+                  Row(
+                    children: [
+                      const PartnerIconBadge(
+                        icon: Icons.auto_awesome_rounded,
+                        boxSize: 34,
+                        iconSize: 17,
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        'How it works',
+                        style: GoogleFonts.roboto(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: BloomColors.textDark,
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 12),
-                  _BulletRow('Answer easy and fun questions together'),
+                  const _BulletRow('One new randomized question unlocks every day'),
                   const SizedBox(height: 8),
-                  _BulletRow('See where your answers align'),
+                  const _BulletRow('Both partners answer independently and see where you align'),
                   const SizedBox(height: 8),
-                  _BulletRow('Chat and enjoy the connection you create'),
+                  const _BulletRow('Daily reminders keep your streak and connection glowing'),
                 ],
               ),
             ),
@@ -482,7 +525,7 @@ class _TimerBox extends StatelessWidget {
       ),
       child: Text(
         digit,
-        style: GoogleFonts.spaceMono(
+        style: GoogleFonts.roboto(
           fontSize: 14,
           fontWeight: FontWeight.w700,
           color: Colors.white,
@@ -498,7 +541,7 @@ class _TimerSeparator extends StatelessWidget {
       final state = context.watch<BloomState>();
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Text(':', style: GoogleFonts.spaceMono(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white54)),
+      child: Text(':', style: GoogleFonts.roboto(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white54)),
     );
   }
 }
@@ -513,11 +556,18 @@ class _BulletRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('• ', style: TextStyle(color: Color(0xFFC084FC), fontSize: 16, fontWeight: FontWeight.bold)),
+        const Padding(
+          padding: EdgeInsets.only(top: 3, right: 8),
+          child: PartnerGradientIcon(Icons.check_circle_rounded, size: 15),
+        ),
         Expanded(
           child: Text(
             text,
-            style: GoogleFonts.plusJakartaSans(fontSize: 14, color: Colors.white70, height: 1.4),
+            style: GoogleFonts.roboto(
+              fontSize: 14,
+              color: const Color(0xFF5D4F5A),
+              height: 1.45,
+            ),
           ),
         ),
       ],
@@ -575,8 +625,8 @@ class _PartnerQuizQuestionScreenState extends State<PartnerQuizQuestionScreen> {
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: Text(
-              'Close',
-              style: GoogleFonts.plusJakartaSans(
+'Close',
+              style: GoogleFonts.roboto(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
                 color: Colors.white,
@@ -622,7 +672,7 @@ class _PartnerQuizQuestionScreenState extends State<PartnerQuizQuestionScreen> {
                 // Question Title
                 Text(
                   widget.question.question,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: GoogleFonts.roboto(
                     fontSize: 24,
                     fontWeight: FontWeight.w800,
                     color: Colors.white,
@@ -665,7 +715,7 @@ class _PartnerQuizQuestionScreenState extends State<PartnerQuizQuestionScreen> {
                               Expanded(
                                 child: Text(
                                   option,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: GoogleFonts.roboto(
                                     fontSize: 17,
                                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
                                     color: Colors.white,
@@ -704,7 +754,7 @@ class _PartnerQuizQuestionScreenState extends State<PartnerQuizQuestionScreen> {
                   child: ElevatedButton(
                     onPressed: _selectedOption != null ? _submitAnswer : null,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF8B5CF6),
+                      backgroundColor: const Color(0xFFF9388F),
                       disabledBackgroundColor: Colors.white12,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
@@ -712,8 +762,8 @@ class _PartnerQuizQuestionScreenState extends State<PartnerQuizQuestionScreen> {
                       ),
                     ),
                     child: Text(
-                      'Confirm Answer',
-                      style: GoogleFonts.plusJakartaSans(
+'Confirm Answer',
+                      style: GoogleFonts.roboto(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                         color: Colors.white,

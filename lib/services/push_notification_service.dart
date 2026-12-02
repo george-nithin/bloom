@@ -5,8 +5,10 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import '../state/bloom_state.dart';
+import '../models/partner_model.dart';
 import '../widgets/journal_dialog.dart';
 import '../features/cycle/act_cycle_insights.dart';
+import '../features/partner/screens/partner_quiz_screen.dart';
 import '../intelligence/health_intelligence_service.dart';
 import '../intelligence/models/health_data_snapshot.dart';
 
@@ -34,12 +36,13 @@ class PushNotificationService {
 
   void _onAppStateChanged() {
     if (!appState.initialized) return;
-    final fp = '${appState.cycles.length}|${appState.cyLen}|${appState.pLen}|${appState.isPregnant}|${appState.reminders.length}';
+    final fp = '${appState.cycles.length}|${appState.cyLen}|${appState.pLen}|${appState.isPregnant}|${appState.reminders.length}|${appState.partner.status.name}|${appState.isPartnerUser}';
     if (fp == _lastReminderFingerprint) return;
     _lastReminderFingerprint = fp;
     _reminderDebounce?.cancel();
     _reminderDebounce = Timer(const Duration(seconds: 2), () {
       generateLocalReminders();
+      scheduleDailyPartnerQuizNotification();
     });
   }
 
@@ -54,6 +57,7 @@ class PushNotificationService {
     // 1. Setup local notifications & smart dynamic cycle reminders
     await _setupLocalNotifications();
     await generateLocalReminders();
+    await scheduleDailyPartnerQuizNotification();
 
     if (Firebase.apps.isEmpty) {
       debugPrint('PushNotificationService: Firebase is not initialized, skipping FCM setup.');
@@ -121,8 +125,10 @@ class PushNotificationService {
     await _localNotifications.initialize(
       settings: initSettings,
       onDidReceiveNotificationResponse: (NotificationResponse response) {
-        // Handle foreground tap
-        print('Foreground notification tapped: ${response.payload}');
+        final payload = response.payload;
+        if (payload == 'partner_quiz') {
+          _navigateBasedOnRoute('partner_quiz', {});
+        }
       });
   }
 
@@ -187,6 +193,10 @@ class PushNotificationService {
             phase: 'Menstrual', // Default/placeholder
             phaseDateRange: 'Unknown',
             pregnancyChanceLabel: 'Unknown')));
+    } else if (route == 'partner_quiz') {
+      navigatorKey.currentState?.push(
+        MaterialPageRoute(builder: (_) => const PartnerDailyQuizScreen()),
+      );
     } else {
       print('Unknown push route: $route');
     }
@@ -242,6 +252,43 @@ class PushNotificationService {
             payload: notif.actionRoute != null ? '{"page": "${notif.actionRoute!.replaceAll('/', '')}"}' : null);
         });
       }
+    }
+  }
+
+  /// Automatically schedules a repeating daily notification for the Couple Quiz
+  /// whenever the user is paired with a partner, keeping both partners engaged every day.
+  Future<void> scheduleDailyPartnerQuizNotification() async {
+    const int quizNotificationId = 9101;
+    final isPaired = appState.partner.status == PartnerStatus.connected ||
+        appState.isPartnerUser;
+
+    try {
+      if (!isPaired || !appState.notificationsEnabled) {
+        await _localNotifications.cancel(id: quizNotificationId);
+        return;
+      }
+
+      final todayQuiz = appState.currentDailyQuiz;
+      await _localNotifications.periodicallyShow(
+        id: quizNotificationId,
+        title: 'Daily Couple Quiz is Ready',
+        body: 'Today\'s question: ${todayQuiz.question}',
+        repeatInterval: RepeatInterval.daily,
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'bloom_partner_quiz',
+            'Daily Couple Quiz',
+            channelDescription: 'Daily randomized couple question to keep partners connected',
+            importance: Importance.high,
+            priority: Priority.high,
+          ),
+          iOS: DarwinNotificationDetails(),
+        ),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        payload: 'partner_quiz',
+      );
+    } catch (e) {
+      debugPrint('PushNotificationService: Daily quiz notification error: $e');
     }
   }
 }

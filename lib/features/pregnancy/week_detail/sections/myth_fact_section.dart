@@ -43,7 +43,7 @@ class MythFactSection extends StatelessWidget {
                 children: [
                   Text(
                     'Myth',
-                    style: GoogleFonts.outfit(
+                    style: GoogleFonts.roboto(
                       fontSize: 84,
                       height: 0.85,
                       fontWeight: FontWeight.w800,
@@ -53,7 +53,7 @@ class MythFactSection extends StatelessWidget {
                   ),
                   Text(
                     'Fact',
-                    style: GoogleFonts.outfit(
+                    style: GoogleFonts.roboto(
                       fontSize: 84,
                       height: 0.85,
                       fontWeight: FontWeight.w800,
@@ -74,7 +74,6 @@ class MythFactSection extends StatelessWidget {
                   child: Text(
                     '&',
                     style: TextStyle(
-                      fontFamily: 'Outfit',
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,

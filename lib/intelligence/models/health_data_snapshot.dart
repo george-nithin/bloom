@@ -142,7 +142,9 @@ class HealthDataSnapshot {
       final curr = DateTime.tryParse(sorted[i].startDate);
       if (prev != null && curr != null) {
         final d = curr.difference(prev).inDays;
-        if (d > 0 && d <= 100) lengths.add(d);
+        // Ignore sub-15-day gaps (spotting, duplicate logs, or period edits)
+        // so they never corrupt cycle length or ovulation predictions.
+        if (d >= 15 && d <= 90) lengths.add(d);
       }
     }
     return lengths;

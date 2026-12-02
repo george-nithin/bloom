@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import '../../../state/bloom_state.dart';
-import '../../../models/partner_quiz_model.dart';
-import 'package:provider/provider.dart';
-import '../../../state/partner_state.dart';
+import'../widgets/partner_ui_kit.dart';
+import'package:flutter/material.dart';
+import'package:google_fonts/google_fonts.dart';
+import'../../../state/bloom_state.dart';
+import'../../../models/partner_quiz_model.dart';
+import'package:provider/provider.dart';
+import'../../../state/partner_state.dart';
 
 class PartnerGiftingScreen extends StatefulWidget {
 
@@ -14,9 +15,9 @@ class PartnerGiftingScreen extends StatefulWidget {
 }
 
 class _PartnerGiftingScreenState extends State<PartnerGiftingScreen> {
-  String _activeCategory = 'All';
-  String _searchQuery = '';
-  final List<String> _categories = const ['All', 'Care Packages', 'Treats', 'Pamper & Spa', 'Comfort'];
+  String _activeCategory ='All';
+  String _searchQuery ='';
+  final List<String> _categories = const ['All','Care Packages','Treats','Pamper & Spa','Comfort'];
 
   void _openSendGiftModal(PartnerGiftItem gift) {
     showModalBottomSheet(
@@ -33,7 +34,7 @@ class _PartnerGiftingScreenState extends State<PartnerGiftingScreen> {
     final partnerName = context.read<BloomState>().partnerNickname;
 
     final filteredGifts = kPartnerGiftsCatalog.where((item) {
-      final matchesCat = _activeCategory == 'All' || item.category == _activeCategory;
+      final matchesCat = _activeCategory =='All'|| item.category == _activeCategory;
       final matchesSearch = _searchQuery.isEmpty ||
           item.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
           item.brand.toLowerCase().contains(_searchQuery.toLowerCase()) ||
@@ -42,7 +43,7 @@ class _PartnerGiftingScreenState extends State<PartnerGiftingScreen> {
     }).toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF9F7FD),
+      backgroundColor: PartnerTheme.surfaceBg,
       body: CustomScrollView(
         physics: const BouncingScrollPhysics(),
         slivers: [
@@ -53,52 +54,64 @@ class _PartnerGiftingScreenState extends State<PartnerGiftingScreen> {
                 Container(
                   padding: const EdgeInsets.fromLTRB(24, 60, 24, 28),
                   decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [Color(0xFF7C3AED), Color(0xFFA855F7), Color(0xFFEC4899)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
+                    gradient: PartnerTheme.heroGradient,
                     borderRadius: BorderRadius.only(
                       bottomLeft: Radius.circular(32),
                       bottomRight: Radius.circular(32),
                     ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Stack(
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      Positioned(
+                        right: -14,
+                        bottom: -18,
+                        child: IgnorePointer(
+                          child: Opacity(
+                            opacity: 0.22,
+                            child: Image.asset(
+'assets/images/partner_flat.png',
+                              height: 132,
+                              fit: BoxFit.contain,
+                            ),
+                          ),
+                        ),
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.2),
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Text('🎁', style: TextStyle(fontSize: 12)),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      'GIFTING MARKETPLACE',
-                                      style: GoogleFonts.plusJakartaSans(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w800,
-                                        color: Colors.white,
-                                        letterSpacing: 1.0,
-                                      ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.22),
+                                      borderRadius: BorderRadius.circular(14),
                                     ),
-                                  ],
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(Icons.card_giftcard_rounded, size: 13, color: Colors.white),
+                                        const SizedBox(width: 6),
+                                        Text(
+'GIFTING MARKETPLACE',
+                                          style: GoogleFonts.roboto(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w800,
+                                            color: Colors.white,
+                                            letterSpacing: 1.0,
+                                          ),
+                                        ),
+                                      ],
                                 ),
                               ),
                               const SizedBox(height: 10),
                               Text(
-                                'Surprise $partnerName 💕',
-                                style: GoogleFonts.plusJakartaSans(
+'Surprise $partnerName',
+                                style: GoogleFonts.roboto(
                                   fontSize: 26,
                                   fontWeight: FontWeight.w800,
                                   color: Colors.white,
@@ -106,8 +119,8 @@ class _PartnerGiftingScreenState extends State<PartnerGiftingScreen> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                'Thoughtful gifts & care packages sent straight to her',
-                                style: GoogleFonts.plusJakartaSans(
+'Thoughtful gifts & care packages sent straight to her',
+                                style: GoogleFonts.roboto(
                                   fontSize: 13,
                                   color: Colors.white.withValues(alpha: 0.85),
                                 ),
@@ -133,11 +146,11 @@ class _PartnerGiftingScreenState extends State<PartnerGiftingScreen> {
                         ),
                         child: TextField(
                           onChanged: (val) => setState(() => _searchQuery = val),
-                          style: GoogleFonts.plusJakartaSans(fontSize: 14, color: const Color(0xFF1E1B2E)),
+                          style: GoogleFonts.roboto(fontSize: 14, color: const Color(0xFF1E1B2E)),
                           decoration: InputDecoration(
-                            hintText: 'Search chocolates, heating pads, tea...',
-                            hintStyle: GoogleFonts.plusJakartaSans(fontSize: 14, color: const Color(0xFF9CA3AF)),
-                            prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF8B5CF6)),
+                            hintText:'Search chocolates, heating pads, tea...',
+                            hintStyle: GoogleFonts.roboto(fontSize: 14, color: const Color(0xFF9CA3AF)),
+                            prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFFF9388F)),
                             border: InputBorder.none,
                             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                           ),
@@ -145,7 +158,9 @@ class _PartnerGiftingScreenState extends State<PartnerGiftingScreen> {
                       ),
                     ],
                   ),
-                ),
+                ],
+              ),
+            ),
               ],
             ),
           ),
@@ -166,15 +181,15 @@ class _PartnerGiftingScreenState extends State<PartnerGiftingScreen> {
                         duration: const Duration(milliseconds: 200),
                         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                         decoration: BoxDecoration(
-                          color: active ? const Color(0xFF7C3AED) : Colors.white,
+                          color: active ? const Color(0xFFF9388F) : Colors.white,
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
-                            color: active ? const Color(0xFF7C3AED) : const Color(0xFFE5E7EB),
+                            color: active ? const Color(0xFFF9388F) : const Color(0xFFE5E7EB),
                           ),
                           boxShadow: [
                             if (active)
                               BoxShadow(
-                                color: const Color(0xFF7C3AED).withValues(alpha: 0.3),
+                                color: const Color(0xFFF9388F).withValues(alpha: 0.3),
                                 blurRadius: 10,
                                 offset: const Offset(0, 4),
                               ),
@@ -182,7 +197,7 @@ class _PartnerGiftingScreenState extends State<PartnerGiftingScreen> {
                         ),
                         child: Text(
                           cat,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: GoogleFonts.roboto(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                             color: active ? Colors.white : const Color(0xFF4B5563),
@@ -272,7 +287,7 @@ class _GiftCard extends StatelessWidget {
                     ),
                     child: Text(
                       gift.phaseTag,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: GoogleFonts.roboto(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
                         color: gift.accentColor,
@@ -293,7 +308,7 @@ class _GiftCard extends StatelessWidget {
                 children: [
                   Text(
                     gift.brand,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: GoogleFonts.roboto(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: const Color(0xFF9CA3AF),
@@ -304,7 +319,7 @@ class _GiftCard extends StatelessWidget {
                     gift.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: GoogleFonts.roboto(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
                       color: const Color(0xFF1E1B2E),
@@ -317,10 +332,10 @@ class _GiftCard extends StatelessWidget {
                     children: [
                       Text(
                         gift.price,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: GoogleFonts.roboto(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
-                          color: const Color(0xFF7C3AED),
+                          color: const Color(0xFFF9388F),
                         ),
                       ),
                       GestureDetector(
@@ -329,17 +344,17 @@ class _GiftCard extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
-                              colors: [Color(0xFF7C3AED), Color(0xFFEC4899)],
+                              colors: [Color(0xFFF9388F), Color(0xFFEC4899)],
                             ),
                             borderRadius: BorderRadius.circular(14),
                           ),
                           child: Row(
                             children: [
-                              const Text('🎁', style: TextStyle(fontSize: 11)),
+                              const Text('', style: TextStyle(fontSize: 11)),
                               const SizedBox(width: 4),
                               Text(
-                                'Send',
-                                style: GoogleFonts.plusJakartaSans(
+'Send',
+                                style: GoogleFonts.roboto(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
                                   color: Colors.white,
@@ -376,10 +391,10 @@ class _SendGiftBottomSheet extends StatefulWidget {
 class _SendGiftBottomSheetState extends State<_SendGiftBottomSheet> {
   late final TextEditingController _noteController;
   final List<String> _presets = const [
-    'Thinking of you 💕',
-    'Sending warm hugs & comfort 🌸',
-    'Hope this brightens your day ✨',
-    'A little surprise for my favorite person 🥰',
+'Thinking of you',
+'Sending warm hugs & comfort',
+'Hope this brightens your day',
+'A little surprise for my favorite person',
   ];
   bool _isSending = false;
 
@@ -408,12 +423,12 @@ class _SendGiftBottomSheetState extends State<_SendGiftBottomSheet> {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             content: Row(
               children: [
-                const Text('🎁', style: TextStyle(fontSize: 20)),
+                const Text('', style: TextStyle(fontSize: 20)),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Gift sent live to ${context.read<BloomState>().partnerNickname}! 💕',
-                    style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700, color: Colors.white),
+'Gift sent live to ${context.read<BloomState>().partnerNickname}!',
+                    style: GoogleFonts.roboto(fontWeight: FontWeight.w700, color: Colors.white),
                   ),
                 ),
               ],
@@ -453,8 +468,8 @@ class _SendGiftBottomSheetState extends State<_SendGiftBottomSheet> {
           const SizedBox(height: 20),
 
           Text(
-            'Send Gift to $partnerName 🎁',
-            style: GoogleFonts.plusJakartaSans(fontSize: 20, fontWeight: FontWeight.w800, color: const Color(0xFF1E1B2E)),
+'Send Gift to $partnerName',
+            style: GoogleFonts.roboto(fontSize: 20, fontWeight: FontWeight.w800, color: const Color(0xFF1E1B2E)),
           ),
           const SizedBox(height: 16),
 
@@ -473,18 +488,18 @@ class _SendGiftBottomSheetState extends State<_SendGiftBottomSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(widget.gift.name, style: GoogleFonts.plusJakartaSans(fontSize: 15, fontWeight: FontWeight.w700, color: const Color(0xFF1E1B2E))),
-                      Text(widget.gift.brand, style: GoogleFonts.plusJakartaSans(fontSize: 12, color: const Color(0xFF6B7280))),
+                      Text(widget.gift.name, style: GoogleFonts.roboto(fontSize: 15, fontWeight: FontWeight.w700, color: const Color(0xFF1E1B2E))),
+                      Text(widget.gift.brand, style: GoogleFonts.roboto(fontSize: 12, color: const Color(0xFF6B7280))),
                     ],
                   ),
                 ),
-                Text(widget.gift.price, style: GoogleFonts.plusJakartaSans(fontSize: 16, fontWeight: FontWeight.w800, color: const Color(0xFF7C3AED))),
+                Text(widget.gift.price, style: GoogleFonts.roboto(fontSize: 16, fontWeight: FontWeight.w800, color: const Color(0xFFF9388F))),
               ],
             ),
           ),
 
           const SizedBox(height: 20),
-          Text('Add a Love Note:', style: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.w700, color: const Color(0xFF374151))),
+          Text('Add a Love Note:', style: GoogleFonts.roboto(fontSize: 14, fontWeight: FontWeight.w700, color: const Color(0xFF374151))),
           const SizedBox(height: 10),
 
           // Preset Chips
@@ -500,10 +515,10 @@ class _SendGiftBottomSheetState extends State<_SendGiftBottomSheet> {
                     selected: isSelected,
                     selectedColor: const Color(0xFFF3E8FF),
                     backgroundColor: const Color(0xFFF3F4F6),
-                    labelStyle: GoogleFonts.plusJakartaSans(
+                    labelStyle: GoogleFonts.roboto(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: isSelected ? const Color(0xFF7C3AED) : const Color(0xFF4B5563),
+                      color: isSelected ? const Color(0xFFF9388F) : const Color(0xFF4B5563),
                     ),
                     onSelected: (_) => setState(() => _noteController.text = preset),
                   ),
@@ -518,15 +533,15 @@ class _SendGiftBottomSheetState extends State<_SendGiftBottomSheet> {
           TextField(
             controller: _noteController,
             maxLines: 2,
-            style: GoogleFonts.plusJakartaSans(fontSize: 14, color: const Color(0xFF1E1B2E)),
+            style: GoogleFonts.roboto(fontSize: 14, color: const Color(0xFF1E1B2E)),
             decoration: InputDecoration(
-              hintText: 'Write a custom message...',
-              hintStyle: GoogleFonts.plusJakartaSans(fontSize: 14, color: const Color(0xFF9CA3AF)),
+              hintText:'Write a custom message...',
+              hintStyle: GoogleFonts.roboto(fontSize: 14, color: const Color(0xFF9CA3AF)),
               filled: true,
               fillColor: const Color(0xFFF9FAFB),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFE5E7EB))),
               enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFE5E7EB))),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFF7C3AED))),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFF9388F))),
             ),
           ),
 
@@ -539,14 +554,14 @@ class _SendGiftBottomSheetState extends State<_SendGiftBottomSheet> {
             child: ElevatedButton(
               onPressed: _isSending ? null : _handleConfirmSend,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF7C3AED),
+                backgroundColor: const Color(0xFFF9388F),
                 elevation: 4,
-                shadowColor: const Color(0xFF7C3AED).withValues(alpha: 0.3),
+                shadowColor: const Color(0xFFF9388F).withValues(alpha: 0.3),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
               ),
               child: _isSending
                   ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5))
-                  : Text('Confirm & Send Gift 🎁', style: GoogleFonts.plusJakartaSans(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
+                  : Text('Confirm & Send Gift', style: GoogleFonts.roboto(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
             ),
           ),
         ],

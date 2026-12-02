@@ -230,12 +230,18 @@ class LearningEngine {
   /// Estimated ovulation days (as cycle day numbers) for each cycle.
   List<int> get estimatedOvulationDays {
     final lengths = cycleLengths;
-    return lengths.map((l) => max(1, l - 14)).toList();
+    final minOvDay = max(snapshot.averagePeriodLength + 2, 8);
+    return lengths
+        .map((l) => max(minOvDay, l - 14))
+        .toList();
   }
 
   double get averageOvulationDay {
+    final minOvDay = max(snapshot.averagePeriodLength + 2, 8);
+    final defaultOvDay = max(minOvDay, snapshot.averageCycleLength - 14).toDouble();
     final days = estimatedOvulationDays;
-    if (days.isEmpty) return 14;
-    return days.reduce((a, b) => a + b) / days.length;
+    if (days.isEmpty) return defaultOvDay;
+    final avg = days.reduce((a, b) => a + b) / days.length;
+    return max(minOvDay.toDouble(), avg);
   }
 }

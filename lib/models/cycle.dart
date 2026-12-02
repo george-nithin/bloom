@@ -40,15 +40,21 @@ class Cycle {
         'daysDeviation': daysDeviation,
       };
 
-  factory Cycle.fromJson(Map<String, dynamic> json) => Cycle(
-        id: json['id'] ?? '',
-        startDate: json['startDate'] ?? json['start_date'] ?? '',
-        endDate: json['endDate'] ?? json['end_date'],
-        periodLength: json['periodLength'] ?? json['period_length'],
-        cycleLength: json['cycleLength'] ?? json['cycle_length'],
-        createdAt: json['createdAt'] ?? json['created_at'] ?? DateTime.now().toIso8601String(),
-        predictedStartDate: json['predictedStartDate'],
-        isIrregular: json['isIrregular'],
-        daysDeviation: json['daysDeviation'],
-      );
+  factory Cycle.fromJson(Map<String, dynamic> json) {
+    final rawStart = (json['startDate'] ?? json['start_date'] ?? '').toString();
+    final rawEnd = (json['endDate'] ?? json['end_date'])?.toString();
+    return Cycle(
+      id: (json['id'] ?? '').toString(),
+      startDate: rawStart.contains('T') ? rawStart.split('T').first : rawStart,
+      endDate: rawEnd == null
+          ? null
+          : (rawEnd.contains('T') ? rawEnd.split('T').first : rawEnd),
+      periodLength: (json['periodLength'] ?? json['period_length'] as num?)?.toInt(),
+      cycleLength: (json['cycleLength'] ?? json['cycle_length'] as num?)?.toInt(),
+      createdAt: (json['createdAt'] ?? json['created_at'] ?? DateTime.now().toIso8601String()).toString(),
+      predictedStartDate: json['predictedStartDate']?.toString(),
+      isIrregular: json['isIrregular'] as bool? ?? json['is_irregular'] as bool?,
+      daysDeviation: (json['daysDeviation'] as num?)?.toInt(),
+    );
+  }
 }

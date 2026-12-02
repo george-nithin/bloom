@@ -165,7 +165,7 @@ class DayDetailsScreen extends StatelessWidget {
       children: [
         Text(
           _formatHeaderDate(date),
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 14,
             fontWeight: FontWeight.w600,
             color: BloomColors.textMuted,
@@ -222,7 +222,7 @@ class DayDetailsScreen extends StatelessWidget {
               children: [
                 Text(
                   phaseText,
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.roboto(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
                     color: BloomColors.textDark,
@@ -318,7 +318,7 @@ class DayDetailsScreen extends StatelessWidget {
               Expanded(
                 child: Text(
                   statusTitle,
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.roboto(
                     fontSize: 19,
                     fontWeight: FontWeight.w700,
                     color: BloomColors.textDark,
@@ -331,7 +331,7 @@ class DayDetailsScreen extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               ovulPrediction,
-              style: GoogleFonts.inter(
+              style: GoogleFonts.roboto(
                 fontSize: 13.5,
                 color: BloomColors.textMuted,
                 fontWeight: FontWeight.w500,
@@ -355,7 +355,7 @@ class DayDetailsScreen extends StatelessWidget {
           const SizedBox(height: 14),
           Text(
             "Predictions are based on your logged menstrual cycle history. These predictions should not be used as a substitute for medical advice or as a reliable method of contraception.",
-            style: GoogleFonts.inter(
+            style: GoogleFonts.roboto(
               fontSize: 11,
               color: Colors.black.withOpacity(0.45),
               fontStyle: FontStyle.italic,
@@ -375,14 +375,14 @@ class DayDetailsScreen extends StatelessWidget {
         children: [
           Text(
             label,
-            style: GoogleFonts.inter(
+            style: GoogleFonts.roboto(
               fontSize: 13.5,
               color: BloomColors.textDark.withOpacity(0.75),
             ),
           ),
           Text(
             value,
-            style: GoogleFonts.inter(
+            style: GoogleFonts.roboto(
               fontSize: 13.5,
               fontWeight: FontWeight.w700,
               color: BloomColors.textDark,
@@ -412,7 +412,7 @@ class DayDetailsScreen extends StatelessWidget {
               Expanded(
                 child: Text(
                   "Pregnancy Details",
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.roboto(
                     fontSize: 19,
                     fontWeight: FontWeight.w700,
                     color: BloomColors.textDark,
@@ -424,7 +424,7 @@ class DayDetailsScreen extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             "Week 22, Day 4",
-            style: GoogleFonts.inter(
+            style: GoogleFonts.roboto(
               fontSize: 13.5,
               color: BloomColors.textMuted,
               fontWeight: FontWeight.w500,
@@ -438,7 +438,7 @@ class DayDetailsScreen extends StatelessWidget {
           const SizedBox(height: 14),
           Text(
             "Baby is practicing breathing movements and their hearing is getting much better!",
-            style: GoogleFonts.inter(
+            style: GoogleFonts.roboto(
               fontSize: 12.5,
               color: Colors.black87,
               height: 1.4,
@@ -486,7 +486,7 @@ class DayDetailsScreen extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   'Tap for AI Insights',
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.roboto(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: const Color(0xFF6D3FA0),
@@ -613,7 +613,7 @@ class DayDetailsScreen extends StatelessWidget {
               const SizedBox(width: 10),
               Text(
                 title,
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 16.5,
                   fontWeight: FontWeight.w700,
                   color: BloomColors.textDark,
@@ -640,7 +640,7 @@ class DayDetailsScreen extends StatelessWidget {
                   Expanded(
                     child: Text(
                       d,
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 13.5,
                         color: Colors.black87,
                         height: 1.35,

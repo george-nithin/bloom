@@ -155,7 +155,7 @@ class NotchedFeatureCard extends StatelessWidget {
                               const SizedBox(width: 2),
                               Text(
                                 badgeText,
-                                style: GoogleFonts.inter(
+                                style: GoogleFonts.roboto(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                   color: Colors.white,
@@ -172,7 +172,7 @@ class NotchedFeatureCard extends StatelessWidget {
                       padding: const EdgeInsets.only(right: 18.0, bottom: 4.0),
                       child: Text(
                         title,
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.roboto(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
                           color: Colors.white,

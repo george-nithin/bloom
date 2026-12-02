@@ -1,9 +1,13 @@
 import 'dart:async';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../../models/partner_model.dart';
 import '../../../state/partner_state.dart';
+import '../../../theme/bloom_theme.dart';
+import 'partner_ui_kit.dart';
 
 /// Listens for real-time incoming partner nudges, hugs, gifts, and quiz answers,
 /// and displays an elegant floating banner at the top of the screen.
@@ -25,6 +29,7 @@ class _PartnerNudgeListenerState extends State<PartnerNudgeListener>
   PartnerNudgeEvent? _currentNudge;
   Timer? _dismissTimer;
   DateTime? _lastNudgeTime;
+  final AudioPlayer _audioPlayer = AudioPlayer();
 
   @override
   void initState() {
@@ -50,7 +55,18 @@ class _PartnerNudgeListenerState extends State<PartnerNudgeListener>
   void dispose() {
     _dismissTimer?.cancel();
     _animController.dispose();
+    _audioPlayer.dispose();
     super.dispose();
+  }
+
+  Future<void> _playSoftNudgeTone() async {
+    try {
+      await _audioPlayer.stop();
+      await _audioPlayer.setVolume(0.7);
+      await _audioPlayer.play(AssetSource('audio/partner_nudge_tone.wav'));
+    } catch (e) {
+      debugPrint('PartnerNudgeListener sound playback skipped: $e');
+    }
   }
 
   void _showNudge(PartnerNudgeEvent nudge) {
@@ -60,6 +76,12 @@ class _PartnerNudgeListenerState extends State<PartnerNudgeListener>
     }
     _lastNudgeTime = nudge.timestamp;
     _dismissTimer?.cancel();
+
+    // Play soft 1-second single tone + gentle haptic for Miss You and Hug notifications
+    if (nudge.type == 'miss_you' || nudge.type == 'hug') {
+      HapticFeedback.mediumImpact();
+      _playSoftNudgeTone();
+    }
 
     setState(() {
       _currentNudge = nudge;
@@ -82,13 +104,13 @@ class _PartnerNudgeListenerState extends State<PartnerNudgeListener>
 
   Color _bannerColor(String type) {
     switch (type) {
-      case 'hug':
+      case'hug':
         return const Color(0xFFFC5C82);
-      case 'gift':
-        return const Color(0xFF8B5CF6);
-      case 'quiz':
+      case'gift':
+        return const Color(0xFFF9388F);
+      case'quiz':
         return const Color(0xFF10B981);
-      case 'miss_you':
+      case'miss_you':
       default:
         return const Color(0xFFF43F5E);
     }
@@ -96,31 +118,31 @@ class _PartnerNudgeListenerState extends State<PartnerNudgeListener>
 
   IconData _bannerIcon(String type) {
     switch (type) {
-      case 'hug':
+      case'hug':
         return Icons.favorite_rounded;
-      case 'gift':
+      case'gift':
         return Icons.card_giftcard_rounded;
-      case 'quiz':
+      case'quiz':
         return Icons.check_circle_outline_rounded;
-      case 'miss_you':
+      case'miss_you':
       default:
         return Icons.volunteer_activism_rounded;
     }
   }
 
   String _bannerTitle(PartnerNudgeEvent nudge) {
-    final name = nudge.senderName.isNotEmpty ? nudge.senderName : 'Your Partner';
+    final name = nudge.senderName.isNotEmpty ? nudge.senderName :'Your Partner';
     switch (nudge.type) {
-      case 'hug':
-        return '$name sent you a warm hug! 🤗';
-      case 'gift':
-        final giftName = nudge.extra?['giftName'] ?? 'a surprise gift';
-        return '$name sent you $giftName! 🎁';
-      case 'quiz':
-        return '$name answered today\'s quiz! ✨';
-      case 'miss_you':
+      case'hug':
+        return'$name sent you a warm hug!';
+      case'gift':
+        final giftName = nudge.extra?['giftName'] ??'a surprise gift';
+        return'$name sent you $giftName!';
+      case'quiz':
+        return'$name answered today\'s quiz!';
+      case'miss_you':
       default:
-        return '$name is thinking of you! 💕';
+        return'$name is thinking of you!';
     }
   }
 
@@ -155,15 +177,15 @@ class _PartnerNudgeListenerState extends State<PartnerNudgeListener>
                       child: Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1E1B2E),
-                          borderRadius: BorderRadius.circular(20),
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(22),
                           border: Border.all(
-                            color: _bannerColor(_currentNudge!.type).withValues(alpha: 0.4),
-                            width: 1.5,
+                            color: PartnerTheme.borderSoft,
+                            width: 1.2,
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: _bannerColor(_currentNudge!.type).withValues(alpha: 0.25),
+                              color: BloomColors.primary.withValues(alpha: 0.18),
                               blurRadius: 20,
                               offset: const Offset(0, 8),
                             ),
@@ -171,18 +193,11 @@ class _PartnerNudgeListenerState extends State<PartnerNudgeListener>
                         ),
                         child: Row(
                           children: [
-                            Container(
-                              width: 44,
-                              height: 44,
-                              decoration: BoxDecoration(
-                                color: _bannerColor(_currentNudge!.type).withValues(alpha: 0.2),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                _bannerIcon(_currentNudge!.type),
-                                color: _bannerColor(_currentNudge!.type),
-                                size: 22,
-                              ),
+                            PartnerIconBadge(
+                              icon: _bannerIcon(_currentNudge!.type),
+                              boxSize: 44,
+                              iconSize: 22,
+                              backgroundColor: PartnerTheme.blushBg,
                             ),
                             const SizedBox(width: 14),
                             Expanded(
@@ -192,10 +207,10 @@ class _PartnerNudgeListenerState extends State<PartnerNudgeListener>
                                 children: [
                                   Text(
                                     _bannerTitle(_currentNudge!),
-                                    style: GoogleFonts.plusJakartaSans(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
-                                      color: Colors.white,
+                                    style: GoogleFonts.roboto(
+                                      fontSize: 14.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: BloomColors.textDark,
                                     ),
                                   ),
                                   if (_currentNudge!.message.isNotEmpty &&
@@ -204,9 +219,9 @@ class _PartnerNudgeListenerState extends State<PartnerNudgeListener>
                                       padding: const EdgeInsets.only(top: 2),
                                       child: Text(
                                         _currentNudge!.message,
-                                        style: GoogleFonts.plusJakartaSans(
-                                          fontSize: 12,
-                                          color: Colors.white70,
+                                        style: GoogleFonts.roboto(
+                                          fontSize: 12.5,
+                                          color: const Color(0xFF5D4F5A),
                                         ),
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
@@ -229,7 +244,7 @@ class _PartnerNudgeListenerState extends State<PartnerNudgeListener>
                               },
                               child: const Icon(
                                 Icons.close_rounded,
-                                color: Colors.white38,
+                                color: BloomColors.textMuted,
                                 size: 20,
                               ),
                             ),

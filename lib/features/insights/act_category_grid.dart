@@ -72,7 +72,7 @@ class _CategoryGridScreenState<T> extends State<CategoryGridScreen<T>> {
         ),
         title: Text(
           widget.title,
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             color: const Color(0xFF2D1B14),
             fontSize: 18,
             fontWeight: FontWeight.bold,
@@ -90,7 +90,7 @@ class _CategoryGridScreenState<T> extends State<CategoryGridScreen<T>> {
                 ? Center(
                     child: Text(
                       "No items found.",
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         color: const Color(0xFFA89B94),
                         fontSize: 15,
                       ),
@@ -152,13 +152,13 @@ class _CategoryGridScreenState<T> extends State<CategoryGridScreen<T>> {
             _currentPage = 1; // reset to first page on search
           });
         },
-        style: GoogleFonts.inter(
+        style: GoogleFonts.roboto(
           fontSize: 14,
           color: const Color(0xFF2D1B14),
         ),
         decoration: InputDecoration(
           hintText: "Search in ${widget.title}...",
-          hintStyle: GoogleFonts.inter(
+          hintStyle: GoogleFonts.roboto(
             fontSize: 14,
             color: const Color(0xFFA89B94),
           ),
@@ -207,7 +207,7 @@ class _CategoryGridScreenState<T> extends State<CategoryGridScreen<T>> {
               icon: const Icon(Icons.chevron_left_rounded, size: 20),
               label: Text(
                 "Prev",
-                style: GoogleFonts.inter(fontWeight: FontWeight.bold),
+                style: GoogleFonts.roboto(fontWeight: FontWeight.bold),
               ),
               style: TextButton.styleFrom(
                 foregroundColor: const Color(0xFFFC5C82),
@@ -216,7 +216,7 @@ class _CategoryGridScreenState<T> extends State<CategoryGridScreen<T>> {
             ),
             Text(
               "Page $_currentPage of $totalPages",
-              style: GoogleFonts.inter(
+              style: GoogleFonts.roboto(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
                 color: const Color(0xFF2D1B14),
@@ -229,7 +229,7 @@ class _CategoryGridScreenState<T> extends State<CategoryGridScreen<T>> {
               icon: const Icon(Icons.chevron_right_rounded, size: 20),
               label: Text(
                 "Next",
-                style: GoogleFonts.inter(fontWeight: FontWeight.bold),
+                style: GoogleFonts.roboto(fontWeight: FontWeight.bold),
               ),
               style: TextButton.styleFrom(
                 foregroundColor: const Color(0xFFFC5C82),

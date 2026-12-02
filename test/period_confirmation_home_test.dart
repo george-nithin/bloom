@@ -17,23 +17,28 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late BloomState bloomState;
+  late PartnerState partnerState;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     bloomState = BloomState();
+    partnerState = PartnerState();
     bloomState.attachControllers(
       yoga: YogaState(),
       cycle: CycleState(),
       pregnancy: PregnancyState(),
-      partner: PartnerState(),
+      partner: partnerState,
       journal: JournalState(),
       assessment: AssessmentState(),
     );
   });
 
   Widget buildTestableWidget(Widget child) {
-    return ChangeNotifierProvider<BloomState>.value(
-      value: bloomState,
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider<BloomState>.value(value: bloomState),
+        ChangeNotifierProvider<PartnerState>.value(value: partnerState),
+      ],
       child: MaterialApp(
         home: Scaffold(body: child),
       ),
@@ -130,6 +135,59 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
 
       expect(find.byType(PeriodConfirmationCard), findsNothing);
+    });
+
+    testWidgets('Tapping "No, not yet" shows confirmation feedback before smoothly dismissing', (tester) async {
+      bool dismissed = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PeriodConfirmationCard(
+              onDismiss: () => dismissed = true,
+              onConfirm: () {},
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('No, not yet'));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      // Feedback banner is visible immediately rather than vanishing abruptly
+      expect(find.text('Got it — not yet'), findsOneWidget);
+      expect(dismissed, isFalse);
+
+      // After feedback + collapse animation completes, onDismiss fires
+      await tester.pump(const Duration(milliseconds: 900));
+      expect(dismissed, isTrue);
+    });
+
+    testWidgets('Tapping "Yes, it started" shows active checkmark feedback before confirming', (tester) async {
+      bool dismissed = false;
+      bool confirmed = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PeriodConfirmationCard(
+              onDismiss: () => dismissed = true,
+              onConfirm: () => confirmed = true,
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Yes, it started'));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      // Button gives immediate visual confirmation
+      expect(find.text('Opening log...'), findsOneWidget);
+      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+      expect(confirmed, isFalse);
+
+      // After feedback + collapse animation completes, callbacks fire
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(dismissed, isTrue);
+      expect(confirmed, isTrue);
     });
   });
 }

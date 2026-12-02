@@ -4,13 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:uuid/uuid.dart';
 import '../../models/cycle.dart';
 import '../../state/bloom_state.dart';
+import '../../theme/bloom_theme.dart';
 import '../../widgets/bloom_controls.dart';
 import '../../widgets/bloom_components.dart';
 import '../../widgets/bloom_dialog.dart';
+import '../legal/act_data_privacy_consent.dart';
 import '../partner/act_partner_onboarding.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 // ─────────────────────────────────────────────────────────────────
 // ONBOARDING SCREEN
@@ -27,6 +31,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   int _currentPage = 0;
 
   bool _isPregnant = false;
+  bool _tryingToConceive = false;
+  String _selectedPrimaryGoal = 'track_cycle'; // 'track_cycle' | 'get_pregnant' | 'pregnant'
+  final Set<String> _selectedExtraGoals = {};
   int _selectedPeriodLength = 5;
   DateTime _lastPeriodDate = DateTime.now().subtract(const Duration(days: 15));
   DateTime _dob = DateTime.now().subtract(const Duration(days: 365 * 25)); // Default to 25yo
@@ -39,9 +46,46 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   int _selectedStressLevel = 2; // 0 = Extreme ... 4 = Calm
 
   bool _showRoleSelect = true; // show "who are you?" gate first
+  bool _hasAcceptedPrivacy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPrivacyConsent();
+  }
+
+  Future<void> _loadPrivacyConsent() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final accepted = prefs.getBool('privacy_consent_accepted') ?? false;
+      if (mounted && accepted) {
+        setState(() => _hasAcceptedPrivacy = true);
+      }
+    } catch (_) {}
+  }
+
+  void _selectPrimaryGoal(String goalId) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _selectedPrimaryGoal = goalId;
+      _isPregnant = goalId == 'pregnant';
+      _tryingToConceive = goalId == 'get_pregnant';
+    });
+  }
+
+  void _toggleExtraGoal(String goalId) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      if (_selectedExtraGoals.contains(goalId)) {
+        _selectedExtraGoals.remove(goalId);
+      } else {
+        _selectedExtraGoals.add(goalId);
+      }
+    });
+  }
 
   void _nextPage() {
-    if (_currentPage < 4) {
+    if (_currentPage < 5) {
       _pageController.nextPage(
         duration: const Duration(milliseconds: 500),
         curve: Curves.easeInOutCubic,
@@ -66,13 +110,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     bloomState.updateStressLevel(_selectedStressLevel);
     bloomState.updateCyclePreferences(_selectedPeriodLength, cycleLength: 28);
     bloomState.updateDob(_dob.toIso8601String().split('T')[0]);
+    // Only enable "Get Pregnant" / conception tracking if the user explicitly chose it
+    bloomState.setTryingToConceive(_isPregnant ? false : _tryingToConceive);
     
     if (_isPregnant) {
       bloomState.updatePregnancyState(true, _lastPeriodDate);
     } else {
       // Create the initial cycle from Step 2
       final cycle = Cycle(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        id: const Uuid().v4(),
         startDate: _lastPeriodDate.toIso8601String().split('T')[0],
         endDate: _lastPeriodDate.add(Duration(days: _selectedPeriodLength - 1)).toIso8601String().split('T')[0],
         periodLength: _selectedPeriodLength,
@@ -95,6 +141,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
       final state = context.watch<BloomState>();
+    // ── Pre-Onboarding Gate: Data Privacy & Legal Consent ──────────────
+    if (!_hasAcceptedPrivacy) {
+      return DataPrivacyConsentScreen(
+        onAccepted: () => setState(() => _hasAcceptedPrivacy = true),
+      );
+    }
+
     // ── Step 0: Role selector ──────────────────────────────────────────
     if (_showRoleSelect) {
       return _RoleSelectScreen(
@@ -164,7 +217,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: _ProgressBar(currentPage: _currentPage, total: 5),
+                      child: _ProgressBar(currentPage: _currentPage, total: 6),
                     ),
                     const SizedBox(width: 32),
                   ],
@@ -177,6 +230,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   physics: const NeverScrollableScrollPhysics(),
                   onPageChanged: (idx) => setState(() => _currentPage = idx),
                   children: [
+                    _Step0GoalSelection(
+                      selectedPrimaryGoal: _selectedPrimaryGoal,
+                      selectedExtraGoals: _selectedExtraGoals,
+                      onSelectPrimary: _selectPrimaryGoal,
+                      onToggleExtra: _toggleExtraGoal,
+                      onNext: _nextPage,
+                    ),
                     _Step1PeriodLength(
                       selected: _selectedPeriodLength,
                       onChanged: (v) => setState(() => _selectedPeriodLength = v),
@@ -184,7 +244,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     ),
                     _Step2LastPeriod(
                       isPregnant: _isPregnant,
-                      onPregnantChanged: (v) => setState(() => _isPregnant = v),
+                      onPregnantChanged: (v) => setState(() {
+                        _isPregnant = v;
+                        if (v) {
+                          _selectedPrimaryGoal = 'pregnant';
+                          _tryingToConceive = false;
+                        } else if (_selectedPrimaryGoal == 'pregnant') {
+                          _selectedPrimaryGoal = 'track_cycle';
+                        }
+                      }),
                       selected: _lastPeriodDate,
                       onChanged: (d) => setState(() => _lastPeriodDate = d),
                       onNext: _nextPage,
@@ -346,7 +414,7 @@ class _RoleSelectScreenState extends State<_RoleSelectScreen> with SingleTickerP
                   const SizedBox(height: 20),
                   Text(
                     _getUserName().isNotEmpty ? 'Welcome, ${_getUserName()}' : 'Welcome to Bloom',
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 28,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
@@ -356,7 +424,7 @@ class _RoleSelectScreenState extends State<_RoleSelectScreen> with SingleTickerP
                   const SizedBox(height: 8),
                   Text(
                     'Who are you joining as?',
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 16,
                       fontWeight: FontWeight.w400,
                       color: const Color(0xFFA1A1AA),
@@ -419,7 +487,7 @@ class _RoleSelectScreenState extends State<_RoleSelectScreen> with SingleTickerP
                       ),
                       child: Text(
                         _selectedRole == 0 ? "Continue with Cycle Tracking" : "Continue with Partner Code",
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.roboto(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                         ),
@@ -431,7 +499,7 @@ class _RoleSelectScreenState extends State<_RoleSelectScreen> with SingleTickerP
                   Center(
                     child: Text(
                       'Bloom is private & end-to-end encrypted 🔒',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 12,
                         fontWeight: FontWeight.w400,
                         color: const Color(0xFF71717A),
@@ -640,13 +708,13 @@ class _IridescentSquercleCard extends StatelessWidget {
                           ),
                         ),
 
-                        // Text content with GoogleFonts.inter
+                        // Text content with GoogleFonts.roboto
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               title,
-                              style: GoogleFonts.inter(
+                              style: GoogleFonts.roboto(
                                 fontSize: 24,
                                 fontWeight: FontWeight.w700,
                                 color: Colors.white,
@@ -656,7 +724,7 @@ class _IridescentSquercleCard extends StatelessWidget {
                             const SizedBox(height: 8),
                             Text(
                               subtitle,
-                              style: GoogleFonts.inter(
+                              style: GoogleFonts.roboto(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w400,
                                 color: Colors.white.withValues(alpha: 0.88),
@@ -864,7 +932,7 @@ class _OnboardingShellLayout extends StatelessWidget {
           // Step Counter Badge
           Text(
             'STEP $stepNumber OF $totalSteps',
-            style: GoogleFonts.inter(
+            style: GoogleFonts.roboto(
               fontSize: 11,
               fontWeight: FontWeight.w700,
               color: const Color(0xFFC752A5),
@@ -877,7 +945,7 @@ class _OnboardingShellLayout extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: GoogleFonts.inter(
+            style: GoogleFonts.roboto(
               fontSize: 22,
               fontWeight: FontWeight.bold,
               color: const Color(0xFF191822),
@@ -889,7 +957,7 @@ class _OnboardingShellLayout extends StatelessWidget {
             Text(
               subtitle!,
               textAlign: TextAlign.center,
-              style: GoogleFonts.inter(
+              style: GoogleFonts.roboto(
                 fontSize: 13,
                 fontWeight: FontWeight.w400,
                 color: const Color(0xFF5E5666),
@@ -938,7 +1006,7 @@ class _OnboardingShellLayout extends StatelessWidget {
                 ),
                 child: Text(
                   primaryButtonLabel,
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.roboto(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                   ),
@@ -954,7 +1022,7 @@ class _OnboardingShellLayout extends StatelessWidget {
               onPressed: onSecondaryPressed,
               child: Text(
                 secondaryButtonLabel!,
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
                   color: const Color(0xFF7A7280),
@@ -997,7 +1065,7 @@ class _InsightBadge extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: GoogleFonts.inter(
+              style: GoogleFonts.roboto(
                 fontSize: 12,
                 color: const Color(0xFF2D1B14),
                 height: 1.35,
@@ -1231,7 +1299,7 @@ class _Step2LastPeriodState extends State<_Step2LastPeriod>
                     const SizedBox(width: 10),
                     Text(
                       'I am pregnant',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
                         color: const Color(0xFF191822),
@@ -1267,7 +1335,7 @@ class _Step2LastPeriodState extends State<_Step2LastPeriod>
             ),
             child: Text(
               selStr,
-              style: GoogleFonts.inter(
+              style: GoogleFonts.roboto(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
                 color: Colors.white,
@@ -1304,7 +1372,7 @@ class _Step2LastPeriodState extends State<_Step2LastPeriod>
                       ),
                       Text(
                         '${_months[_viewMonth.month - 1]} ${_viewMonth.year}',
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.roboto(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
                           color: const Color(0xFF191822),
@@ -1326,7 +1394,7 @@ class _Step2LastPeriodState extends State<_Step2LastPeriod>
                               child: Center(
                                 child: Text(
                                   d,
-                                  style: GoogleFonts.inter(
+                                  style: GoogleFonts.roboto(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
                                     color: const Color(0xFF8E8896),
@@ -1373,7 +1441,7 @@ class _Step2LastPeriodState extends State<_Step2LastPeriod>
                             child: Center(
                               child: Text(
                                 '${d.day}',
-                                style: GoogleFonts.inter(
+                                style: GoogleFonts.roboto(
                                   fontSize: 12,
                                   fontWeight: sel || today ? FontWeight.bold : FontWeight.normal,
                                   color: sel
@@ -1612,7 +1680,7 @@ class _Step4StressLevel extends StatelessWidget {
                   const SizedBox(width: 16),
                   Text(
                     m['label'] as String,
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 16,
                       fontWeight: isSel ? FontWeight.bold : FontWeight.w500,
                       color: const Color(0xFF191822),
@@ -1755,7 +1823,7 @@ class _Step5DOBState extends State<_Step5DOB> {
                   const SizedBox(width: 12),
                   Text(
                     "${widget.selected.year}-${widget.selected.month.toString().padLeft(2, '0')}-${widget.selected.day.toString().padLeft(2, '0')}",
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
                       color: const Color(0xFF191822),
@@ -1776,7 +1844,7 @@ class _Step5DOBState extends State<_Step5DOB> {
             ),
             child: Text(
               '$ageYears years young ✨',
-              style: GoogleFonts.inter(
+              style: GoogleFonts.roboto(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
                 color: const Color(0xFFC752A5),
@@ -1801,7 +1869,7 @@ class _Step5DOBState extends State<_Step5DOB> {
               ),
               Text(
                 'I am 18 years or older',
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 15,
                   fontWeight: FontWeight.w500,
                   color: const Color(0xFF191822),
@@ -1817,6 +1885,312 @@ class _Step5DOBState extends State<_Step5DOB> {
       ),
       primaryButtonLabel: 'Get Started',
       onPrimaryPressed: () => _handleFinish(context),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────
+// STEP 0: WHAT CAN WE HELP YOU DO? (Goal & Tracking Mode Selector)
+// ─────────────────────────────────────────────────────────────────
+
+class _GoalOption {
+  final String id;
+  final String title;
+  final String badgeText;
+  final IconData icon;
+  final Color iconBg;
+  final Color iconColor;
+  final bool isPrimaryMode;
+
+  const _GoalOption({
+    required this.id,
+    required this.title,
+    required this.badgeText,
+    required this.icon,
+    required this.iconBg,
+    required this.iconColor,
+    this.isPrimaryMode = false,
+  });
+}
+
+class _Step0GoalSelection extends StatelessWidget {
+  final String selectedPrimaryGoal;
+  final Set<String> selectedExtraGoals;
+  final ValueChanged<String> onSelectPrimary;
+  final ValueChanged<String> onToggleExtra;
+  final VoidCallback onNext;
+
+  const _Step0GoalSelection({
+    required this.selectedPrimaryGoal,
+    required this.selectedExtraGoals,
+    required this.onSelectPrimary,
+    required this.onToggleExtra,
+    required this.onNext,
+  });
+
+  static const List<_GoalOption> _options = [
+    _GoalOption(
+      id: 'track_cycle',
+      title: 'Track my menstrual cycle',
+      badgeText: 'MOST POPULAR · PERIODS & PHASES',
+      icon: Icons.calendar_month_rounded,
+      iconBg: Color(0xFFFFE5EE),
+      iconColor: BloomColors.primary,
+      isPrimaryMode: true,
+    ),
+    _GoalOption(
+      id: 'get_pregnant',
+      title: 'Get pregnant',
+      badgeText: 'FERTILITY & OVULATION TRACKING',
+      icon: Icons.favorite_rounded,
+      iconBg: Color(0xFFFFEDE8),
+      iconColor: Color(0xFFE86F51),
+      isPrimaryMode: true,
+    ),
+    _GoalOption(
+      id: 'pregnant',
+      title: 'Track my pregnancy',
+      badgeText: 'WEEK-BY-WEEK BABY & TRIMESTER CARE',
+      icon: Icons.child_friendly_rounded,
+      iconBg: Color(0xFFFFEBF4),
+      iconColor: Color(0xFFD94B8A),
+      isPrimaryMode: true,
+    ),
+    _GoalOption(
+      id: 'understand_body',
+      title: 'Understand my body & symptoms',
+      badgeText: 'MOOD, PAIN & CYCLE INSIGHTS',
+      icon: Icons.spa_rounded,
+      iconBg: Color(0xFFE8F7F2),
+      iconColor: Color(0xFF2B9A78),
+    ),
+    _GoalOption(
+      id: 'cycle_workout',
+      title: 'Work out according to my cycle',
+      badgeText: 'PHASE-SYNCED YOGA & FLOW',
+      icon: Icons.self_improvement_rounded,
+      iconBg: Color(0xFFFFF4E5),
+      iconColor: Color(0xFFE08A2E),
+    ),
+    _GoalOption(
+      id: 'cycle_nutrition',
+      title: 'Eat & hydrate with my cycle',
+      badgeText: 'NUTRITION & HYDRATION GOALS',
+      icon: Icons.local_dining_rounded,
+      iconBg: Color(0xFFEBF4FF),
+      iconColor: Color(0xFF3B82C4),
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+      child: Column(
+        children: [
+          const SizedBox(height: 6),
+          Text(
+            'What can we help you do?',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.roboto(
+              fontSize: 24,
+              fontWeight: FontWeight.w900,
+              color: BloomColors.textDark,
+              letterSpacing: -0.4,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Choose your tracking mode & any extra goals',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.roboto(
+              fontSize: 14,
+              color: const Color(0xFF6B5E59),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Expanded(
+            child: ListView.separated(
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.only(bottom: 12),
+              itemCount: _options.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              itemBuilder: (context, index) {
+                final opt = _options[index];
+                final isSelected = opt.isPrimaryMode
+                    ? selectedPrimaryGoal == opt.id
+                    : selectedExtraGoals.contains(opt.id);
+
+                return _GoalSelectionCard(
+                  option: opt,
+                  isSelected: isSelected,
+                  onTap: () {
+                    if (opt.isPrimaryMode) {
+                      onSelectPrimary(opt.id);
+                    } else {
+                      onToggleExtra(opt.id);
+                    }
+                  },
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            height: 54,
+            child: ElevatedButton(
+              onPressed: onNext,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: BloomColors.primary,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                ),
+              ),
+              child: Text(
+                'Next',
+                style: GoogleFonts.roboto(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GoalSelectionCard extends StatelessWidget {
+  final _GoalOption option;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _GoalSelectionCard({
+    required this.option,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.96),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: isSelected
+                ? BloomColors.primary
+                : const Color(0xFFEBE2E7),
+            width: isSelected ? 2.0 : 1.0,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: isSelected
+                  ? BloomColors.primary.withValues(alpha: 0.14)
+                  : Colors.black.withValues(alpha: 0.03),
+              blurRadius: isSelected ? 14 : 8,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: option.iconBg,
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        option.icon,
+                        color: option.iconColor,
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Text(
+                        option.title,
+                        style: GoogleFonts.roboto(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w700,
+                          color: BloomColors.textDark,
+                        ),
+                      ),
+                    ),
+                    if (isSelected)
+                      const Icon(
+                        Icons.check_circle_rounded,
+                        color: BloomColors.primary,
+                        size: 20,
+                      ),
+                  ],
+                ),
+              ),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
+                color: isSelected
+                    ? const Color(0xFFFFE5F0)
+                    : const Color(0xFFF5F2F4),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (isSelected) ...[
+                      const Icon(
+                        Icons.favorite_rounded,
+                        size: 11,
+                        color: BloomColors.primary,
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    Flexible(
+                      child: Text(
+                        option.badgeText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.roboto(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.4,
+                          color: isSelected
+                              ? BloomColors.primary
+                              : const Color(0xFF7D7177),
+                        ),
+                      ),
+                    ),
+                    if (isSelected) ...[
+                      const SizedBox(width: 6),
+                      const Icon(
+                        Icons.favorite_rounded,
+                        size: 11,
+                        color: BloomColors.primary,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -109,42 +109,199 @@ class SentPartnerGift {
     giftId: j['giftId'] ?? '',
     giftName: j['giftName'] ?? 'Surprise Gift',
     price: j['price'] ?? '\$15.00',
-    note: j['note'] ?? 'Thinking of you 💕',
+    note: j['note'] ?? 'Thinking of you',
     senderName: j['senderName'] ?? 'Partner',
     sentAt: j['sentAt'] != null ? DateTime.tryParse(j['sentAt']) ?? DateTime.now() : DateTime.now(),
   );
 }
 
-// ── Sample Daily Questions ───────────────────────────────────────────────────
+/// Deterministically selects one fresh daily couple question for [date] using a
+/// hash-based daily permutation so it feels randomly curated each day while
+/// guaranteeing both connected partners receive the exact same question on the same day.
+QuizQuestion dailyQuizForDate(DateTime date) {
+  final daySeed = DateTime.utc(date.year, date.month, date.day).millisecondsSinceEpoch ~/
+      Duration.millisecondsPerDay;
+  // Knuth multiplicative hash for pseudo-random daily order without consecutive repeats
+  final mixed = ((daySeed * 2654435761) & 0x7FFFFFFF) % kSampleQuizQuestions.length;
+  return kSampleQuizQuestions[mixed];
+}
+
+// ── Curated Daily Couple Questions (1 fresh question every day) ──────────────
 final List<QuizQuestion> kSampleQuizQuestions = const [
   QuizQuestion(
     id: 'quiz_love_language',
-    question: 'How do you give and receive love?',
+    category: 'Love & Connection',
+    question: 'How do you most love giving and receiving affection?',
     options: [
-      'With words',
-      'Through actions',
-      'With physical touch',
-      'All of the above',
+      'Thoughtful words & reassurance',
+      'Helpful acts of care',
+      'Warm hugs & physical closeness',
+      'Undivided quality time together',
     ],
   ),
   QuizQuestion(
     id: 'quiz_perfect_date',
-    question: 'What is your ideal cozy date night?',
+    category: 'Quality Time',
+    question: 'What is your ideal cozy evening together?',
     options: [
-      'Movie & takeaway on couch 🍕',
-      'Candlelight dinner out 🍷',
-      'Stargazing & late walk 🌌',
-      'Cooking a meal together 🍳',
+      'Movie night & favorite comfort food at home',
+      'Quiet candlelit dinner out',
+      'Evening walk & deep conversation',
+      'Cooking a new recipe together',
     ],
   ),
   QuizQuestion(
     id: 'quiz_support_style',
-    question: 'When feeling stressed, what helps you most?',
+    category: 'Care & Empathy',
+    question: 'When feeling overwhelmed, what helps you most?',
     options: [
-      'A warm quiet hug 🤗',
-      'Space to process alone ☕',
-      'Venting while you listen 🗣️',
-      'Distraction with funny jokes 🤭',
+      'A long quiet hug with no advice needed',
+      'A little peaceful space to recharge',
+      'Someone who simply listens while I vent',
+      'A lighthearted distraction to make me laugh',
+    ],
+  ),
+  QuizQuestion(
+    id: 'quiz_morning_ritual',
+    category: 'Daily Rituals',
+    question: 'What small morning gesture makes your whole day brighter?',
+    options: [
+      'Warm coffee or tea brought to bed',
+      'A sweet good-morning text',
+      'Five extra minutes of cuddles',
+      'Breakfast prepared together',
+    ],
+  ),
+  QuizQuestion(
+    id: 'quiz_comfort_care',
+    category: 'Care & Empathy',
+    question: 'On low-energy days, which comfort care means the most?',
+    options: [
+      'A warm heating pad and soft blanket',
+      'My favorite snack or dessert',
+      'Taking over chores without being asked',
+      'A gentle shoulder or foot massage',
+    ],
+  ),
+  QuizQuestion(
+    id: 'quiz_weekend_escape',
+    category: 'Adventures',
+    question: 'If we had a spontaneous free weekend, where would you pick?',
+    options: [
+      'A quiet cabin in the hills',
+      'A relaxing beach getaway',
+      'Exploring a new city and cafes',
+      'A restful staycation right at home',
+    ],
+  ),
+  QuizQuestion(
+    id: 'quiz_appreciation',
+    category: 'Love & Connection',
+    question: 'What makes you feel most appreciated by your partner?',
+    options: [
+      'Noticing the little things I do',
+      'Planning a surprise for us',
+      'Checking in on how I am really feeling',
+      'Celebrating my small wins together',
+    ],
+  ),
+  QuizQuestion(
+    id: 'quiz_conflict_style',
+    category: 'Communication',
+    question: 'After a small disagreement, how do you prefer to reconnect?',
+    options: [
+      'Talk it through calmly right away',
+      'Take 20 minutes to cool down first',
+      'A sincere hug before talking',
+      'A heartfelt note or message',
+    ],
+  ),
+  QuizQuestion(
+    id: 'quiz_dream_tradition',
+    category: 'Rituals',
+    question: 'Which weekly couple tradition would you love to start?',
+    options: [
+      'Phone-free Sunday morning coffee',
+      'Friday night homemade dinner',
+      'Evening sunset walk together',
+      'Monthly mini adventure somewhere new',
+    ],
+  ),
+  QuizQuestion(
+    id: 'quiz_surprise_gift',
+    category: 'Thoughtful Gestures',
+    question: 'Which unexpected surprise would make you smile instantly?',
+    options: [
+      'Fresh flowers just because',
+      'A handwritten note tucked in my bag',
+      'My favorite treat waiting at home',
+      'A planned evening where I decide nothing',
+    ],
+  ),
+  QuizQuestion(
+    id: 'quiz_relax_together',
+    category: 'Quality Time',
+    question: 'How do you best unwind together after a long week?',
+    options: [
+      'Watching a favorite series in pajamas',
+      'Listening to music and talking',
+      'Going out for dessert or late dinner',
+      'An early night with herbal tea',
+    ],
+  ),
+  QuizQuestion(
+    id: 'quiz_feel_understood',
+    category: 'Communication',
+    question: 'When do you feel most deeply understood by me?',
+    options: [
+      'When you remember small details I shared',
+      'When you stay calm during my hard days',
+      'When we laugh over inside jokes',
+      'When you ask how you can support me',
+    ],
+  ),
+  QuizQuestion(
+    id: 'quiz_craving_pick',
+    category: 'Comfort & Treats',
+    question: 'If a late-night craving hits, what is your go-to?',
+    options: [
+      'Rich dark chocolate or brownies',
+      'Warm savory noodles or pizza',
+      'Fresh fruit or ice cream',
+      'Warm herbal tea and cookies',
+    ],
+  ),
+  QuizQuestion(
+    id: 'quiz_energy_recharge',
+    category: 'Wellness',
+    question: 'What recharges your energy fastest on a tiring day?',
+    options: [
+      'A long warm shower or bath',
+      'A peaceful nap with zero alarms',
+      'Fresh air and a gentle stretch',
+      'Quiet company with my favorite person',
+    ],
+  ),
+  QuizQuestion(
+    id: 'quiz_memory_favorite',
+    category: 'Love & Connection',
+    question: 'What kind of memories together mean the most to you?',
+    options: [
+      'Big trips and new places',
+      'Ordinary quiet mornings at home',
+      'Milestones we celebrated side by side',
+      'Unplanned moments that made us laugh',
+    ],
+  ),
+  QuizQuestion(
+    id: 'quiz_future_goal',
+    category: 'Dreams',
+    question: 'What are you most excited for us to experience next year?',
+    options: [
+      'Traveling somewhere on our bucket list',
+      'Building healthier daily habits together',
+      'Creating a cozier home space',
+      'Making more time for slow weekends',
     ],
   ),
 ];
@@ -169,8 +326,8 @@ final List<PartnerGiftItem> kPartnerGiftsCatalog = const [
     brand: 'Cocoa Therapy',
     price: '\$14.50',
     icon: Icons.cake_rounded,
-    accentColor: Color(0xFF8B5CF6),
-    bgColor: Color(0xFFF3E8FF),
+    accentColor: Color(0xFFE85D8A),
+    bgColor: Color(0xFFFFF0F5),
     category: 'Treats',
     phaseTag: 'Luteal Craving',
     description: '70% organic cocoa truffles infused with sea salt & caramel.',

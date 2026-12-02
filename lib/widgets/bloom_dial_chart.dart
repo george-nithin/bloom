@@ -110,7 +110,7 @@ class BloomArcGauge extends StatelessWidget {
                       if (statusLabel != null)
                         Text(
                           statusLabel!,
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.roboto(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                             color: statusColor ?? activeGradient.first,
@@ -122,7 +122,7 @@ class BloomArcGauge extends StatelessWidget {
                 ],
                 Text(
                   heroValue,
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.roboto(
                     fontSize: 48,
                     fontWeight: FontWeight.bold,
                     color: const Color(0xFF1E212B),
@@ -133,7 +133,7 @@ class BloomArcGauge extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   subtitle,
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.roboto(
                     fontSize: 13,
                     color: const Color(0xFF8A93A0),
                     fontWeight: FontWeight.w500,
@@ -282,7 +282,7 @@ class _ArcDialPainter extends CustomPainter {
 
         final textSpan = TextSpan(
           text: thumbLabel!,
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 10,
             fontWeight: FontWeight.bold,
             color: const Color(0xFF6B7280),
@@ -321,7 +321,7 @@ class _ArcDialPainter extends CustomPainter {
 
     final span = TextSpan(
       text: text,
-      style: GoogleFonts.inter(
+      style: GoogleFonts.roboto(
         fontSize: 11,
         fontWeight: FontWeight.w600,
         color: const Color(0xFF9CA3AF),
@@ -386,7 +386,7 @@ class BloomMetricPill extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             label,
-            style: GoogleFonts.inter(
+            style: GoogleFonts.roboto(
               fontSize: 13,
               fontWeight: FontWeight.w700,
               color: Colors.white,
@@ -468,7 +468,7 @@ class BloomSegmentedTickBar extends StatelessWidget {
           const SizedBox(width: 14),
           Text(
             trailingText,
-            style: GoogleFonts.inter(
+            style: GoogleFonts.roboto(
               fontSize: 13,
               fontWeight: FontWeight.bold,
               color: const Color(0xFF1E212B),
@@ -552,7 +552,7 @@ class BloomModeSelector extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 item.label,
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 12,
                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                   color: isSelected ? const Color(0xFF1E212B) : const Color(0xFF6B7280),

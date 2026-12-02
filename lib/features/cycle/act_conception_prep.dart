@@ -63,7 +63,7 @@ class _ConceptionPrepScreenState extends State<ConceptionPrepScreen>
             ),
             title: Text(
               'Getting Ready to Conceive',
-              style: GoogleFonts.inter(
+              style: GoogleFonts.roboto(
                   fontWeight: FontWeight.bold,
                   color: Colors.white,
                   fontSize: 16),
@@ -82,7 +82,7 @@ class _ConceptionPrepScreenState extends State<ConceptionPrepScreen>
                   // ── Maximize fertile window section ──────────────────
                   Text(
                     'Maximise your fertile window',
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       color: const Color(0xFF1E1B2E),
@@ -127,7 +127,7 @@ class _ConceptionPrepScreenState extends State<ConceptionPrepScreen>
                   // ── Based on your cycle section ───────────────────────
                   Text(
                     'Based on your current cycle',
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       color: const Color(0xFF1E1B2E),
@@ -233,7 +233,7 @@ class _ConceptionPrepScreenState extends State<ConceptionPrepScreen>
                       ),
                       child: Text(
                         'PERSONALIZED PLAN',
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.roboto(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           color: Colors.white,
@@ -244,7 +244,7 @@ class _ConceptionPrepScreenState extends State<ConceptionPrepScreen>
                     const SizedBox(height: 8),
                     Text(
                       'Getting ready\nto conceive',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 26,
                         fontWeight: FontWeight.w800,
                         color: Colors.white,
@@ -254,7 +254,7 @@ class _ConceptionPrepScreenState extends State<ConceptionPrepScreen>
                     const SizedBox(height: 6),
                     Text(
                       'Here\'s your expert-backed plan\nto prepare with confidence',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 13,
                         color: Colors.white.withOpacity(0.85),
                         height: 1.4,
@@ -314,7 +314,7 @@ class _QuickChip extends StatelessWidget {
               Text(
                 label,
                 textAlign: TextAlign.center,
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,
                   color: const Color(0xFF4C1D95),
@@ -445,7 +445,7 @@ class _ArticleGridCard extends StatelessWidget {
                   const Spacer(),
                   Text(
                     data.title,
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
@@ -457,7 +457,7 @@ class _ArticleGridCard extends StatelessWidget {
                     children: [
                       Text(
                         'Read more',
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.roboto(
                           fontSize: 11,
                           fontWeight: FontWeight.w500,
                           color: Colors.white.withOpacity(0.8),
@@ -528,7 +528,7 @@ class _PersonalizedTipsSection extends StatelessWidget {
       children: [
         Text(
           'Expert Tips For You',
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 18,
             fontWeight: FontWeight.bold,
             color: const Color(0xFF1E1B2E),
@@ -593,7 +593,7 @@ class _TipCardState extends State<_TipCard> {
                 Expanded(
                   child: Text(
                     widget.tip.title,
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w700,
                       color: const Color(0xFF1E1B2E),
@@ -612,7 +612,7 @@ class _TipCardState extends State<_TipCard> {
               const SizedBox(height: 10),
               Text(
                 widget.tip.body,
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 13,
                   color: const Color(0xFF374151),
                   height: 1.5,
@@ -678,7 +678,7 @@ class _PreConceptionChecklistState extends State<_PreConceptionChecklist> {
                   children: [
                     Text(
                       'Pre-Conception Checklist',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
                         color: const Color(0xFF1E1B2E),
@@ -687,7 +687,7 @@ class _PreConceptionChecklistState extends State<_PreConceptionChecklist> {
                     const SizedBox(height: 2),
                     Text(
                       '$done of ${_items.length} completed',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 12,
                         color: const Color(0xFF5B4BD8),
                         fontWeight: FontWeight.w600,
@@ -710,7 +710,7 @@ class _PreConceptionChecklistState extends State<_PreConceptionChecklist> {
                     ),
                     Text(
                       '${((done / _items.length) * 100).round()}%',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
                         color: const Color(0xFF5B4BD8),
@@ -767,7 +767,7 @@ class _PreConceptionChecklistState extends State<_PreConceptionChecklist> {
                     Expanded(
                       child: Text(
                         item.label,
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.roboto(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w500,
                           color: item.checked
@@ -872,7 +872,7 @@ class ConceptionReadyCard extends StatelessWidget {
                       children: [
                         Text(
                           'Getting ready\nto conceive? 🌸',
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.roboto(
                             fontSize: 22,
                             fontWeight: FontWeight.w800,
                             color: Colors.white,
@@ -882,7 +882,7 @@ class ConceptionReadyCard extends StatelessWidget {
                         const SizedBox(height: 6),
                         Text(
                           'Here\'s your\n',
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.roboto(
                             fontSize: 13,
                             color: Colors.white.withOpacity(0.85),
                           ),
@@ -892,7 +892,7 @@ class ConceptionReadyCard extends StatelessWidget {
                             children: [
                               TextSpan(
                                 text: 'personalized ',
-                                style: GoogleFonts.inter(
+                                style: GoogleFonts.roboto(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
                                   color: Colors.white,
@@ -900,7 +900,7 @@ class ConceptionReadyCard extends StatelessWidget {
                               ),
                               TextSpan(
                                 text: 'expert-backed plan\nto prepare with confidence',
-                                style: GoogleFonts.inter(
+                                style: GoogleFonts.roboto(
                                   fontSize: 13,
                                   color: Colors.white.withOpacity(0.85),
                                 ),
@@ -936,7 +936,7 @@ class ConceptionReadyCard extends StatelessWidget {
                 child: Center(
                   child: Text(
                     'Start preparing →',
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
@@ -1364,7 +1364,7 @@ class _DetailScaffold extends StatelessWidget {
             ),
             title: Text(
               title,
-              style: GoogleFonts.inter(
+              style: GoogleFonts.roboto(
                   fontWeight: FontWeight.bold,
                   color: Colors.white,
                   fontSize: 16),
@@ -1404,7 +1404,7 @@ class _DetailScaffold extends StatelessWidget {
                           const SizedBox(height: 8),
                           Text(
                             heroSubtitle,
-                            style: GoogleFonts.inter(
+                            style: GoogleFonts.roboto(
                               fontSize: 14,
                               color: Colors.white.withOpacity(0.9),
                               height: 1.4,
@@ -1488,7 +1488,7 @@ class _SectionCardState extends State<_SectionCard> {
                 Expanded(
                   child: Text(
                     widget.section.title,
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                       color: const Color(0xFF1E1B2E),
@@ -1513,7 +1513,7 @@ class _SectionCardState extends State<_SectionCard> {
               const SizedBox(height: 14),
               Text(
                 widget.section.body,
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 13.5,
                   color: const Color(0xFF374151),
                   height: 1.6,

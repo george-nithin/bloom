@@ -31,12 +31,12 @@ void main() {
   }
 
   group('HeroHeader Design & Bloom Content Tests', () {
-    testWidgets('Renders top bar with greeting, user name, date, and notification bell', (tester) async {
+    testWidgets('Does not render inner appbar section (greeting, user name, date, bell icon)', (tester) async {
       await tester.pumpWidget(buildHero(phaseLabel: 'OVULATION PHASE'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Bujang'), findsOneWidget);
-      expect(find.byIcon(Icons.notifications_none_rounded), findsOneWidget);
+      expect(find.textContaining('Bujang'), findsNothing);
+      expect(find.byIcon(Icons.notifications_none_rounded), findsNothing);
     });
 
     testWidgets('Displays Bloom phaseLabel and cycleDayNumber in the overline', (tester) async {

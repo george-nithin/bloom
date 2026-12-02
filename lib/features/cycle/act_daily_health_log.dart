@@ -189,7 +189,8 @@ class _DailyHealthLogScreenState extends State<DailyHealthLogScreen> {
     _loadLogForDate();
   }
 
-  String get _dateKey => "${_selectedDate.year}-${_selectedDate.month}-${_selectedDate.day}";
+  String get _dateKey =>
+      "${_selectedDate.year}-${_selectedDate.month.toString().padLeft(2, '0')}-${_selectedDate.day.toString().padLeft(2, '0')}";
 
   void _loadLogForDate() {
     setState(() {

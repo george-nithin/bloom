@@ -25,7 +25,8 @@ class OvulationEngine {
     final lastStart = DateTime.tryParse(latest.startDate);
     if (lastStart == null) return null;
 
-    final avgLen = snapshot.averageCycleLength;
+    final avgLen = snapshot.averageCycleLength.clamp(21, 90);
+    final periodLen = snapshot.averagePeriodLength.clamp(1, 10);
 
     // Project forward if we're past the cycle length
     final daysSince = DateTime.now().difference(lastStart).inDays;
@@ -35,13 +36,16 @@ class OvulationEngine {
       cycleStart = lastStart.add(Duration(days: n * avgLen));
     }
 
-    // Base ovulation day from learning engine
-    final baseOvDay = learningEngine.averageOvulationDay;
+    // Base ovulation day from learning engine, clamped strictly after period
+    final minOvDay = max(periodLen + 2, 8);
+    final maxOvDay = max(minOvDay, avgLen - 10);
+    final baseOvDay = learningEngine.averageOvulationDay
+        .clamp(minOvDay.toDouble(), maxOvDay.toDouble());
 
-    // Build probability map for a 10-day window around the base
+    // Build probability map for a window strictly after the menstrual period
     final probMap = <DateTime, double>{};
-    final windowStart = max(1, baseOvDay.round() - 5);
-    final windowEnd = baseOvDay.round() + 4;
+    final windowStart = max(periodLen + 1, baseOvDay.round() - 5);
+    final windowEnd = min(avgLen - 1, baseOvDay.round() + 4);
 
     for (int day = windowStart; day <= windowEnd; day++) {
       final date = cycleStart.add(Duration(days: day - 1));

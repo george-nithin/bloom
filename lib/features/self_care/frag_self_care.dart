@@ -4,8 +4,18 @@ import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import '../../state/bloom_state.dart';
 import '../../models/reminder.dart';
 import '../../models/self_care_log.dart';
+import '../../models/wellness_profile.dart';
 import '../../widgets/generic_modals.dart';
 import '../../widgets/self_care_dialog.dart';
+import '../hydration/screens/hydration_dashboard_screen.dart';
+import '../yoga/act_yoga_home.dart';
+import '../yoga/act_guided_breathing.dart';
+import '../cycle/act_mood_checkin.dart';
+import '../journal/frag_journal.dart';
+import '../insights/act_self_assessment.dart';
+import '../reminders/act_reminders.dart';
+import 'widgets/cycle_wellness_cards.dart';
+import 'widgets/wellness_profile_section.dart';
 import 'package:provider/provider.dart';
 
 class SelfCareTab extends StatefulWidget {
@@ -87,46 +97,437 @@ class _SelfCareTabState extends State<SelfCareTab> {
 
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<BloomState>();
-    
-    // Segment widgets
+    final state = context.watch<BloomState>();
+
+    // Segment widgets: 0 = Wellness Hub, 1 = Daily Habits, 2 = Reminders
     Widget activeView;
     if (_activeSegment == 0) {
-      activeView = _buildHabitsView(state);
+      activeView = _buildSelfCareHubView(state);
     } else if (_activeSegment == 1) {
-      activeView = _buildRemindersView(state);
+      activeView = _buildHabitsView(state);
     } else {
-      activeView = _buildSkincareShopView();
+      activeView = _buildRemindersView(state);
     }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Segmented Control Header
+          Container(
+            margin: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF0E0DA).withValues(alpha: 0.4),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: [
+                _buildSegmentBtn(0, "Wellness Hub"),
+                _buildSegmentBtn(1, "Daily Habits"),
+                _buildSegmentBtn(2, "Reminders"),
+              ],
+            ),
+          ),
+
+          // Active Content View
+          Expanded(
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.only(bottom: 24),
+              child: activeView,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openToolkitTarget(BloomState state, SelfCareToolkitTarget target) {
+    switch (target) {
+      case SelfCareToolkitTarget.hydration:
+        final hydration = state.hydrationState;
+        if (hydration != null) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => HydrationDashboardScreen(hydrationState: hydration),
+            ),
+          );
+        }
+        break;
+      case SelfCareToolkitTarget.yoga:
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const YogaHomeScreen()),
+        );
+        break;
+      case SelfCareToolkitTarget.breathing:
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const GuidedBreathingScreen()),
+        );
+        break;
+      case SelfCareToolkitTarget.mood:
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const MoodCheckinScreen()),
+        );
+        break;
+      case SelfCareToolkitTarget.assessments:
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const ActSelfAssessment()),
+        );
+        break;
+      case SelfCareToolkitTarget.reminders:
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => RemindersScreen()),
+        );
+        break;
+    }
+  }
+
+  /// Consolidated Self-Care Hub uniting Hydration, Yoga, Breathing, Mood, Journal,
+  /// Reminders, and Wellness Assessments in one place.
+  Widget _buildSelfCareHubView(BloomState state) {
+    final hydration = state.hydrationState;
+    final intakeMl = hydration?.today.actualConsumedMl ?? 0;
+    final goalMl = hydration?.today.personalGoalMl ?? 2000;
+    final hydrationPct = hydration?.today.completionPercentage ?? 0.0;
+    final journalCount = state.journal.length;
+    final moodCount = state.moods.length;
+    final activeReminders = state.reminders.where((r) => r.is_active).length;
+    final recommendedTools = WellnessInsightEngine.recommendedTools(
+      state.wellnessProfile,
+      isPregnant: state.isPregnant,
+      tryingToConceive: state.tryingToConceive,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Segmented Control Header
-        Container(
-          margin: const EdgeInsets.only(bottom: 14),
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF0E0DA).withOpacity(0.4),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Row(
-            children: [
-              _buildSegmentBtn(0, "Daily Habits"),
-              _buildSegmentBtn(1, "Reminders"),
-              _buildSegmentBtn(2, "Bloom Guide"),
-            ],
+        // Progressive, non-overwhelming personalization & insights section
+        WellnessProfileSection(
+          state: state,
+          onOpenTool: (target) => _openToolkitTarget(state, target),
+        ),
+
+        // Hydration live summary card
+        GestureDetector(
+          onTap: () {
+            if (hydration != null) {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => HydrationDashboardScreen(hydrationState: hydration),
+                ),
+              );
+            }
+          },
+          child: Container(
+            padding: const EdgeInsets.all(18),
+            margin: const EdgeInsets.only(bottom: 14),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFFE8F4FD), Color(0xFFF3F9FE)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: recommendedTools.contains(SelfCareToolkitTarget.hydration)
+                    ? const Color(0xFF4A90D9)
+                    : const Color(0xFFC8E3F8),
+                width: recommendedTools.contains(SelfCareToolkitTarget.hydration)
+                    ? 1.5
+                    : 1.0,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.water_drop_rounded, color: Color(0xFF4A90D9), size: 22),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Flexible(
+                                child: Text(
+                                  "Hydration Tracker",
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    color: BloomColors.textDark,
+                                  ),
+                                ),
+                              ),
+                              if (recommendedTools.contains(SelfCareToolkitTarget.hydration)) ...[
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF4A90D9).withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: const Text(
+                                    "For you",
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF2F6DB3),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                          Text(
+                            "$intakeMl / $goalMl ml today",
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF6B5E59),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right_rounded, color: Color(0xFF4A90D9)),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    value: hydrationPct,
+                    minHeight: 7,
+                    backgroundColor: Colors.white,
+                    valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF4A90D9)),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-        
-        // Active Content View
-        Expanded(
-          child: SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            child: activeView,
-          ),
+
+        // Self-Care Toolkit Grid
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisSpacing: 12,
+          mainAxisSpacing: 12,
+          childAspectRatio: 1.08,
+          children: [
+            _buildHubTile(
+              icon: Icons.self_improvement_rounded,
+              title: "Yoga & Flow",
+              subtitle: "Phase-synced stretches",
+              color: const Color(0xFFB07FD4),
+              bg: const Color(0xFFF3EBFA),
+              isRecommended: recommendedTools.contains(SelfCareToolkitTarget.yoga),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const YogaHomeScreen()),
+              ),
+            ),
+            _buildHubTile(
+              icon: Icons.air_rounded,
+              title: "Guided Breathing",
+              subtitle: "Calm mind & stress",
+              color: const Color(0xFF4EB89B),
+              bg: const Color(0xFFE7F6F1),
+              isRecommended: recommendedTools.contains(SelfCareToolkitTarget.breathing),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const GuidedBreathingScreen()),
+              ),
+            ),
+            _buildHubTile(
+              icon: Icons.mood_rounded,
+              title: "Mood Check-In",
+              subtitle: moodCount == 0 ? "Log how you feel" : "$moodCount check-ins logged",
+              color: const Color(0xFFF4A261),
+              bg: const Color(0xFFFFF2E6),
+              isRecommended: recommendedTools.contains(SelfCareToolkitTarget.mood),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const MoodCheckinScreen()),
+              ),
+            ),
+            _buildHubTile(
+              icon: Icons.menu_book_rounded,
+              title: "My Diary",
+              subtitle: journalCount == 0 ? "Write a reflection" : "$journalCount entries saved",
+              color: const Color(0xFFE85D75),
+              bg: const Color(0xFFFFE8EE),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (ctx) => Scaffold(
+                    appBar: AppBar(
+                      backgroundColor: Colors.white,
+                      elevation: 0,
+                      leading: IconButton(
+                        icon: const Icon(Icons.arrow_back, color: Colors.black),
+                        onPressed: () => Navigator.pop(ctx),
+                      ),
+                      title: const Text(
+                        "My Diary",
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: BloomColors.textDark,
+                        ),
+                      ),
+                    ),
+                    body: JournalTab(),
+                  ),
+                ),
+              ),
+            ),
+            _buildHubTile(
+              icon: Icons.health_and_safety_outlined,
+              title: "Self-Assessments",
+              subtitle: "PCOS, PMDD & wellness",
+              color: const Color(0xFF7367F0),
+              bg: const Color(0xFFEFEDFD),
+              isRecommended: recommendedTools.contains(SelfCareToolkitTarget.assessments),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ActSelfAssessment()),
+              ),
+            ),
+            _buildHubTile(
+              icon: Icons.notifications_active_outlined,
+              title: "Self-Care Alerts",
+              subtitle: "$activeReminders active reminders",
+              color: const Color(0xFFF9388F),
+              bg: const Color(0xFFFFEBF4),
+              isRecommended: recommendedTools.contains(SelfCareToolkitTarget.reminders),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => RemindersScreen()),
+              ),
+            ),
+          ],
         ),
+
+        // Cycle Health Tools & Clinical Self-Assessments
+        if (!state.isPregnant) ...[
+          const SizedBox(height: 18),
+          const IrregularCycleCard(),
+          const SizedBox(height: 16),
+          const EventAnalysisCard(),
+        ],
+        const SizedBox(height: 18),
+        const HealthAssessmentsSection(),
       ],
+    );
+  }
+
+  Widget _buildHubTile({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required Color color,
+    required Color bg,
+    bool isRecommended = false,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isRecommended
+                ? color.withValues(alpha: 0.55)
+                : color.withValues(alpha: 0.18),
+            width: isRecommended ? 1.5 : 1.0,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.03),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: bg,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(icon, color: color, size: 22),
+                ),
+                const Spacer(),
+                if (isRecommended)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: bg,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      "For you",
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: color,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const Spacer(),
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: BloomColors.textDark,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11,
+                color: Color(0xFF7A6D68),
+                height: 1.25,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

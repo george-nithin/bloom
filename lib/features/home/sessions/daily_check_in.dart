@@ -355,7 +355,7 @@ class MorningMoodHeader extends StatelessWidget {
                   children: [
                     Text(
                       greeting,
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.roboto(
                         fontSize: 22,
                         fontWeight: FontWeight.w800,
                         color: const Color(0xFF3A3A3A),
@@ -365,7 +365,7 @@ class MorningMoodHeader extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       selectedMood != null ? "FEELING: ${selectedMood!.toUpperCase()} ✨" : "HOW ARE YOU FEELING?",
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.roboto(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 1.1,
@@ -475,7 +475,7 @@ class DailyCheckinCard extends StatelessWidget {
                   children: [
                     Text(
                       "Daily Check-in",
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.roboto(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
                         color: const Color(0xFF2D1B14),
@@ -486,7 +486,7 @@ class DailyCheckinCard extends StatelessWidget {
                       latestMoodLabel != null
                           ? "You're feeling $latestMoodLabel today"
                           : "How are you feeling today, bestie?",
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.roboto(
                         fontSize: 12,
                         color: const Color(0xFFA89B94),
                       ),

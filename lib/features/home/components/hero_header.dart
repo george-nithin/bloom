@@ -1,18 +1,13 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:intl/intl.dart';
-import '../../reminders/act_reminders.dart';
 
 /// Harmonious color palettes corresponding to Bloom's menstrual cycle phases.
 class PhasePalette {
   final List<Color> gradientColors;
   final Color shadowColor;
 
-  const PhasePalette({
-    required this.gradientColors,
-    required this.shadowColor,
-  });
+  const PhasePalette({required this.gradientColors, required this.shadowColor});
 
   static PhasePalette forPhase(String phaseLabel) {
     final upper = phaseLabel.toUpperCase();
@@ -82,7 +77,7 @@ class HeroHeader extends StatelessWidget {
 
   const HeroHeader({
     super.key,
-    required this.userInitials,
+    this.userInitials = '',
     this.userName,
     required this.phaseLabel,
     required this.daysUntilPeriod,
@@ -99,42 +94,24 @@ class HeroHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = PhasePalette.forPhase(phaseLabel);
     final inPeriod = phaseLabel.toUpperCase().contains('MENSTRUAL');
-
     final now = DateTime.now();
-    final formattedDate = DateFormat('EEE d MMM').format(now);
-
-    String greeting;
-    final hour = now.hour;
-    if (hour < 12) {
-      greeting = 'Morning';
-    } else if (hour < 17) {
-      greeting = 'Afternoon';
-    } else {
-      greeting = 'Evening';
-    }
-
-    final displayName = (userName != null && userName!.trim().isNotEmpty)
-        ? userName!.trim().split(' ').first
-        : 'You';
 
     // Format Bloom's pregnancy chance label concisely
-    String pregnancyValue = pregnancyChanceLabel.replaceAll(' of pregnancy', '').trim();
+    String pregnancyValue = pregnancyChanceLabel
+        .replaceAll(' of pregnancy', '')
+        .trim();
     if (pregnancyValue.isEmpty) {
       pregnancyValue = 'Low chance';
     }
 
     return Padding(
-      padding: EdgeInsets.only(
-        top: MediaQuery.of(context).padding.top + 6,
-        left: 12,
-        right: 12,
-      ),
+      padding: const EdgeInsets.only(top: 6, left: 12, right: 12, bottom: 12),
       child: GestureDetector(
         onTap: onPhaseTap,
         child: Container(
           width: double.infinity,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(36),
+            borderRadius: BorderRadius.circular(24),
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
@@ -148,118 +125,16 @@ class HeroHeader extends StatelessWidget {
               ),
             ],
           ),
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+          padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // ── 1. Top Bar: Avatar + Greeting & Date + Bell Icon ──
-              Row(
-                children: [
-                  // User Avatar
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white.withValues(alpha: 0.25),
-                      border: Border.all(color: Colors.white, width: 1.5),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      userInitials.isNotEmpty ? userInitials : 'B',
-                      style: GoogleFonts.inter(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-
-                  // Greeting & Date
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '$greeting, $displayName',
-                        style: GoogleFonts.inter(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                          letterSpacing: -0.2,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        formattedDate,
-                        style: GoogleFonts.inter(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w400,
-                          color: Colors.white.withValues(alpha: 0.85),
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const Spacer(),
-
-                  // Frosted Notification Bell Pill Button with Unread Dot
-                  GestureDetector(
-                    onTap: () {
-                      if (onNotificationTap != null) {
-                        onNotificationTap!();
-                      } else {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const RemindersScreen()),
-                        );
-                      }
-                    },
-                    child: Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.22),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
-                      ),
-                      alignment: Alignment.center,
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          const Icon(
-                            Icons.notifications_none_rounded,
-                            color: Colors.white,
-                            size: 21,
-                          ),
-                          Positioned(
-                            top: -1,
-                            right: -1,
-                            child: Container(
-                              width: 8,
-                              height: 8,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFF3B30),
-                                shape: BoxShape.circle,
-                                border: Border.all(color: Colors.white, width: 1.5),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 22),
-
-              // ── 2. Hero Center Typography Using Bloom's Content ──
+              // ── Hero Center Typography Using Bloom's Content ──
               // Overline: Phase Label & Cycle Day
               Text(
                 '${phaseLabel.toUpperCase()} • DAY $cycleDayNumber',
-                style: GoogleFonts.inter(
-                  fontSize: 12.5,
+                style: GoogleFonts.roboto(
+                  fontSize: 10,
                   fontWeight: FontWeight.w700,
                   color: Colors.white.withValues(alpha: 0.9),
                   letterSpacing: 0.8,
@@ -270,7 +145,7 @@ class HeroHeader extends StatelessWidget {
               // Headline: Bloom's Phase Description in Editorial Serif
               Text(
                 phaseDescription,
-                style: GoogleFonts.playfairDisplay(
+                style: GoogleFonts.roboto(
                   fontSize: 32,
                   fontWeight: FontWeight.w600,
                   color: Colors.white,
@@ -295,7 +170,9 @@ class HeroHeader extends StatelessWidget {
                       label: inPeriod ? 'Period' : 'Next period',
                       value: inPeriod
                           ? 'In your period'
-                          : (daysUntilPeriod == 0 ? 'Today' : 'in $daysUntilPeriod days'),
+                          : (daysUntilPeriod == 0
+                                ? 'Today'
+                                : 'in $daysUntilPeriod days'),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -343,7 +220,7 @@ class HeroHeader extends StatelessWidget {
         children: [
           Text(
             label,
-            style: GoogleFonts.inter(
+            style: GoogleFonts.roboto(
               fontSize: 11,
               fontWeight: FontWeight.w500,
               color: const Color(0xFF8E8E93),
@@ -354,7 +231,7 @@ class HeroHeader extends StatelessWidget {
           const SizedBox(height: 5),
           Text(
             value,
-            style: GoogleFonts.inter(
+            style: GoogleFonts.roboto(
               fontSize: 13.5,
               fontWeight: FontWeight.w700,
               color: const Color(0xFF1C1C1E),
@@ -423,7 +300,7 @@ class _WeekArcSection extends StatelessWidget {
                   child: Text(
                     days[i],
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: isToday ? 12 : 10,
                       fontWeight: isToday ? FontWeight.w800 : FontWeight.w500,
                       color: isToday

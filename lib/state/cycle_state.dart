@@ -91,9 +91,17 @@ class CycleState extends ChangeNotifier with SafeChangeNotifier {
           ? userId
           : Supabase.instance.client.auth.currentUser?.id;
       if (actualUserId != null && actualUserId.isNotEmpty) {
-        await Supabase.instance.client
-            .from('daily_logs')
-            .upsert(log.toSupabaseJson(actualUserId), onConflict: 'user_id, date');
+        final payload = log.toSupabaseJson(actualUserId);
+        try {
+          await Supabase.instance.client
+              .from('daily_logs')
+              .upsert(payload, onConflict: 'user_id, date');
+        } catch (_) {
+          // Fallback to primary key (id = '${userId}_${date}') if unique constraint differs
+          await Supabase.instance.client
+              .from('daily_logs')
+              .upsert(payload);
+        }
       }
     } catch (e) {
       debugPrint('Error saving daily log: $e');

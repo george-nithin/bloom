@@ -185,7 +185,7 @@ class _PeriodSymptomLogScreenState extends State<PeriodSymptomLogScreen>
         SnackBar(
           content: Text(
             '${DateFormat("MMM d").format(widget.date)} logged! 🩸',
-            style: GoogleFonts.inter(color: Colors.white),
+            style: GoogleFonts.roboto(color: Colors.white),
           ),
           backgroundColor: const Color(0xFFFC5C82),
           behavior: SnackBarBehavior.floating,
@@ -319,7 +319,7 @@ class _PeriodSymptomLogScreenState extends State<PeriodSymptomLogScreen>
               children: [
                 Text(
                   DateFormat('EEEE, MMMM d').format(widget.date),
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.roboto(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                     color: const Color(0xFF2D1B14),
@@ -328,7 +328,7 @@ class _PeriodSymptomLogScreenState extends State<PeriodSymptomLogScreen>
                 if (dayNum != null)
                   Text(
                     'Period Day $dayNum',
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 13,
                       color: const Color(0xFFFC5C82),
                       fontWeight: FontWeight.w600,
@@ -364,7 +364,7 @@ class _PeriodSymptomLogScreenState extends State<PeriodSymptomLogScreen>
             const SizedBox(height: 16),
             Text(
               'Cannot log future dates',
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.roboto(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
                 color: const Color(0xFF2D1B14),
@@ -374,7 +374,7 @@ class _PeriodSymptomLogScreenState extends State<PeriodSymptomLogScreen>
             Text(
               'You can only log symptoms for today\nor past dates.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.inter(
+              style: GoogleFonts.roboto(
                 fontSize: 14,
                 color: const Color(0xFFA89B94),
               ),
@@ -394,7 +394,7 @@ class _PeriodSymptomLogScreenState extends State<PeriodSymptomLogScreen>
         const SizedBox(width: 8),
         Text(
           title,
-          style: GoogleFonts.outfit(
+          style: GoogleFonts.roboto(
             fontSize: 16,
             fontWeight: FontWeight.bold,
             color: const Color(0xFF2D1B14),
@@ -445,7 +445,7 @@ class _PeriodSymptomLogScreenState extends State<PeriodSymptomLogScreen>
                       const SizedBox(height: 4),
                       Text(
                         f.label,
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.roboto(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                           color: selected ? Colors.white : const Color(0xFF6B5E59),
@@ -497,7 +497,7 @@ class _PeriodSymptomLogScreenState extends State<PeriodSymptomLogScreen>
                         children: [
                           Text(
                             '${_painLevel.round()}',
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.roboto(
                               fontSize: 36,
                               fontWeight: FontWeight.bold,
                               color: _painColor,
@@ -505,7 +505,7 @@ class _PeriodSymptomLogScreenState extends State<PeriodSymptomLogScreen>
                           ),
                           Text(
                             'out of 10',
-                            style: GoogleFonts.inter(
+                            style: GoogleFonts.roboto(
                               fontSize: 12,
                               color: const Color(0xFFA89B94),
                             ),
@@ -539,10 +539,10 @@ class _PeriodSymptomLogScreenState extends State<PeriodSymptomLogScreen>
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text('No pain',
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.roboto(
                               fontSize: 11, color: const Color(0xFFA89B94))),
                       Text('Extreme',
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.roboto(
                               fontSize: 11, color: const Color(0xFFA89B94))),
                     ],
                   ),
@@ -613,7 +613,7 @@ class _PeriodSymptomLogScreenState extends State<PeriodSymptomLogScreen>
                     const SizedBox(width: 6),
                     Text(
                       s.label,
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color:
@@ -663,7 +663,7 @@ class _PeriodSymptomLogScreenState extends State<PeriodSymptomLogScreen>
                 ),
                 child: Text(
                   '${m.emoji} ${m.label}',
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.roboto(
                     fontSize: 13,
                     fontWeight:
                         selected ? FontWeight.bold : FontWeight.normal,
@@ -701,13 +701,13 @@ class _PeriodSymptomLogScreenState extends State<PeriodSymptomLogScreen>
               child: TextField(
                 controller: _notesController,
                 maxLines: 3,
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 14,
                   color: const Color(0xFF2D1B14),
                 ),
                 decoration: InputDecoration(
                   hintText: 'Add any notes about how you\'re feeling...',
-                  hintStyle: GoogleFonts.inter(
+                  hintStyle: GoogleFonts.roboto(
                     fontSize: 14,
                     color: const Color(0xFFA89B94),
                   ),
@@ -765,7 +765,7 @@ class _PeriodSymptomLogScreenState extends State<PeriodSymptomLogScreen>
                     const SizedBox(width: 8),
                     Text(
                       'Save Log',
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.roboto(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
                         color: Colors.white,

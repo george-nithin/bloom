@@ -60,7 +60,6 @@ class HydrationDashboardCard extends StatelessWidget {
                               fontWeight: FontWeight.w500,
                               color: Colors.white,
                               height: 1.2,
-                              fontFamily: 'Inter',
                             ),
                           ),
                           const Spacer(),
@@ -69,7 +68,6 @@ class HydrationDashboardCard extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 14,
                               color: Colors.white70,
-                              fontFamily: 'Inter',
                             ),
                           ),
                           Row(
@@ -82,7 +80,6 @@ class HydrationDashboardCard extends StatelessWidget {
                                   fontSize: 32,
                                   fontWeight: FontWeight.bold,
                                   color: Colors.white,
-                                  fontFamily: 'Inter',
                                 ),
                               ),
                               const SizedBox(width: 4),
@@ -92,7 +89,6 @@ class HydrationDashboardCard extends StatelessWidget {
                                   fontSize: 14,
                                   fontWeight: FontWeight.w500,
                                   color: Colors.white,
-                                  fontFamily: 'Inter',
                                 ),
                               ),
                             ],

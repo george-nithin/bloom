@@ -406,7 +406,7 @@ class _JournalTabState extends State<JournalTab> {
                                         Text(
                                           entry.title,
                                           style: isCaveat
-                                              ? TextStyle(fontFamily: 'Caveat', 
+                                              ? TextStyle(
                                                   fontSize: 22,
                                                   fontWeight: FontWeight.bold,
                                                   color: textColor,
@@ -423,7 +423,7 @@ class _JournalTabState extends State<JournalTab> {
                                         Text(
                                           entry.desc,
                                           style: isCaveat
-                                              ? TextStyle(fontFamily: 'Caveat', 
+                                              ? TextStyle(
                                                   fontSize: 19,
                                                   height: 1.25,
                                                   color: textColor.withOpacity(0.85),

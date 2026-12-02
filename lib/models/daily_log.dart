@@ -109,27 +109,31 @@ class DailyLog {
       };
 
   /// Serializes to snake_case columns matching the Supabase `daily_logs` table.
-  Map<String, dynamic> toSupabaseJson(String userId) => {
-        'user_id': userId,
-        'date': date,
-        'cycle_id': cycleId,
-        'is_period_day': isPeriodDay,
-        'period_day_number': periodDayNumber,
-        'flow': flow,
-        'clots': clots,
-        'pain_level': painLevel,
-        'symptoms': symptoms,
-        'medicines': medicines,
-        'weight': weight,
-        'temperature': temperature,
-        'mood': mood,
-        'water_intake': waterIntake,
-        'sleep': sleep,
-        'activity': activity,
-        'notes': notes.map((n) => n.toJson()).toList(),
-        'created_at': createdAt,
-        'updated_at': updatedAt,
-      };
+  Map<String, dynamic> toSupabaseJson(String userId) {
+    final normalizedDate = date.contains('T') ? date.split('T').first : date;
+    return {
+      'id': '${userId}_$normalizedDate',
+      'user_id': userId,
+      'date': normalizedDate,
+      'cycle_id': cycleId,
+      'is_period_day': isPeriodDay,
+      'period_day_number': periodDayNumber,
+      'flow': flow,
+      'clots': clots,
+      'pain_level': painLevel,
+      'symptoms': symptoms,
+      'medicines': medicines,
+      'weight': weight,
+      'temperature': temperature,
+      'mood': mood,
+      'water_intake': waterIntake,
+      'sleep': sleep,
+      'activity': activity,
+      'notes': notes.map((n) => n.toJson()).toList(),
+      'created_at': createdAt,
+      'updated_at': updatedAt,
+    };
+  }
 
   factory DailyLog.fromJson(Map<String, dynamic> json) => DailyLog(
         date: json['date'] ?? '',

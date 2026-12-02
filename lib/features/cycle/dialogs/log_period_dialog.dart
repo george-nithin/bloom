@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:uuid/uuid.dart';
 import '../../../models/cycle.dart';
 import '../../../state/bloom_state.dart';
 import '../../../theme/cycle_colors.dart';
@@ -59,7 +60,7 @@ void showLogPeriodDialog(BuildContext context, BloomState state, VoidCallback on
                             const SizedBox(width: 10),
                             Text(
                               'Log Period',
-                              style: GoogleFonts.inter(
+                              style: GoogleFonts.roboto(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
                                 color: CycleColors.textDark,
@@ -102,7 +103,7 @@ void showLogPeriodDialog(BuildContext context, BloomState state, VoidCallback on
                             ? '${DateFormat("MMM d").format(selectedStart!)} • Tap end date or tap Save'
                             : '${DateFormat("MMM d").format(selectedStart!)} → ${DateFormat("MMM d").format(selectedEnd!)}',
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.roboto(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: CycleColors.primary,
@@ -136,7 +137,7 @@ void showLogPeriodDialog(BuildContext context, BloomState state, VoidCallback on
                         ),
                         Text(
                           DateFormat('MMMM yyyy').format(dialogMonth),
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.roboto(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
                             color: CycleColors.textDark,
@@ -172,7 +173,7 @@ void showLogPeriodDialog(BuildContext context, BloomState state, VoidCallback on
                           child: Center(
                             child: Text(
                               d,
-                              style: GoogleFonts.inter(
+                              style: GoogleFonts.roboto(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
                                 color: (d == 'S')
@@ -254,7 +255,7 @@ void showLogPeriodDialog(BuildContext context, BloomState state, VoidCallback on
                             alignment: Alignment.center,
                             child: Text(
                               '$day',
-                              style: GoogleFonts.inter(
+                              style: GoogleFonts.roboto(
                                 fontSize: 13,
                                 color: CycleColors.borderGray,
                               ),
@@ -299,7 +300,7 @@ void showLogPeriodDialog(BuildContext context, BloomState state, VoidCallback on
                             alignment: Alignment.center,
                             child: Text(
                               '$day',
-                              style: GoogleFonts.inter(
+                              style: GoogleFonts.roboto(
                                 fontSize: 13,
                                 fontWeight: (isStart || isEnd || isSelected)
                                     ? FontWeight.bold
@@ -331,7 +332,7 @@ void showLogPeriodDialog(BuildContext context, BloomState state, VoidCallback on
                             ),
                             child: Text(
                               'Cancel',
-                              style: GoogleFonts.inter(
+                              style: GoogleFonts.roboto(
                                 color: CycleColors.textGray,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -358,15 +359,18 @@ void showLogPeriodDialog(BuildContext context, BloomState state, VoidCallback on
                               onPressed:
                                   (selectedStart != null)
                                   ? () {
-                                      final effectiveEnd = selectedEnd ?? selectedStart!;
-                                      final diff =
-                                          effectiveEnd.difference(selectedStart!).inDays + 1;
+                                      final bool hasExplicitEnd = selectedEnd != null;
+                                      final int periodLen = hasExplicitEnd
+                                          ? selectedEnd!.difference(selectedStart!).inDays + 1
+                                          : (state.pLen > 0 ? state.pLen : 5);
                                       state.addOrUpdateCycle(
                                         Cycle(
-                                          id: DateTime.now().millisecondsSinceEpoch.toString(),
+                                          id: const Uuid().v4(),
                                           startDate: selectedStart!.toIso8601String().split('T')[0],
-                                          endDate: effectiveEnd.toIso8601String().split('T')[0],
-                                          periodLength: diff,
+                                          endDate: hasExplicitEnd
+                                              ? selectedEnd!.toIso8601String().split('T')[0]
+                                              : null,
+                                          periodLength: periodLen,
                                           createdAt: DateTime.now().toIso8601String(),
                                         ),
                                       );
@@ -376,7 +380,7 @@ void showLogPeriodDialog(BuildContext context, BloomState state, VoidCallback on
                                         SnackBar(
                                           content: Text(
                                             'Period logged! 🩸',
-                                            style: GoogleFonts.inter(
+                                            style: GoogleFonts.roboto(
                                               color: Colors.white,
                                               fontWeight: FontWeight.bold,
                                             ),
@@ -403,7 +407,7 @@ void showLogPeriodDialog(BuildContext context, BloomState state, VoidCallback on
                               ),
                               child: Text(
                                 'Save',
-                                style: GoogleFonts.inter(
+                                style: GoogleFonts.roboto(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w600,
                                 ),

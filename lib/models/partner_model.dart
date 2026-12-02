@@ -22,6 +22,7 @@ class PartnerPrivacySettings {
   final bool showPregnancy;
   final bool showAppointments;
   final bool showNotifications;
+  final bool showSavedProducts;
 
   const PartnerPrivacySettings({
     this.showCyclePhase = true,
@@ -36,6 +37,7 @@ class PartnerPrivacySettings {
     this.showPregnancy = true,
     this.showAppointments = true,
     this.showNotifications = true,
+    this.showSavedProducts = true,
   });
 
   PartnerPrivacySettings copyWith({
@@ -51,6 +53,7 @@ class PartnerPrivacySettings {
     bool? showPregnancy,
     bool? showAppointments,
     bool? showNotifications,
+    bool? showSavedProducts,
   }) => PartnerPrivacySettings(
     showCyclePhase: showCyclePhase ?? this.showCyclePhase,
     showPregnancyChance: showPregnancyChance ?? this.showPregnancyChance,
@@ -64,6 +67,7 @@ class PartnerPrivacySettings {
     showPregnancy: showPregnancy ?? this.showPregnancy,
     showAppointments: showAppointments ?? this.showAppointments,
     showNotifications: showNotifications ?? this.showNotifications,
+    showSavedProducts: showSavedProducts ?? this.showSavedProducts,
   );
 
   Map<String, dynamic> toJson() => {
@@ -79,6 +83,7 @@ class PartnerPrivacySettings {
     'showPregnancy': showPregnancy,
     'showAppointments': showAppointments,
     'showNotifications': showNotifications,
+    'showSavedProducts': showSavedProducts,
   };
 
   factory PartnerPrivacySettings.fromJson(Map<String, dynamic> j) =>
@@ -95,6 +100,7 @@ class PartnerPrivacySettings {
         showPregnancy: j['showPregnancy'] ?? j['show_pregnancy'] ?? true,
         showAppointments: j['showAppointments'] ?? j['show_appointments'] ?? true,
         showNotifications: j['showNotifications'] ?? j['show_notifications'] ?? true,
+        showSavedProducts: j['showSavedProducts'] ?? j['show_saved_products'] ?? true,
       );
 }
 
@@ -145,10 +151,12 @@ class PartnerData {
   final String? email;
   final String cyclePhase;
   final int cycleDay;
+  final int cycleLength;
   final String? nextPeriodDate;
   final double pregnancyChance;
   final int? ovulationDaysLeft;
   final String? moment;
+  final Map<String, String> recentMoods;
   final String? sexDrive;
   final List<String> symptoms;
   final int waterIntakeMl;
@@ -168,10 +176,12 @@ class PartnerData {
     this.email,
     required this.cyclePhase,
     required this.cycleDay,
+    this.cycleLength = 28,
     this.nextPeriodDate,
     this.pregnancyChance = 0.0,
     this.ovulationDaysLeft,
     this.moment,
+    this.recentMoods = const {},
     this.sexDrive,
     this.symptoms = const [],
     this.waterIntakeMl = 0,
@@ -189,8 +199,10 @@ class PartnerData {
 
   Map<String, dynamic> toJson() => {
     'name': name, 'email': email, 'cyclePhase': cyclePhase, 'cycleDay': cycleDay,
+    'cycleLength': cycleLength,
     'nextPeriodDate': nextPeriodDate, 'pregnancyChance': pregnancyChance,
-    'ovulationDaysLeft': ovulationDaysLeft, 'moment': moment, 'sexDrive': sexDrive,
+    'ovulationDaysLeft': ovulationDaysLeft, 'moment': moment,
+    'recentMoods': recentMoods, 'sexDrive': sexDrive,
     'symptoms': symptoms, 'waterIntakeMl': waterIntakeMl, 'waterGoalMl': waterGoalMl,
     'medications': medications, 'journalSnippet': journalSnippet,
     'cravings': cravings.map((c) => c.toJson()).toList(),
@@ -205,10 +217,14 @@ class PartnerData {
     email: j['email'],
     cyclePhase: j['cyclePhase'] ?? 'Unknown',
     cycleDay: j['cycleDay'] ?? 1,
+    cycleLength: (j['cycleLength'] as num?)?.toInt() ?? 28,
     nextPeriodDate: j['nextPeriodDate'],
     pregnancyChance: (j['pregnancyChance'] ?? 0.0).toDouble(),
     ovulationDaysLeft: j['ovulationDaysLeft'],
     moment: j['moment'],
+    recentMoods: j['recentMoods'] is Map
+        ? (j['recentMoods'] as Map).map((k, v) => MapEntry(k.toString(), v.toString()))
+        : const {},
     sexDrive: j['sexDrive'],
     symptoms: List<String>.from(j['symptoms'] ?? []),
     waterIntakeMl: j['waterIntakeMl'] ?? 0,
@@ -229,10 +245,12 @@ class PartnerData {
     String? email,
     String? cyclePhase,
     int? cycleDay,
+    int? cycleLength,
     String? nextPeriodDate,
     double? pregnancyChance,
     int? ovulationDaysLeft,
     String? moment,
+    Map<String, String>? recentMoods,
     String? sexDrive,
     List<String>? symptoms,
     int? waterIntakeMl,
@@ -252,10 +270,12 @@ class PartnerData {
         email: email ?? this.email,
         cyclePhase: cyclePhase ?? this.cyclePhase,
         cycleDay: cycleDay ?? this.cycleDay,
+        cycleLength: cycleLength ?? this.cycleLength,
         nextPeriodDate: nextPeriodDate ?? this.nextPeriodDate,
         pregnancyChance: pregnancyChance ?? this.pregnancyChance,
         ovulationDaysLeft: ovulationDaysLeft ?? this.ovulationDaysLeft,
         moment: moment ?? this.moment,
+        recentMoods: recentMoods ?? this.recentMoods,
         sexDrive: sexDrive ?? this.sexDrive,
         symptoms: symptoms ?? this.symptoms,
         waterIntakeMl: waterIntakeMl ?? this.waterIntakeMl,

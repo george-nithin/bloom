@@ -1,13 +1,13 @@
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:share_plus/share_plus.dart';
-import '../../models/partner_model.dart';
-import '../../state/bloom_state.dart';
-import 'act_code_sent_success.dart';
-import 'act_enter_code.dart';
-import 'widgets/partner_connection_dialog.dart';
-import 'package:provider/provider.dart';
-import '../../state/partner_state.dart';
+import'package:flutter/material.dart';
+import'package:flutter/services.dart';
+import'package:share_plus/share_plus.dart';
+import'../../models/partner_model.dart';
+import'../../state/bloom_state.dart';
+import'act_code_sent_success.dart';
+import'act_enter_code.dart';
+import'widgets/partner_connection_dialog.dart';
+import'package:provider/provider.dart';
+import'../../state/partner_state.dart';
 
 class PairingCodeScreen extends StatefulWidget {
   const PairingCodeScreen({Key? key}) : super(key: key);
@@ -48,7 +48,7 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> with SingleTicker
   }
 
   Future<void> _copyCode() async {
-    final code = context.read<BloomState>().partner.myCode ?? '';
+    final code = context.read<BloomState>().partner.myCode ??'';
     await Clipboard.setData(ClipboardData(text: code));
     setState(() => _copied = true);
     await Future.delayed(const Duration(seconds: 2));
@@ -56,10 +56,10 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> with SingleTicker
   }
 
   Future<void> _shareCode() async {
-    final code = context.read<BloomState>().partner.myCode ?? '';
+    final code = context.read<BloomState>().partner.myCode ??'';
     await Share.share(
-      '💕 Join me on Bloom! Enter this code to connect with me:\n\n$code\n\nDownload Bloom: https://bloom.app',
-      subject: 'Connect with me on Bloom',
+'Join me on Bloom! Enter this code to connect with me:\n\n$code\n\nDownload Bloom: https://bloom.app',
+      subject:'Connect with me on Bloom',
     );
     if (!mounted) return;
     Navigator.pushReplacement(
@@ -77,11 +77,11 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> with SingleTicker
   Widget build(BuildContext context) {
       final state = context.watch<BloomState>();
     final partner = context.read<BloomState>().partner;
-    final code = partner.myCode ?? '------';
+    final code = partner.myCode ??'------';
     final expiryDays = partner.codeExpiryDaysLeft;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF0ECFF),
+      backgroundColor: const Color(0xFFFFF0F5),
       body: Stack(
         children: [
           Positioned(top: -60, right: -40, child: _Blob(size: 220)),
@@ -108,9 +108,9 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> with SingleTicker
                       // ─── Code Dialog ───────────────────────────────────────
                       PartnerConnectionDialog(
                         activeTab: PartnerDialogTab.code,
-                        title: 'Pairing Code',
-                        subtitle: 'Send this code to your partner to connect.',
-                        code: _generating ? '...' : code,
+                        title:'Pairing Code',
+                        subtitle:'Send this code to your partner to connect.',
+                        code: _generating ?'...': code,
                         fillPercentage: 0.25, // 25% fill for generating/showing code
                         customContent: Column(
                           children: [
@@ -126,7 +126,7 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> with SingleTicker
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Text(_copied ? 'Copied!' : 'Copy',
+                                    Text(_copied ?'Copied!':'Copy',
                                         style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
                                     const SizedBox(width: 8),
                                     Icon(_copied ? Icons.check : Icons.copy_rounded, color: Colors.white, size: 18),
@@ -137,11 +137,11 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> with SingleTicker
                             const SizedBox(height: 12),
                             RichText(
                               text: TextSpan(
-                                text: 'The code expires in ',
+                                text:'The code expires in',
                                 style: TextStyle(fontSize: 13, color: const Color(0xFFA89B94)),
                                 children: [
                                   TextSpan(
-                                    text: '$expiryDays days',
+                                    text:'$expiryDays days',
                                     style: TextStyle(fontSize: 13, color: const Color(0xFFFC5C82), fontWeight: FontWeight.bold),
                                   ),
                                 ],
@@ -168,38 +168,38 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> with SingleTicker
                         child: Column(
                           children: [
                             _PrivacyToggle(
-                              emoji: '🌸',
-                              label: 'Pregnancy chance',
+                              emoji:'',
+                              label:'Pregnancy chance',
                               value: _privacy.showPregnancyChance,
                               onChanged: (v) => _updatePrivacy(_privacy.copyWith(showPregnancyChance: v)),
                             ),
                             const Divider(height: 1, indent: 16, endIndent: 16),
                             _PrivacyToggle(
-                              emoji: '✨',
-                              label: 'Moment',
+                              emoji:'',
+                              label:'Moment',
                               value: _privacy.showMoment,
                               onChanged: (v) => _updatePrivacy(_privacy.copyWith(showMoment: v)),
                             ),
                             if (context.read<BloomState>().isAdult) ...[
                               const Divider(height: 1, indent: 16, endIndent: 16),
                               _PrivacyToggle(
-                                emoji: '💕',
-                                label: 'Sex drive',
+                                emoji:'',
+                                label:'Sex drive',
                                 value: _privacy.showSexDrive,
                                 onChanged: (v) => _updatePrivacy(_privacy.copyWith(showSexDrive: v)),
                               ),
                             ],
                             const Divider(height: 1, indent: 16, endIndent: 16),
                             _PrivacyToggle(
-                              emoji: '⚡',
-                              label: 'Symptoms',
+                              emoji:'',
+                              label:'Symptoms',
                               value: _privacy.showSymptoms,
                               onChanged: (v) => _updatePrivacy(_privacy.copyWith(showSymptoms: v)),
                             ),
                             const Divider(height: 1, indent: 16, endIndent: 16),
                             _PrivacyToggle(
-                              emoji: '🔴',
-                              label: 'Cycle phase',
+                              emoji:'',
+                              label:'Cycle phase',
                               value: _privacy.showCyclePhase,
                               onChanged: (v) => _updatePrivacy(_privacy.copyWith(showCyclePhase: v)),
                             ),
@@ -218,11 +218,11 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> with SingleTicker
                         ),
                         child: Row(
                           children: [
-                            const Text('🔒', style: TextStyle(fontSize: 20)),
+                            const Text('', style: TextStyle(fontSize: 20)),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                'You control exactly what your partner sees. Toggle off anything you want to keep private.',
+'You control exactly what your partner sees. Toggle off anything you want to keep private.',
                                 style: TextStyle(fontSize: 12, color: const Color(0xFFD97FB0), height: 1.4),
                               ),
                             ),
@@ -244,7 +244,7 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> with SingleTicker
             child: Container(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
               decoration: BoxDecoration(
-                color: const Color(0xFFF0ECFF).withOpacity(0.96),
+                color: const Color(0xFFFFF0F5).withOpacity(0.96),
                 boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 12, offset: const Offset(0, -4))],
               ),
               child: Column(
@@ -284,7 +284,7 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> with SingleTicker
                     ),
                     child: Text('Enter code from partner',
                         style: TextStyle(
-                            fontSize: 14, fontWeight: FontWeight.w600, color: const Color(0xFF7C3AED),
+                            fontSize: 14, fontWeight: FontWeight.w600, color: const Color(0xFFF9388F),
                             decoration: TextDecoration.underline)),
                   ),
                 ],
@@ -325,7 +325,7 @@ class _PrivacyToggle extends StatelessWidget {
           Switch(
             value: value,
             onChanged: onChanged,
-            activeThumbColor: const Color(0xFF7C3AED),
+            activeThumbColor: const Color(0xFFF9388F),
             activeTrackColor: const Color(0xFFD8D0FF),
           ),
         ],

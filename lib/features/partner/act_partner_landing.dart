@@ -1,13 +1,13 @@
-import 'dart:ui';
-import 'package:flutter/material.dart';
-import '../../models/partner_model.dart';
-import '../../state/bloom_state.dart';
-import '../../state/partner_state.dart';
-import 'act_pairing_code.dart';
-import 'act_enter_code.dart';
-import 'act_partner_dashboard.dart';
-import 'act_waiting_for_partner.dart';
-import 'package:provider/provider.dart';
+import'dart:ui';
+import'package:flutter/material.dart';
+import'../../models/partner_model.dart';
+import'../../state/bloom_state.dart';
+import'../../state/partner_state.dart';
+import'act_pairing_code.dart';
+import'act_enter_code.dart';
+import'act_partner_dashboard.dart';
+import'act_waiting_for_partner.dart';
+import'package:provider/provider.dart';
 
 class PartnerModeScreen extends StatefulWidget {
   const PartnerModeScreen({Key? key}) : super(key: key);
@@ -106,7 +106,7 @@ class _PartnerModeScreenState extends State<PartnerModeScreen> {
                           ),
                           const SizedBox(height: 24),
                           const Text(
-                            'Partner Mode',
+'Partner Mode',
                             style: TextStyle(
                               fontSize: 34,
                               fontWeight: FontWeight.w900,
@@ -117,7 +117,7 @@ class _PartnerModeScreenState extends State<PartnerModeScreen> {
                           ),
                           const SizedBox(height: 12),
                           const Text(
-                            'Sync your rhythm and moments with your partner securely and beautifully.',
+'Sync your rhythm and moments with your partner securely and beautifully.',
                             style: TextStyle(
                               fontSize: 16,
                               color: Color(0xFF6B5E59),
@@ -155,12 +155,12 @@ class _PartnerModeScreenState extends State<PartnerModeScreen> {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const _FeaturePill(icon: Icons.calendar_month_rounded, color: Color(0xFFFC5C82), label: 'Cycle phase'),
+                                const _FeaturePill(icon: Icons.calendar_month_rounded, color: Color(0xFFFC5C82), label:'Cycle phase'),
                                 const SizedBox(width: 12),
-                                const _FeaturePill(icon: Icons.mood_rounded, color: Color(0xFF6BCB9B), label: 'Daily moment'),
+                                const _FeaturePill(icon: Icons.mood_rounded, color: Color(0xFF6BCB9B), label:'Daily moment'),
                                 if (context.read<BloomState>().isAdult) ...[
                                   const SizedBox(width: 12),
-                                  const _FeaturePill(icon: Icons.favorite_border_rounded, color: Color(0xFF7C3AED), label: 'Sex drive'),
+                                  const _FeaturePill(icon: Icons.favorite_border_rounded, color: Color(0xFFF9388F), label:'Sex drive'),
                                 ],
                               ],
                             ),
@@ -399,7 +399,7 @@ class _PhoneMock extends StatelessWidget {
         border: Border.all(color: isDark ? const Color(0xFF33334D) : Colors.white, width: 3),
         boxShadow: [
           BoxShadow(
-            color: isDark ? const Color(0xFF7C3AED).withValues(alpha: 0.15) : const Color(0xFFFC5C82).withValues(alpha: 0.1),
+            color: isDark ? const Color(0xFFF9388F).withValues(alpha: 0.15) : const Color(0xFFFC5C82).withValues(alpha: 0.1),
             blurRadius: 24,
             offset: const Offset(0, 12),
           )
@@ -452,9 +452,9 @@ class _MyPhoneContent extends StatelessWidget {
           spacing: 6,
           runSpacing: 6,
           children: [
-            _MomentChip(icon: Icons.mood_rounded, label: 'Good'),
-            _MomentChip(icon: Icons.bedtime_rounded, label: 'Miss you'),
-            _MomentChip(icon: Icons.sentiment_dissatisfied_rounded, label: 'Low'),
+            _MomentChip(icon: Icons.mood_rounded, label:'Good'),
+            _MomentChip(icon: Icons.bedtime_rounded, label:'Miss you'),
+            _MomentChip(icon: Icons.sentiment_dissatisfied_rounded, label:'Low'),
           ],
         ),
       ],
@@ -517,14 +517,14 @@ class _PartnerPhoneContent extends StatelessWidget {
         Row(
           children: [
             if (isAdult) ...[
-              const Expanded(child: _DarkInfoTile(icon: Icons.favorite_rounded, label: 'Sex drive', value: 'Med')),
+              const Expanded(child: _DarkInfoTile(icon: Icons.favorite_rounded, label:'Sex drive', value:'Med')),
               const SizedBox(width: 8),
             ],
-            const Expanded(child: _DarkInfoTile(icon: Icons.mood_rounded, label: 'Moment', value: 'Good')),
+            const Expanded(child: _DarkInfoTile(icon: Icons.mood_rounded, label:'Moment', value:'Good')),
           ],
         ),
         const SizedBox(height: 8),
-        const _DarkInfoTile(icon: Icons.child_care_rounded, label: 'Pregnancy chance', value: 'Low'),
+        const _DarkInfoTile(icon: Icons.child_care_rounded, label:'Pregnancy chance', value:'Low'),
       ],
     );
   }
@@ -574,9 +574,9 @@ class _StepsCard extends StatelessWidget {
   Widget build(BuildContext context) {
       final state = context.watch<BloomState>();
     final steps = [
-      (Icons.key_rounded, const Color(0xFFFC5C82), 'Step 1:', 'Generate a pairing code and send it to your partner.'),
-      (Icons.download_rounded, const Color(0xFF7C3AED), 'Step 2:', 'Have your partner download the app and enter the code.'),
-      (Icons.favorite_rounded, const Color(0xFF6BCB9B), 'Step 3:', "You're connected—enjoy your journey, together."),
+      (Icons.key_rounded, const Color(0xFFFC5C82),'Step 1:','Generate a pairing code and send it to your partner.'),
+      (Icons.download_rounded, const Color(0xFFF9388F),'Step 2:','Have your partner download the app and enter the code.'),
+      (Icons.favorite_rounded, const Color(0xFF6BCB9B),'Step 3:',"You're connected—enjoy your journey, together."),
     ];
 
     return Container(
@@ -596,7 +596,7 @@ class _StepsCard extends StatelessWidget {
           const Padding(
             padding: EdgeInsets.fromLTRB(20, 24, 20, 12),
             child: Text(
-              'Only 3 steps to connect',
+'Only 3 steps to connect',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF2D1B14)),
             ),
           ),
@@ -644,17 +644,17 @@ class _StepsCard extends StatelessWidget {
 class _FaqSection extends StatelessWidget {
   final _faqs = const [
     ('How to pair with my partner?',
-     'Tap "Start partner mode," generate your pairing code, and share it with your partner. They enter it in the app to connect.'),
+'Tap"Start partner mode,"generate your pairing code, and share it with your partner. They enter it in the app to connect.'),
     ('How to unpair with my partner?',
-     'Go to Partner Mode → tap "Disconnect partner." Your partner will also be notified and disconnected.'),
+'Go to Partner Mode → tap"Disconnect partner."Your partner will also be notified and disconnected.'),
     ('What data will be shared with my partner?',
-     'By default: cycle phase, sex drive, moment, symptoms, and pregnancy chance. You can toggle each off anytime.'),
+'By default: cycle phase, sex drive, moment, symptoms, and pregnancy chance. You can toggle each off anytime.'),
     ('How can I adjust what my partner can see?',
-     'On the pairing code screen, use the "Partner\'s view" toggles to control exactly what data is shared.'),
+'On the pairing code screen, use the"Partner\'s view"toggles to control exactly what data is shared.'),
     ('Can I track both my and my partner\'s cycles?',
-     'Your cycle is tracked in your own app. The partner view shows your partner\'s cycle in a read-only summary.'),
+'Your cycle is tracked in your own app. The partner view shows your partner\'s cycle in a read-only summary.'),
     ('How many partners can I link to my account?',
-     'Currently one partner per account. Premium users may link additional profiles in future updates.'),
+'Currently one partner per account. Premium users may link additional profiles in future updates.'),
   ];
 
   @override
@@ -681,7 +681,7 @@ class _FaqSection extends StatelessWidget {
                   faq.$1,
                   style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF2D1B14)),
                 ),
-                iconColor: const Color(0xFF7C3AED),
+                iconColor: const Color(0xFFF9388F),
                 collapsedIconColor: const Color(0xFFA89B94),
                 childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                 children: [
@@ -748,7 +748,7 @@ class _BottomCta extends StatelessWidget {
                 style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF7C3AED),
+                    color: Color(0xFFF9388F),
                     decoration: TextDecoration.underline)),
           ),
         ],

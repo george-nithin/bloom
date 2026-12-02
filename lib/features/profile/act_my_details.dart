@@ -398,7 +398,7 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
                     const SizedBox(height: 8),
                     Text(
                       "Stress impacts cycle regularity and symptom intensity.",
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 13,
                         color: const Color(0xFFA89B94),
                       ),
@@ -443,7 +443,7 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
                                 const SizedBox(width: 16),
                                 Text(
                                   m['label'] as String,
-                                  style: GoogleFonts.inter(
+                                  style: GoogleFonts.roboto(
                                     fontSize: 16,
                                     fontWeight: isSel ? FontWeight.bold : FontWeight.w500,
                                     color: const Color(0xFF191822),

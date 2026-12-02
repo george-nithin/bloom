@@ -228,14 +228,14 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           'Cancel Subscription?',
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontWeight: FontWeight.w700,
             color: BloomColors.textDark,
           ),
         ),
         content: Text(
           'Are you sure you want to cancel your Bloom Premium subscription? You will still retain access until the end of your current billing period.',
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 14,
             color: BloomColors.textDark.withValues(alpha: 0.8),
             height: 1.4,
@@ -246,7 +246,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
             onPressed: () => Navigator.pop(ctx, false),
             child: Text(
               'Keep Subscription',
-              style: GoogleFonts.inter(
+              style: GoogleFonts.roboto(
                 fontWeight: FontWeight.w600,
                 color: BloomColors.textMuted,
               ),
@@ -264,7 +264,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
             ),
             child: Text(
               'Cancel Subscription',
-              style: GoogleFonts.inter(fontWeight: FontWeight.w700),
+              style: GoogleFonts.roboto(fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -310,7 +310,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
               onPressed: () => showManageSubscriptionBottomSheet(context),
               child: Text(
                 'Manage',
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   color: kBloomPink,
                   fontWeight: FontWeight.w700,
                   fontSize: 14,
@@ -349,7 +349,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                           const SizedBox(width: 5),
                           Text(
                             'BLOOM MEMBERSHIP',
-                            style: GoogleFonts.inter(
+                            style: GoogleFonts.roboto(
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 1.0,
@@ -364,7 +364,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                     // Header Title & Subtitle
                     Text(
                       'Unlock Your Bloom Experience',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 26,
                         fontWeight: FontWeight.w800,
                         color: BloomColors.textDark,
@@ -374,7 +374,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                     const SizedBox(height: 8),
                     Text(
                       'Discover more ways to understand and support your health.',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 14,
                         color: BloomColors.textMuted,
                         height: 1.4,
@@ -460,7 +460,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                   children: [
                     Text(
                       'Bloom Premium Active ✨',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 17,
                         fontWeight: FontWeight.w800,
                         color: BloomColors.textDark,
@@ -471,7 +471,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                       isYearly
                           ? 'Yearly Plan • Billed annually'
                           : 'Monthly Plan • Billed monthly',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 13,
                         color: kBloomPink,
                         fontWeight: FontWeight.w600,
@@ -490,14 +490,14 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
             children: [
               Text(
                 'Next renewal date:',
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 13,
                   color: BloomColors.textMuted,
                 ),
               ),
               Text(
                 formattedDate,
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: BloomColors.textDark,
@@ -522,7 +522,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
               ),
               child: Text(
                 'Cancel Subscription',
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                 ),
@@ -577,7 +577,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                     children: [
                       Text(
                         'Monthly',
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.roboto(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                           color: !_isYearly ? kBloomPink : BloomColors.textDark,
@@ -595,7 +595,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                   const SizedBox(height: 8),
                   Text(
                     '₹$monthlyPrice',
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 22,
                       fontWeight: FontWeight.w800,
                       color: BloomColors.textDark,
@@ -604,7 +604,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                   const SizedBox(height: 2),
                   Text(
                     'Billed monthly',
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 11,
                       color: BloomColors.textMuted,
                     ),
@@ -654,7 +654,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                         children: [
                           Text(
                             'Yearly',
-                            style: GoogleFonts.inter(
+                            style: GoogleFonts.roboto(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
                               color: _isYearly
@@ -676,7 +676,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                       const SizedBox(height: 8),
                       Text(
                         '₹$yearlyPerMonth/mo',
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.roboto(
                           fontSize: 22,
                           fontWeight: FontWeight.w800,
                           color: BloomColors.textDark,
@@ -685,7 +685,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                       const SizedBox(height: 2),
                       Text(
                         '₹$yearlyPrice/yr billed yearly',
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.roboto(
                           fontSize: 11,
                           color: BloomColors.textMuted,
                         ),
@@ -704,7 +704,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                       ),
                       child: Text(
                         'Save 25%',
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.roboto(
                           fontSize: 10,
                           fontWeight: FontWeight.w800,
                           color: Colors.white,
@@ -779,7 +779,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                         children: [
                           Text(
                             'PREMIUM',
-                            style: GoogleFonts.inter(
+                            style: GoogleFonts.roboto(
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
                               color: Colors.white,
@@ -796,7 +796,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                             ),
                             child: Text(
                               isCurrentPremium ? 'ACTIVE' : 'WHAT YOU UNLOCK',
-                              style: GoogleFonts.inter(
+                              style: GoogleFonts.roboto(
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,
                                 color: Colors.white,
@@ -808,7 +808,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                       const SizedBox(height: 2),
                       Text(
                         'Tap any feature to view detailed benefits',
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.roboto(
                           fontSize: 12,
                           color: Colors.white.withValues(alpha: 0.9),
                         ),
@@ -875,7 +875,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                     children: [
                       Text(
                         feat.title,
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.roboto(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w700,
                           color: BloomColors.textDark,
@@ -884,7 +884,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                       const SizedBox(height: 2),
                       Text(
                         feat.shortDescription,
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.roboto(
                           fontSize: 11.5,
                           color: BloomColors.textMuted,
                         ),
@@ -940,7 +940,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                   children: [
                     Text(
                       'FREE',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
                         color: BloomColors.textDark,
@@ -948,7 +948,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                     ),
                     Text(
                       'What you currently have included',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 12,
                         color: BloomColors.textMuted,
                       ),
@@ -977,7 +977,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                       Expanded(
                         child: Text(
                           feat['title']!,
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.roboto(
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
                             color: BloomColors.textDark,
@@ -1029,7 +1029,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                 children: [
                   Text(
                     _isYearly ? '₹$yearlyPerMonth/month' : '₹$monthlyPrice/month',
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
                       color: BloomColors.textDark,
@@ -1039,7 +1039,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                     _isYearly
                         ? '₹$yearlyPrice billed yearly (Save 25%)'
                         : 'Billed monthly. Cancel anytime.',
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 11,
                       color: kBloomPink,
                       fontWeight: FontWeight.w600,
@@ -1070,7 +1070,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                     const SizedBox(width: 6),
                     Text(
                       'Upgrade to Premium',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                       ),
@@ -1215,7 +1215,7 @@ class _PremiumFeatureBottomSheetState extends State<PremiumFeatureBottomSheet> {
                                 ),
                                 child: Text(
                                   'PREMIUM FEATURE',
-                                  style: GoogleFonts.inter(
+                                  style: GoogleFonts.roboto(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w800,
                                     color: kBloomPink,
@@ -1226,7 +1226,7 @@ class _PremiumFeatureBottomSheetState extends State<PremiumFeatureBottomSheet> {
                               const SizedBox(height: 6),
                               Text(
                                 feat.title,
-                                style: GoogleFonts.inter(
+                                style: GoogleFonts.roboto(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w800,
                                   color: BloomColors.textDark,
@@ -1243,7 +1243,7 @@ class _PremiumFeatureBottomSheetState extends State<PremiumFeatureBottomSheet> {
                     // Explanation Paragraph
                     Text(
                       feat.detailedExplanation,
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 14,
                         color: BloomColors.textDark.withValues(alpha: 0.8),
                         height: 1.45,
@@ -1254,7 +1254,7 @@ class _PremiumFeatureBottomSheetState extends State<PremiumFeatureBottomSheet> {
                     // Benefits Bullet Points
                     Text(
                       'Premium benefits:',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: BloomColors.textMuted,
@@ -1280,7 +1280,7 @@ class _PremiumFeatureBottomSheetState extends State<PremiumFeatureBottomSheet> {
                             Expanded(
                               child: Text(
                                 b,
-                                style: GoogleFonts.inter(
+                                style: GoogleFonts.roboto(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
                                   color: BloomColors.textDark,
@@ -1316,7 +1316,7 @@ class _PremiumFeatureBottomSheetState extends State<PremiumFeatureBottomSheet> {
                           children: [
                             Text(
                               'Bloom Premium Plans',
-                              style: GoogleFonts.inter(
+                              style: GoogleFonts.roboto(
                                 fontSize: 20,
                                 fontWeight: FontWeight.w800,
                                 color: BloomColors.textDark,
@@ -1324,7 +1324,7 @@ class _PremiumFeatureBottomSheetState extends State<PremiumFeatureBottomSheet> {
                             ),
                             Text(
                               'Choose the plan that suits you best',
-                              style: GoogleFonts.inter(
+                              style: GoogleFonts.roboto(
                                 fontSize: 13,
                                 color: BloomColors.textMuted,
                               ),
@@ -1339,7 +1339,7 @@ class _PremiumFeatureBottomSheetState extends State<PremiumFeatureBottomSheet> {
                   // Plan Selection Header
                   Text(
                     'Available Subscription Plans',
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                       color: BloomColors.textMuted,
@@ -1390,7 +1390,7 @@ class _PremiumFeatureBottomSheetState extends State<PremiumFeatureBottomSheet> {
                     const SizedBox(height: 12),
                     Text(
                       _errorMessage!,
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 12,
                         color: Colors.red,
                         fontWeight: FontWeight.w600,
@@ -1431,7 +1431,7 @@ class _PremiumFeatureBottomSheetState extends State<PremiumFeatureBottomSheet> {
                               _isYearly
                                   ? 'Upgrade Now — ₹$yearlyPrice/yr'
                                   : 'Upgrade Now — ₹$monthlyPrice/mo',
-                              style: GoogleFonts.inter(
+                              style: GoogleFonts.roboto(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
                                 color: Colors.white,
@@ -1448,7 +1448,7 @@ class _PremiumFeatureBottomSheetState extends State<PremiumFeatureBottomSheet> {
                       _isYearly
                           ? 'Billed annually at ₹$yearlyPrice (₹$yearlyPerMonth/mo). Cancel anytime.'
                           : 'Billed monthly at ₹$monthlyPrice. Cancel anytime.',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 11,
                         color: BloomColors.textMuted,
                       ),
@@ -1507,7 +1507,7 @@ class _PremiumFeatureBottomSheetState extends State<PremiumFeatureBottomSheet> {
                   children: [
                     Text(
                       title,
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: isSelected ? kBloomPink : BloomColors.textDark,
@@ -1525,7 +1525,7 @@ class _PremiumFeatureBottomSheetState extends State<PremiumFeatureBottomSheet> {
                 const SizedBox(height: 8),
                 Text(
                   price,
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.roboto(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                     color: BloomColors.textDark,
@@ -1534,7 +1534,7 @@ class _PremiumFeatureBottomSheetState extends State<PremiumFeatureBottomSheet> {
                 const SizedBox(height: 2),
                 Text(
                   subPrice,
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.roboto(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: kBloomPink,
@@ -1543,7 +1543,7 @@ class _PremiumFeatureBottomSheetState extends State<PremiumFeatureBottomSheet> {
                 const SizedBox(height: 2),
                 Text(
                   period,
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.roboto(
                     fontSize: 10,
                     color: BloomColors.textMuted,
                   ),
@@ -1570,7 +1570,7 @@ class _PremiumFeatureBottomSheetState extends State<PremiumFeatureBottomSheet> {
                   ),
                   child: Text(
                     badge,
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 9,
                       fontWeight: FontWeight.w800,
                       color: Colors.white,
@@ -1607,14 +1607,14 @@ class _ManageSubscriptionBottomSheetState
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           'Cancel Subscription?',
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontWeight: FontWeight.w700,
             color: BloomColors.textDark,
           ),
         ),
         content: Text(
           'Are you sure you want to cancel your Bloom Premium subscription? You will continue to have access until the end of your current billing period.',
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 14,
             color: BloomColors.textDark.withValues(alpha: 0.8),
             height: 1.4,
@@ -1625,7 +1625,7 @@ class _ManageSubscriptionBottomSheetState
             onPressed: () => Navigator.pop(ctx, false),
             child: Text(
               'Keep Subscription',
-              style: GoogleFonts.inter(
+              style: GoogleFonts.roboto(
                 fontWeight: FontWeight.w600,
                 color: BloomColors.textMuted,
               ),
@@ -1643,7 +1643,7 @@ class _ManageSubscriptionBottomSheetState
             ),
             child: Text(
               'Cancel Subscription',
-              style: GoogleFonts.inter(fontWeight: FontWeight.w700),
+              style: GoogleFonts.roboto(fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -1726,7 +1726,7 @@ class _ManageSubscriptionBottomSheetState
                   children: [
                     Text(
                       'Manage Subscription',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
                         color: BloomColors.textDark,
@@ -1734,7 +1734,7 @@ class _ManageSubscriptionBottomSheetState
                     ),
                     Text(
                       isYearly ? 'Yearly Membership' : 'Monthly Membership',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 13,
                         color: kBloomPink,
                         fontWeight: FontWeight.w600,
@@ -1760,7 +1760,7 @@ class _ManageSubscriptionBottomSheetState
                   children: [
                     Text(
                       'Status',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 13,
                         color: BloomColors.textMuted,
                       ),
@@ -1774,7 +1774,7 @@ class _ManageSubscriptionBottomSheetState
                       ),
                       child: Text(
                         'Active',
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.roboto(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           color: const Color(0xFF2E7D32),
@@ -1789,14 +1789,14 @@ class _ManageSubscriptionBottomSheetState
                   children: [
                     Text(
                       'Billing Cycle',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 13,
                         color: BloomColors.textMuted,
                       ),
                     ),
                     Text(
                       isYearly ? 'Annual (₹2699/year)' : 'Monthly (₹299/month)',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: BloomColors.textDark,
@@ -1810,14 +1810,14 @@ class _ManageSubscriptionBottomSheetState
                   children: [
                     Text(
                       'Next Renewal',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 13,
                         color: BloomColors.textMuted,
                       ),
                     ),
                     Text(
                       formattedDate,
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: BloomColors.textDark,
@@ -1853,7 +1853,7 @@ class _ManageSubscriptionBottomSheetState
                     )
                   : Text(
                       'Cancel Subscription',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                       ),
@@ -1866,7 +1866,7 @@ class _ManageSubscriptionBottomSheetState
               onPressed: () => Navigator.pop(context),
               child: Text(
                 'Close',
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: BloomColors.textMuted,

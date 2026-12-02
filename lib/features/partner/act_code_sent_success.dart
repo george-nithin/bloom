@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
-import '../../state/bloom_state.dart';
-import 'package:provider/provider.dart';
+import'package:flutter/material.dart';
+import'../../state/bloom_state.dart';
+import'package:provider/provider.dart';
 
-/// Shown after user taps "Send my code" — waiting for partner to accept
+/// Shown after user taps"Send my code"— waiting for partner to accept
 class CodeSentSuccessScreen extends StatelessWidget {
   const CodeSentSuccessScreen({Key? key}) : super(key: key);
 
@@ -49,7 +49,7 @@ class CodeSentSuccessScreen extends StatelessWidget {
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
-                        child: const Text('💌', style: TextStyle(fontSize: 90)),
+                        child: const Text('', style: TextStyle(fontSize: 90)),
                       ),
                       const SizedBox(height: 40),
 
@@ -62,7 +62,7 @@ class CodeSentSuccessScreen extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 32),
                         child: Text(
-                          "Once your partner enters the code and sets up the account, you'll both stay effortlessly connected.",
+"Once your partner enters the code and sets up the account, you'll both stay effortlessly connected.",
                           style: TextStyle(
                               fontSize: 16,
                               color: const Color(0xFF6B5B5B),

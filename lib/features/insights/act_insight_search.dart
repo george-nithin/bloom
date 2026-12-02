@@ -100,14 +100,14 @@ class _InsightSearchScreenState extends State<InsightSearchScreen> {
         title: TextField(
           controller: _searchController,
           autofocus: true,
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 15,
             color: const Color(0xFF2D1B14),
             fontWeight: FontWeight.w500,
           ),
           decoration: InputDecoration(
             hintText: "Search symptoms, articles, topics...",
-            hintStyle: GoogleFonts.inter(
+            hintStyle: GoogleFonts.roboto(
               fontSize: 14,
               color: const Color(0xFFA89B94),
             ),
@@ -129,7 +129,7 @@ class _InsightSearchScreenState extends State<InsightSearchScreen> {
               ? Center(
                   child: Text(
                     "No results found for '${_searchController.text}'",
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 14,
                       color: const Color(0xFFA89B94),
                     ),
@@ -205,7 +205,7 @@ class _InsightSearchScreenState extends State<InsightSearchScreen> {
                                         children: [
                                           Text(
                                             title,
-                                            style: GoogleFonts.inter(
+                                            style: GoogleFonts.roboto(
                                               fontSize: 14,
                                               fontWeight: FontWeight.w600,
                                               color: const Color(0xFF2D1B14),
@@ -217,7 +217,7 @@ class _InsightSearchScreenState extends State<InsightSearchScreen> {
                                               desc,
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
-                                              style: GoogleFonts.inter(
+                                              style: GoogleFonts.roboto(
                                                 fontSize: 12,
                                                 color: const Color(0xFFA89B94),
                                               ),

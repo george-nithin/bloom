@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import '../../../state/bloom_state.dart';
-import 'package:provider/provider.dart';
-import '../../../state/partner_state.dart';
+import'package:flutter/material.dart';
+import'package:google_fonts/google_fonts.dart';
+import'../../../state/bloom_state.dart';
+import'package:provider/provider.dart';
+import'../../../state/partner_state.dart';
 
 class PartnerNicknameScreen extends StatefulWidget {
   final VoidCallback? onCompleted;
@@ -24,7 +24,7 @@ class _PartnerNicknameScreenState extends State<PartnerNicknameScreen> {
   void initState() {
     super.initState();
     final initialName = context.read<BloomState>().partnerNickname;
-    _controller = TextEditingController(text: initialName == 'Partner' ? 'Babe' : initialName);
+    _controller = TextEditingController(text: initialName =='Partner'?'Babe': initialName);
     _controller.addListener(() => setState(() {}));
   }
 
@@ -78,9 +78,9 @@ class _PartnerNicknameScreenState extends State<PartnerNicknameScreen> {
               const SizedBox(height: 32),
               // Title
               Text(
-                'Set a sweet nickname\nfor your partner',
+'Set a sweet nickname\nfor your partner',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
+                style: GoogleFonts.roboto(
                   fontSize: 26,
                   fontWeight: FontWeight.w800,
                   color: const Color(0xFF1E1B2E),
@@ -111,20 +111,20 @@ class _PartnerNicknameScreenState extends State<PartnerNicknameScreen> {
                         controller: _controller,
                         autofocus: true,
                         maxLength: _maxLen,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: GoogleFonts.roboto(
                           fontSize: 18,
                           fontWeight: FontWeight.w600,
                           color: const Color(0xFF1E1B2E),
                         ),
                         decoration: InputDecoration(
-                          hintText: 'Babe',
-                          hintStyle: GoogleFonts.plusJakartaSans(
+                          hintText:'Babe',
+                          hintStyle: GoogleFonts.roboto(
                             fontSize: 18,
                             fontWeight: FontWeight.w500,
                             color: const Color(0xFFD1D5DB),
                           ),
                           border: InputBorder.none,
-                          counterText: '', // Hide standard bottom counter
+                          counterText:'', // Hide standard bottom counter
                         ),
                         onSubmitted: (_) {
                           if (isValid) _handleSave();
@@ -132,8 +132,8 @@ class _PartnerNicknameScreenState extends State<PartnerNicknameScreen> {
                       ),
                     ),
                     Text(
-                      '$textLen/$_maxLen',
-                      style: GoogleFonts.plusJakartaSans(
+'$textLen/$_maxLen',
+                      style: GoogleFonts.roboto(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: textLen > _maxLen ? const Color(0xFFEF4444) : const Color(0xFF9CA3AF),
@@ -167,8 +167,8 @@ class _PartnerNicknameScreenState extends State<PartnerNicknameScreen> {
                           child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
                         )
                       : Text(
-                          'Next',
-                          style: GoogleFonts.plusJakartaSans(
+'Next',
+                          style: GoogleFonts.roboto(
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
                             color: Colors.white,

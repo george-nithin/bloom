@@ -163,7 +163,7 @@ class _ArticleViewScreenState extends State<ArticleViewScreen> {
                                 ),
                                 child: Text(
                                   _category.isNotEmpty ? _category.toUpperCase() : "ARTICLE",
-                                  style: GoogleFonts.inter(
+                                  style: GoogleFonts.roboto(
                                     fontWeight: FontWeight.w700,
                                     fontSize: 12,
                                     color: const Color(0xFF6B4CA2),
@@ -237,7 +237,7 @@ class _ArticleViewScreenState extends State<ArticleViewScreen> {
                             // Title
                             Text(
                               _title,
-                              style: GoogleFonts.lora( // A nice serif font for article titles adds a premium feel
+                              style: GoogleFonts.roboto( // A nice serif font for article titles adds a premium feel
                                 fontSize: 26, 
                                 fontWeight: FontWeight.w700, 
                                 color: const Color(0xFF1E1B2E), 
@@ -269,7 +269,7 @@ class _ArticleViewScreenState extends State<ArticleViewScreen> {
                                   Expanded(
                                     child: Text(
                                       "Medically reviewed by Bloom Medical Board",
-                                      style: GoogleFonts.inter(
+                                      style: GoogleFonts.roboto(
                                         fontSize: 13, 
                                         fontWeight: FontWeight.w600, 
                                         color: const Color(0xFF0055B3),
@@ -284,7 +284,7 @@ class _ArticleViewScreenState extends State<ArticleViewScreen> {
                               const SizedBox(height: 24),
                               Text(
                                 _description!,
-                                style: GoogleFonts.inter(
+                                style: GoogleFonts.roboto(
                                   fontSize: 16, 
                                   color: const Color(0xFF6B7280), 
                                   height: 1.6, 
@@ -300,25 +300,25 @@ class _ArticleViewScreenState extends State<ArticleViewScreen> {
                               MarkdownBody(
                                 data: _content!,
                                 styleSheet: MarkdownStyleSheet(
-                                  p: GoogleFonts.inter(fontSize: 15.5, color: const Color(0xFF374151), height: 1.7),
-                                  h1: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.bold, color: const Color(0xFF1E1B2E)),
-                                  h2: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w700, color: const Color(0xFF1E1B2E)),
-                                  h3: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w600, color: const Color(0xFF1E1B2E)),
+                                  p: GoogleFonts.roboto(fontSize: 15.5, color: const Color(0xFF374151), height: 1.7),
+                                  h1: GoogleFonts.roboto(fontSize: 22, fontWeight: FontWeight.bold, color: const Color(0xFF1E1B2E)),
+                                  h2: GoogleFonts.roboto(fontSize: 20, fontWeight: FontWeight.w700, color: const Color(0xFF1E1B2E)),
+                                  h3: GoogleFonts.roboto(fontSize: 18, fontWeight: FontWeight.w600, color: const Color(0xFF1E1B2E)),
                                   blockquoteDecoration: BoxDecoration(
                                     color: BloomColors.primary.withValues(alpha: 0.05),
                                     border: const Border(left: BorderSide(color: BloomColors.primary, width: 4)),
                                     borderRadius: BorderRadius.circular(4),
                                   ),
-                                  blockquote: GoogleFonts.inter(fontSize: 15, color: const Color(0xFF6B7280), fontStyle: FontStyle.italic),
-                                  listBullet: GoogleFonts.inter(fontSize: 16, color: BloomColors.primary),
-                                  strong: GoogleFonts.inter(fontSize: 15.5, fontWeight: FontWeight.bold, color: const Color(0xFF1E1B2E)),
+                                  blockquote: GoogleFonts.roboto(fontSize: 15, color: const Color(0xFF6B7280), fontStyle: FontStyle.italic),
+                                  listBullet: GoogleFonts.roboto(fontSize: 16, color: BloomColors.primary),
+                                  strong: GoogleFonts.roboto(fontSize: 15.5, fontWeight: FontWeight.bold, color: const Color(0xFF1E1B2E)),
                                 ),
                               ),
 
                             // Extra images gallery
                             if (_extraImages.isNotEmpty) ...[
                               const SizedBox(height: 40),
-                              Text('Gallery', style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.bold, color: const Color(0xFF1E1B2E))),
+                              Text('Gallery', style: GoogleFonts.roboto(fontSize: 18, fontWeight: FontWeight.bold, color: const Color(0xFF1E1B2E))),
                               const SizedBox(height: 16),
                               SizedBox(
                                 height: 180,
@@ -356,7 +356,7 @@ class _ArticleViewScreenState extends State<ArticleViewScreen> {
                                   const Icon(Icons.shopping_bag_outlined, color: BloomColors.primary, size: 22),
                                   const SizedBox(width: 10),
                                   Text('Recommended Products',
-                                      style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.bold, color: const Color(0xFF1E1B2E))),
+                                      style: GoogleFonts.roboto(fontSize: 18, fontWeight: FontWeight.bold, color: const Color(0xFF1E1B2E))),
                                 ],
                               ),
                               const SizedBox(height: 20),
@@ -381,7 +381,7 @@ class _ArticleViewScreenState extends State<ArticleViewScreen> {
                                       const SizedBox(width: 8),
                                       Text(
                                         "Medical Disclaimer", 
-                                        style: GoogleFonts.inter(
+                                        style: GoogleFonts.roboto(
                                           fontWeight: FontWeight.w700, 
                                           fontSize: 13, 
                                           color: const Color(0xFF6B7280),
@@ -392,7 +392,7 @@ class _ArticleViewScreenState extends State<ArticleViewScreen> {
                                   const SizedBox(height: 12),
                                   Text(
                                     "This content is for informational purposes only, compiled from available research and references on the internet. It is not a substitute for professional medical advice, diagnosis, or treatment. Always consult a healthcare provider before making medical decisions or taking any actions based on this information.",
-                                    style: GoogleFonts.inter(
+                                    style: GoogleFonts.roboto(
                                       fontSize: 12, 
                                       color: const Color(0xFF9CA3AF), 
                                       height: 1.6,
@@ -433,7 +433,7 @@ class _ArticleViewScreenState extends State<ArticleViewScreen> {
             const SizedBox(width: 6),
             Text(
               label,
-              style: GoogleFonts.inter(
+              style: GoogleFonts.roboto(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: isActive ? BloomColors.primary : const Color(0xFF9CA3AF),
@@ -493,13 +493,13 @@ class _ArticleViewScreenState extends State<ArticleViewScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(product.name,
-                    style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.bold, color: const Color(0xFF1E1B2E))),
+                    style: GoogleFonts.roboto(fontSize: 15, fontWeight: FontWeight.bold, color: const Color(0xFF1E1B2E))),
                 if (product.link != null) ...[
                   const SizedBox(height: 4),
                   Text(product.link!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF6B7280))),
+                      style: GoogleFonts.roboto(fontSize: 12, color: const Color(0xFF6B7280))),
                 ],
               ],
             ),
@@ -515,7 +515,7 @@ class _ArticleViewScreenState extends State<ArticleViewScreen> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               ),
-              child: Text('Shop', style: GoogleFonts.inter(fontWeight: FontWeight.bold, color: BloomColors.primary, fontSize: 13)),
+              child: Text('Shop', style: GoogleFonts.roboto(fontWeight: FontWeight.bold, color: BloomColors.primary, fontSize: 13)),
             ),
         ],
       ),

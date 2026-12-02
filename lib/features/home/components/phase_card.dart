@@ -184,7 +184,7 @@ class PhaseCardState extends State<PhaseCard>
                               ),
                               child: Text(
                                 'Now',
-                                style: GoogleFonts.inter(
+                                style: GoogleFonts.roboto(
                                   fontSize: 9,
                                   fontWeight: FontWeight.w700,
                                   color: widget.accentColor,
@@ -207,7 +207,7 @@ class PhaseCardState extends State<PhaseCard>
                     const Spacer(),
                     Text(
                       widget.title,
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: widget.accentColor,
@@ -216,7 +216,7 @@ class PhaseCardState extends State<PhaseCard>
                     const SizedBox(height: 4),
                     Text(
                       widget.dateLabel,
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                         color: const Color(0xFF2D1B14),
@@ -225,7 +225,7 @@ class PhaseCardState extends State<PhaseCard>
                     const SizedBox(height: 2),
                     Text(
                       widget.desc,
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 11,
                         color: const Color(0xFF2D1B14).withOpacity(0.6),
                       ),

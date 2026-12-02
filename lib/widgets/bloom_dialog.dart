@@ -126,7 +126,7 @@ class BloomDialog extends StatelessWidget {
                       Text(
                         title,
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.roboto(
                           fontSize: 19,
                           fontWeight: FontWeight.bold,
                           color: const Color(0xFF191822),
@@ -140,7 +140,7 @@ class BloomDialog extends StatelessWidget {
                         Text(
                           description!,
                           textAlign: TextAlign.center,
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.roboto(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w400,
                             color: const Color(0xFF6E6778),
@@ -202,7 +202,7 @@ class BloomDialog extends StatelessWidget {
                   secondaryButtonLabel!,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.roboto(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
@@ -244,7 +244,7 @@ class BloomDialog extends StatelessWidget {
                     primaryButtonLabel!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
                     ),
@@ -290,7 +290,7 @@ class BloomDialog extends StatelessWidget {
           ),
           child: Text(
             btnLabel,
-            style: GoogleFonts.inter(
+            style: GoogleFonts.roboto(
               fontSize: 15,
               fontWeight: FontWeight.bold,
             ),

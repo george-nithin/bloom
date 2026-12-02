@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../theme/bloom_theme.dart';
 
@@ -13,14 +14,7 @@ class AppTextStyles {
     TextDecoration? decoration,
     FontStyle? fontStyle,
   }) {
-    return TextStyle(
-      fontFamily: '.SF Pro Text',
-      fontFamilyFallback: const [
-        'SF Pro Display',
-        'Roboto',
-        'Helvetica Neue',
-        'Arial',
-      ],
+    return GoogleFonts.roboto(
       fontSize: fontSize,
       fontWeight: fontWeight,
       color: color ?? BloomColors.textDark,

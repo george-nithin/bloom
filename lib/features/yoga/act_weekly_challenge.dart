@@ -23,7 +23,7 @@ class WeeklyChallengeScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(
           'Weekly Challenge',
-          style: GoogleFonts.inter(fontWeight: FontWeight.bold, color: Colors.black),
+          style: GoogleFonts.roboto(fontWeight: FontWeight.bold, color: Colors.black),
         ),
         backgroundColor: Colors.white,
         elevation: 0,
@@ -44,11 +44,11 @@ class WeeklyChallengeScreen extends StatelessWidget {
               children: [
                 Text(
                   "Week $currentWeek Challenges",
-                  style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.bold),
+                  style: GoogleFonts.roboto(fontSize: 20, fontWeight: FontWeight.bold),
                 ),
                 Text(
                   "${weekDays.length} Days",
-                  style: GoogleFonts.inter(fontSize: 14, color: Colors.grey[600]),
+                  style: GoogleFonts.roboto(fontSize: 14, color: Colors.grey[600]),
                 ),
               ],
             ),

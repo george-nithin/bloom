@@ -81,7 +81,7 @@ class AnalysisTab extends StatelessWidget {
                       const SizedBox(width: 8),
                       Text(
                         state.name,
-                        style: GoogleFonts.spaceMono(
+                        style: GoogleFonts.roboto(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
                           color: const Color(0xFF2D1B14),
@@ -92,7 +92,7 @@ class AnalysisTab extends StatelessWidget {
                 ),
                 Text(
                   "< Today >",
-                  style: GoogleFonts.spaceMono(
+                  style: GoogleFonts.roboto(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                     color: const Color(0xFF2D1B14),
@@ -171,7 +171,7 @@ class AnalysisTab extends StatelessWidget {
                   const SizedBox(height: 16),
                   Text(
                     'No Period Logs Yet',
-                    style: GoogleFonts.outfit(
+                    style: GoogleFonts.roboto(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
                       color: const Color(0xFF2D1B14),
@@ -181,7 +181,7 @@ class AnalysisTab extends StatelessWidget {
                   Text(
                     'No period logs yet. No cycles logged yet. Log your period to unlock cycle harmony, phase analysis, and personalized health metrics.',
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 13,
                       color: const Color(0xFFA89B94),
                       height: 1.4,
@@ -233,7 +233,7 @@ class AnalysisTab extends StatelessWidget {
                     children: [
                       Text(
                         'Cycle Harmony Dial',
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.roboto(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                           color: const Color(0xFF2D1B14),
@@ -247,7 +247,7 @@ class AnalysisTab extends StatelessWidget {
                         ),
                         child: Text(
                           ci.phase,
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.roboto(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                             color: const Color(0xFFF9388F),
@@ -329,7 +329,7 @@ class AnalysisTab extends StatelessWidget {
             children: [
               Text(
                 "Cycle Statistics",
-                style: GoogleFonts.spaceMono(fontSize: 18, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14)),
+                style: GoogleFonts.roboto(fontSize: 18, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14)),
               ),
               const Icon(Icons.chevron_right, color: Color(0xFF2D1B14)),
             ],
@@ -355,7 +355,7 @@ class AnalysisTab extends StatelessWidget {
                       const SizedBox(height: 12),
                       Text(
                         hasPeriodLogs ? "$avgPeriod Days" : "—",
-                        style: GoogleFonts.spaceMono(
+                        style: GoogleFonts.roboto(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
                           color: const Color(0xFFFC5C82),
@@ -387,7 +387,7 @@ class AnalysisTab extends StatelessWidget {
                       const SizedBox(height: 12),
                       Text(
                         hasPeriodLogs ? "$avgCycle Days" : "—",
-                        style: GoogleFonts.spaceMono(
+                        style: GoogleFonts.roboto(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
                           color: const Color(0xFF9E6535),
@@ -471,7 +471,7 @@ class AnalysisTab extends StatelessWidget {
         ),
         title: Text(
           title,
-          style: GoogleFonts.spaceMono(fontSize: 15, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14)),
+          style: GoogleFonts.roboto(fontSize: 15, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14)),
         ),
         subtitle: Text(
           subtitle,

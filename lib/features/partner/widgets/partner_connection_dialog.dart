@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
-import '../../widgets/animated_liquid_heart.dart';
+import'package:flutter/material.dart';
+import'../../widgets/animated_liquid_heart.dart';
 
 enum PartnerDialogTab { code, waiting, connected }
 
@@ -55,7 +55,7 @@ class PartnerConnectionDialog extends StatelessWidget {
                       Icon(Icons.handshake_rounded, color: Colors.grey.shade800, size: 20),
                       const SizedBox(width: 8),
                       Text(
-                        "Partner Connection",
+"Partner Connection",
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
@@ -75,7 +75,7 @@ class PartnerConnectionDialog extends StatelessWidget {
                         Icon(Icons.favorite, color: Colors.grey.shade800, size: 14),
                         const SizedBox(width: 4),
                         Text(
-                          "Connect",
+"Connect",
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
@@ -111,7 +111,7 @@ class PartnerConnectionDialog extends StatelessWidget {
               AnimatedLiquidHeart(
                 fillPercentage: fillPercentage,
                 baseColor: const Color(0xFFF3E8FF),
-                liquidColor: const Color(0xFF8B5CF6),
+                liquidColor: const Color(0xFFF9388F),
               ),
               
               const SizedBox(height: 32),

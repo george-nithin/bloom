@@ -94,7 +94,7 @@ class _CalendarWidgetState extends State<CalendarWidget> {
                 children: [
                   Text(
                     DateFormat('MMMM').format(_currentMonth),
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
                       color: CycleColors.textDark,
@@ -103,7 +103,7 @@ class _CalendarWidgetState extends State<CalendarWidget> {
                   const SizedBox(width: 6),
                   Text(
                     DateFormat('yyyy').format(_currentMonth),
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                       color: CycleColors.textGray,
@@ -130,7 +130,7 @@ class _CalendarWidgetState extends State<CalendarWidget> {
                         ),
                         child: Text(
                           'Today',
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.roboto(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
                             color: CycleColors.primary,
@@ -201,7 +201,7 @@ class _CalendarWidgetState extends State<CalendarWidget> {
                   child: Center(
                     child: Text(
                       d,
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
                         color: (d == 'S')
@@ -400,7 +400,7 @@ class _CalendarWidgetState extends State<CalendarWidget> {
                   alignment: Alignment.center,
                   child: Text(
                     '$day',
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 12,
                       fontWeight:
                           (bgColor != Colors.transparent ||
@@ -444,7 +444,7 @@ class _CalendarWidgetState extends State<CalendarWidget> {
                     left: 1,
                     child: Text(
                       '⚠️',
-                      style: GoogleFonts.inter(fontSize: 7),
+                      style: GoogleFonts.roboto(fontSize: 7),
                     ),
                   ),
               ],
@@ -454,7 +454,7 @@ class _CalendarWidgetState extends State<CalendarWidget> {
                 padding: const EdgeInsets.only(top: 1),
                 child: Text(
                   statusIcon,
-                  style: GoogleFonts.inter(fontSize: 8),
+                  style: GoogleFonts.roboto(fontSize: 8),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -534,7 +534,7 @@ class _CalendarWidgetState extends State<CalendarWidget> {
         const SizedBox(width: 4),
         Text(
           label,
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 10,
             fontWeight: FontWeight.w500,
             color: CycleColors.textBrown,

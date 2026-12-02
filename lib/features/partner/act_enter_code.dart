@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import '../../state/bloom_state.dart';
-import '../../theme/bloom_theme.dart';
-import 'package:provider/provider.dart';
-import '../../state/partner_state.dart';
-import 'shell/act_partner_shell.dart';
+import'package:flutter/material.dart';
+import'package:google_fonts/google_fonts.dart';
+import'../../state/bloom_state.dart';
+import'../../theme/bloom_theme.dart';
+import'package:provider/provider.dart';
+import'../../state/partner_state.dart';
+import'shell/act_partner_shell.dart';
 
 /// Screen for entering a code received from a partner
 class EnterCodeScreen extends StatefulWidget {
@@ -26,7 +26,7 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
   String get _code =>
       _controllers.map((c) => c.text.toUpperCase()).join();
 
-  bool get _isCodeFull => _code.length == 6 && !_code.contains(' ');
+  bool get _isCodeFull => _code.length == 6 && !_code.contains('');
 
   @override
   void dispose() {
@@ -38,11 +38,11 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
 
   Future<void> _connect() async {
     if (!_isCodeFull) {
-      setState(() => _error = 'Please enter all 6 characters of the code.');
+      setState(() => _error ='Please enter all 6 characters of the code.');
       return;
     }
     if (_nameCtrl.text.trim().isEmpty) {
-      setState(() => _error = "Please enter your partner's name.");
+      setState(() => _error ="Please enter your partner's name.");
       return;
     }
     setState(() { _loading = true; _error = null; });
@@ -53,14 +53,14 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
       setState(() => _loading = false);
       
       if (!success) {
-        setState(() => _error = 'Something went wrong. Please try again.');
+        setState(() => _error ='Something went wrong. Please try again.');
         return;
       }
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = e.toString().replaceAll('Exception: ', '');
+        _error = e.toString().replaceAll('Exception:','');
       });
       return;
     }
@@ -93,7 +93,7 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
                     onPressed: () => Navigator.pop(context),
                   ),
                   Text("Enter partner's code",
-                      style: GoogleFonts.plusJakartaSans(fontSize: 18, fontWeight: FontWeight.bold, color: BloomColors.textDark)),
+                      style: GoogleFonts.roboto(fontSize: 18, fontWeight: FontWeight.bold, color: BloomColors.textDark)),
                 ],
               ),
             ),
@@ -104,17 +104,19 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
                 child: Column(
                   children: [
                     const SizedBox(height: 32),
-                    const Text('💞', style: TextStyle(fontSize: 64)),
+                    const Text('', style: TextStyle(fontSize: 64)),
                     const SizedBox(height: 20),
                     Text(
-                      'Connect with your partner',
-                      style: GoogleFonts.plusJakartaSans(fontSize: 24, fontWeight: FontWeight.w900, color: BloomColors.textDark),
+'Connect with your partner',
+                      style: GoogleFonts.roboto(fontSize: 24, fontWeight: FontWeight.w900, color: BloomColors.textDark),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      "Enter the 6-character code your partner shared with you",
-                      style: GoogleFonts.plusJakartaSans(fontSize: 15, color: BloomColors.textMuted, height: 1.5),
+                      state.isPartnerUser
+                          ?"Enter the 6-character code shared by an individual Bloom user"
+                          :"Enter the 6-character code shared from a partner account",
+                      style: GoogleFonts.roboto(fontSize: 15, color: BloomColors.textMuted, height: 1.5),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 48),
@@ -147,7 +149,7 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
                             style: const TextStyle(
                                 fontSize: 22, fontWeight: FontWeight.w900, color: BloomColors.textDark),
                             decoration: const InputDecoration(
-                              counterText: '',
+                              counterText:'',
                               border: InputBorder.none,
                               contentPadding: EdgeInsets.zero,
                             ),
@@ -175,7 +177,7 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
                       child: TextField(
                         controller: _nameCtrl,
                         decoration: InputDecoration(
-                          labelText: "Partner's name",
+                          labelText:"Partner's name",
                           labelStyle: TextStyle(color: BloomColors.textMuted),
                           prefixIcon: const Icon(Icons.person_outline_rounded, color: BloomColors.primary),
                           border: OutlineInputBorder(
@@ -215,7 +217,7 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
                       : Opacity(
                           opacity: _isCodeFull ? 1.0 : 0.5,
                           child: BloomDarkButton(
-                            label: 'Connect with partner',
+                            label:'Connect with partner',
                             onPressed: _isCodeFull ? _connect : null,
                           ),
                         ),
@@ -247,16 +249,16 @@ class _PartnerConnectedScreen extends StatelessWidget {
         child: Column(
           children: [
             const Spacer(),
-            const Text('🎉', style: TextStyle(fontSize: 80)),
+            const Text('', style: TextStyle(fontSize: 80)),
             const SizedBox(height: 24),
             Text("You're connected!",
-                style: GoogleFonts.plusJakartaSans(fontSize: 32, fontWeight: FontWeight.w900, color: BloomColors.textDark)),
+                style: GoogleFonts.roboto(fontSize: 32, fontWeight: FontWeight.w900, color: BloomColors.textDark)),
             const SizedBox(height: 16),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 32),
               child: Text(
-                "You and $partnerName are now connected on Bloom. You'll both stay in sync, together. 💕",
-                style: GoogleFonts.plusJakartaSans(fontSize: 16, color: BloomColors.textDark.withOpacity(0.7), height: 1.5),
+"You and $partnerName are now connected on Bloom. You'll both stay in sync, together.",
+                style: GoogleFonts.roboto(fontSize: 16, color: BloomColors.textDark.withOpacity(0.7), height: 1.5),
                 textAlign: TextAlign.center,
               ),
             ),
@@ -264,12 +266,18 @@ class _PartnerConnectedScreen extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 40),
               child: BloomDarkButton(
-                label: "Let's go! 💞",
+                label:"Let's go!",
                 onPressed: () {
-                  Navigator.of(context).pushAndRemoveUntil(
-                    MaterialPageRoute(builder: (_) => const PartnerShellScreen()),
-                    (route) => false,
-                  );
+                  final isPartner = context.read<BloomState>().isPartnerUser;
+                  if (isPartner) {
+                    Navigator.of(context).pushAndRemoveUntil(
+                      MaterialPageRoute(builder: (_) => const PartnerShellScreen()),
+                      (route) => false,
+                    );
+                  } else {
+                    // Individual users stay in their own Individual shell
+                    Navigator.of(context).popUntil((route) => route.isFirst);
+                  }
                 },
               ),
             ),

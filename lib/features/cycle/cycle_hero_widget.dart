@@ -116,7 +116,7 @@ class _CycleHeroWidgetState extends State<CycleHeroWidget> with SingleTickerProv
                           // Main Title (Phase)
                           Text(
                             "BLOOM PHASE",
-                            style: GoogleFonts.inter(
+                            style: GoogleFonts.roboto(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
                               letterSpacing: 2,
@@ -127,7 +127,7 @@ class _CycleHeroWidgetState extends State<CycleHeroWidget> with SingleTickerProv
                           Text(
                             isPregnancyMode ? "Pregnancy Era" : _formatPhaseName(cycInfo.phase),
                             textAlign: TextAlign.center,
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.roboto(
                               fontSize: 36,
                               fontWeight: FontWeight.w500,
                               height: 1.1,
@@ -152,7 +152,7 @@ class _CycleHeroWidgetState extends State<CycleHeroWidget> with SingleTickerProv
                                 const SizedBox(width: 6),
                                 Text(
                                   cycInfo.sub,
-                                  style: GoogleFonts.inter(
+                                  style: GoogleFonts.roboto(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                     color: BloomColors.textDark,
@@ -257,7 +257,7 @@ class _CycleHeroWidgetState extends State<CycleHeroWidget> with SingleTickerProv
           const SizedBox(width: 6),
           Text(
             text,
-            style: GoogleFonts.inter(
+            style: GoogleFonts.roboto(
               fontSize: 11,
               fontWeight: FontWeight.bold,
               letterSpacing: 1,
@@ -285,7 +285,7 @@ class _CycleHeroWidgetState extends State<CycleHeroWidget> with SingleTickerProv
               Expanded(
                 child: Text(
                   title,
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.roboto(
                     fontSize: 11,
                     color: BloomColors.textDark.withValues(alpha: 0.7),
                     fontWeight: FontWeight.w600,
@@ -299,7 +299,7 @@ class _CycleHeroWidgetState extends State<CycleHeroWidget> with SingleTickerProv
           const SizedBox(height: 8),
           Text(
             value,
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.roboto(
               fontSize: 22,
               fontWeight: FontWeight.w600,
               color: BloomColors.textDark,
@@ -309,7 +309,7 @@ class _CycleHeroWidgetState extends State<CycleHeroWidget> with SingleTickerProv
           const SizedBox(height: 4),
           Text(
             sub,
-            style: GoogleFonts.inter(
+            style: GoogleFonts.roboto(
               fontSize: 11,
               color: BloomColors.textDark.withValues(alpha: 0.6),
             ),

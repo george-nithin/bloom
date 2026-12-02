@@ -137,7 +137,7 @@ class ActSelfAssessment extends StatelessWidget {
         iconTheme: const IconThemeData(color: Color(0xFF2D1B14)),
         title: Text(
           "Self Assessments",
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             color: const Color(0xFF2D1B14),
             fontSize: 18,
             fontWeight: FontWeight.bold,
@@ -172,7 +172,7 @@ class ActSelfAssessment extends StatelessWidget {
                 child: Column(children: [
                   Text(
                     "Health Insights Radar",
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       color: const Color(0xFF2D1B14),
@@ -181,7 +181,7 @@ class ActSelfAssessment extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     "Complete assessments to see your profile",
-                    style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFFA89B94)),
+                    style: GoogleFonts.roboto(fontSize: 12, color: const Color(0xFFA89B94)),
                   ),
                   const SizedBox(height: 24),
                   if (hasTakenAny)
@@ -224,7 +224,7 @@ class ActSelfAssessment extends StatelessWidget {
                         Text(
                           "Take an assessment below\nto unlock your health radar",
                           textAlign: TextAlign.center,
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.roboto(
                             fontSize: 14,
                             color: const Color(0xFFA89B94),
                             height: 1.5,
@@ -243,7 +243,7 @@ class ActSelfAssessment extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16.0),
               child: Text(
                 "CHECK YOURSELF",
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.4,
@@ -271,7 +271,7 @@ class ActSelfAssessment extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16.0),
               child: Text(
                 "ADDITIONAL ASSESSMENTS",
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.4,
@@ -342,7 +342,7 @@ class _CheckCard extends StatelessWidget {
                 const Spacer(),
                 Text(
                   data.title,
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.roboto(
                     fontSize: 13.5,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
@@ -359,7 +359,7 @@ class _CheckCard extends StatelessWidget {
                     ),
                     child: Text(
                       data.lastResult ?? '',
-                      style: GoogleFonts.inter(fontSize: 9, color: Colors.white, fontWeight: FontWeight.w600),
+                      style: GoogleFonts.roboto(fontSize: 9, color: Colors.white, fontWeight: FontWeight.w600),
                     ),
                   ),
                 ],
@@ -420,7 +420,7 @@ class _AssessmentListTile extends StatelessWidget {
                 children: [
                   Text(
                     data.title,
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
                       color: const Color(0xFF2D1B14),
@@ -431,7 +431,7 @@ class _AssessmentListTile extends StatelessWidget {
                     data.subtitle,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFFA89B94), height: 1.4),
+                    style: GoogleFonts.roboto(fontSize: 12, color: const Color(0xFFA89B94), height: 1.4),
                   ),
                   if (taken) ...[
                     const SizedBox(height: 6),
@@ -444,7 +444,7 @@ class _AssessmentListTile extends StatelessWidget {
                         ),
                         child: Text(
                           data.lastResult ?? '',
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.roboto(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                             color: data.accent,
@@ -454,7 +454,7 @@ class _AssessmentListTile extends StatelessWidget {
                       const SizedBox(width: 8),
                       Text(
                         _formatDate(data.lastTaken!),
-                        style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFFC4B8B3)),
+                        style: GoogleFonts.roboto(fontSize: 11, color: const Color(0xFFC4B8B3)),
                       ),
                     ]),
                   ],
@@ -474,7 +474,7 @@ class _AssessmentListTile extends StatelessWidget {
               ),
               child: Text(
                 taken ? "Retake" : "Start",
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 12.5,
                   fontWeight: FontWeight.bold,
                   color: taken ? data.accent : Colors.white,

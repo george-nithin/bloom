@@ -64,7 +64,6 @@ class LogSuccessScreen extends StatelessWidget {
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
                     color: Color(0xFF2D1B14),
-                    fontFamily: 'Outfit',
                   ),
                   textAlign: TextAlign.center,
                 ),

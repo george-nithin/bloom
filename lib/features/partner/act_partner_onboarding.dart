@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import '../../state/bloom_state.dart';
-import '../../theme/bloom_theme.dart';
-import 'package:provider/provider.dart';
-import '../../state/partner_state.dart';
+import'package:flutter/material.dart';
+import'package:google_fonts/google_fonts.dart';
+import'../../state/bloom_state.dart';
+import'../../theme/bloom_theme.dart';
+import'package:provider/provider.dart';
+import'../../state/partner_state.dart';
 
-import 'shell/act_partner_shell.dart';
+import'shell/act_partner_shell.dart';
 
 class PartnerOnboardingScreen extends StatefulWidget {
   const PartnerOnboardingScreen({Key? key}) : super(key: key);
@@ -39,17 +39,17 @@ class _PartnerOnboardingScreenState extends State<PartnerOnboardingScreen> {
   }
 
   Future<void> _connect() async {
-    if (_myNameCtrl.text.trim().isEmpty) { setState(() => _error = 'Please enter your name.'); return; }
-    if (_herNameCtrl.text.trim().isEmpty) { setState(() => _error = "Please enter your partner's name."); return; }
-    if (_code.length != 6) { setState(() => _error = 'Please enter the full 6-digit code.'); return; }
+    if (_myNameCtrl.text.trim().isEmpty) { setState(() => _error ='Please enter your name.'); return; }
+    if (_herNameCtrl.text.trim().isEmpty) { setState(() => _error ="Please enter your partner's name."); return; }
+    if (_code.length != 6) { setState(() => _error ='Please enter the full 6-digit code.'); return; }
     setState(() { _loading = true; _error = null; });
     try {
       final ok = await context.read<PartnerState>().completePartnerOnboarding(_code, _myNameCtrl.text.trim(), _herNameCtrl.text.trim());
       if (!mounted) return;
-      if (!ok) { setState(() { _loading = false; _error = 'Invalid code. Please check and try again.'; }); return; }
+      if (!ok) { setState(() { _loading = false; _error ='Invalid code. Please check and try again.'; }); return; }
     } catch (e) {
       if (!mounted) return;
-      setState(() { _loading = false; _error = e.toString().replaceAll('Exception: ', ''); });
+      setState(() { _loading = false; _error = e.toString().replaceAll('Exception:',''); });
       return;
     }
     
@@ -134,13 +134,13 @@ class _PartnerOnboardingScreenState extends State<PartnerOnboardingScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: 48),
-                Text('Hey there! 💙', style: GoogleFonts.plusJakartaSans(fontSize: 32, fontWeight: FontWeight.w900, color: BloomColors.textDark)),
+                Text('Hey there!', style: GoogleFonts.roboto(fontSize: 32, fontWeight: FontWeight.w900, color: BloomColors.textDark)),
                 const SizedBox(height: 8),
-                Text("Let's set up your partner view", style: GoogleFonts.plusJakartaSans(fontSize: 16, color: BloomColors.textMuted)),
+                Text("Let's set up your partner view", style: GoogleFonts.roboto(fontSize: 16, color: BloomColors.textMuted)),
                 const SizedBox(height: 48),
-                _ModernInput(controller: _myNameCtrl, hint: 'Your name', icon: Icons.person_outline_rounded),
+                _ModernInput(controller: _myNameCtrl, hint:'Your name', icon: Icons.person_outline_rounded),
                 const SizedBox(height: 16),
-                _ModernInput(controller: _herNameCtrl, hint: "Her name (your partner's name)", icon: Icons.favorite_border_rounded),
+                _ModernInput(controller: _herNameCtrl, hint:"Her name (your partner's name)", icon: Icons.favorite_border_rounded),
                 if (_error != null) ...[
                   const SizedBox(height: 12),
                   Container(
@@ -160,10 +160,10 @@ class _PartnerOnboardingScreenState extends State<PartnerOnboardingScreen> {
                 ],
                 const Spacer(),
                 BloomDarkButton(
-                  label: 'Continue',
+                  label:'Continue',
                   onPressed: () {
-                    if (_myNameCtrl.text.trim().isEmpty) { setState(() => _error = 'Please enter your name.'); return; }
-                    if (_herNameCtrl.text.trim().isEmpty) { setState(() => _error = "Please enter your partner's name."); return; }
+                    if (_myNameCtrl.text.trim().isEmpty) { setState(() => _error ='Please enter your name.'); return; }
+                    if (_herNameCtrl.text.trim().isEmpty) { setState(() => _error ="Please enter your partner's name."); return; }
                     setState(() => _error = null);
                     _page.nextPage(duration: const Duration(milliseconds: 400), curve: Curves.easeInOut);
                   },
@@ -189,9 +189,9 @@ class _PartnerOnboardingScreenState extends State<PartnerOnboardingScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: 48),
-                Text('Enter her code 🔑', style: GoogleFonts.plusJakartaSans(fontSize: 32, fontWeight: FontWeight.w900, color: BloomColors.textDark)),
+                Text('Enter her code', style: GoogleFonts.roboto(fontSize: 32, fontWeight: FontWeight.w900, color: BloomColors.textDark)),
                 const SizedBox(height: 8),
-                Text('Ask her to share her 6-digit partner code from the Bloom app', style: GoogleFonts.plusJakartaSans(fontSize: 15, color: BloomColors.textMuted, height: 1.5)),
+                Text('Ask her to share her 6-digit partner code from the Bloom app', style: GoogleFonts.roboto(fontSize: 15, color: BloomColors.textMuted, height: 1.5)),
                 const SizedBox(height: 48),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -221,7 +221,7 @@ class _PartnerOnboardingScreenState extends State<PartnerOnboardingScreen> {
                 _loading 
                   ? const Center(child: CircularProgressIndicator(color: BloomColors.primary))
                   : BloomDarkButton(
-                      label: 'Connect & Enter',
+                      label:'Connect & Enter',
                       onPressed: _connect,
                     ),
                 const SizedBox(height: 32),
@@ -292,7 +292,7 @@ class _CodeBox extends StatelessWidget {
           textAlign: TextAlign.center,
           maxLength: 1,
           style: const TextStyle(color: BloomColors.textDark, fontSize: 22, fontWeight: FontWeight.w800),
-          decoration: const InputDecoration(counterText: '', border: InputBorder.none),
+          decoration: const InputDecoration(counterText:'', border: InputBorder.none),
           onChanged: onChanged,
         ),
       ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -175,7 +176,8 @@ class _BloomAppState extends State<BloomApp> {
             secondary: BloomColors.gradientBottom,
             surface: Colors.white,
           ),
-          fontFamily: '.SF UI Text',
+          fontFamily: GoogleFonts.roboto().fontFamily,
+          textTheme: GoogleFonts.robotoTextTheme(),
         ),
         home: Selector2<BloomState, PartnerState, (bool, bool, bool, bool)>(
           selector: (_, bloom, partner) => (

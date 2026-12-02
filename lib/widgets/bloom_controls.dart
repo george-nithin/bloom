@@ -151,7 +151,7 @@ class ArcDialState extends State<ArcDial>
                           child: Center(
                             child: Text(
                               '$val',
-                              style: GoogleFonts.outfit(
+                              style: GoogleFonts.roboto(
                                 fontSize: isSel ? 11 : 9,
                                 fontWeight: isSel
                                     ? FontWeight.w700
@@ -198,7 +198,7 @@ class ArcDialState extends State<ArcDial>
                           animation: _numAnim,
                           builder: (context, _) => Text(
                             '${_numAnim.value}',
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.roboto(
                               fontSize: 56,
                               fontWeight: FontWeight.w800,
                               color: BloomColors.textDark,
@@ -208,7 +208,7 @@ class ArcDialState extends State<ArcDial>
                         ),
                         Text(
                           widget.value == 1 ? 'day' : 'days',
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.roboto(
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
                             color: BloomColors.primary,
@@ -333,7 +333,7 @@ class BubbleRulerCard extends StatelessWidget {
               const SizedBox(height: 20),
               Text(
                 label,
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.roboto(
                   color: Colors.white,
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
@@ -342,7 +342,7 @@ class BubbleRulerCard extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 displayValue,
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.roboto(
                   color: Colors.white,
                   fontSize: 36,
                   fontWeight: FontWeight.w900,
@@ -434,7 +434,7 @@ class HorizontalRulerTick extends StatelessWidget {
         if (label != null)
           Text(
             label!,
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.roboto(
               color: Colors.white,
               fontSize: 14,
               fontWeight: FontWeight.w700,

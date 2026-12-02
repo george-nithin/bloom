@@ -33,7 +33,7 @@ class PregnancySessionCard extends StatelessWidget {
             children: [
               Text(
                 "Pregnancy\nTracker",
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.roboto(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                   height: 1.15,
@@ -43,7 +43,7 @@ class PregnancySessionCard extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 "If you are pregnant click here",
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.roboto(
                   fontSize: 13,
                   color: const Color(0xFF2D1B14).withOpacity(0.8),
                 ),
@@ -57,7 +57,7 @@ class PregnancySessionCard extends StatelessWidget {
                 ),
                 child: Text(
                   "Learn More",
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.roboto(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
                     color: const Color(0xFF2D1B14),
@@ -116,7 +116,7 @@ class PregnancySessionCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         "Pregnancy\nTimeline",
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.roboto(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
                           color: const Color(0xFF2D1B14),
@@ -168,7 +168,7 @@ class PregnancySessionCard extends StatelessWidget {
                           child: Center(
                             child: Text(
                               "$weeks",
-                              style: GoogleFonts.outfit(
+                              style: GoogleFonts.roboto(
                                 fontSize: 10,
                                 color: Colors.white,
                                 fontWeight: FontWeight.bold,
@@ -191,7 +191,7 @@ class PregnancySessionCard extends StatelessWidget {
   Widget _weekLabel(String text) {
     return Text(
       text,
-      style: GoogleFonts.outfit(
+      style: GoogleFonts.roboto(
         fontSize: 10,
         color: const Color(0xFF2D1B14).withOpacity(0.6),
         fontWeight: FontWeight.w500,

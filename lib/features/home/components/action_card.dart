@@ -39,7 +39,7 @@ class ActionCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               title,
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.roboto(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
                 color: const Color(0xFF2D1B14),

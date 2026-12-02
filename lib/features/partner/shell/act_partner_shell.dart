@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import '../screens/partner_home_dashboard.dart';
-import '../screens/partner_quiz_screen.dart';
-import '../screens/partner_gifting_screen.dart';
-import '../screens/partner_cycle_timeline.dart';
-import '../screens/partner_profile_settings.dart';
-import '../widgets/partner_nudge_listener.dart';
+import '../../../widgets/bloom_pill_bottom_nav_bar.dart';
+import '../../../widgets/global_gradient_background.dart';
+import'../screens/partner_cycle_timeline.dart';
+import'../screens/partner_gifting_screen.dart';
+import'../screens/partner_home_dashboard.dart';
+import'../screens/partner_profile_settings.dart';
+import'../screens/partner_quiz_screen.dart';
+import'../widgets/partner_nudge_listener.dart';
+import'../widgets/partner_ui_kit.dart';
 
 class PartnerShellScreen extends StatefulWidget {
-  const PartnerShellScreen({Key? key}) : super(key: key);
+  const PartnerShellScreen({super.key});
 
   @override
   State<PartnerShellScreen> createState() => _PartnerShellScreenState();
@@ -17,88 +19,84 @@ class PartnerShellScreen extends StatefulWidget {
 class _PartnerShellScreenState extends State<PartnerShellScreen> {
   int _idx = 0;
 
-  static const _kPurple = Color(0xFF8B5CF6);
-
   final List<_NavItem> _items = const [
-    _NavItem(icon: Icons.settings_rounded, label: 'Today'),
-    _NavItem(icon: Icons.chat_bubble_outline_rounded, label: 'Quiz'),
-    _NavItem(icon: Icons.card_giftcard_rounded, label: 'Gifting'),
-    _NavItem(icon: Icons.calendar_month_rounded, label: 'Calendar'),
-    _NavItem(icon: Icons.person_outline_rounded, label: 'Profile'),
+    _NavItem(
+      icon: Icons.home_outlined,
+      activeIcon: Icons.home_rounded,
+      label:'Today',
+    ),
+    _NavItem(
+      icon: Icons.quiz_outlined,
+      activeIcon: Icons.quiz_rounded,
+      label:'Quiz',
+    ),
+    _NavItem(
+      icon: Icons.card_giftcard_outlined,
+      activeIcon: Icons.card_giftcard_rounded,
+      label:'Gifting',
+    ),
+    _NavItem(
+      icon: Icons.calendar_month_outlined,
+      activeIcon: Icons.calendar_month_rounded,
+      label:'Calendar',
+    ),
+    _NavItem(
+      icon: Icons.person_outline_rounded,
+      activeIcon: Icons.person_rounded,
+      label:'Profile',
+    ),
   ];
 
   Widget _screen() {
     switch (_idx) {
-      case 0: return PartnerHomeDashboard();
-      case 1: return PartnerDailyQuizScreen();
-      case 2: return PartnerGiftingScreen();
-      case 3: return PartnerCycleTimeline();
-      case 4: return PartnerProfileSettings();
-      default: return PartnerHomeDashboard();
+      case 0:
+        return const PartnerHomeDashboard();
+      case 1:
+        return const PartnerDailyQuizScreen();
+      case 2:
+        return const PartnerGiftingScreen();
+      case 3:
+        return const PartnerCycleTimeline();
+      case 4:
+        return const PartnerProfileSettings();
+      default:
+        return const PartnerHomeDashboard();
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF130C1E),
-      body: PartnerNudgeListener(child: _screen()),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: const Color(0xFF1A1228),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.3),
-              blurRadius: 20,
-              offset: const Offset(0, -4),
-            ),
-          ],
-        ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: List.generate(_items.length, (i) {
-                final active = i == _idx;
-                return GestureDetector(
-                  onTap: () => setState(() => _idx = i),
-                  behavior: HitTestBehavior.opaque,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 220),
-                    curve: Curves.easeOutCubic,
-                    padding: active
-                        ? const EdgeInsets.symmetric(horizontal: 16, vertical: 8)
-                        : const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: active ? _kPurple.withValues(alpha: 0.2) : Colors.transparent,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          _items[i].icon,
-                          size: 22,
-                          color: active ? const Color(0xFFEC4899) : const Color(0xFF9CA3AF),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          _items[i].label,
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 11,
-                            fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-                            color: active ? Colors.white : const Color(0xFF9CA3AF),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }),
+      backgroundColor: PartnerTheme.surfaceBg,
+      body: PartnerNudgeListener(
+        child: GlobalGradientBackground(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 240),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            child: KeyedSubtree(
+              key: ValueKey(_idx),
+              child: _screen(),
             ),
           ),
         ),
+      ),
+      bottomNavigationBar: BloomPillBottomNavBar(
+        currentIndex: _idx,
+        onTap: (i) {
+          if (_idx != i) {
+            setState(() => _idx = i);
+          }
+        },
+        items: _items
+            .map(
+              (item) => BloomNavItem(
+                icon: item.icon,
+                activeIcon: item.activeIcon,
+                label: item.label,
+              ),
+            )
+            .toList(),
       ),
     );
   }
@@ -106,6 +104,11 @@ class _PartnerShellScreenState extends State<PartnerShellScreen> {
 
 class _NavItem {
   final IconData icon;
+  final IconData activeIcon;
   final String label;
-  const _NavItem({required this.icon, required this.label});
+  const _NavItem({
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+  });
 }

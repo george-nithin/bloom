@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../models/cycle.dart';
@@ -20,9 +21,8 @@ import 'package:provider/provider.dart';
 class PeriodAnalyticsScreen extends StatefulWidget {
   final HealthIntelligenceService? intelligenceService;
 
-  const PeriodAnalyticsScreen({
-    Key? key,
-    this.intelligenceService}) : super(key: key);
+  const PeriodAnalyticsScreen({Key? key, this.intelligenceService})
+    : super(key: key);
 
   @override
   State<PeriodAnalyticsScreen> createState() => _PeriodAnalyticsScreenState();
@@ -57,16 +57,24 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
     if (lens.isNotEmpty) {
       return (lens.reduce((a, b) => a + b) / lens.length).round();
     }
-    return context.read<BloomState>().cyLen > 0 ? context.read<BloomState>().cyLen : 28;
+    return context.read<BloomState>().cyLen > 0
+        ? context.read<BloomState>().cyLen
+        : 28;
   }
 
   int get _avgPeriodLen {
-    final cycles = context.read<BloomState>().cycles.where((c) => c.periodLength != null).toList();
+    final cycles = context
+        .read<BloomState>()
+        .cycles
+        .where((c) => c.periodLength != null)
+        .toList();
     if (cycles.isNotEmpty) {
       final total = cycles.fold<int>(0, (sum, c) => sum + c.periodLength!);
       return (total / cycles.length).round();
     }
-    return context.read<BloomState>().pLen > 0 ? context.read<BloomState>().pLen : 5;
+    return context.read<BloomState>().pLen > 0
+        ? context.read<BloomState>().pLen
+        : 5;
   }
 
   List<int> get _cycleLengths {
@@ -80,15 +88,18 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
     return result;
   }
 
-  List<int> get _periodLengths =>
-      _sortedCycles.where((c) => c.periodLength != null).map((c) => c.periodLength!).toList();
+  List<int> get _periodLengths => _sortedCycles
+      .where((c) => c.periodLength != null)
+      .map((c) => c.periodLength!)
+      .toList();
 
   /// All daily logs for period days (from daily logs + period cycles)
   List<DailyLog> get _periodLogs {
     final cycles = _sortedCycles;
     final logs = <DailyLog>[];
     for (final log in context.read<BloomState>().dailyLogs.values) {
-      bool isPeriod = log.isPeriodDay || (log.flow != null && log.flow!.isNotEmpty);
+      bool isPeriod =
+          log.isPeriodDay || (log.flow != null && log.flow!.isNotEmpty);
       if (!isPeriod && cycles.isNotEmpty) {
         final logDate = DateTime.tryParse(log.date);
         if (logDate != null) {
@@ -126,12 +137,21 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
   /// Pain levels over time (period day logs only, sorted)
   List<FlSpot> get _painSpots {
     final logs = _periodLogs.where((l) => l.painLevel != null).toList();
-    return logs.asMap().entries.map((e) => FlSpot(e.key.toDouble(), e.value.painLevel!.toDouble())).toList();
+    return logs
+        .asMap()
+        .entries
+        .map((e) => FlSpot(e.key.toDouble(), e.value.painLevel!.toDouble()))
+        .toList();
   }
 
   /// Flow by intensity counts
   Map<String, int> get _flowCounts {
-    final map = <String, int>{'spotting': 0, 'light': 0, 'medium': 0, 'heavy': 0};
+    final map = <String, int>{
+      'spotting': 0,
+      'light': 0,
+      'medium': 0,
+      'heavy': 0,
+    };
     for (final log in _periodLogs) {
       if (log.flow != null && map.containsKey(log.flow)) {
         map[log.flow!] = (map[log.flow!] ?? 0) + 1;
@@ -154,11 +174,19 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
     final cycleLens = _cycleLengths;
     final periodLens = _periodLengths;
     final cycles = _sortedCycles;
-    final irregCount = cycles.asMap().entries.where((e) => _isIrregular(e.key, cycles)).length;
-    final stabilityResult = widget.intelligenceService?.stabilityEngine.compute();
-    final consistency = stabilityResult?.score ?? (cycles.length > 1
-        ? ((cycles.length - 1 - irregCount) / (cycles.length - 1) * 100).round()
-        : 100);
+    final irregCount = cycles
+        .asMap()
+        .entries
+        .where((e) => _isIrregular(e.key, cycles))
+        .length;
+    final stabilityResult = widget.intelligenceService?.stabilityEngine
+        .compute();
+    final consistency =
+        stabilityResult?.score ??
+        (cycles.length > 1
+            ? ((cycles.length - 1 - irregCount) / (cycles.length - 1) * 100)
+                  .round()
+            : 100);
 
     return SizedBox(
       height: 142,
@@ -167,72 +195,132 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
         padding: const EdgeInsets.symmetric(horizontal: 20),
         physics: const BouncingScrollPhysics(),
         children: [
-          _summaryCard('${cycles.length}', 'Total\nCycles', const Color(0xFFFC5C82), Icons.loop),
           _summaryCard(
-            cycleLens.isNotEmpty ? '${(cycleLens.reduce((a, b) => a + b) / cycleLens.length).round()}d' : '—',
+            '${cycles.length}',
+            'Total\nCycles',
+            BloomColors.primary,
+            Icons.loop_rounded,
+            svgAsset: 'assets/images/periods/hotwaterbag.svg',
+          ),
+          _summaryCard(
+            cycleLens.isNotEmpty
+                ? '${(cycleLens.reduce((a, b) => a + b) / cycleLens.length).round()}d'
+                : '—',
             'Avg Cycle\nLength',
-            const Color(0xFFFFA751),
-            Icons.calendar_month,
+            const Color(0xFFE85D8A),
+            Icons.calendar_month_rounded,
+            svgAsset: 'assets/images/periods/moodswings.svg',
           ),
           _summaryCard(
-            periodLens.isNotEmpty ? '${(periodLens.reduce((a, b) => a + b) / periodLens.length).round()}d' : '—',
+            periodLens.isNotEmpty
+                ? '${(periodLens.reduce((a, b) => a + b) / periodLens.length).round()}d'
+                : '—',
             'Avg Period\nLength',
-            const Color(0xFFFF85A1),
-            Icons.water_drop,
+            const Color(0xFFF0788C),
+            Icons.water_drop_rounded,
+            svgAsset: 'assets/images/periods/discharge.svg',
           ),
-          _summaryCard('$consistency%', 'Cycle\nConsistency', const Color(0xFF1DD1A1), Icons.verified_outlined),
-          _summaryCard('$irregCount', 'Irregular\nCycles', const Color(0xFFFF6B6B), Icons.warning_amber_outlined),
+          _summaryCard(
+            '$consistency%',
+            'Cycle\nConsistency',
+            const Color(0xFFD96B8A),
+            Icons.verified_rounded,
+            svgAsset: 'assets/images/periods/notsleeping.svg',
+          ),
+          _summaryCard(
+            '$irregCount',
+            'Irregular\nCycles',
+            const Color(0xFFE68A5C),
+            Icons.auto_graph_rounded,
+            svgAsset: 'assets/images/periods/acne.svg',
+          ),
         ],
       ),
     );
   }
 
-  Widget _summaryCard(String value, String label, Color color, IconData icon) {
+  Widget _summaryCard(
+    String value,
+    String label,
+    Color color,
+    IconData icon, {
+    String? svgAsset,
+  }) {
     return Container(
-      width: 110,
+      width: 118,
       margin: const EdgeInsets.only(right: 12),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.8),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withOpacity(0.25)),
+        border: Border.all(color: color.withValues(alpha: 0.22)),
         boxShadow: [
           BoxShadow(
-            color: color.withOpacity(0.12),
+            color: color.withValues(alpha: 0.10),
             blurRadius: 12,
             offset: const Offset(0, 4),
-          )
+          ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: color, size: 20),
-          const Spacer(),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              value,
-              style: GoogleFonts.outfit(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: color,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Stack(
+          children: [
+            if (svgAsset != null)
+              Positioned(
+                right: -6,
+                top: -4,
+                child: Opacity(
+                  opacity: 0.18,
+                  child: SvgPicture.asset(
+                    svgAsset,
+                    width: 52,
+                    height: 52,
+                  ),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(icon, color: color, size: 16),
+                  ),
+                  const Spacer(),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      value,
+                      style: GoogleFonts.roboto(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: color,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.roboto(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w500,
+                      color: const Color(0xFF6B5E59),
+                      height: 1.2,
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.inter(
-              fontSize: 10,
-              color: const Color(0xFF6B5E59),
-              height: 1.2,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -246,7 +334,13 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
         children: [
           Icon(icon, size: 14),
           const SizedBox(width: 4),
-          Text(label, style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600)),
+          Text(
+            label,
+            style: GoogleFonts.roboto(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ],
       ),
     );
@@ -256,7 +350,10 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
 
   Widget _buildCycleLengthChart() {
     final lengths = _cycleLengths;
-    if (lengths.length < 2) return _emptyChart('Not enough cycles yet.\nLog at least 3 cycles to see the chart.');
+    if (lengths.length < 2)
+      return _emptyChart(
+        'Not enough cycles yet.\nLog at least 3 cycles to see the chart.',
+      );
     final cycles = _sortedCycles;
     final avg = lengths.reduce((a, b) => a + b) / lengths.length;
 
@@ -282,7 +379,10 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
                   reservedSize: 28,
                   getTitlesWidget: (v, _) => Text(
                     '${v.round()}',
-                    style: GoogleFonts.inter(fontSize: 10, color: const Color(0xFFA89B94)),
+                    style: GoogleFonts.roboto(
+                      fontSize: 10,
+                      color: const Color(0xFFA89B94),
+                    ),
                   ),
                 ),
               ),
@@ -292,36 +392,55 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
                   reservedSize: 28,
                   getTitlesWidget: (v, _) {
                     final idx = v.round();
-                    if (idx < 0 || idx >= lengths.length) return const SizedBox.shrink();
-                    final cycle = idx + 1 < cycles.length ? cycles[idx + 1] : cycles[idx];
+                    if (idx < 0 || idx >= lengths.length)
+                      return const SizedBox.shrink();
+                    final cycle = idx + 1 < cycles.length
+                        ? cycles[idx + 1]
+                        : cycles[idx];
                     return Text(
                       DateFormat('MMM').format(DateTime.parse(cycle.startDate)),
-                      style: GoogleFonts.inter(fontSize: 9, color: const Color(0xFFA89B94)),
+                      style: GoogleFonts.roboto(
+                        fontSize: 9,
+                        color: const Color(0xFFA89B94),
+                      ),
                     );
                   },
                 ),
               ),
-              rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-              topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+              rightTitles: const AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
+              topTitles: const AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
             ),
             borderData: FlBorderData(show: false),
-            extraLinesData: ExtraLinesData(horizontalLines: [
-              HorizontalLine(
-                y: avg,
-                color: const Color(0xFFFFA751).withOpacity(0.7),
-                strokeWidth: 1.5,
-                dashArray: [6, 4],
-                label: HorizontalLineLabel(
-                  show: true,
-                  alignment: Alignment.topRight,
-                  labelResolver: (_) => '  avg ${avg.round()}d',
-                  style: GoogleFonts.inter(fontSize: 10, color: const Color(0xFFFFA751)),
+            extraLinesData: ExtraLinesData(
+              horizontalLines: [
+                HorizontalLine(
+                  y: avg,
+                  color: const Color(0xFFFFA751).withOpacity(0.7),
+                  strokeWidth: 1.5,
+                  dashArray: [6, 4],
+                  label: HorizontalLineLabel(
+                    show: true,
+                    alignment: Alignment.topRight,
+                    labelResolver: (_) => '  avg ${avg.round()}d',
+                    style: GoogleFonts.roboto(
+                      fontSize: 10,
+                      color: const Color(0xFFFFA751),
+                    ),
+                  ),
                 ),
-              ),
-            ]),
+              ],
+            ),
             lineBarsData: [
               LineChartBarData(
-                spots: lengths.asMap().entries.map((e) => FlSpot(e.key.toDouble(), e.value.toDouble())).toList(),
+                spots: lengths
+                    .asMap()
+                    .entries
+                    .map((e) => FlSpot(e.key.toDouble(), e.value.toDouble()))
+                    .toList(),
                 isCurved: true,
                 curveSmoothness: 0.3,
                 color: const Color(0xFFFC5C82),
@@ -358,7 +477,10 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
 
   Widget _buildPainChart() {
     final spots = _painSpots;
-    if (spots.isEmpty) return _emptyChart('No pain levels logged yet.\nTap a period day to log symptoms.');
+    if (spots.isEmpty)
+      return _emptyChart(
+        'No pain levels logged yet.\nTap a period day to log symptoms.',
+      );
 
     return _chartCard(
       title: 'Pain Level',
@@ -370,8 +492,10 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
             gridData: FlGridData(
               show: true,
               drawVerticalLine: false,
-              getDrawingHorizontalLine: (_) =>
-                  FlLine(color: const Color(0xFFFF9F43).withOpacity(0.1), strokeWidth: 1),
+              getDrawingHorizontalLine: (_) => FlLine(
+                color: const Color(0xFFFF9F43).withOpacity(0.1),
+                strokeWidth: 1,
+              ),
             ),
             titlesData: FlTitlesData(
               leftTitles: AxisTitles(
@@ -380,13 +504,22 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
                   reservedSize: 28,
                   getTitlesWidget: (v, _) => Text(
                     '${v.round()}',
-                    style: GoogleFonts.inter(fontSize: 10, color: const Color(0xFFA89B94)),
+                    style: GoogleFonts.roboto(
+                      fontSize: 10,
+                      color: const Color(0xFFA89B94),
+                    ),
                   ),
                 ),
               ),
-              bottomTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-              rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-              topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+              bottomTitles: const AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
+              rightTitles: const AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
+              topTitles: const AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
             ),
             borderData: FlBorderData(show: false),
             minY: 0,
@@ -431,14 +564,23 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
   Widget _buildFlowChart() {
     final flows = _flowCounts;
     final total = flows.values.fold(0, (a, b) => a + b);
-    if (total == 0) return _emptyChart('No flow data logged yet.\nLog your period flow to see the chart.');
+    if (total == 0)
+      return _emptyChart(
+        'No flow data logged yet.\nLog your period flow to see the chart.',
+      );
 
     final colors = {
       'spotting': const Color(0xFFFFADD2),
       'light': const Color(0xFFFF85A1),
       'medium': const Color(0xFFFC5C82),
-      'heavy': const Color(0xFFCC1F52)};
-    final labels = {'spotting': '💧 Spotting', 'light': '🩸 Light', 'medium': '🩸 Medium', 'heavy': '🩸 Heavy'};
+      'heavy': const Color(0xFFCC1F52),
+    };
+    final labels = {
+      'spotting': '💧 Spotting',
+      'light': '🩸 Light',
+      'medium': '🩸 Medium',
+      'heavy': '🩸 Heavy',
+    };
 
     return _chartCard(
       title: 'Flow Distribution',
@@ -458,7 +600,7 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
                     color: colors[e.key]!,
                     radius: 55,
                     title: '${pct.round()}%',
-                    titleStyle: GoogleFonts.inter(
+                    titleStyle: GoogleFonts.roboto(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
@@ -488,7 +630,7 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
                   const SizedBox(width: 4),
                   Text(
                     '${labels[e.key]} (${e.value}d)',
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 11,
                       color: const Color(0xFF6B5E59),
                     ),
@@ -506,16 +648,25 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
 
   Widget _buildSymptomChart() {
     final freq = _symptomFreq;
-    if (freq.isEmpty) return _emptyChart('No symptoms logged yet.\nTap a period day on the calendar to log.');
+    if (freq.isEmpty)
+      return _emptyChart(
+        'No symptoms logged yet.\nTap a period day on the calendar to log.',
+      );
 
-    final sorted = freq.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    final sorted = freq.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
     final maxVal = sorted.first.value.toDouble();
     final top = sorted.take(8).toList();
 
     final barColors = [
-      const Color(0xFFFC5C82), const Color(0xFFFFA751), const Color(0xFFFF85A1),
-      const Color(0xFF1DD1A1), const Color(0xFF48DBFB), const Color(0xFF9B59B6),
-      const Color(0xFFFF6B6B), const Color(0xFFFECA57),
+      const Color(0xFFFC5C82),
+      const Color(0xFFFFA751),
+      const Color(0xFFFF85A1),
+      const Color(0xFF1DD1A1),
+      const Color(0xFF48DBFB),
+      const Color(0xFF9B59B6),
+      const Color(0xFFFF6B6B),
+      const Color(0xFFFECA57),
     ];
 
     return _chartCard(
@@ -540,15 +691,23 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
                   reservedSize: 48,
                   getTitlesWidget: (v, meta) {
                     final idx = v.round();
-                    if (idx < 0 || idx >= top.length) return const SizedBox.shrink();
+                    if (idx < 0 || idx >= top.length)
+                      return const SizedBox.shrink();
                     final parts = top[idx].key.split(' ');
                     return SideTitleWidget(
                       meta: meta,
                       child: Column(
-                        children: parts.map((p) => Text(
-                          p,
-                          style: GoogleFonts.inter(fontSize: 8, color: const Color(0xFF6B5E59)),
-                        )).toList(),
+                        children: parts
+                            .map(
+                              (p) => Text(
+                                p,
+                                style: GoogleFonts.roboto(
+                                  fontSize: 8,
+                                  color: const Color(0xFF6B5E59),
+                                ),
+                              ),
+                            )
+                            .toList(),
                       ),
                     );
                   },
@@ -560,12 +719,19 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
                   reservedSize: 28,
                   getTitlesWidget: (v, _) => Text(
                     '${v.round()}x',
-                    style: GoogleFonts.inter(fontSize: 9, color: const Color(0xFFA89B94)),
+                    style: GoogleFonts.roboto(
+                      fontSize: 9,
+                      color: const Color(0xFFA89B94),
+                    ),
                   ),
                 ),
               ),
-              rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-              topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+              rightTitles: const AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
+              topTitles: const AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
             ),
             borderData: FlBorderData(show: false),
             barGroups: top.asMap().entries.map((e) {
@@ -596,7 +762,21 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
 
   // ── Chart card wrapper ────────────────────────────────────────────────────
 
-  Widget _chartCard({required String title, required String subtitle, required Widget child}) {
+  Widget _chartCard({
+    required String title,
+    required String subtitle,
+    required Widget child,
+    String? svgAsset,
+  }) {
+    final resolvedSvg = svgAsset ??
+        (title.toLowerCase().contains('pain')
+            ? 'assets/images/periods/hotwaterbag.svg'
+            : title.toLowerCase().contains('flow')
+                ? 'assets/images/periods/discharge.svg'
+                : title.toLowerCase().contains('symptom')
+                    ? 'assets/images/periods/acne.svg'
+                    : 'assets/images/periods/moodswings.svg');
+
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: BackdropFilter(
@@ -605,34 +785,58 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
           margin: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.75),
+            color: Colors.white.withValues(alpha: 0.92),
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: const Color(0xFFFC5C82).withOpacity(0.15)),
+            border: Border.all(
+              color: BloomColors.primary.withValues(alpha: 0.16),
+            ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.04),
-                blurRadius: 20,
-                offset: const Offset(0, 8),
+                color: BloomColors.primary.withValues(alpha: 0.06),
+                blurRadius: 18,
+                offset: const Offset(0, 6),
               ),
             ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                title,
-                style: GoogleFonts.outfit(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFF2D1B14),
-                ),
-              ),
-              Text(
-                subtitle,
-                style: GoogleFonts.inter(
-                  fontSize: 11,
-                  color: const Color(0xFFA89B94),
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: GoogleFonts.roboto(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: BloomColors.textDark,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          style: GoogleFonts.roboto(
+                            fontSize: 11.5,
+                            color: BloomColors.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    width: 40,
+                    height: 40,
+                    padding: const EdgeInsets.all(7),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF0F5),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: SvgPicture.asset(resolvedSvg, fit: BoxFit.contain),
+                  ),
+                ],
               ),
               const SizedBox(height: 16),
               child,
@@ -681,7 +885,7 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
           Text(
             msg,
             textAlign: TextAlign.center,
-            style: GoogleFonts.inter(
+            style: GoogleFonts.roboto(
               fontSize: 13,
               color: const Color(0xFF6B5E59),
               height: 1.5,
@@ -699,13 +903,17 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 10,
+                ),
               ),
               child: Text(
                 actionLabel,
-                style: GoogleFonts.inter(
-                    fontSize: 12, fontWeight: FontWeight.w700),
+                style: GoogleFonts.roboto(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ],
@@ -734,7 +942,9 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
           final prev = DateTime.parse(cycles[idx - 1].startDate);
           final len = start.difference(prev).inDays;
           final deviation = len - _avgCycleLen;
-          final color = irreg ? const Color(0xFFFF6B6B) : const Color(0xFF1DD1A1);
+          final color = irreg
+              ? const Color(0xFFFF6B6B)
+              : const Color(0xFF1DD1A1);
 
           return Padding(
             padding: const EdgeInsets.only(bottom: 10),
@@ -743,12 +953,19 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
                 Container(
                   width: 8,
                   height: 8,
-                  decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                  ),
                 ),
                 const SizedBox(width: 10),
                 Text(
                   DateFormat('MMM d').format(start),
-                  style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF6B5E59), fontWeight: FontWeight.w500),
+                  style: GoogleFonts.roboto(
+                    fontSize: 12,
+                    color: const Color(0xFF6B5E59),
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -762,8 +979,16 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  '${len}d  ${deviation == 0 ? '' : deviation > 0 ? '+$deviation' : '$deviation'}',
-                  style: GoogleFonts.inter(fontSize: 11, color: color, fontWeight: FontWeight.w600),
+                  '${len}d  ${deviation == 0
+                      ? ''
+                      : deviation > 0
+                      ? '+$deviation'
+                      : '$deviation'}',
+                  style: GoogleFonts.roboto(
+                    fontSize: 11,
+                    color: color,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ],
             ),
@@ -790,7 +1015,11 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [Color(0xFFFFECF3), Color(0xFFFFF8F0), Color(0xFFF5F0FF)],
+                  colors: [
+                    Color(0xFFFFECF3),
+                    Color(0xFFFFF8F0),
+                    Color(0xFFF5F0FF),
+                  ],
                 ),
               ),
             ),
@@ -806,7 +1035,10 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
                   child: Row(
                     children: [
                       IconButton(
-                        icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF2D1B14)),
+                        icon: const Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          color: Color(0xFF2D1B14),
+                        ),
                         onPressed: () => Navigator.pop(context),
                       ),
                       const SizedBox(width: 4),
@@ -815,7 +1047,7 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
                         children: [
                           Text(
                             'Period Analytics',
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.roboto(
                               fontSize: 22,
                               fontWeight: FontWeight.bold,
                               color: const Color(0xFF2D1B14),
@@ -823,7 +1055,10 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
                           ),
                           Text(
                             'Insights from your cycle data',
-                            style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFFA89B94)),
+                            style: GoogleFonts.roboto(
+                              fontSize: 12,
+                              color: const Color(0xFFA89B94),
+                            ),
                           ),
                         ],
                       ),
@@ -835,19 +1070,25 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
                 _buildSummaryCards(),
                 const SizedBox(height: 16),
 
-                // Tab bar
+                // Tab bar (no bottom divider line)
                 Container(
                   margin: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.6),
-                    borderRadius: BorderRadius.circular(12),
+                    color: Colors.white.withValues(alpha: 0.85),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: BloomColors.primary.withValues(alpha: 0.14),
+                    ),
                   ),
                   child: TabBar(
                     controller: _tabController,
                     isScrollable: true,
+                    dividerColor: Colors.transparent,
+                    tabAlignment: TabAlignment.start,
                     indicator: BoxDecoration(
                       gradient: const LinearGradient(
-                        colors: [Color(0xFFFC5C82), Color(0xFFFFA751)],
+                        colors: [BloomColors.primary, BloomColors.gradientBottom],
                       ),
                       borderRadius: BorderRadius.circular(10),
                     ),
@@ -855,10 +1096,10 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
                     labelColor: Colors.white,
                     unselectedLabelColor: const Color(0xFF6B5E59),
                     tabs: [
-                      _buildTab('Cycles', Icons.loop),
-                      _buildTab('Pain', Icons.sentiment_very_dissatisfied),
-                      _buildTab('Flow', Icons.water_drop),
-                      _buildTab('Symptoms', Icons.medical_services_outlined),
+                      _buildTab('Cycles', Icons.loop_rounded),
+                      _buildTab('Pain', Icons.healing_rounded),
+                      _buildTab('Flow', Icons.water_drop_rounded),
+                      _buildTab('Symptoms', Icons.spa_rounded),
                     ],
                   ),
                 ),
@@ -880,12 +1121,16 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
                             _buildHeaderStats(),
                             const SizedBox(height: 16),
                             Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 20),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                              ),
                               child: _buildHealthReportBtn(),
                             ),
                             const SizedBox(height: 32),
                             Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 20),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                              ),
                               child: Align(
                                 alignment: Alignment.centerLeft,
                                 child: _buildCycleTrendsHeader(),
@@ -940,13 +1185,23 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
     final avgCycle = _avgCycleLen;
     final avgPeriod = _avgPeriodLen;
 
-    final stabilityResult = widget.intelligenceService?.stabilityEngine.compute();
-    final irregCount = cycles.asMap().entries.where((e) => _isIrregular(e.key, cycles)).length;
-    final consistency = stabilityResult?.score ?? (cycles.length > 1
-        ? ((cycles.length - 1 - irregCount) / (cycles.length - 1) * 100).round()
-        : (hasData ? 100 : 0));
+    final stabilityResult = widget.intelligenceService?.stabilityEngine
+        .compute();
+    final irregCount = cycles
+        .asMap()
+        .entries
+        .where((e) => _isIrregular(e.key, cycles))
+        .length;
+    final consistency =
+        stabilityResult?.score ??
+        (cycles.length > 1
+            ? ((cycles.length - 1 - irregCount) / (cycles.length - 1) * 100)
+                  .round()
+            : (hasData ? 100 : 0));
 
-    final double progress = hasData ? (ci.day / avgCycle.clamp(1, 100)).clamp(0.0, 1.0) : 0.0;
+    final double progress = hasData
+        ? (ci.day / avgCycle.clamp(1, 100)).clamp(0.0, 1.0)
+        : 0.0;
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20),
@@ -977,12 +1232,16 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
                       color: Color(0xFFFFF0F5),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.track_changes_rounded, color: Color(0xFFF9388F), size: 18),
+                    child: const Icon(
+                      Icons.track_changes_rounded,
+                      color: Color(0xFFF9388F),
+                      size: 18,
+                    ),
                   ),
                   const SizedBox(width: 10),
                   Text(
                     'Cycle Rhythm Dial',
-                    style: GoogleFonts.outfit(
+                    style: GoogleFonts.roboto(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       color: const Color(0xFF2D1B14),
@@ -991,7 +1250,11 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
                 ],
               ),
               IconButton(
-                icon: const Icon(Icons.add_circle_outline_rounded, color: Color(0xFFF9388F), size: 24),
+                icon: const Icon(
+                  Icons.add_circle_outline_rounded,
+                  color: Color(0xFFF9388F),
+                  size: 24,
+                ),
                 tooltip: 'Log Period',
                 onPressed: () => showLogPeriodDialog(context, state, () {
                   setState(() {});
@@ -1009,19 +1272,18 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
             statusLabel: hasData ? '${ci.phase}' : 'No Data',
             statusIcon: hasData
                 ? (ci.phase == 'Menstrual'
-                    ? Icons.water_drop_rounded
-                    : ci.phase == 'Ovulation'
-                        ? Icons.wb_sunny_rounded
-                        : Icons.spa_rounded)
+                      ? Icons.water_drop_rounded
+                      : ci.phase == 'Ovulation'
+                      ? Icons.wb_sunny_rounded
+                      : Icons.spa_rounded)
                 : Icons.info_outline,
-            statusColor: hasData ? const Color(0xFFF9388F) : const Color(0xFF8A93A0),
+            statusColor: hasData
+                ? const Color(0xFFF9388F)
+                : const Color(0xFF8A93A0),
             thumbLabel: hasData ? 'Day ${ci.day}' : null,
             minLabel: 'Day 1',
             maxLabel: 'Day $avgCycle',
-            activeGradient: const [
-              Color(0xFFFC5C82),
-              Color(0xFFFFA751),
-            ],
+            activeGradient: const [Color(0xFFFC5C82), Color(0xFFFFA751)],
             size: 260,
           ),
 
@@ -1059,9 +1321,15 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
           BloomModeSelector(
             items: const [
               BloomModeItem(label: 'Cycles', icon: Icons.loop),
-              BloomModeItem(label: 'Pain', icon: Icons.sentiment_very_dissatisfied),
+              BloomModeItem(
+                label: 'Pain',
+                icon: Icons.sentiment_very_dissatisfied,
+              ),
               BloomModeItem(label: 'Flow', icon: Icons.water_drop),
-              BloomModeItem(label: 'Symptoms', icon: Icons.medical_services_outlined),
+              BloomModeItem(
+                label: 'Symptoms',
+                icon: Icons.medical_services_outlined,
+              ),
             ],
             selectedIndex: _tabController.index,
             activeColor: const Color(0xFFF9388F),
@@ -1090,25 +1358,54 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
             child: Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: const Color(0xFFF7F7F7),
-                borderRadius: BorderRadius.circular(16),
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFFFF2F7), Colors.white],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: BloomColors.primary.withValues(alpha: 0.16),
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Average cycle length',
-                    style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: const Color(0xFF6B5E59)),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Average cycle length',
+                          style: GoogleFonts.roboto(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF6B5E59),
+                          ),
+                        ),
+                      ),
+                      SvgPicture.asset(
+                        'assets/images/periods/moodswings.svg',
+                        width: 24,
+                        height: 24,
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 6),
                   Text(
                     hasData ? '$_avgCycleLen days' : '—',
-                    style: GoogleFonts.outfit(fontSize: 24, fontWeight: FontWeight.w500, color: Colors.black),
+                    style: GoogleFonts.roboto(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      color: BloomColors.textDark,
+                    ),
                   ),
                   if (!hasData)
                     Text(
                       'No cycles logged yet',
-                      style: GoogleFonts.inter(fontSize: 10, color: BloomColors.textMuted),
+                      style: GoogleFonts.roboto(
+                        fontSize: 10,
+                        color: BloomColors.textMuted,
+                      ),
                     ),
                 ],
               ),
@@ -1119,25 +1416,54 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
             child: Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: const Color(0xFFF7F7F7),
-                borderRadius: BorderRadius.circular(16),
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFFFF4EE), Colors.white],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: BloomColors.gradientBottom.withValues(alpha: 0.35),
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Average period duration',
-                    style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: const Color(0xFF6B5E59)),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Average period duration',
+                          style: GoogleFonts.roboto(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF6B5E59),
+                          ),
+                        ),
+                      ),
+                      SvgPicture.asset(
+                        'assets/images/periods/hotwaterbag.svg',
+                        width: 24,
+                        height: 24,
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 6),
                   Text(
                     hasData ? '$_avgPeriodLen days' : '—',
-                    style: GoogleFonts.outfit(fontSize: 24, fontWeight: FontWeight.w500, color: Colors.black),
+                    style: GoogleFonts.roboto(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      color: BloomColors.textDark,
+                    ),
                   ),
                   if (!hasData)
                     Text(
                       'No periods logged yet',
-                      style: GoogleFonts.inter(fontSize: 10, color: BloomColors.textMuted),
+                      style: GoogleFonts.roboto(
+                        fontSize: 10,
+                        color: BloomColors.textMuted,
+                      ),
                     ),
                 ],
               ),
@@ -1151,22 +1477,58 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
   Widget _buildHealthReportBtn() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       decoration: BoxDecoration(
-        color: const Color(0xFFC7F0DF), // light mint green
-        borderRadius: BorderRadius.circular(16),
+        gradient: const LinearGradient(
+          colors: [Color(0xFFFFEEF5), Color(0xFFFFF5F0)],
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: BloomColors.primary.withValues(alpha: 0.22),
+        ),
       ),
       child: Row(
         children: [
-          const Icon(Icons.picture_as_pdf, color: Color(0xFFE53935), size: 28), // PDF placeholder icon
-          const SizedBox(width: 16),
-          Expanded(
-            child: Text(
-              'Health report for doctor',
-              style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF2C4C3B)),
+          Container(
+            width: 44,
+            height: 44,
+            padding: const EdgeInsets.all(6),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+            ),
+            child: Image.asset(
+              'assets/images/woman_flat.png',
+              fit: BoxFit.contain,
             ),
           ),
-          const Icon(Icons.chevron_right, color: Color(0xFF2C4C3B)),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Health report for doctor',
+                  style: GoogleFonts.roboto(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w800,
+                    color: BloomColors.textDark,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Cycle & symptom summary ready to share',
+                  style: GoogleFonts.roboto(
+                    fontSize: 11.5,
+                    color: const Color(0xFF7B6B68),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right_rounded, color: BloomColors.primary),
         ],
       ),
     );
@@ -1175,7 +1537,12 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
   Widget _buildCycleTrendsHeader() {
     return Text(
       'CYCLE TRENDS',
-      style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.bold, color: const Color(0xFF908A87), letterSpacing: 1.2),
+      style: GoogleFonts.roboto(
+        fontSize: 12,
+        fontWeight: FontWeight.bold,
+        color: const Color(0xFF908A87),
+        letterSpacing: 1.2,
+      ),
     );
   }
 
@@ -1185,12 +1552,13 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
       return _emptyChart(
         'No cycle history recorded yet.\nLog your period on the calendar to view your cycle history here.',
         actionLabel: 'Log Period',
-        onAction: () => showLogPeriodDialog(context, context.read<BloomState>(), () {
-          setState(() {});
-        }),
+        onAction: () =>
+            showLogPeriodDialog(context, context.read<BloomState>(), () {
+              setState(() {});
+            }),
       );
     }
-    
+
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20),
       padding: const EdgeInsets.all(20),
@@ -1202,7 +1570,7 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
             color: Colors.black.withOpacity(0.04),
             blurRadius: 15,
             offset: const Offset(0, 5),
-          )
+          ),
         ],
       ),
       child: Column(
@@ -1211,12 +1579,29 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Cycle History', style: GoogleFonts.outfit(fontSize: 22, fontWeight: FontWeight.w500, color: Colors.black)),
+              Text(
+                'Cycle History',
+                style: GoogleFonts.roboto(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.black,
+                ),
+              ),
               GestureDetector(
                 onTap: () {
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => PeriodHistoryScreen()));
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => PeriodHistoryScreen()),
+                  );
                 },
-                child: Text('All', style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.bold, color: const Color(0xFF5A4FCF))),
+                child: Text(
+                  'All',
+                  style: GoogleFonts.roboto(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: BloomColors.primary,
+                  ),
+                ),
               ),
             ],
           ),
@@ -1236,11 +1621,11 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
   Widget _buildCycleLegend() {
     return Row(
       children: [
-        _legendItem(const Color(0xFFFF66A3), 'Period'),
+        _legendItem(BloomColors.primary, 'Period'),
         const SizedBox(width: 12),
-        _legendItem(const Color(0xFFB3E5FC), 'Fertility window'),
+        _legendItem(const Color(0xFFF6B8A8), 'Fertility window'),
         const SizedBox(width: 12),
-        _legendItem(const Color(0xFF29B6F6), 'Ovulation'),
+        _legendItem(const Color(0xFFE68A2E), 'Ovulation'),
       ],
     );
   }
@@ -1249,20 +1634,30 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
         const SizedBox(width: 6),
-        Text(label, style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF6B5E59))),
+        Text(
+          label,
+          style: GoogleFonts.roboto(
+            fontSize: 12,
+            color: const Color(0xFF6B5E59),
+          ),
+        ),
       ],
     );
   }
 
   Widget _buildCycleRow(Cycle cycle, bool isCurrent) {
     final start = DateTime.parse(cycle.startDate);
-    
+
     // Estimate end date for display
     int length = _avgCycleLen;
     DateTime end = start.add(Duration(days: length - 1));
-    
+
     // Find next cycle to get actual length if not current
     final cycles = _sortedCycles;
     final idx = cycles.indexOf(cycle);
@@ -1276,7 +1671,8 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
     if (isCurrent) {
       dateText = 'Started ${DateFormat('d MMM').format(start)}';
     } else {
-      dateText = '${DateFormat('d MMM').format(start)} - ${DateFormat('d MMM').format(end)}';
+      dateText =
+          '${DateFormat('d MMM').format(start)} - ${DateFormat('d MMM').format(end)}';
     }
 
     return Padding(
@@ -1289,7 +1685,11 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
             children: [
               Text(
                 '$length days ${isCurrent ? "(Current cycle)" : ""}',
-                style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black),
+                style: GoogleFonts.roboto(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black,
+                ),
               ),
               const Icon(Icons.chevron_right, color: Color(0xFF908A87)),
             ],
@@ -1297,7 +1697,10 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
           const SizedBox(height: 4),
           Text(
             dateText,
-            style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF908A87)),
+            style: GoogleFonts.roboto(
+              fontSize: 14,
+              color: const Color(0xFF908A87),
+            ),
           ),
           const SizedBox(height: 12),
           _buildDotsVisualization(length, cycle.periodLength ?? _avgPeriodLen),
@@ -1308,7 +1711,7 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
 
   Widget _buildDotsVisualization(int cycleLength, int periodLength) {
     int ovulationDay = cycleLength - 14;
-    if (ovulationDay < 1) ovulationDay = cycleLength ~/ 2; 
+    if (ovulationDay < 1) ovulationDay = cycleLength ~/ 2;
 
     return Wrap(
       spacing: 4,
@@ -1316,22 +1719,19 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
       children: List.generate(math.min(cycleLength, 35), (index) {
         final day = index + 1;
         Color color = const Color(0xFFE0E0E0); // default grey
-        
+
         if (day <= periodLength) {
-          color = const Color(0xFFFF66A3); // Period
+          color = BloomColors.primary; // Period
         } else if (day == ovulationDay) {
-          color = const Color(0xFF29B6F6); // Ovulation
+          color = const Color(0xFFE68A2E); // Ovulation
         } else if (day >= ovulationDay - 5 && day < ovulationDay) {
-          color = const Color(0xFFB3E5FC); // Fertility window
+          color = const Color(0xFFF6B8A8); // Fertility window
         }
 
         return Container(
           width: 8,
           height: 8,
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-          ),
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         );
       }),
     );
@@ -1340,21 +1740,22 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
   Widget _buildCycleGraphCard() {
     final cycles = _sortedCycles; // already chronological (ascending)
     final List<FlSpot> spots = [];
-    
+
     for (int i = 0; i < cycles.length - 1; i++) {
       final start = DateTime.parse(cycles[i].startDate);
-      final nextStart = DateTime.parse(cycles[i+1].startDate);
+      final nextStart = DateTime.parse(cycles[i + 1].startDate);
       final diff = nextStart.difference(start).inDays.toDouble();
       spots.add(FlSpot(i.toDouble(), diff));
     }
-    
+
     if (spots.length < 2) {
       return _emptyChart(
         'Not enough cycle data.\nLog at least 2 consecutive cycles to see your cycle graph.',
         actionLabel: 'Log Period',
-        onAction: () => showLogPeriodDialog(context, context.read<BloomState>(), () {
-          setState(() {});
-        }),
+        onAction: () =>
+            showLogPeriodDialog(context, context.read<BloomState>(), () {
+              setState(() {});
+            }),
       );
     }
 
@@ -1369,13 +1770,20 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
             color: Colors.black.withOpacity(0.04),
             blurRadius: 15,
             offset: const Offset(0, 5),
-          )
+          ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Cycle graph', style: GoogleFonts.outfit(fontSize: 22, fontWeight: FontWeight.w500, color: Colors.black)),
+          Text(
+            'Cycle graph',
+            style: GoogleFonts.roboto(
+              fontSize: 22,
+              fontWeight: FontWeight.w500,
+              color: Colors.black,
+            ),
+          ),
           const SizedBox(height: 24),
           SizedBox(
             height: 180,
@@ -1384,19 +1792,48 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
                 gridData: FlGridData(
                   show: true,
                   drawVerticalLine: true,
-                  getDrawingHorizontalLine: (value) => FlLine(color: Colors.grey.shade200, strokeWidth: 1),
-                  getDrawingVerticalLine: (value) => FlLine(color: Colors.grey.shade200, strokeWidth: 1, dashArray: [5, 5]),
+                  getDrawingHorizontalLine: (value) =>
+                      FlLine(color: Colors.grey.shade200, strokeWidth: 1),
+                  getDrawingVerticalLine: (value) => FlLine(
+                    color: Colors.grey.shade200,
+                    strokeWidth: 1,
+                    dashArray: [5, 5],
+                  ),
                 ),
-                titlesData: FlTitlesData(
-                  show: false,
-                ),
+                titlesData: FlTitlesData(show: false),
                 borderData: FlBorderData(show: false),
                 minY: 15,
                 maxY: 45,
                 extraLinesData: ExtraLinesData(
                   horizontalLines: [
-                    HorizontalLine(y: 35, color: Colors.transparent, label: HorizontalLineLabel(show: true, alignment: Alignment.topRight, style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.bold, color: const Color(0xFF6B5E59)), labelResolver: (_) => 'ABNORMAL')),
-                    HorizontalLine(y: 21, color: Colors.transparent, label: HorizontalLineLabel(show: true, alignment: Alignment.bottomLeft, style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.bold, color: const Color(0xFF6B5E59)), labelResolver: (_) => 'ABNORMAL')),
+                    HorizontalLine(
+                      y: 35,
+                      color: Colors.transparent,
+                      label: HorizontalLineLabel(
+                        show: true,
+                        alignment: Alignment.topRight,
+                        style: GoogleFonts.roboto(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF6B5E59),
+                        ),
+                        labelResolver: (_) => 'ABNORMAL',
+                      ),
+                    ),
+                    HorizontalLine(
+                      y: 21,
+                      color: Colors.transparent,
+                      label: HorizontalLineLabel(
+                        show: true,
+                        alignment: Alignment.bottomLeft,
+                        style: GoogleFonts.roboto(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF6B5E59),
+                        ),
+                        labelResolver: (_) => 'ABNORMAL',
+                      ),
+                    ),
                   ],
                 ),
                 lineBarsData: [
@@ -1404,19 +1841,32 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
                     spots: spots,
                     isCurved: true,
                     curveSmoothness: 0.35,
-                    color: const Color(0xFF4C5C68),
-                    barWidth: 2.5,
+                    color: BloomColors.primary,
+                    barWidth: 2.8,
                     isStrokeCapRound: true,
                     dotData: FlDotData(
                       show: true,
                       getDotPainter: (spot, percent, barData, index) {
-                         if (spot.y > 35 || spot.y < 21) {
-                            return FlDotCirclePainter(radius: 6, color: const Color(0xFFFF66A3), strokeWidth: 2, strokeColor: Colors.white);
-                         }
-                         return FlDotCirclePainter(radius: 4, color: const Color(0xFF4C5C68), strokeWidth: 2, strokeColor: Colors.white);
-                      }
+                        if (spot.y > 35 || spot.y < 21) {
+                          return FlDotCirclePainter(
+                            radius: 6,
+                            color: const Color(0xFFE68A5C),
+                            strokeWidth: 2,
+                            strokeColor: Colors.white,
+                          );
+                        }
+                        return FlDotCirclePainter(
+                          radius: 4.5,
+                          color: BloomColors.primary,
+                          strokeWidth: 2,
+                          strokeColor: Colors.white,
+                        );
+                      },
                     ),
-                    belowBarData: BarAreaData(show: false),
+                    belowBarData: BarAreaData(
+                      show: true,
+                      color: BloomColors.primary.withValues(alpha: 0.08),
+                    ),
                   ),
                 ],
               ),
@@ -1426,7 +1876,11 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
           Text(
             'The chart will help you track the dynamics of your cycles. Upgrade to Premium to notice deviations as early as possible and have the ability to share the data with your doctor',
             textAlign: TextAlign.center,
-            style: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF6B5E59), height: 1.5),
+            style: GoogleFonts.roboto(
+              fontSize: 13,
+              color: const Color(0xFF6B5E59),
+              height: 1.5,
+            ),
           ),
           const SizedBox(height: 20),
           SizedBox(
@@ -1436,16 +1890,30 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => const SubscriptionPlansScreen(isUpgrade: true),
+                    builder: (_) =>
+                        const SubscriptionPlansScreen(isUpgrade: true),
                   ),
                 );
               },
-              icon: const Icon(Icons.diamond_outlined, color: Colors.white, size: 18),
-              label: Text('Unlock PRO', style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+              icon: const Icon(
+                Icons.diamond_outlined,
+                color: Colors.white,
+                size: 18,
+              ),
+              label: Text(
+                'Unlock PRO',
+                style: GoogleFonts.roboto(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+              ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFFF4D94),
                 padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
                 elevation: 0,
               ),
             ),

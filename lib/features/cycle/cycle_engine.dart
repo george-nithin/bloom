@@ -138,7 +138,11 @@ class CycleEngine {
 
     final safeCycleLen = averageCycleLength.clamp(15, 90);
     final safePeriodLen = averagePeriodLength.clamp(1, 15);
-    final nextPeriodStart = smartNextPeriodStart ?? start.add(Duration(days: safeCycleLen));
+    final defaultNextStart = start.add(Duration(days: safeCycleLen));
+    final nextPeriodStart = (smartNextPeriodStart != null &&
+            smartNextPeriodStart!.dateOnly.difference(start).inDays >= 15)
+        ? smartNextPeriodStart!.dateOnly
+        : defaultNextStart;
     final nextPeriodEnd = nextPeriodStart.add(Duration(days: safePeriodLen - 1));
 
     var current = nextPeriodStart;
@@ -148,15 +152,27 @@ class CycleEngine {
       current = current.add(const Duration(days: 1));
     }
 
-    final ovOffset = (safeCycleLen - 14).clamp(safePeriodLen, safeCycleLen - 1);
-    final ovulationDay = smartOvulationDay ?? start.add(Duration(days: ovOffset));
-    final fertileStart = ovulationDay.subtract(const Duration(days: 5));
+    final earliestValidOv = start.add(Duration(days: safePeriodLen + 1));
+    final ovOffset = (safeCycleLen - 14).clamp(safePeriodLen + 1, safeCycleLen - 2);
+    final defaultOvDay = start.add(Duration(days: ovOffset));
+    final smartOv = smartOvulationDay?.dateOnly;
+    final ovulationDay = (smartOv != null &&
+            !smartOv.isBefore(earliestValidOv) &&
+            smartOv.isBefore(nextPeriodStart))
+        ? smartOv
+        : defaultOvDay;
+
+    final rawFertileStart = ovulationDay.subtract(const Duration(days: 5));
+    final periodEnd = start.add(Duration(days: safePeriodLen - 1));
+    final fertileStart = rawFertileStart.isAfter(periodEnd)
+        ? rawFertileStart
+        : periodEnd.add(const Duration(days: 1));
     final fertileEnd = ovulationDay.add(const Duration(days: 1));
 
     current = fertileStart;
     while (!current.isAfter(fertileEnd)) {
       final key = _formatter.format(current);
-      if (_statusCache[key] == null) {
+      if (_statusCache[key] == null && current.isBefore(nextPeriodStart)) {
         _statusCache[key] = current.isSameDay(ovulationDay) ? CycleStatus.ovulation : CycleStatus.fertile;
       }
       current = current.add(const Duration(days: 1));

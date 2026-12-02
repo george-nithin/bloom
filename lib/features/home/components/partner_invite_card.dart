@@ -62,7 +62,7 @@ class PartnerInviteCard extends StatelessWidget {
                       ),
                       child: Text(
                         "BETA",
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.roboto(
                           fontSize: 10,
                           fontWeight: FontWeight.w800,
                           color: const Color(0xFFC75F71),
@@ -73,7 +73,7 @@ class PartnerInviteCard extends StatelessWidget {
                     const SizedBox(height: 16),
                     Text(
                       "Invite your\npartner to Bloom",
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
                         color: const Color(0xFF2D1B14),
@@ -85,7 +85,7 @@ class PartnerInviteCard extends StatelessWidget {
                       width: MediaQuery.of(context).size.width * 0.5,
                       child: Text(
                         "Share insights and stay connected on your journey.",
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.roboto(
                           fontSize: 14,
                           color: const Color(0xFF5D4037).withOpacity(0.8),
                           height: 1.4,
@@ -111,7 +111,7 @@ class PartnerInviteCard extends StatelessWidget {
                         children: [
                           Text(
                             "Invite now",
-                            style: GoogleFonts.inter(
+                            style: GoogleFonts.roboto(
                               fontSize: 13,
                               fontWeight: FontWeight.bold,
                               color: const Color(0xFFC75F71),

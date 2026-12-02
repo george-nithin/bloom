@@ -161,7 +161,7 @@ class _PregnancyOffboardingScreenState
                 ),
                 child: Text(
                   _currentStep == 3 ? 'Save & Complete' : 'Continue',
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.roboto(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
@@ -208,7 +208,7 @@ class _PregnancyOffboardingScreenState
             Expanded(
               child: Text(
                 _validationError!,
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   color: const Color(0xFFD32F2F),
                   fontSize: 13,
                 ),
@@ -231,7 +231,7 @@ class _PregnancyOffboardingScreenState
       children: [
         Text(
           "You're about to end",
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 28,
             fontWeight: FontWeight.bold,
             color: textColor,
@@ -240,7 +240,7 @@ class _PregnancyOffboardingScreenState
         ),
         Text(
           "Pregnancy Mode.",
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 28,
             fontWeight: FontWeight.bold,
             foreground: Paint()
@@ -253,7 +253,7 @@ class _PregnancyOffboardingScreenState
         const SizedBox(height: 16),
         Text(
           "This will update your health journey and may change your predictions, insights, and recommendations.",
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 16,
             color: const Color(0xFF4A4A4A),
             height: 1.5,
@@ -276,7 +276,7 @@ class _PregnancyOffboardingScreenState
                 Expanded(
                   child: Text(
                     "You are exiting Pregnancy Mode before your expected due date. We'd like to ask a few questions to ensure your future health predictions remain accurate.",
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 14,
                       color: const Color(0xFFB74D00),
                     ),
@@ -300,7 +300,7 @@ class _PregnancyOffboardingScreenState
       children: [
         Text(
           "Can you tell us",
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 28,
             fontWeight: FontWeight.bold,
             color: textColor,
@@ -309,7 +309,7 @@ class _PregnancyOffboardingScreenState
         ),
         Text(
           "what happened?",
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 28,
             fontWeight: FontWeight.bold,
             foreground: Paint()
@@ -322,7 +322,7 @@ class _PregnancyOffboardingScreenState
         const SizedBox(height: 8),
         Text(
           "Your response helps us tailor your recovery journey and future insights.",
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 14,
             color: const Color(0xFF4A4A4A),
           ),
@@ -369,7 +369,7 @@ class _PregnancyOffboardingScreenState
         children: [
           Text(
             'Birth',
-            style: GoogleFonts.inter(
+            style: GoogleFonts.roboto(
               fontSize: 14,
               fontWeight: FontWeight.bold,
               color: const Color(0xFF8A55C8),
@@ -418,7 +418,7 @@ class _PregnancyOffboardingScreenState
                           Expanded(
                             child: Text(
                               option,
-                              style: GoogleFonts.inter(
+                              style: GoogleFonts.roboto(
                                 fontSize: 15,
                                 fontWeight: _selectedReason == option
                                     ? FontWeight.w600
@@ -468,7 +468,7 @@ class _PregnancyOffboardingScreenState
               const SizedBox(width: 8),
               Text(
                 "Another reason",
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
                   color: const Color(0xFF2D1B14),
@@ -503,7 +503,7 @@ class _PregnancyOffboardingScreenState
         children: [
           Text(
             title,
-            style: GoogleFonts.inter(
+            style: GoogleFonts.roboto(
               fontSize: 14,
               fontWeight: FontWeight.bold,
               color: const Color(0xFF8A55C8),
@@ -548,7 +548,7 @@ class _PregnancyOffboardingScreenState
                           Expanded(
                             child: Text(
                               option,
-                              style: GoogleFonts.inter(
+                              style: GoogleFonts.roboto(
                                 fontSize: 15,
                                 fontWeight: _selectedReason == option
                                     ? FontWeight.w600
@@ -579,7 +579,7 @@ class _PregnancyOffboardingScreenState
         children: [
           Text(
             "Correcting your record",
-            style: GoogleFonts.inter(
+            style: GoogleFonts.roboto(
               fontSize: 28,
               fontWeight: FontWeight.bold,
               color: const Color(0xFF1E1B2E),
@@ -592,7 +592,7 @@ class _PregnancyOffboardingScreenState
           const SizedBox(height: 16),
           Text(
             "We will remove the current pregnancy record from your health history and switch you back to Cycle Tracking. No recovery insights will be generated.",
-            style: GoogleFonts.inter(
+            style: GoogleFonts.roboto(
               fontSize: 16,
               color: const Color(0xFF4A4A4A),
             ),
@@ -632,7 +632,7 @@ class _PregnancyOffboardingScreenState
         Center(
           child: Text(
             title,
-            style: GoogleFonts.inter(
+            style: GoogleFonts.roboto(
               fontSize: 24,
               fontWeight: FontWeight.bold,
               foreground: Paint()
@@ -645,7 +645,7 @@ class _PregnancyOffboardingScreenState
         const SizedBox(height: 16),
         Text(
           description,
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 16,
             color: const Color(0xFF4A4A4A),
             height: 1.4,
@@ -665,7 +665,7 @@ class _PregnancyOffboardingScreenState
             children: [
               Text(
                 "What to expect:",
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontWeight: FontWeight.bold,
                   fontSize: 16,
                 ),
@@ -687,7 +687,7 @@ class _PregnancyOffboardingScreenState
                           Expanded(
                             child: Text(
                               bullet,
-                              style: GoogleFonts.inter(
+                              style: GoogleFonts.roboto(
                                 fontSize: 14,
                                 color: const Color(0xFF2D1B14),
                               ),
@@ -728,7 +728,7 @@ class _PregnancyOffboardingScreenState
         const SizedBox(height: 32),
         Text(
           "All Set!",
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 28,
             fontWeight: FontWeight.bold,
             foreground: Paint()
@@ -740,7 +740,7 @@ class _PregnancyOffboardingScreenState
         const SizedBox(height: 8),
         Text(
           "Your changes have been saved successfully.",
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 16,
             color: const Color(0xFF4A4A4A),
           ),

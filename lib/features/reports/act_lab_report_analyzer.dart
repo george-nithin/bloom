@@ -229,7 +229,7 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen>
         ),
         title: Text(
           "Lab Report OCR & AI Analyzer",
-          style: GoogleFonts.caveat(
+          style: GoogleFonts.roboto(
             fontSize: 26,
             fontWeight: FontWeight.bold,
             color: BloomColors.primary,
@@ -324,7 +324,7 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen>
                     Expanded(
                       child: Text(
                         "AI Medical Report & OCR Scanner",
-                        style: GoogleFonts.caveat(
+                        style: GoogleFonts.roboto(
                           fontSize: 24,
                           fontWeight: FontWeight.bold,
                           color: Colors.white,
@@ -703,7 +703,7 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen>
           // Banner Title
           Text(
             "Report Insights & Action Plan",
-            style: GoogleFonts.caveat(
+            style: GoogleFonts.roboto(
               fontSize: 28,
               fontWeight: FontWeight.bold,
               color: BloomColors.primary,
@@ -1109,7 +1109,7 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen>
                   duration: const Duration(milliseconds: 700),
                   child: Text(
                     "$score",
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 88,
                       fontWeight: FontWeight.w900,
                       color: Colors.white,
@@ -1300,7 +1300,7 @@ class _AnimatedLoadingViewState extends State<_AnimatedLoadingView> with SingleT
                 children: [
                   Text(
                     "$_percentage%",
-                    style: GoogleFonts.outfit(
+                    style: GoogleFonts.roboto(
                       fontSize: 80,
                       fontWeight: FontWeight.w300,
                       color: const Color(0xFF2D1B14),

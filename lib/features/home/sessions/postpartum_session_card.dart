@@ -34,7 +34,7 @@ class PostpartumSessionCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     "Postpartum Care",
-                    style: GoogleFonts.outfit(
+                    style: GoogleFonts.roboto(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                       color: const Color(0xFF2D1B14),
@@ -46,7 +46,7 @@ class PostpartumSessionCard extends StatelessWidget {
             const Spacer(),
             Text(
               "Your postpartum recovery insights",
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.roboto(
                 fontSize: 12,
                 color: const Color(0xFF2D1B14).withValues(alpha: 0.7),
               ),
@@ -60,7 +60,7 @@ class PostpartumSessionCard extends StatelessWidget {
               ),
               child: Text(
                 "Go to Hub",
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.roboto(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
                   color: const Color(0xFF2D1B14),

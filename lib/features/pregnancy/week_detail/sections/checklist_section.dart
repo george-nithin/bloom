@@ -77,7 +77,7 @@ class _ChecklistSectionState extends State<ChecklistSection> {
                     const SizedBox(width: 5),
                     Text(
                       '$total weekly essentials',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: widget.color,
@@ -97,7 +97,7 @@ class _ChecklistSectionState extends State<ChecklistSection> {
                       children: [
                         Text(
                           _showAllExpanded ? 'Stack view' : 'Expand all',
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.roboto(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: widget.color,
@@ -448,7 +448,7 @@ class _StackedChecklistCard extends StatelessWidget {
                           children: [
                             Text(
                               data.title,
-                              style: GoogleFonts.fraunces(
+                              style: GoogleFonts.roboto(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w700,
                                 color: textColor,
@@ -461,7 +461,7 @@ class _StackedChecklistCard extends StatelessWidget {
                                 data.subtitle,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.inter(
+                                style: GoogleFonts.roboto(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w400,
                                   color: textColor.withValues(

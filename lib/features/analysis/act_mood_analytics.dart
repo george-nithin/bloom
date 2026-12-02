@@ -56,7 +56,7 @@ class MoodAnalyticsScreen extends StatelessWidget {
               const SizedBox(height: 24),
               Text(
                 'How to Improve Your Mood',
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 22,
                   fontWeight: FontWeight.w700,
                   color: BloomColors.textDark,
@@ -92,7 +92,7 @@ class MoodAnalyticsScreen extends StatelessWidget {
                   onPressed: () => Navigator.pop(context),
                   child: Text(
                     'Got it',
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                       color: Colors.white,
@@ -125,7 +125,7 @@ class MoodAnalyticsScreen extends StatelessWidget {
         iconTheme: const IconThemeData(color: BloomColors.textDark),
         title: Text(
           'Mood Statistics',
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             color: BloomColors.textDark,
             fontWeight: FontWeight.w600,
           ),
@@ -153,7 +153,7 @@ class MoodAnalyticsScreen extends StatelessWidget {
             const SizedBox(height: 28),
             Text(
               'Your Recent Moods',
-              style: GoogleFonts.inter(
+              style: GoogleFonts.roboto(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
                 color: BloomColors.textDark,
@@ -162,7 +162,7 @@ class MoodAnalyticsScreen extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               'Based on your daily logs.',
-              style: GoogleFonts.inter(
+              style: GoogleFonts.roboto(
                 fontSize: 14,
                 color: BloomColors.textMuted,
               ),
@@ -174,7 +174,7 @@ class MoodAnalyticsScreen extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 40),
                   child: Text(
                     'No mood data logged yet.',
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 16,
                       color: BloomColors.textMuted,
                     ),
@@ -215,7 +215,7 @@ class MoodAnalyticsScreen extends StatelessWidget {
                                 padding: const EdgeInsets.only(top: 8.0),
                                 child: Text(
                                   name,
-                                  style: GoogleFonts.inter(
+                                  style: GoogleFonts.roboto(
                                     color: BloomColors.textMuted,
                                     fontSize: 10,
                                     fontWeight: FontWeight.w500,
@@ -235,7 +235,7 @@ class MoodAnalyticsScreen extends StatelessWidget {
                             if (value % 1 == 0) {
                               return Text(
                                 value.toInt().toString(),
-                                style: GoogleFonts.inter(
+                                style: GoogleFonts.roboto(
                                   color: BloomColors.textMuted,
                                   fontSize: 10,
                                 ),
@@ -308,7 +308,7 @@ class MoodAnalyticsScreen extends StatelessWidget {
                         children: [
                           Text(
                             'Need a mood boost?',
-                            style: GoogleFonts.inter(
+                            style: GoogleFonts.roboto(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
                               color: Colors.white,
@@ -317,7 +317,7 @@ class MoodAnalyticsScreen extends StatelessWidget {
                           const SizedBox(height: 4),
                           Text(
                             'Tap to see personalized insights and tips based on your data.',
-                            style: GoogleFonts.inter(
+                            style: GoogleFonts.roboto(
                               fontSize: 13,
                               color: Colors.white.withOpacity(0.9),
                             ),
@@ -364,7 +364,7 @@ class _TipItem extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                   color: BloomColors.textDark,
@@ -373,7 +373,7 @@ class _TipItem extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 desc,
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 14,
                   color: BloomColors.textMuted,
                   height: 1.4,

@@ -113,7 +113,7 @@ class _AddReminderScreenState extends State<AddReminderScreen>
       context: context,
       initialTime: _selectedTime,
       builder: (context, child) => Theme(
-        data: ThemeData.light().copyWith(
+        data: Theme.of(context).copyWith(
           colorScheme: const ColorScheme.light(
             primary: BloomColors.primary,
             onPrimary: Colors.white,

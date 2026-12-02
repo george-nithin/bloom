@@ -88,7 +88,7 @@ class PregnancyHeroHeader extends StatelessWidget {
                   const SizedBox(width: 8),
                   Text(
                     formattedDate,
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: Colors.white,
@@ -143,7 +143,7 @@ class PregnancyHeroHeader extends StatelessWidget {
                         /// Trimester & Due Date
                         Text(
                           "$trimester • Due $formattedDueDate",
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.roboto(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: Colors.white.withValues(alpha: 0.9),
@@ -155,7 +155,7 @@ class PregnancyHeroHeader extends StatelessWidget {
                         /// Main Hero Stat: "Week $week" or "$daysLeft Days Left"
                         Text(
                           "$daysLeft Days Left",
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.roboto(
                             fontSize: 26,
                             fontWeight: FontWeight.w900,
                             color: Colors.white,
@@ -167,7 +167,7 @@ class PregnancyHeroHeader extends StatelessWidget {
                         /// Week & Day subtitle
                         Text(
                           "Week $week, Day $day ${fruitSize != null ? "($fruitEmoji $fruitSize)" : ""}",
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.roboto(
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
                             color: Colors.white.withValues(alpha: 0.85),
@@ -209,7 +209,7 @@ class PregnancyHeroHeader extends StatelessWidget {
                                 const SizedBox(width: 6),
                                 Text(
                                   "Go to Pregnancy Hub",
-                                  style: GoogleFonts.inter(
+                                  style: GoogleFonts.roboto(
                                     fontSize: 12,
                                     fontWeight: FontWeight.bold,
                                     color: Colors.white,
@@ -302,7 +302,7 @@ class _PregnancyArcPainter extends CustomPainter {
       final textPainter = TextPainter(
         text: TextSpan(
           text: "$weekNum",
-          style: GoogleFonts.inter(
+          style: GoogleFonts.roboto(
             fontSize: 13,
             fontWeight: FontWeight.bold,
             color: isCurrent ? Colors.white : const Color(0xFF2D1B14),
@@ -377,7 +377,7 @@ class PostpartumHeroHeader extends StatelessWidget {
                     ),
                     child: Text(
                       'Postpartum Care',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: Colors.white,
@@ -389,7 +389,7 @@ class PostpartumHeroHeader extends StatelessWidget {
                     children: [
                       Text(
                         'Postpartum Hub',
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.roboto(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
                           color: Colors.white.withValues(alpha: 0.95),
@@ -408,7 +408,7 @@ class PostpartumHeroHeader extends StatelessWidget {
               const SizedBox(height: 14),
               Text(
                 'Fourth Trimester Recovery',
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 24,
                   fontWeight: FontWeight.w800,
                   color: Colors.white,
@@ -418,7 +418,7 @@ class PostpartumHeroHeader extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 'Nurture your body, mind, and bond with baby 👶',
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w500,
                   color: Colors.white.withValues(alpha: 0.9),

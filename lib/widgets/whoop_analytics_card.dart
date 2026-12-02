@@ -102,7 +102,7 @@ class WhoopWaveCard extends StatelessWidget {
                     alignment: Alignment.topRight,
                     child: Text(
                       stackedHeader2Score!,
-                      style: GoogleFonts.spaceMono(
+                      style: GoogleFonts.roboto(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
                         color: const Color(0xFF2D1B14),
@@ -137,7 +137,7 @@ class WhoopWaveCard extends StatelessWidget {
                     alignment: Alignment.topRight,
                     child: Text(
                       stackedHeader1Score!,
-                      style: GoogleFonts.spaceMono(
+                      style: GoogleFonts.roboto(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                         color: const Color(0xFF2D1B14),
@@ -181,7 +181,7 @@ class WhoopWaveCard extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: GoogleFonts.spaceMono(
+                        style: GoogleFonts.roboto(
                           fontSize: 20,
                           fontWeight: FontWeight.w600,
                           color: const Color(0xFF1F1D1C),
@@ -189,7 +189,7 @@ class WhoopWaveCard extends StatelessWidget {
                       ),
                       Text(
                         score,
-                        style: GoogleFonts.spaceMono(
+                        style: GoogleFonts.roboto(
                           fontSize: 42,
                           fontWeight: FontWeight.bold,
                           color: const Color(0xFF1F1D1C),
@@ -211,7 +211,7 @@ class WhoopWaveCard extends StatelessWidget {
                           const SizedBox(width: 6),
                           Text(
                             startTime,
-                            style: GoogleFonts.spaceMono(
+                            style: GoogleFonts.roboto(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
                               color: const Color(0xFF2D2C2B),
@@ -224,7 +224,7 @@ class WhoopWaveCard extends StatelessWidget {
                         children: [
                           Text(
                             "---",
-                            style: GoogleFonts.spaceMono(
+                            style: GoogleFonts.roboto(
                               fontSize: 14,
                               color: const Color(0xFF9E9A96),
                               letterSpacing: 2,
@@ -233,7 +233,7 @@ class WhoopWaveCard extends StatelessWidget {
                           Icon(Icons.arrow_forward, size: 14, color: const Color(0xFF9E9A96)),
                           Text(
                             "-->",
-                            style: GoogleFonts.spaceMono(
+                            style: GoogleFonts.roboto(
                               fontSize: 14,
                               color: const Color(0xFF9E9A96),
                               letterSpacing: 2,
@@ -248,7 +248,7 @@ class WhoopWaveCard extends StatelessWidget {
                           const SizedBox(width: 6),
                           Text(
                             endTime,
-                            style: GoogleFonts.spaceMono(
+                            style: GoogleFonts.roboto(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
                               color: const Color(0xFF2D2C2B),
@@ -266,14 +266,14 @@ class WhoopWaveCard extends StatelessWidget {
                     children: [
                       Text(
                         startLabel,
-                        style: GoogleFonts.spaceMono(
+                        style: GoogleFonts.roboto(
                           fontSize: 11,
                           color: const Color(0xFF8A8480),
                         ),
                       ),
                       Text(
                         endLabel,
-                        style: GoogleFonts.spaceMono(
+                        style: GoogleFonts.roboto(
                           fontSize: 11,
                           color: const Color(0xFF8A8480),
                         ),
@@ -312,7 +312,7 @@ class WhoopWaveCard extends StatelessWidget {
                       ),
                       child: Text(
                         buttonText,
-                        style: GoogleFonts.spaceMono(
+                        style: GoogleFonts.roboto(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
                           letterSpacing: 0.5,
@@ -406,7 +406,7 @@ class SinusoidalWavePainter extends CustomPainter {
     final TextPainter tpLabel = TextPainter(
       text: TextSpan(
         text: peakLabel,
-        style: GoogleFonts.spaceMono(
+        style: GoogleFonts.roboto(
           fontSize: 11,
           fontWeight: FontWeight.bold,
           color: const Color(0xFF2D2C2B),
@@ -420,7 +420,7 @@ class SinusoidalWavePainter extends CustomPainter {
     final TextPainter tpValue = TextPainter(
       text: TextSpan(
         text: peakValue,
-        style: GoogleFonts.spaceMono(
+        style: GoogleFonts.roboto(
           fontSize: 14,
           fontWeight: FontWeight.bold,
           color: const Color(0xFF1F1D1C),

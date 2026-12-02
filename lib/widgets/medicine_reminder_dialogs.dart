@@ -131,7 +131,7 @@ class _AddMedicineFormDialogState extends State<AddMedicineFormDialog> {
       lastDate: DateTime(2030),
       builder: (context, child) {
         return Theme(
-          data: ThemeData.light().copyWith(
+          data: Theme.of(context).copyWith(
             colorScheme: const ColorScheme.light(primary: Color(0xFFFC5C82)),
           ),
           child: child!,
@@ -147,7 +147,7 @@ class _AddMedicineFormDialogState extends State<AddMedicineFormDialog> {
       initialTime: _reminderTime,
       builder: (context, child) {
         return Theme(
-          data: ThemeData.light().copyWith(
+          data: Theme.of(context).copyWith(
             colorScheme: const ColorScheme.light(primary: Color(0xFFFC5C82)),
           ),
           child: child!,

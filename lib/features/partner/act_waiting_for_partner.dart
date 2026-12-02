@@ -1,12 +1,12 @@
-import 'dart:async';
-import 'dart:ui';
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import '../../models/partner_model.dart';
-import '../../state/partner_state.dart';
-import '../../widgets/bloom_dialog.dart';
-import 'act_partner_dashboard.dart';
-import 'widgets/partner_connection_dialog.dart';
+import'dart:async';
+import'dart:ui';
+import'package:flutter/material.dart';
+import'package:provider/provider.dart';
+import'../../models/partner_model.dart';
+import'../../state/partner_state.dart';
+import'../../widgets/bloom_dialog.dart';
+import'act_partner_dashboard.dart';
+import'widgets/partner_connection_dialog.dart';
 
 /// Shown when user has generated a code and is waiting for partner to accept.
 /// Automatically transitions to the dashboard the moment partner connects.
@@ -60,7 +60,7 @@ class _WaitingForPartnerScreenState extends State<WaitingForPartnerScreen> {
   Widget build(BuildContext context) {
     final partnerState = context.watch<PartnerState>();
     final partner = partnerState.partner;
-    final code = partner.myCode ?? '------';
+    final code = partner.myCode ??'------';
     final expiryDays = partner.codeExpiryDaysLeft;
 
     if (partner.status == PartnerStatus.connected) {
@@ -87,7 +87,7 @@ class _WaitingForPartnerScreenState extends State<WaitingForPartnerScreen> {
                         onPressed: () => Navigator.pop(context),
                       ),
                       const Text(
-                        'Partner Mode',
+'Partner Mode',
                         style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF2D1B14)),
                       ),
                     ],
@@ -99,8 +99,8 @@ class _WaitingForPartnerScreenState extends State<WaitingForPartnerScreen> {
                     child: SingleChildScrollView(
                       child: PartnerConnectionDialog(
                         activeTab: PartnerDialogTab.waiting,
-                        title: 'Waiting for partner...',
-                        subtitle: "Once they enter your code, you'll both be connected automatically.",
+                        title:'Waiting for partner...',
+                        subtitle:"Once they enter your code, you'll both be connected automatically.",
                         code: code,
                         fillPercentage: 0.5,
                         customContent: Column(
@@ -112,7 +112,7 @@ class _WaitingForPartnerScreenState extends State<WaitingForPartnerScreen> {
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               child: Text(
-                                'Expires in $expiryDays days',
+'Expires in $expiryDays days',
                                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFFC5C82)),
                               ),
                             ),
@@ -123,11 +123,11 @@ class _WaitingForPartnerScreenState extends State<WaitingForPartnerScreen> {
                                   context: context,
                                   icon: Icons.link_off_rounded,
                                   iconColor: const Color(0xFFFF7E98),
-                                  title: 'Cancel pairing?',
-                                  description: "Your code will be removed and you'll need to generate a new one.",
-                                  secondaryButtonLabel: 'Keep it',
+                                  title:'Cancel pairing?',
+                                  description:"Your code will be removed and you'll need to generate a new one.",
+                                  secondaryButtonLabel:'Keep it',
                                   onSecondaryPressed: () => Navigator.pop(context),
-                                  primaryButtonLabel: 'Cancel pairing',
+                                  primaryButtonLabel:'Cancel pairing',
                                   onPrimaryPressed: () async {
                                     _pollTimer?.cancel();
                                     await context.read<PartnerState>().disconnectPartner();
@@ -138,7 +138,7 @@ class _WaitingForPartnerScreenState extends State<WaitingForPartnerScreen> {
                                 );
                               },
                               child: const Text(
-                                'Cancel pairing',
+'Cancel pairing',
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,

@@ -69,7 +69,6 @@ class DottedActionButton extends StatelessWidget {
                 child: Text(
                   text,
                   style: const TextStyle(
-                    fontFamily: 'Outfit',
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,

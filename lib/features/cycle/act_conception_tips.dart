@@ -89,7 +89,7 @@ class _ConceptionTipsScreenState extends State<ConceptionTipsScreen>
             ),
             title: Text(
               'All About Conception',
-              style: GoogleFonts.inter(
+              style: GoogleFonts.roboto(
                   fontWeight: FontWeight.bold,
                   color: Colors.white,
                   fontSize: 16),
@@ -152,7 +152,7 @@ class _ConceptionTipsScreenState extends State<ConceptionTipsScreen>
                               const SizedBox(width: 6),
                               Text(
                                 _categories[i].label,
-                                style: GoogleFonts.inter(
+                                style: GoogleFonts.roboto(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
                                   color: selected
@@ -296,7 +296,7 @@ class _ConceptionTipsScreenState extends State<ConceptionTipsScreen>
                       ),
                       child: Text(
                         'FOR YOU',
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.roboto(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           color: Colors.white,
@@ -307,7 +307,7 @@ class _ConceptionTipsScreenState extends State<ConceptionTipsScreen>
                     const SizedBox(height: 8),
                     Text(
                       'All about conception:\ntips and advice',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 24,
                         fontWeight: FontWeight.w800,
                         color: Colors.white,
@@ -317,7 +317,7 @@ class _ConceptionTipsScreenState extends State<ConceptionTipsScreen>
                     const SizedBox(height: 6),
                     Text(
                       'Science-backed guidance for your TTC journey',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 13,
                         color: Colors.white.withOpacity(0.8),
                       ),
@@ -622,7 +622,7 @@ class _FeaturedTipCardState extends State<_FeaturedTipCard> {
                         ),
                         child: Text(
                           '⭐ TOP TIP',
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.roboto(
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
                             color: widget.tip.accentColor,
@@ -633,7 +633,7 @@ class _FeaturedTipCardState extends State<_FeaturedTipCard> {
                       const SizedBox(height: 6),
                       Text(
                         widget.tip.title,
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.roboto(
                           fontSize: 15.5,
                           fontWeight: FontWeight.w800,
                           color: const Color(0xFF1E1B2E),
@@ -655,7 +655,7 @@ class _FeaturedTipCardState extends State<_FeaturedTipCard> {
             const SizedBox(height: 12),
             Text(
               widget.tip.summary,
-              style: GoogleFonts.inter(
+              style: GoogleFonts.roboto(
                 fontSize: 13.5,
                 color: const Color(0xFF374151),
                 height: 1.5,
@@ -670,7 +670,7 @@ class _FeaturedTipCardState extends State<_FeaturedTipCard> {
               const SizedBox(height: 14),
               Text(
                 widget.tip.detail,
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 13,
                   color: const Color(0xFF4B5563),
                   height: 1.65,
@@ -741,7 +741,7 @@ class _TipListCardState extends State<_TipListCard> {
                 Expanded(
                   child: Text(
                     widget.tip.title,
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                       color: const Color(0xFF1E1B2E),
@@ -760,7 +760,7 @@ class _TipListCardState extends State<_TipListCard> {
               const SizedBox(height: 12),
               Text(
                 widget.tip.summary,
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: widget.tip.accentColor,
@@ -770,7 +770,7 @@ class _TipListCardState extends State<_TipListCard> {
               const SizedBox(height: 8),
               Text(
                 widget.tip.detail,
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 12.5,
                   color: const Color(0xFF4B5563),
                   height: 1.6,
@@ -782,7 +782,7 @@ class _TipListCardState extends State<_TipListCard> {
                 widget.tip.summary,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 12.5,
                   color: const Color(0xFF6B7280),
                   height: 1.4,
@@ -851,7 +851,7 @@ class _MythVsFactSectionState extends State<_MythVsFactSection> {
               const SizedBox(width: 10),
               Text(
                 'Myth vs. Fact',
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 17,
                   fontWeight: FontWeight.bold,
                   color: Colors.white,
@@ -862,7 +862,7 @@ class _MythVsFactSectionState extends State<_MythVsFactSection> {
           const SizedBox(height: 4),
           Text(
             'Tap a myth to reveal the truth',
-            style: GoogleFonts.inter(
+            style: GoogleFonts.roboto(
               fontSize: 12,
               color: Colors.white.withOpacity(0.55),
             ),
@@ -901,7 +901,7 @@ class _MythVsFactSectionState extends State<_MythVsFactSection> {
                         Expanded(
                           child: Text(
                             isRevealed ? item.fact : item.myth,
-                            style: GoogleFonts.inter(
+                            style: GoogleFonts.roboto(
                               fontSize: 13,
                               color: isRevealed
                                   ? const Color(0xFF6EE7B7)
@@ -916,7 +916,7 @@ class _MythVsFactSectionState extends State<_MythVsFactSection> {
                       const SizedBox(height: 6),
                       Text(
                         'Tap to reveal fact →',
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.roboto(
                           fontSize: 11,
                           color: const Color(0xFF7C3AED).withOpacity(0.8),
                           fontWeight: FontWeight.w600,
@@ -966,7 +966,7 @@ class _ConceptionStatsCard extends StatelessWidget {
         children: [
           Text(
             '📈 Did You Know?',
-            style: GoogleFonts.inter(
+            style: GoogleFonts.roboto(
               fontSize: 16,
               fontWeight: FontWeight.bold,
               color: const Color(0xFF1E1B2E),
@@ -1008,7 +1008,7 @@ class _ConceptionStatsCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     'Couples who track their fertile window have up to 3× better conception rates than those who don\'t.',
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 13,
                       color: const Color(0xFF374151),
                       height: 1.4,
@@ -1049,7 +1049,7 @@ class _StatBubble extends StatelessWidget {
           children: [
             Text(
               value,
-              style: GoogleFonts.inter(
+              style: GoogleFonts.roboto(
                 fontSize: 22,
                 fontWeight: FontWeight.w900,
                 color: color,
@@ -1059,7 +1059,7 @@ class _StatBubble extends StatelessWidget {
             Text(
               label,
               textAlign: TextAlign.center,
-              style: GoogleFonts.inter(
+              style: GoogleFonts.roboto(
                 fontSize: 10.5,
                 fontWeight: FontWeight.w600,
                 color: const Color(0xFF374151),
@@ -1122,7 +1122,7 @@ class ConceptionTipsCard extends StatelessWidget {
                     ),
                     child: Text(
                       'FOR YOU',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
                         color: Colors.white,
@@ -1133,7 +1133,7 @@ class ConceptionTipsCard extends StatelessWidget {
                   const SizedBox(height: 10),
                   Text(
                     'All about\nconception:\ntips and advice',
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
                       color: Colors.white,
@@ -1150,7 +1150,7 @@ class ConceptionTipsCard extends StatelessWidget {
                     ),
                     child: Text(
                       'Read more',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: const Color(0xFF5B4BD8),

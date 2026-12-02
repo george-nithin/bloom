@@ -56,7 +56,7 @@ class _PeriodHistoryScreenState extends State<PeriodHistoryScreen> {
           icon: const Icon(Icons.close, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Text('Cycle History', style: GoogleFonts.outfit(fontSize: 22, color: Colors.black)),
+        title: Text('Cycle History', style: GoogleFonts.roboto(fontSize: 22, color: Colors.black)),
       ),
       body: cycles.isEmpty
           ? Center(
@@ -80,7 +80,7 @@ class _PeriodHistoryScreenState extends State<PeriodHistoryScreen> {
                     const SizedBox(height: 20),
                     Text(
                       'No Cycle History Yet',
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.roboto(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
                         color: const Color(0xFF2D1B14),
@@ -90,7 +90,7 @@ class _PeriodHistoryScreenState extends State<PeriodHistoryScreen> {
                     Text(
                       'Log your period dates to track your cycle length, period duration, and regularity history.',
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 14,
                         color: const Color(0xFFA89B94),
                         height: 1.4,
@@ -149,7 +149,7 @@ class _PeriodHistoryScreenState extends State<PeriodHistoryScreen> {
                  return Column(
                    crossAxisAlignment: CrossAxisAlignment.start,
                    children: [
-                      Text('$year', style: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black)),
+                      Text('$year', style: GoogleFonts.roboto(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black)),
                       const SizedBox(height: 16),
                       ...groupedCycles[year]!.map((cycle) {
                          final idx = cycles.indexOf(cycle);
@@ -185,7 +185,7 @@ class _PeriodHistoryScreenState extends State<PeriodHistoryScreen> {
       children: [
         Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
         const SizedBox(width: 6),
-        Text(label, style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF6B5E59))),
+        Text(label, style: GoogleFonts.roboto(fontSize: 12, color: const Color(0xFF6B5E59))),
       ],
     );
   }
@@ -221,7 +221,7 @@ class _PeriodHistoryScreenState extends State<PeriodHistoryScreen> {
             children: [
               Text(
                 '$length days ${isCurrent ? "(Current cycle)" : ""}',
-                style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black),
+                style: GoogleFonts.roboto(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black),
               ),
               const Icon(Icons.chevron_right, color: Color(0xFF908A87)),
             ],
@@ -229,7 +229,7 @@ class _PeriodHistoryScreenState extends State<PeriodHistoryScreen> {
           const SizedBox(height: 4),
           Text(
             dateText,
-            style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF908A87)),
+            style: GoogleFonts.roboto(fontSize: 14, color: const Color(0xFF908A87)),
           ),
           const SizedBox(height: 12),
           _buildDotsVisualization(length, cycle.periodLength ?? _avgPeriodLen),

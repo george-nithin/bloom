@@ -173,7 +173,6 @@ class _MoodCheckInDialogState extends State<MoodCheckInDialog> {
                       const Text(
                         "Tuesday, 29 Oct",
                         style: TextStyle(
-                          fontFamily: "Outfit",
                           fontWeight: FontWeight.w600,
                           fontSize: 16,
                           color: Colors.black87,
@@ -198,7 +197,6 @@ class _MoodCheckInDialogState extends State<MoodCheckInDialog> {
                     "How are you\nfeeling today?",
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontFamily: "Outfit",
                       fontWeight: FontWeight.w700,
                       fontSize: 34,
                       height: 1.1,
@@ -274,7 +272,6 @@ class _MoodCheckInDialogState extends State<MoodCheckInDialog> {
                                       Text(
                                         item.label,
                                         style: const TextStyle(
-                                          fontFamily: "Outfit",
                                           fontWeight: FontWeight.w600,
                                           fontSize: 20,
                                         ),
@@ -295,7 +292,6 @@ class _MoodCheckInDialogState extends State<MoodCheckInDialog> {
                   const Text(
                     "scroll to choose another emotion",
                     style: TextStyle(
-                      fontFamily: "Outfit",
                       fontSize: 13,
                       color: Colors.black38,
                     ),
@@ -318,11 +314,10 @@ class _MoodCheckInDialogState extends State<MoodCheckInDialog> {
                     ),
                     child: TextField(
                       controller: searchController,
-                      style: const TextStyle(fontFamily: "Outfit"),
+                      style: const TextStyle(),
                       decoration: const InputDecoration(
                         hintText: "Find your mood",
                         hintStyle: TextStyle(
-                          fontFamily: "Outfit",
                           color: Colors.black38,
                         ),
                         prefixIcon: Icon(Icons.search, color: Colors.black38),
@@ -407,7 +402,6 @@ class _QuickActionCard extends StatelessWidget {
             Text(
               label,
               style: const TextStyle(
-                fontFamily: "Outfit",
                 fontWeight: FontWeight.w600,
                 fontSize: 18,
                 height: 1.2,

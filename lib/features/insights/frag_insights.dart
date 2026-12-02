@@ -677,7 +677,7 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
                     children: [
                       Text(
                         "Lab & Medical OCR",
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.roboto(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
                           color: const Color(0xFF1F3D38),
@@ -695,7 +695,7 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
                         ),
                         child: Text(
                           "AI",
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.roboto(
                             fontSize: 9,
                             fontWeight: FontWeight.bold,
                             color: const Color(0xFF34B7A7),
@@ -707,7 +707,7 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
                   const SizedBox(height: 2),
                   Text(
                     "Scan blood reports for instant insights",
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 11,
                       color: const Color(0xFF5C7C76),
                     ),
@@ -738,7 +738,7 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
             children: [
               Text(
                 "Ask the Experts",
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
                   color: const Color(0xFF2D1B14),
@@ -747,7 +747,7 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
               const SizedBox(height: 4),
               Text(
                 "Real questions, answered by real doctors",
-                style: GoogleFonts.inter(
+                style: GoogleFonts.roboto(
                   fontSize: 13,
                   color: const Color(0xFFA89B94),
                 ),
@@ -772,7 +772,7 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
               Expanded(
                 child: Text(
                   title,
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.roboto(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                     color: const Color(0xFF2D1B14),
@@ -808,7 +808,7 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
                     children: [
                       Text(
                         "View all",
-                        style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFFFC5C82)),
+                        style: GoogleFonts.roboto(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFFFC5C82)),
                       ),
                       const SizedBox(width: 4),
                       const Icon(Icons.arrow_forward_rounded, size: 16, color: Color(0xFFFC5C82)),
@@ -895,7 +895,7 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
               item.title,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.inter(
+              style: GoogleFonts.roboto(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: const Color(0xFF2D1B14),
@@ -977,7 +977,7 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
                     children: [
                       Text(
                         "View all",
-                        style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFFFC5C82)),
+                        style: GoogleFonts.roboto(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFFFC5C82)),
                       ),
                       const SizedBox(width: 4),
                       const Icon(Icons.arrow_forward_rounded, size: 16, color: Color(0xFFFC5C82)),
@@ -1050,7 +1050,7 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
             const SizedBox(height: 12),
             Text(
               "View All",
-              style: GoogleFonts.inter(
+              style: GoogleFonts.roboto(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
                 color: const Color(0xFFFC5C82),
@@ -1170,7 +1170,7 @@ class _PhasePill extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             'Showing content for: ${config['label']}',
-            style: GoogleFonts.inter(
+            style: GoogleFonts.roboto(
               fontSize: 11.5,
               fontWeight: FontWeight.w600,
               color: config['color'] as Color,
@@ -1244,7 +1244,7 @@ class _AestheticSearchBar extends StatelessWidget {
                   child: Text(
                     "Search symptoms, articles, topics...",
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.roboto(
                       fontSize: 13.5,
                       color: const Color(0xFFA89B94),
                       fontWeight: FontWeight.w500,
@@ -1626,7 +1626,7 @@ class _InsightCardState extends State<_InsightCard> {
                   children: [
                     Text(
                       d.name,
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontWeight: FontWeight.bold,
                         fontSize: 13,
                         color: const Color(0xFF2D1B14),
@@ -1634,7 +1634,7 @@ class _InsightCardState extends State<_InsightCard> {
                     ),
                     Text(
                       d.role,
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 11,
                         color: Colors.black.withValues(alpha: 0.5),
                       ),
@@ -1677,7 +1677,7 @@ class _InsightCardState extends State<_InsightCard> {
               d.question,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.inter(
+              style: GoogleFonts.roboto(
                 fontSize: 19,
                 fontWeight: FontWeight.w700,
                 height: 1.28,
@@ -1687,7 +1687,7 @@ class _InsightCardState extends State<_InsightCard> {
           ),
           Text(
             "${d.answers}  •  ${d.views}",
-            style: GoogleFonts.inter(
+            style: GoogleFonts.roboto(
               fontSize: 11,
               color: Colors.black.withValues(alpha: 0.45),
             ),
@@ -1709,7 +1709,7 @@ class _InsightCardState extends State<_InsightCard> {
                     ),
                     child: Text(
                       t,
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 11,
                         color: Colors.black.withValues(alpha: 0.55),
                       ),
@@ -1850,7 +1850,7 @@ class _AssessmentCard extends StatelessWidget {
                           const SizedBox(width: 3),
                           Text(
                             "Taken",
-                            style: GoogleFonts.inter(
+                            style: GoogleFonts.roboto(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
                               color: data.accent,
@@ -1872,7 +1872,7 @@ class _AssessmentCard extends StatelessWidget {
                   data.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.roboto(
                     fontSize: 15,
                     fontWeight: FontWeight.bold,
                     color: const Color(0xFF2D1B14),
@@ -1883,7 +1883,7 @@ class _AssessmentCard extends StatelessWidget {
                   data.subtitle,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.roboto(
                     fontSize: 11.5,
                     color: const Color(0xFFA89B94),
                     height: 1.3,
@@ -1895,7 +1895,7 @@ class _AssessmentCard extends StatelessWidget {
                   child: taken
                       ? Text(
                           "${data.lastResult ?? ''} · ${_formatDate(data.lastTaken!)}",
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.roboto(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w600,
                             color: data.accent,
@@ -1924,7 +1924,7 @@ class _AssessmentCard extends StatelessWidget {
                     ),
                     child: Text(
                       taken ? "Retake Test" : "Take Test",
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 12.5,
                         fontWeight: FontWeight.bold,
                       ),
@@ -2040,7 +2040,7 @@ class _DoctorQnaCard extends StatelessWidget {
         children: [
           Text(
             data.question,
-            style: GoogleFonts.inter(
+            style: GoogleFonts.roboto(
               fontSize: 15,
               fontWeight: FontWeight.bold,
               color: const Color(0xFF2D1B14),
@@ -2050,7 +2050,7 @@ class _DoctorQnaCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             data.snippet,
-            style: GoogleFonts.inter(
+            style: GoogleFonts.roboto(
               fontSize: 13,
               color: const Color(0xFF7A6F6A),
               height: 1.4,
@@ -2077,7 +2077,7 @@ class _DoctorQnaCard extends StatelessWidget {
                   children: [
                     Text(
                       data.doctorName,
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: const Color(0xFF2D1B14),
@@ -2085,7 +2085,7 @@ class _DoctorQnaCard extends StatelessWidget {
                     ),
                     Text(
                       data.specialty,
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 10.5,
                         color: const Color(0xFFA89B94),
                       ),
@@ -2110,7 +2110,7 @@ class _DoctorQnaCard extends StatelessWidget {
                     const SizedBox(width: 3),
                     Text(
                       "Answered",
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.roboto(
                         fontSize: 9.5,
                         fontWeight: FontWeight.bold,
                         color: const Color(0xFF34B7A7),

@@ -89,7 +89,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                         const SizedBox(height: 10),
                         Text(
                           "SPECIAL OFFER",
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.roboto(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 1.5,
@@ -99,7 +99,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                         const SizedBox(height: 12),
                         Text(
                           "Bloom Premium",
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.roboto(
                             fontSize: 34,
                             fontWeight: FontWeight.w800,
                             color: BloomColors.textDark,
@@ -109,7 +109,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                         Text(
                           "Supercharge your wellness journey\nfrom the get go!",
                           textAlign: TextAlign.center,
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.roboto(
                             fontSize: 15,
                             color: BloomColors.textMuted,
                             height: 1.4,
@@ -125,7 +125,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                               flex: 3,
                               child: Text(
                                 "Choose the right plan for you",
-                                style: GoogleFonts.inter(
+                                style: GoogleFonts.roboto(
                                   fontSize: 12,
                                   color: BloomColors.textMuted,
                                 ),
@@ -136,7 +136,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                               child: Center(
                                 child: Text(
                                   "Starter",
-                                  style: GoogleFonts.inter(
+                                  style: GoogleFonts.roboto(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                     color: BloomColors.textDark,
@@ -155,7 +155,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                                 child: Center(
                                   child: Text(
                                     "Premium",
-                                    style: GoogleFonts.inter(
+                                    style: GoogleFonts.roboto(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
                                       color: Colors.white,
@@ -214,12 +214,12 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                                 children: [
                                   Text(
                                     "Bloom Premium now",
-                                    style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w800, color: BloomColors.textDark),
+                                    style: GoogleFonts.roboto(fontSize: 18, fontWeight: FontWeight.w800, color: BloomColors.textDark),
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
                                     "From only ₹$monthly a month!",
-                                    style: GoogleFonts.inter(fontSize: 14, color: BloomColors.textMuted),
+                                    style: GoogleFonts.roboto(fontSize: 14, color: BloomColors.textMuted),
                                   ),
                                 ],
                               ),
@@ -232,7 +232,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                               ),
                               child: Text(
                                 "Save 25%",
-                                style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+                                style: GoogleFonts.roboto(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
                               ),
                             ),
                           ],
@@ -255,7 +255,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                         alignment: Alignment.center,
                         child: Text(
                           "Continue with Free Plan",
-                          style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                          style: GoogleFonts.roboto(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
                         ),
                       ),
                     ),
@@ -284,12 +284,12 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
               children: [
                 Text(
                   title,
-                  style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600, color: BloomColors.textDark),
+                  style: GoogleFonts.roboto(fontSize: 15, fontWeight: FontWeight.w600, color: BloomColors.textDark),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: GoogleFonts.inter(fontSize: 13, color: BloomColors.textMuted),
+                  style: GoogleFonts.roboto(fontSize: 13, color: BloomColors.textMuted),
                 ),
               ],
             ),
@@ -330,7 +330,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
             ),
             title: Text(
               'My Subscription',
-              style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.bold, color: BloomColors.textDark),
+              style: GoogleFonts.roboto(fontSize: 18, fontWeight: FontWeight.bold, color: BloomColors.textDark),
             ),
           ),
           SliverToBoxAdapter(
@@ -373,9 +373,9 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                               ],
                             ),
                             const SizedBox(height: 16),
-                            Text("Nice! You're now on", style: GoogleFonts.inter(fontSize: 14, color: Colors.white.withOpacity(0.8))),
+                            Text("Nice! You're now on", style: GoogleFonts.roboto(fontSize: 14, color: Colors.white.withOpacity(0.8))),
                             const SizedBox(height: 4),
-                            Text(plan.name, style: GoogleFonts.inter(fontSize: 28, fontWeight: FontWeight.w900, color: Colors.white)),
+                            Text(plan.name, style: GoogleFonts.roboto(fontSize: 28, fontWeight: FontWeight.w900, color: Colors.white)),
                           ],
                         ),
                       ),
@@ -389,7 +389,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                     if (!isFree && sub != null) ...[
                       Text(
                         'CURRENT PLAN',
-                        style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.bold, color: BloomColors.textMuted, letterSpacing: 1.4),
+                        style: GoogleFonts.roboto(fontSize: 11, fontWeight: FontWeight.bold, color: BloomColors.textMuted, letterSpacing: 1.4),
                       ),
                       const SizedBox(height: 10),
                       Container(
@@ -414,7 +414,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                                 ),
                                 child: Text(
                                   plan.name.toUpperCase(),
-                                  style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white),
+                                  style: GoogleFonts.roboto(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white),
                                 ),
                               ),
                             ),
@@ -423,7 +423,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                               alignment: Alignment.topLeft,
                               child: Text(
                                 sub.isYearly ? 'Yearly' : 'Monthly',
-                                style: GoogleFonts.inter(fontSize: 26, fontWeight: FontWeight.w900, color: BloomColors.textDark),
+                                style: GoogleFonts.roboto(fontSize: 26, fontWeight: FontWeight.w900, color: BloomColors.textDark),
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -431,7 +431,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                               alignment: Alignment.topLeft,
                               child: Text(
                                 'Your subscription renews on ${DateFormat('MMM d, yyyy').format(sub.renewalDate)}',
-                                style: GoogleFonts.inter(fontSize: 13, color: BloomColors.textMuted),
+                                style: GoogleFonts.roboto(fontSize: 13, color: BloomColors.textMuted),
                               ),
                             ),
                             const SizedBox(height: 16),
@@ -461,7 +461,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                     // — Included Features —
                     Text(
                       'INCLUDED IN ${plan.name.toUpperCase()}',
-                      style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.bold, color: BloomColors.textMuted, letterSpacing: 1.4),
+                      style: GoogleFonts.roboto(fontSize: 11, fontWeight: FontWeight.bold, color: BloomColors.textMuted, letterSpacing: 1.4),
                     ),
                     const SizedBox(height: 12),
 
@@ -489,7 +489,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                                     ),
                                     const SizedBox(width: 12),
                                     Expanded(
-                                      child: Text(f, style: GoogleFonts.inter(fontSize: 14, color: BloomColors.textDark)),
+                                      child: Text(f, style: GoogleFonts.roboto(fontSize: 14, color: BloomColors.textDark)),
                                     ),
                                   ],
                                 ),
@@ -520,7 +520,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                           alignment: Alignment.center,
                           child: Text(
                             '✨  Upgrade to Bloom Premium',
-                            style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+                            style: GoogleFonts.roboto(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
                           ),
                         ),
                       ),
@@ -541,7 +541,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                           alignment: Alignment.center,
                           child: Text(
                             'Cancel Subscription',
-                            style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600, color: const Color(0xFFD94F4F)),
+                            style: GoogleFonts.roboto(fontSize: 15, fontWeight: FontWeight.w600, color: const Color(0xFFD94F4F)),
                           ),
                         ),
                       ),
@@ -575,11 +575,11 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
               children: [
                 Text(
                   plan.name,
-                  style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w900, color: Colors.white),
+                  style: GoogleFonts.roboto(fontSize: 20, fontWeight: FontWeight.w900, color: Colors.white),
                 ),
                 Text(
                   isFree ? 'Your free plan' : plan.tagline,
-                  style: GoogleFonts.inter(fontSize: 13, color: Colors.white.withOpacity(0.9)),
+                  style: GoogleFonts.roboto(fontSize: 13, color: Colors.white.withOpacity(0.9)),
                 ),
               ],
             ),
@@ -633,14 +633,14 @@ class _PlanInfoTile extends StatelessWidget {
               const SizedBox(width: 4),
               Text(
                 label,
-                style: GoogleFonts.inter(fontSize: 11, color: BloomColors.textMuted, fontWeight: FontWeight.bold),
+                style: GoogleFonts.roboto(fontSize: 11, color: BloomColors.textMuted, fontWeight: FontWeight.bold),
               ),
             ],
           ),
           const SizedBox(height: 4),
           Text(
             value,
-            style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w700, color: BloomColors.textDark),
+            style: GoogleFonts.roboto(fontSize: 14, fontWeight: FontWeight.w700, color: BloomColors.textDark),
           ),
         ],
       ),
