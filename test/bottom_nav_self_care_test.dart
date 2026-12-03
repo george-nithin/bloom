@@ -49,44 +49,63 @@ void main() {
   }
 
   group('Bottom Navigation & Self-Care / Shop Restructure', () {
-    testWidgets('Bottom nav replaces Shop with Self Care and displays consolidated Self Care Hub', (tester) async {
-      await tester.pumpWidget(wrapWithProviders(const ShellScreen()));
-      await tester.pump(const Duration(milliseconds: 200));
+    testWidgets(
+      'Bottom nav replaces Shop with Self Care and displays consolidated Self Care Hub',
+      (tester) async {
+        await tester.pumpWidget(wrapWithProviders(const ShellScreen()));
+        await tester.pump(const Duration(milliseconds: 200));
 
-      // Shop should no longer be in the bottom nav bar
-      expect(find.text('Shop'), findsNothing);
-      // Self Care tab button should be in the bottom nav bar
-      final selfCareTab = find.byKey(const ValueKey('bloom_nav_self_care'));
-      expect(selfCareTab, findsOneWidget);
+        // Shop should no longer be in the bottom nav bar
+        expect(find.text('Shop'), findsNothing);
+        // Self Care tab button should be in the bottom nav bar
+        final selfCareTab = find.byKey(const ValueKey('bloom_nav_self_care'));
+        expect(selfCareTab, findsOneWidget);
 
-      // Tap Self Care tab and verify active pill expands with label
-      await tester.tap(selfCareTab);
-      await tester.pump(const Duration(milliseconds: 250));
-      expect(find.text('Self Care'), findsWidgets);
+        // Tap Self Care tab and verify active pill expands with label
+        await tester.tap(selfCareTab);
+        await tester.pump(const Duration(milliseconds: 250));
+        expect(find.text('Self Care'), findsWidgets);
 
-      expect(find.byType(SelfCareTab), findsOneWidget);
-      expect(find.text('Wellness Hub'), findsOneWidget);
-      expect(find.text('Daily Habits'), findsOneWidget);
-      expect(find.text('Reminders'), findsOneWidget);
-      expect(find.text('Hydration Tracker'), findsOneWidget);
-      expect(find.text('Yoga & Flow'), findsOneWidget);
-      expect(find.text('Guided Breathing'), findsOneWidget);
-      expect(find.text('Mood Check-In'), findsOneWidget);
-      expect(find.text('My Diary'), findsOneWidget);
-      expect(find.text('Self-Assessments'), findsOneWidget);
+        expect(find.byType(SelfCareTab), findsOneWidget);
+        expect(find.text('Wellness Hub'), findsOneWidget);
+        expect(find.text('Daily Habits'), findsOneWidget);
+        expect(find.text('Reminders'), findsOneWidget);
+        expect(find.text('Hydration Tracker'), findsOneWidget);
+        expect(find.text('Yoga & Flow'), findsOneWidget);
+        expect(find.text('Guided Breathing'), findsOneWidget);
+        expect(find.text('Mood Check-In'), findsOneWidget);
+        expect(find.text('My Diary'), findsOneWidget);
+        expect(find.text('Self-Assessments'), findsOneWidget);
 
-      // Irregular Cycle, Event Analysis, and Health Assessments moved into Self Care
-      final mainScrollable = find.byType(Scrollable).first;
-      await tester.scrollUntilVisible(find.text('Irregular cycle?'), 300, scrollable: mainScrollable);
-      expect(find.text('Irregular cycle?'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Event Analysis'), 300, scrollable: mainScrollable);
-      expect(find.text('Event Analysis'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Health Assessments'), 300, scrollable: mainScrollable);
-      expect(find.text('Health Assessments'), findsOneWidget);
-    });
+        // Irregular Cycle, Event Analysis, and Health Assessments moved into Self Care
+        final mainScrollable = find.byType(Scrollable).first;
+        await tester.scrollUntilVisible(
+          find.text('Irregular cycle?'),
+          300,
+          scrollable: mainScrollable,
+        );
+        expect(find.text('Irregular cycle?'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text('Event Analysis'),
+          300,
+          scrollable: mainScrollable,
+        );
+        expect(find.text('Event Analysis'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text('Health Assessments'),
+          300,
+          scrollable: mainScrollable,
+        );
+        expect(find.text('Health Assessments'), findsOneWidget);
+      },
+    );
 
-    testWidgets('ProfileScreen exposes Bloom Shop and Log Out entry', (tester) async {
-      await tester.pumpWidget(wrapWithProviders(const ProfileScreen(isTab: true)));
+    testWidgets('ProfileScreen exposes Bloom Shop and Log Out entry', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrapWithProviders(const ProfileScreen(isTab: true)),
+      );
       await tester.pump(const Duration(milliseconds: 200));
 
       final shopFinder = find.text('Bloom Shop');

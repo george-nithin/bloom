@@ -209,17 +209,20 @@ void main() {
 
         // Save & Personalize
         await tester.tap(find.text('Save & Personalize'));
-        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
 
-        // Analyzing loader is displayed before revealing insights
+        // Full-screen Bloom Optimizing screen is displayed before revealing insights
+        expect(find.byKey(const ValueKey('bloom_optimizing_screen')), findsOneWidget);
         expect(
           find.text('Personalizing insights for predictions...'),
           findsOneWidget,
         );
 
-        // Finish analyzing transition
+        // Finish analyzing transition & route pop
         await tester.pump(const Duration(milliseconds: 800));
-        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump(const Duration(milliseconds: 400));
 
         // Personalized insight + Saved profile strip now appear inside Self Care
         expect(find.text('Personalized For You'), findsOneWidget);

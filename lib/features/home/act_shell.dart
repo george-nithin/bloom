@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../state/bloom_state.dart';
 import 'frag_home.dart';
 import '../cycle/act_daily_symptom_checkin.dart';
+import '../cycle/act_phase_welcome.dart';
 import '../cycle/frag_cycle.dart';
 import '../self_care/frag_self_care.dart';
 import '../profile/act_profile.dart';
@@ -12,6 +13,7 @@ import '../../widgets/bloom_avatar.dart';
 import '../../widgets/bloom_pill_bottom_nav_bar.dart';
 import '../bestie/act_ai_bestie_chat.dart';
 import '../insights/frag_insights.dart';
+import '../notifications/act_notifications.dart';
 import 'package:provider/provider.dart';
 import '../partner/widgets/partner_nudge_listener.dart';
 
@@ -56,7 +58,24 @@ class _ShellScreenState extends State<ShellScreen> with WidgetsBindingObserver {
     _checkingDailyPrompt = true;
     try {
       final bloomState = context.read<BloomState>();
-      final shouldShow = await DailySymptomCheckinScreen.shouldShowToday(bloomState);
+
+      // 1. Show Flo-style phase welcome screen on first open / new phase
+      final shouldShowPhaseWelcome =
+          await PhaseWelcomeScreen.shouldShow(bloomState);
+      if (!mounted) return;
+      if (shouldShowPhaseWelcome) {
+        await Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            fullscreenDialog: true,
+            builder: (_) => const PhaseWelcomeScreen(),
+          ),
+        );
+        return;
+      }
+
+      // 2. Otherwise check once-per-day symptom check-in
+      final shouldShow =
+          await DailySymptomCheckinScreen.shouldShowToday(bloomState);
       if (!mounted || !shouldShow) return;
 
       final logged = await Navigator.of(context).push<List<String>>(
@@ -155,22 +174,40 @@ class _ShellScreenState extends State<ShellScreen> with WidgetsBindingObserver {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          _titles[_currentIndex],
-                          style: GoogleFonts.roboto(
-                            fontSize: 32,
-                            fontWeight: FontWeight.bold,
-                            color: BloomColors.primary, // Accent
+                        ShaderMask(
+                          shaderCallback: (bounds) => const LinearGradient(
+                            colors: [
+                              BloomColors.primary,
+                              Color(0xFFE85D8A),
+                              BloomColors.gradientBottom,
+                            ],
+                            begin: Alignment.centerLeft,
+                            end: Alignment.centerRight,
+                          ).createShader(bounds),
+                          child: Text(
+                            _titles[_currentIndex],
+                            style: GoogleFonts.roboto(
+                              fontSize: 21,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.3,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             IconButton(
-                              icon: const Icon(Icons.notifications_none, color: BloomColors.primary, size: 24),
+                              key: const ValueKey('shell_notifications_btn'),
+                              icon: const Icon(Icons.notifications_none_rounded, color: BloomColors.primary, size: 23),
                               tooltip: "Notifications",
                               onPressed: () {
-                                // TODO: Notification screen
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const NotificationsScreen(),
+                                  ),
+                                );
                               },
                             ),
                             IconButton(

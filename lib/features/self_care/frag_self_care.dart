@@ -1,6 +1,6 @@
-import '../../theme/bloom_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
+import 'package:provider/provider.dart';
 import '../../state/bloom_state.dart';
 import '../../models/reminder.dart';
 import '../../models/self_care_log.dart';
@@ -15,91 +15,166 @@ import '../journal/frag_journal.dart';
 import '../insights/act_self_assessment.dart';
 import '../reminders/act_reminders.dart';
 import 'widgets/cycle_wellness_cards.dart';
+import 'widgets/sc_ui.dart';
 import 'widgets/wellness_profile_section.dart';
-import 'package:provider/provider.dart';
 
 class SelfCareTab extends StatefulWidget {
-
   const SelfCareTab({Key? key}) : super(key: key);
 
   @override
   State<SelfCareTab> createState() => _SelfCareTabState();
 }
 
+class _Segment {
+  final IconData icon;
+  final String label;
+  const _Segment(this.icon, this.label);
+}
+
 class _SelfCareTabState extends State<SelfCareTab> {
-  int _activeSegment = 0; // 0 = Habits, 1 = Reminders, 2 = Skin Care Shop
-  String _activeCategory = 'all'; // 'all', 'skin', 'hair', 'period', 'body'
-  final TextEditingController _searchController = TextEditingController();
-  String _searchQuery = '';
+  int _activeSegment = 0; // 0 = Wellness hub, 1 = Daily habits, 2 = Reminders
 
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
+  static const List<_Segment> _segments = [
+    _Segment(Icons.spa_rounded, 'Wellness hub'),
+    _Segment(Icons.local_fire_department_rounded, 'Daily habits'),
+    _Segment(Icons.notifications_active_rounded, 'Reminders'),
+  ];
 
-  Color _parseHexColor(String hexStr) {
-    final hex = hexStr.replaceFirst('#', '');
-    return Color(int.parse("FF$hex", radix: 16));
-  }
+  // ─── Helpers ───────────────────────────────────────────────────────────────
 
   IconData _mapIcon(String name) {
     switch (name) {
-      case 'spa': return Icons.spa;
+      case 'spa':
+        return Icons.spa_rounded;
       case 'favorite':
-      case 'heart': return Icons.favorite;
+      case 'heart':
+        return Icons.favorite_rounded;
       case 'directions_walk':
-      case 'walk': return Icons.directions_walk;
+      case 'walk':
+        return Icons.directions_walk_rounded;
       case 'movie':
-      case 'film': return Icons.movie;
+      case 'film':
+        return Icons.movie_rounded;
       case 'restaurant':
-      case 'mug-hot': return Icons.restaurant;
-      case 'soap': return Icons.soap;
-      case 'auto_awesome': return Icons.auto_awesome;
-      case 'face_retouching_natural': return Icons.face_retouching_natural;
-      case 'style': return Icons.style;
-      case 'weekend': return Icons.weekend;
-      case 'menu_book': return Icons.menu_book;
-      case 'phonelink_erase': return Icons.phonelink_erase;
-      default: return Icons.star;
+      case 'mug-hot':
+        return Icons.restaurant_rounded;
+      case 'soap':
+        return Icons.soap_rounded;
+      case 'auto_awesome':
+        return Icons.auto_awesome_rounded;
+      case 'face_retouching_natural':
+        return Icons.face_retouching_natural_rounded;
+      case 'style':
+        return Icons.style_rounded;
+      case 'weekend':
+        return Icons.weekend_rounded;
+      case 'menu_book':
+        return Icons.menu_book_rounded;
+      case 'phonelink_erase':
+        return Icons.phonelink_erase_rounded;
+      default:
+        return Icons.star_rounded;
     }
   }
 
   IconData _mapReminderIcon(String category) {
     switch (category) {
-      case 'water': return Icons.local_drink_outlined;
-      case 'medicine': return Icons.medical_services_outlined;
-      case 'self_care': return Icons.spa_outlined;
-      case 'exercise': return Icons.directions_run_outlined;
-      default: return Icons.alarm_on_outlined;
+      case 'water':
+        return Icons.water_drop_rounded;
+      case 'medicine':
+        return Icons.medication_rounded;
+      case 'self_care':
+        return Icons.spa_rounded;
+      case 'exercise':
+        return Icons.directions_run_rounded;
+      default:
+        return Icons.alarm_on_rounded;
     }
   }
 
-  Color _getReminderColor(String category) {
+  String _reminderLabel(String category) {
     switch (category) {
-      case 'water': return const Color(0xFF6B9FD4);
-      case 'medicine': return const Color(0xFFD94F4F);
-      case 'self_care': return BloomColors.primary;
-      case 'exercise': return const Color(0xFF6BCB9B);
-      default: return const Color(0xFFA89B94);
+      case 'water':
+        return 'Hydration';
+      case 'medicine':
+        return 'Medicine';
+      case 'self_care':
+        return 'Self-care';
+      case 'exercise':
+        return 'Movement';
+      default:
+        return 'Reminder';
     }
   }
 
-  Color _getReminderBg(String category) {
+  ScTone _reminderTone(String category) {
     switch (category) {
-      case 'water': return const Color(0xFFE8F0F8);
-      case 'medicine': return const Color(0xFFFDE8E8);
-      case 'self_care': return const Color(0xFFFFE4EC);
-      case 'exercise': return const Color(0xFFE6F5F0);
-      default: return const Color(0xFFF0ECE8);
+      case 'water':
+        return ScTone.rose;
+      case 'medicine':
+        return ScTone.plum;
+      case 'self_care':
+        return ScTone.berry;
+      case 'exercise':
+        return ScTone.coral;
+      default:
+        return ScTone.neutral;
     }
   }
+
+  MapEntry<IconData, ScTone> _routineVisual(String category) {
+    switch (category) {
+      case 'face':
+        return const MapEntry(
+          Icons.face_retouching_natural_rounded,
+          ScTone.rose,
+        );
+      case 'hair':
+        return const MapEntry(Icons.spa_rounded, ScTone.coral);
+      case 'nail':
+        return const MapEntry(Icons.brush_rounded, ScTone.plum);
+      case 'body':
+        return const MapEntry(Icons.bathtub_rounded, ScTone.berry);
+      case 'workout':
+        return const MapEntry(Icons.directions_run_rounded, ScTone.rose);
+      default:
+        return const MapEntry(Icons.star_rounded, ScTone.rose);
+    }
+  }
+
+  String _cap(String s) =>
+      s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1).toLowerCase()}';
+
+  bool _isHabitDone(BloomState state, String id, String todayStr) =>
+      state.sc[id]?.contains(todayStr) ?? false;
+
+  void _showXpSnack() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: ScColors.ink,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        content: Row(
+          children: [
+            const Icon(
+              Icons.local_fire_department_rounded,
+              color: ScColors.roseSoft,
+              size: 18,
+            ),
+            const SizedBox(width: 10),
+            Text('Streak kept! +10 XP', style: scText(13, color: Colors.white)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ─── Shell ─────────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
     final state = context.watch<BloomState>();
 
-    // Segment widgets: 0 = Wellness Hub, 1 = Daily Habits, 2 = Reminders
     Widget activeView;
     if (_activeSegment == 0) {
       activeView = _buildSelfCareHubView(state);
@@ -114,35 +189,93 @@ class _SelfCareTabState extends State<SelfCareTab> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Segmented Control Header
-          Container(
-            margin: const EdgeInsets.only(bottom: 14),
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF0E0DA).withValues(alpha: 0.4),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Row(
-              children: [
-                _buildSegmentBtn(0, "Wellness Hub"),
-                _buildSegmentBtn(1, "Daily Habits"),
-                _buildSegmentBtn(2, "Reminders"),
-              ],
-            ),
-          ),
-
-          // Active Content View
+          _buildSegmentedControl(),
           Expanded(
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
               padding: const EdgeInsets.only(bottom: 24),
-              child: activeView,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                child: KeyedSubtree(
+                  key: ValueKey<int>(_activeSegment),
+                  child: activeView,
+                ),
+              ),
             ),
           ),
         ],
       ),
     );
   }
+
+  Widget _buildSegmentedControl() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+        color: ScColors.petal,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: ScColors.line),
+      ),
+      child: Row(
+        children: List.generate(_segments.length, (i) {
+          final seg = _segments[i];
+          final selected = _activeSegment == i;
+          return Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => setState(() => _activeSegment = i),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 11,
+                  horizontal: 6,
+                ),
+                decoration: BoxDecoration(
+                  gradient: selected ? ScGradients.rose : null,
+                  borderRadius: BorderRadius.circular(17),
+                  boxShadow: selected
+                      ? [
+                          BoxShadow(
+                            color: ScColors.rose.withValues(alpha: 0.28),
+                            blurRadius: 12,
+                            offset: const Offset(0, 5),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      seg.icon,
+                      size: 16,
+                      color: selected ? Colors.white : ScColors.inkSoft,
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        seg.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: scText(
+                          11.5,
+                          weight: selected ? FontWeight.w800 : FontWeight.w600,
+                          color: selected ? Colors.white : ScColors.inkSoft,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }),
+      ),
+    );
+  }
+
+  // ─── Navigation ────────────────────────────────────────────────────────────
 
   void _openToolkitTarget(BloomState state, SelfCareToolkitTarget target) {
     switch (target) {
@@ -152,7 +285,8 @@ class _SelfCareTabState extends State<SelfCareTab> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => HydrationDashboardScreen(hydrationState: hydration),
+              builder: (_) =>
+                  HydrationDashboardScreen(hydrationState: hydration),
             ),
           );
         }
@@ -190,17 +324,41 @@ class _SelfCareTabState extends State<SelfCareTab> {
     }
   }
 
-  /// Consolidated Self-Care Hub uniting Hydration, Yoga, Breathing, Mood, Journal,
-  /// Reminders, and Wellness Assessments in one place.
+  void _openDiary() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (ctx) => Scaffold(
+          backgroundColor: ScColors.mist,
+          appBar: AppBar(
+            backgroundColor: ScColors.mist,
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back_rounded, color: ScColors.ink),
+              onPressed: () => Navigator.pop(ctx),
+            ),
+            title: Text('My diary', style: scText(18, weight: FontWeight.w800)),
+          ),
+          body: JournalTab(),
+        ),
+      ),
+    );
+  }
+
+  // ─── Wellness hub ──────────────────────────────────────────────────────────
+
   Widget _buildSelfCareHubView(BloomState state) {
     final hydration = state.hydrationState;
     final intakeMl = hydration?.today.actualConsumedMl ?? 0;
     final goalMl = hydration?.today.personalGoalMl ?? 2000;
-    final hydrationPct = hydration?.today.completionPercentage ?? 0.0;
+    final hydrationPct = (hydration?.today.completionPercentage ?? 0.0)
+        .clamp(0.0, 1.0)
+        .toDouble();
     final journalCount = state.journal.length;
     final moodCount = state.moods.length;
     final activeReminders = state.reminders.where((r) => r.is_active).length;
-    final recommendedTools = WellnessInsightEngine.recommendedTools(
+    final recommended = WellnessInsightEngine.recommendedTools(
       state.wellnessProfile,
       isPregnant: state.isPregnant,
       tryingToConceive: state.tryingToConceive,
@@ -209,455 +367,465 @@ class _SelfCareTabState extends State<SelfCareTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Progressive, non-overwhelming personalization & insights section
         WellnessProfileSection(
           state: state,
           onOpenTool: (target) => _openToolkitTarget(state, target),
         ),
 
-        // Hydration live summary card
-        GestureDetector(
-          onTap: () {
-            if (hydration != null) {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => HydrationDashboardScreen(hydrationState: hydration),
-                ),
-              );
-            }
-          },
-          child: Container(
-            padding: const EdgeInsets.all(18),
-            margin: const EdgeInsets.only(bottom: 14),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFFE8F4FD), Color(0xFFF3F9FE)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: recommendedTools.contains(SelfCareToolkitTarget.hydration)
-                    ? const Color(0xFF4A90D9)
-                    : const Color(0xFFC8E3F8),
-                width: recommendedTools.contains(SelfCareToolkitTarget.hydration)
-                    ? 1.5
-                    : 1.0,
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.water_drop_rounded, color: Color(0xFF4A90D9), size: 22),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const Flexible(
-                                child: Text(
-                                  "Hydration Tracker",
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                    color: BloomColors.textDark,
-                                  ),
-                                ),
-                              ),
-                              if (recommendedTools.contains(SelfCareToolkitTarget.hydration)) ...[
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF4A90D9).withValues(alpha: 0.14),
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: const Text(
-                                    "For you",
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                      color: Color(0xFF2F6DB3),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                          Text(
-                            "$intakeMl / $goalMl ml today",
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF6B5E59),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Icon(Icons.chevron_right_rounded, color: Color(0xFF4A90D9)),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: LinearProgressIndicator(
-                    value: hydrationPct,
-                    minHeight: 7,
-                    backgroundColor: Colors.white,
-                    valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF4A90D9)),
-                  ),
-                ),
-              ],
-            ),
-          ),
+        _buildHydrationCard(
+          intakeMl: intakeMl,
+          goalMl: goalMl,
+          pct: hydrationPct,
+          recommended: recommended.contains(SelfCareToolkitTarget.hydration),
+          onTap: () =>
+              _openToolkitTarget(state, SelfCareToolkitTarget.hydration),
         ),
+        const SizedBox(height: 22),
 
-        // Self-Care Toolkit Grid
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-          childAspectRatio: 1.08,
+        const ScSectionHeader(
+          icon: Icons.grid_view_rounded,
+          title: 'Your toolkit',
+        ),
+        const SizedBox(height: 12),
+
+        // Staggered two-column layout: mirrored heights so both columns end level.
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildHubTile(
-              icon: Icons.self_improvement_rounded,
-              title: "Yoga & Flow",
-              subtitle: "Phase-synced stretches",
-              color: const Color(0xFFB07FD4),
-              bg: const Color(0xFFF3EBFA),
-              isRecommended: recommendedTools.contains(SelfCareToolkitTarget.yoga),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const YogaHomeScreen()),
-              ),
-            ),
-            _buildHubTile(
-              icon: Icons.air_rounded,
-              title: "Guided Breathing",
-              subtitle: "Calm mind & stress",
-              color: const Color(0xFF4EB89B),
-              bg: const Color(0xFFE7F6F1),
-              isRecommended: recommendedTools.contains(SelfCareToolkitTarget.breathing),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const GuidedBreathingScreen()),
-              ),
-            ),
-            _buildHubTile(
-              icon: Icons.mood_rounded,
-              title: "Mood Check-In",
-              subtitle: moodCount == 0 ? "Log how you feel" : "$moodCount check-ins logged",
-              color: const Color(0xFFF4A261),
-              bg: const Color(0xFFFFF2E6),
-              isRecommended: recommendedTools.contains(SelfCareToolkitTarget.mood),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const MoodCheckinScreen()),
-              ),
-            ),
-            _buildHubTile(
-              icon: Icons.menu_book_rounded,
-              title: "My Diary",
-              subtitle: journalCount == 0 ? "Write a reflection" : "$journalCount entries saved",
-              color: const Color(0xFFE85D75),
-              bg: const Color(0xFFFFE8EE),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (ctx) => Scaffold(
-                    appBar: AppBar(
-                      backgroundColor: Colors.white,
-                      elevation: 0,
-                      leading: IconButton(
-                        icon: const Icon(Icons.arrow_back, color: Colors.black),
-                        onPressed: () => Navigator.pop(ctx),
-                      ),
-                      title: const Text(
-                        "My Diary",
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          color: BloomColors.textDark,
-                        ),
-                      ),
+            Expanded(
+              child: Column(
+                children: [
+                  _toolTile(
+                    height: 190,
+                    icon: Icons.self_improvement_rounded,
+                    title: 'Yoga & flow',
+                    subtitle: 'Phase-synced stretches',
+                    surface: ScSurface.rose,
+                    radius: ScRadius.leaf,
+                    recommended: recommended.contains(
+                      SelfCareToolkitTarget.yoga,
                     ),
-                    body: JournalTab(),
+                    onTap: () =>
+                        _openToolkitTarget(state, SelfCareToolkitTarget.yoga),
                   ),
-                ),
+                  const SizedBox(height: 12),
+                  _toolTile(
+                    height: 136,
+                    icon: Icons.mood_rounded,
+                    title: 'Mood check-in',
+                    subtitle: moodCount == 0
+                        ? 'Log how you feel'
+                        : '$moodCount check-ins logged',
+                    surface: ScSurface.blush,
+                    radius: ScRadius.softAlt,
+                    recommended: recommended.contains(
+                      SelfCareToolkitTarget.mood,
+                    ),
+                    onTap: () =>
+                        _openToolkitTarget(state, SelfCareToolkitTarget.mood),
+                  ),
+                  const SizedBox(height: 12),
+                  _toolTile(
+                    height: 150,
+                    icon: Icons.fact_check_rounded,
+                    title: 'Self-assessments',
+                    subtitle: 'PCOS, PMDD & wellness',
+                    surface: ScSurface.white,
+                    radius: ScRadius.leafAlt,
+                    recommended: recommended.contains(
+                      SelfCareToolkitTarget.assessments,
+                    ),
+                    onTap: () => _openToolkitTarget(
+                      state,
+                      SelfCareToolkitTarget.assessments,
+                    ),
+                  ),
+                ],
               ),
             ),
-            _buildHubTile(
-              icon: Icons.health_and_safety_outlined,
-              title: "Self-Assessments",
-              subtitle: "PCOS, PMDD & wellness",
-              color: const Color(0xFF7367F0),
-              bg: const Color(0xFFEFEDFD),
-              isRecommended: recommendedTools.contains(SelfCareToolkitTarget.assessments),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const ActSelfAssessment()),
-              ),
-            ),
-            _buildHubTile(
-              icon: Icons.notifications_active_outlined,
-              title: "Self-Care Alerts",
-              subtitle: "$activeReminders active reminders",
-              color: const Color(0xFFF9388F),
-              bg: const Color(0xFFFFEBF4),
-              isRecommended: recommendedTools.contains(SelfCareToolkitTarget.reminders),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => RemindersScreen()),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                children: [
+                  _toolTile(
+                    height: 136,
+                    icon: Icons.air_rounded,
+                    title: 'Guided breathing',
+                    subtitle: 'Calm mind & stress',
+                    surface: ScSurface.white,
+                    radius: ScRadius.leafAlt,
+                    recommended: recommended.contains(
+                      SelfCareToolkitTarget.breathing,
+                    ),
+                    onTap: () => _openToolkitTarget(
+                      state,
+                      SelfCareToolkitTarget.breathing,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _toolTile(
+                    height: 190,
+                    icon: Icons.menu_book_rounded,
+                    title: 'My diary',
+                    subtitle: journalCount == 0
+                        ? 'Write a reflection'
+                        : '$journalCount entries saved',
+                    surface: ScSurface.plum,
+                    radius: ScRadius.soft,
+                    onTap: _openDiary,
+                  ),
+                  const SizedBox(height: 12),
+                  _toolTile(
+                    height: 150,
+                    icon: Icons.notifications_active_rounded,
+                    title: 'Self-care alerts',
+                    subtitle: '$activeReminders active reminders',
+                    surface: ScSurface.coral,
+                    radius: ScRadius.leaf,
+                    recommended: recommended.contains(
+                      SelfCareToolkitTarget.reminders,
+                    ),
+                    onTap: () => _openToolkitTarget(
+                      state,
+                      SelfCareToolkitTarget.reminders,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
         ),
 
-        // Cycle Health Tools & Clinical Self-Assessments
         if (!state.isPregnant) ...[
-          const SizedBox(height: 18),
+          const SizedBox(height: 24),
           const IrregularCycleCard(),
           const SizedBox(height: 16),
           const EventAnalysisCard(),
         ],
-        const SizedBox(height: 18),
+        const SizedBox(height: 24),
         const HealthAssessmentsSection(),
       ],
     );
   }
 
-  Widget _buildHubTile({
+  Widget _buildHydrationCard({
+    required int intakeMl,
+    required int goalMl,
+    required double pct,
+    required bool recommended,
+    required VoidCallback onTap,
+  }) {
+    const drops = 8;
+    final filled = (pct * drops).floor();
+
+    return ScCard(
+      surface: ScSurface.rose,
+      radius: ScRadius.leaf,
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+      watermark: Icons.water_drop_rounded,
+      watermarkAlignment: Alignment.bottomRight,
+      watermarkShift: const Offset(30, 34),
+      watermarkSize: 150,
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const ScPill(
+                label: 'Hydration',
+                icon: Icons.water_drop_rounded,
+                background: Color(0x2EFFFFFF),
+                foreground: Colors.white,
+              ),
+              if (recommended) ...[
+                const SizedBox(width: 8),
+                const ScPill(
+                  label: 'For you',
+                  icon: Icons.auto_awesome_rounded,
+                  background: Colors.white,
+                  foreground: ScColors.rose,
+                  fontSize: 10,
+                ),
+              ],
+              const Spacer(),
+              const Icon(Icons.chevron_right_rounded, color: Colors.white),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: '$intakeMl',
+                            style: scText(
+                              38,
+                              weight: FontWeight.w800,
+                              color: Colors.white,
+                              height: 1.05,
+                            ),
+                          ),
+                          TextSpan(
+                            text: '  of $goalMl ml',
+                            style: scText(
+                              13,
+                              weight: FontWeight.w600,
+                              color: const Color(0xE6FFFFFF),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'consumed today',
+                      style: scText(
+                        12,
+                        weight: FontWeight.w500,
+                        color: const Color(0xD9FFFFFF),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(
+                width: 72,
+                height: 72,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    SizedBox(
+                      width: 72,
+                      height: 72,
+                      child: CircularProgressIndicator(
+                        value: pct,
+                        strokeWidth: 7,
+                        backgroundColor: const Color(0x38FFFFFF),
+                        valueColor: const AlwaysStoppedAnimation<Color>(
+                          Colors.white,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '${(pct * 100).round()}%',
+                      style: scText(
+                        15,
+                        weight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: List.generate(drops, (i) {
+              final on = i < filled;
+              return Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: Icon(
+                  on ? Icons.water_drop_rounded : Icons.water_drop_outlined,
+                  size: 18,
+                  color: on ? Colors.white : const Color(0x8CFFFFFF),
+                ),
+              );
+            }),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _toolTile({
+    required double height,
     required IconData icon,
     required String title,
     required String subtitle,
-    required Color color,
-    required Color bg,
-    bool isRecommended = false,
+    required ScSurface surface,
+    required BorderRadius radius,
     required VoidCallback onTap,
+    bool recommended = false,
   }) {
-    return GestureDetector(
+    final tall = height >= 170;
+    return ScCard(
+      surface: surface,
+      radius: radius,
+      height: height,
+      padding: const EdgeInsets.all(14),
+      watermark: icon,
+      watermarkSize: tall ? 120 : 84,
+      watermarkShift: const Offset(24, 24),
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isRecommended
-                ? color.withValues(alpha: 0.55)
-                : color.withValues(alpha: 0.18),
-            width: isRecommended ? 1.5 : 1.0,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: bg,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(icon, color: color, size: 22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              ScIconBadge(
+                icon: icon,
+                size: 40,
+                background: surface.chipBg,
+                foreground: surface.chipFg,
+              ),
+              const Spacer(),
+              if (recommended)
+                ScPill(
+                  label: 'For you',
+                  icon: Icons.auto_awesome_rounded,
+                  background: surface.chipBg,
+                  foreground: surface.chipFg,
+                  fontSize: 10,
                 ),
-                const Spacer(),
-                if (isRecommended)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: bg,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      "For you",
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: color,
-                      ),
-                    ),
-                  ),
-              ],
+            ],
+          ),
+          const Spacer(),
+          Text(
+            title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: scText(
+              15.5,
+              weight: FontWeight.w800,
+              color: surface.fg,
+              height: 1.15,
             ),
-            const Spacer(),
-            Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: BloomColors.textDark,
+          ),
+          const SizedBox(height: 3),
+          Text(
+            subtitle,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: scText(
+              11.5,
+              weight: FontWeight.w500,
+              color: surface.sub,
+              height: 1.25,
+            ),
+          ),
+          if (tall) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: surface.chipBg,
+                shape: BoxShape.circle,
               ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              subtitle,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 11,
-                color: Color(0xFF7A6D68),
-                height: 1.25,
+              child: Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: surface.chipFg,
               ),
             ),
           ],
-        ),
+        ],
       ),
     );
   }
 
-  Widget _buildSegmentBtn(int idx, String label) {
-    final isSelected = _activeSegment == idx;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () {
-          setState(() {
-            _activeSegment = idx;
-          });
-        },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(vertical: 9),
-          decoration: BoxDecoration(
-            color: isSelected ? Colors.white : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-            boxShadow: isSelected
-                ? [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.04),
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
-                    )
-                  ]
-                : [],
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-              color: isSelected ? BloomColors.primary : const Color(0xFFA89B94),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  // ─── Daily habits ──────────────────────────────────────────────────────────
 
   Widget _buildHabitsView(BloomState state) {
     final todayStr = DateTime.now().toIso8601String().split('T')[0];
-    int activeCount = 0;
-    int totalCount = CARE_HABITS.length;
-    for (var habit in CARE_HABITS) {
-      if (state.sc[habit.id] == true) {
-        activeCount++;
-      }
+
+    int doneHabits = 0;
+    for (final habit in CARE_HABITS) {
+      if (_isHabitDone(state, habit.id, todayStr)) doneHabits++;
     }
-    
-    final completedRoutines = state.selfCareLogs.where((s) => s.lastDone == todayStr).length;
-    final totalRoutines = state.selfCareLogs.length;
-    
-    final completedTotal = activeCount + completedRoutines;
-    final grandTotal = totalCount + totalRoutines;
-    
-    final pct = grandTotal > 0 ? ((completedTotal / grandTotal) * 100).round() : 0;
+
+    final completedRoutines = state.selfCareLogs
+        .where((s) => s.lastDone == todayStr)
+        .length;
+    final completedTotal = doneHabits + completedRoutines;
+    final grandTotal = CARE_HABITS.length + state.selfCareLogs.length;
+    final ratio = grandTotal > 0 ? completedTotal / grandTotal : 0.0;
+    final pct = (ratio * 100).round();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Progress Card
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            border: Border.all(color: const Color(0xFFF0E0DA)),
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF2D1B14).withOpacity(0.03),
-                blurRadius: 10,
-                offset: const Offset(0, 2),
-              )
-            ],
-          ),
+        ScCard(
+          surface: ScSurface.rose,
+          radius: ScRadius.leaf,
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
+          watermark: Icons.local_fire_department_rounded,
+          watermarkAlignment: Alignment.topRight,
+          watermarkShift: const Offset(26, -30),
+          watermarkSize: 140,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              const ScPill(
+                label: 'Today',
+                icon: Icons.today_rounded,
+                background: Color(0x2EFFFFFF),
+                foreground: Colors.white,
+              ),
+              const SizedBox(height: 14),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  const Text(
-                    "Self-Care Progress",
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF2D1B14),
+                  Text(
+                    '$pct',
+                    style: scText(
+                      48,
+                      weight: FontWeight.w800,
+                      color: Colors.white,
+                      height: 1,
                     ),
                   ),
-                  Text(
-                    "$pct%",
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: BloomColors.primary,
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6, left: 2),
+                    child: Text(
+                      '%',
+                      style: scText(
+                        20,
+                        weight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
+              Text(
+                '$completedTotal of $grandTotal self-care items done',
+                style: scText(
+                  12.5,
+                  weight: FontWeight.w500,
+                  color: const Color(0xE6FFFFFF),
+                ),
+              ),
+              const SizedBox(height: 16),
               ClipRRect(
-                borderRadius: BorderRadius.circular(3),
+                borderRadius: BorderRadius.circular(6),
                 child: LinearProgressIndicator(
-                  value: grandTotal > 0 ? completedTotal / grandTotal : 0.0,
-                  backgroundColor: const Color(0xFFF0E0DA),
-                  valueColor: const AlwaysStoppedAnimation<Color>(BloomColors.primary),
-                  minHeight: 5,
+                  value: ratio,
+                  minHeight: 8,
+                  backgroundColor: const Color(0x38FFFFFF),
+                  valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 22),
 
-        // Core Habits Section Header
-        const Text(
-          "DAILY TRACKERS",
-          style: TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFFA89B94),
-            letterSpacing: 1.2,
-          ),
+        const ScSectionHeader(
+          icon: Icons.checklist_rounded,
+          title: 'Daily trackers',
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
 
-        // Core Habits list
         AnimationLimiter(
           child: ListView.builder(
             shrinkWrap: true,
@@ -665,142 +833,40 @@ class _SelfCareTabState extends State<SelfCareTab> {
             itemCount: CARE_HABITS.length,
             itemBuilder: (context, idx) {
               final c = CARE_HABITS[idx];
-              final todayStr = DateTime.now().toIso8601String().split('T')[0];
-              final isToggled = state.sc[c.id]?.contains(todayStr) ?? false;
-              final streak = state.getHabitStreak(c.id);
-              final iconBgColor = _parseHexColor(c.bg);
-              final iconColor = _parseHexColor(c.color);
-
               return AnimationConfiguration.staggeredList(
                 position: idx,
                 duration: const Duration(milliseconds: 350),
                 child: SlideAnimation(
                   verticalOffset: 30.0,
                   child: FadeInAnimation(
-                    child: Container(
-                      margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                border: Border.all(color: const Color(0xFFF0E0DA)),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: iconBgColor,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      _mapIcon(c.icon),
-                      color: iconColor,
-                      size: 18,
+                    child: _buildHabitTile(
+                      state: state,
+                      idx: idx,
+                      id: c.id,
+                      name: c.name,
+                      freq: c.freq,
+                      iconName: c.icon,
+                      done: _isHabitDone(state, c.id, todayStr),
+                      streak: state.getHabitStreak(c.id),
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          c.name,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF2D1B14),
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Row(
-                          children: [
-                            Text(
-                              c.freq,
-                              style: const TextStyle(
-                                fontSize: 10,
-                                color: Color(0xFFA89B94),
-                              ),
-                            ),
-                            if (streak > 0) ...[
-                              const SizedBox(width: 8),
-                              const Icon(Icons.local_fire_department, size: 10, color: BloomColors.primary),
-                              const SizedBox(width: 2),
-                              Text(
-                                "$streak streak",
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  color: BloomColors.primary,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  
-                  GestureDetector(
-                    onTap: () => state.toggleHabit(c.id),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      width: 44,
-                      height: 26,
-                      decoration: BoxDecoration(
-                        color: isToggled ? BloomColors.primary : const Color(0xFFF0E0DA),
-                        borderRadius: BorderRadius.circular(13),
-                      ),
-                      padding: const EdgeInsets.all(3),
-                      child: AnimatedAlign(
-                        duration: const Duration(milliseconds: 200),
-                        alignment: isToggled ? Alignment.centerRight : Alignment.centerLeft,
-                        child: Container(
-                          width: 20,
-                          height: 20,
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black12,
-                                blurRadius: 3,
-                                offset: Offset(0, 1),
-                              )
-                            ]
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+                ),
+              );
+            },
           ),
         ),
-      );
-    },
-  ),
-),
-        const SizedBox(height: 20),
+        const SizedBox(height: 22),
 
-        // Custom Routines Header Row
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              "MY SELF-CARE ROUTINES",
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFFA89B94),
-                letterSpacing: 1.2,
+            const Expanded(
+              child: ScSectionHeader(
+                icon: Icons.event_repeat_rounded,
+                title: 'My routines',
               ),
             ),
-            ElevatedButton.icon(
-              onPressed: () {
+            GestureDetector(
+              onTap: () {
                 showModalBottomSheet(
                   context: context,
                   isScrollControlled: true,
@@ -808,453 +874,324 @@ class _SelfCareTabState extends State<SelfCareTab> {
                   builder: (context) => AddSelfCareDialog(),
                 );
               },
-              icon: const Icon(Icons.add, size: 12),
-              label: const Text("Add Routine", style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: BloomColors.primary,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                minimumSize: Size.zero,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  gradient: ScGradients.rose,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.add_rounded,
+                      size: 16,
+                      color: Colors.white,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Add routine',
+                      style: scText(
+                        11.5,
+                        weight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
 
-        if (state.selfCareLogs.isEmpty) ...[
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 32.0),
-              child: Column(
-                children: const [
-                  Text("🌸", style: TextStyle(fontSize: 32)),
-                  SizedBox(height: 10),
-                  Text(
-                    "No custom routines scheduled yet.\nTap 'Add Routine' to start tracking streak rewards!",
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 11, color: Color(0xFFA89B94)),
-                  ),
-                ],
-              ),
+        if (state.selfCareLogs.isEmpty)
+          const ScCard(
+            surface: ScSurface.blush,
+            radius: ScRadius.leafAlt,
+            padding: EdgeInsets.zero,
+            child: ScEmptyState(
+              icon: Icons.spa_rounded,
+              title: 'No routines yet',
+              message: 'Add a routine to start building streaks and earn XP.',
             ),
-          ),
-        ] else ...[
+          )
+        else
           ListView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: state.selfCareLogs.length,
-            itemBuilder: (context, idx) {
-              final log = state.selfCareLogs[idx];
-              final doneToday = log.lastDone == todayStr;
-
-              IconData catIcon = Icons.star;
-              Color catColor = BloomColors.primary;
-              Color catBg = const Color(0xFFFFE4EC);
-
-              if (log.category == 'face') {
-                catIcon = Icons.face_retouching_natural;
-                catColor = BloomColors.primary;
-                catBg = const Color(0xFFFFE4EC);
-              } else if (log.category == 'hair') {
-                catIcon = Icons.spa;
-                catColor = BloomColors.gradientBottom;
-                catBg = const Color(0xFFFFF0E6);
-              } else if (log.category == 'nail') {
-                catIcon = Icons.brush;
-                catColor = const Color(0xFFB07FD4);
-                catBg = const Color(0xFFF0E6FF);
-              } else if (log.category == 'body') {
-                catIcon = Icons.bathtub;
-                catColor = const Color(0xFF6BCB9B);
-                catBg = const Color(0xFFE6F5F0);
-              } else if (log.category == 'workout') {
-                catIcon = Icons.directions_run;
-                catColor = const Color(0xFF6B9FD4);
-                catBg = const Color(0xFFE8F0F8);
-              }
-
-              return Container(
-                margin: const EdgeInsets.only(bottom: 8),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  border: Border.all(color: const Color(0xFFF0E0DA)),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        color: catBg,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(catIcon, color: catColor, size: 16),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            log.activityName,
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF2D1B14)),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            "Every ${log.frequencyDays} days  •  Next due: ${log.nextDue}",
-                            style: const TextStyle(fontSize: 10, color: Color(0xFFA89B94)),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      icon: Icon(
-                        doneToday ? Icons.check_circle : Icons.radio_button_unchecked,
-                        color: BloomColors.primary,
-                        size: 20,
-                      ),
-                      onPressed: () {
-                        if (doneToday) return;
-                        
-                        final freq = log.frequencyDays;
-                        final nextDueStr = DateTime.now().add(Duration(days: freq)).toIso8601String().split('T')[0];
-                        
-                        final updated = SelfCareLog(
-                          id: log.id,
-                          activityName: log.activityName,
-                          category: log.category,
-                          lastDone: todayStr,
-                          nextDue: nextDueStr,
-                          frequencyDays: freq,
-                          photoUrls: log.photoUrls,
-                          notes: log.notes,
-                        );
-                        
-                        state.addOrUpdateSelfCareLog(updated);
-                        state.gainXP(10);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text("Streak kept! Gained +10 XP! 🌟")),
-                        );
-                      },
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline, color: Color(0xFFA89B94), size: 18),
-                      onPressed: () => state.deleteSelfCareLog(log.id),
-                    ),
-                  ],
-                ),
-              );
-            },
+            itemBuilder: (context, idx) => _buildRoutineTile(
+              state,
+              state.selfCareLogs[idx],
+              idx,
+              todayStr,
+            ),
           ),
-        ],
         const SizedBox(height: 24),
       ],
     );
   }
+
+  Widget _buildHabitTile({
+    required BloomState state,
+    required int idx,
+    required String id,
+    required String name,
+    required String freq,
+    required String iconName,
+    required bool done,
+    required int streak,
+  }) {
+    final tone = ScTone.at(idx);
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+      decoration: BoxDecoration(
+        color: done ? ScColors.petal : Colors.white,
+        borderRadius: idx.isEven ? ScRadius.tileA : ScRadius.tileB,
+        border: Border.all(
+          color: done ? ScColors.rose.withValues(alpha: 0.35) : ScColors.line,
+        ),
+      ),
+      child: Row(
+        children: [
+          ScIconBadge(
+            icon: _mapIcon(iconName),
+            size: 46,
+            background: tone.bg,
+            foreground: tone.fg,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name, style: scText(14, weight: FontWeight.w800)),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      freq,
+                      style: scText(
+                        11,
+                        weight: FontWeight.w500,
+                        color: ScColors.inkSoft,
+                      ),
+                    ),
+                    if (streak > 0)
+                      ScPill(
+                        label: '$streak-day streak',
+                        icon: Icons.local_fire_department_rounded,
+                        fontSize: 10,
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          ScCheckDot(done: done, onTap: () => state.toggleHabit(id)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRoutineTile(
+    BloomState state,
+    SelfCareLog log,
+    int idx,
+    String todayStr,
+  ) {
+    final doneToday = log.lastDone == todayStr;
+    final visual = _routineVisual(log.category);
+    final tone = visual.value;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+      decoration: BoxDecoration(
+        color: doneToday ? ScColors.petal : Colors.white,
+        borderRadius: idx.isEven ? ScRadius.tileB : ScRadius.tileA,
+        border: Border.all(
+          color: doneToday
+              ? ScColors.rose.withValues(alpha: 0.35)
+              : ScColors.line,
+        ),
+      ),
+      child: Row(
+        children: [
+          ScIconBadge(
+            icon: visual.key,
+            size: 44,
+            background: tone.bg,
+            foreground: tone.fg,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  log.activityName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: scText(14, weight: FontWeight.w800),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    ScPill(
+                      label: 'Every ${log.frequencyDays} days',
+                      icon: Icons.repeat_rounded,
+                      background: tone.bg,
+                      foreground: tone.fg,
+                      fontSize: 10,
+                    ),
+                    ScPill(
+                      label: 'Due ${log.nextDue}',
+                      icon: Icons.event_rounded,
+                      background: ScColors.petal,
+                      foreground: ScColors.inkSoft,
+                      fontSize: 10,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          ScCheckDot(
+            done: doneToday,
+            onTap: () {
+              if (doneToday) return;
+              final freq = log.frequencyDays;
+              final nextDueStr = DateTime.now()
+                  .add(Duration(days: freq))
+                  .toIso8601String()
+                  .split('T')[0];
+
+              final updated = SelfCareLog(
+                id: log.id,
+                activityName: log.activityName,
+                category: log.category,
+                lastDone: todayStr,
+                nextDue: nextDueStr,
+                frequencyDays: freq,
+                photoUrls: log.photoUrls,
+                notes: log.notes,
+              );
+
+              state.addOrUpdateSelfCareLog(updated);
+              state.gainXP(10);
+              _showXpSnack();
+            },
+          ),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(
+              Icons.delete_outline_rounded,
+              color: ScColors.inkSoft,
+              size: 20,
+            ),
+            onPressed: () => state.deleteSelfCareLog(log.id),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─── Reminders ─────────────────────────────────────────────────────────────
 
   Widget _buildRemindersView(BloomState state) {
     final List<Reminder> list = state.reminders;
-    
+    final openCount = list.where((r) => !r.completed).length;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Add Button Row
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text(
-              "Today's Agenda",
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF2D1B14),
-              ),
-            ),
-            ElevatedButton.icon(
-              onPressed: () {
-                showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  backgroundColor: Colors.transparent,
-                  builder: (context) => AddReminderDialog(),
-                );
-              },
-              icon: const Icon(Icons.add, size: 14),
-              label: const Text("Add New"),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: BloomColors.primary,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
-
-        if (list.isEmpty) ...[
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 48.0),
-              child: Column(
-                children: [
-                  Icon(Icons.checklist, size: 48, color: const Color(0xFFF0E0DA)),
-                  const SizedBox(height: 14),
-                  const Text(
-                    "All reminders cleared!\nSchedule tasks to sync with your phases.",
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 12,
-                      height: 1.6,
-                      color: Color(0xFFA89B94),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ] else ...[
-          ListView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: list.length,
-            itemBuilder: (context, idx) {
-              final r = list[idx];
-              final iconColor = _getReminderColor(r.category);
-              final iconBg = _getReminderBg(r.category);
-              
-              return Container(
-                margin: const EdgeInsets.only(bottom: 8),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  border: Border.all(color: const Color(0xFFF0E0DA)),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(
+        ScCard(
+          surface: ScSurface.blush,
+          radius: ScRadius.leafAlt,
+          padding: const EdgeInsets.fromLTRB(20, 18, 16, 18),
+          watermark: Icons.notifications_active_rounded,
+          watermarkAlignment: Alignment.centerRight,
+          watermarkShift: const Offset(24, 0),
+          watermarkSize: 120,
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        color: iconBg,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(
-                        _mapReminderIcon(r.category),
-                        color: iconColor,
-                        size: 16,
-                      ),
+                    Text(
+                      "Today's agenda",
+                      style: scText(19, weight: FontWeight.w800),
                     ),
-                    const SizedBox(width: 12),
-                    
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            r.title,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                              decoration: r.completed ? TextDecoration.lineThrough : null,
-                              color: r.completed ? const Color(0xFFA89B94) : const Color(0xFF2D1B14),
-                            ),
-                          ),
-                          if (r.description != null && r.description!.isNotEmpty) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              r.description!,
-                              style: TextStyle(
-                                fontSize: 10,
-                                decoration: r.completed ? TextDecoration.lineThrough : null,
-                                color: const Color(0xFFA89B94),
-                              ),
-                            ),
-                          ],
-                          const SizedBox(height: 2),
-                          Text(
-                            "${r.repeat_interval.toUpperCase()}  •  ${r.scheduled_time.substring(0, 5)}",
-                            style: const TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
-                              color: BloomColors.primary,
-                            ),
-                          ),
-                        ],
+                    const SizedBox(height: 4),
+                    Text(
+                      list.isEmpty
+                          ? 'Nothing scheduled'
+                          : '$openCount of ${list.length} still to do',
+                      style: scText(
+                        12,
+                        weight: FontWeight.w500,
+                        color: ScColors.inkSoft,
                       ),
-                    ),
-                    
-                    IconButton(
-                      icon: Icon(
-                        r.completed ? Icons.check_circle : Icons.radio_button_unchecked,
-                        color: BloomColors.primary,
-                        size: 20,
-                      ),
-                      onPressed: () => state.toggleReminder(r.id),
-                    ),
-                    
-                    IconButton(
-                      icon: const Icon(
-                        Icons.delete_outline,
-                        color: Color(0xFFA89B94),
-                        size: 18,
-                      ),
-                      onPressed: () => state.deleteReminder(r.id),
                     ),
                   ],
                 ),
-              );
-            },
-          ),
-        ],
-        const SizedBox(height: 24),
-      ],
-    );
-  }
-
-  // ─── Illustrated icon mapper for product categories ───
-  Widget _buildProductIllustration(String imagePath, Color accent, Color bg, {double size = 72}) {
-    if (imagePath.startsWith('http') || imagePath.startsWith('https')) {
-      return Container(
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: Image.network(
-            imagePath,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) => _buildFallbackIcon(imagePath, accent, bg, size),
-          ),
-        ),
-      );
-    }
-    return _buildFallbackIcon(imagePath, accent, bg, size);
-  }
-
-  Widget _buildFallbackIcon(String imagePath, Color accent, Color bg, double size) {
-    final iconData = _mapIcon(imagePath);
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 20),
-          child: Icon(iconData, color: accent, size: size),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSkincareShopView() {
-    final filteredProducts = context.read<BloomState>().productsDb.where((p) {
-      final matchesCategory = _activeCategory == 'all' || p.category == _activeCategory;
-      final matchesSearch = p.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-                            p.brand.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-                            p.description.toLowerCase().contains(_searchQuery.toLowerCase());
-      return matchesCategory && matchesSearch;
-    }).toList();
-
-    // Category data for the grid tabs at top
-    final categoryTabs = [
-      {"id": "all",    "label": "All",         "icon": Icons.grid_view_rounded},
-      {"id": "skin",   "label": "Skin Care",   "icon": Icons.face_retouching_natural},
-      {"id": "hair",   "label": "Hair Care",   "icon": Icons.dry_cleaning},
-      {"id": "period", "label": "Period Care", "icon": Icons.water_drop_rounded},
-      {"id": "body",   "label": "Body & Bath", "icon": Icons.bathtub_rounded},
-    ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // ── Pink Header Banner ──
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 22),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFFFC5C82), Color(0xFFFF8FAB)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(24),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          "Bloom Guide ✨",
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          "Cycle-synced picks curated for your phase",
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.white.withOpacity(0.88),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    width: 44, height: 44,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.22),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.auto_awesome, color: Colors.white, size: 22),
-                  ),
-                ],
               ),
-              const SizedBox(height: 14),
-              // Search Bar inside header
-              Container(
-                height: 44,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: TextField(
-                  controller: _searchController,
-                  onChanged: (val) => setState(() => _searchQuery = val),
-                  style: const TextStyle(fontSize: 13, color: Color(0xFF2D1B14)),
-                  decoration: InputDecoration(
-                    hintText: "Search products…",
-                    hintStyle: const TextStyle(color: Color(0xFFD0C0C0), fontSize: 13),
-                    prefixIcon: const Icon(Icons.search_rounded, size: 18, color: Color(0xFFFC5C82)),
-                    suffixIcon: _searchQuery.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.close_rounded, size: 16, color: Color(0xFFA89B94)),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() => _searchQuery = '');
-                            },
-                          )
-                        : null,
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
+              GestureDetector(
+                onTap: () {
+                  showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    backgroundColor: Colors.transparent,
+                    builder: (context) => AddReminderDialog(),
+                  );
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    gradient: ScGradients.rose,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: ScColors.rose.withValues(alpha: 0.28),
+                        blurRadius: 12,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.add_rounded,
+                        size: 18,
+                        color: Colors.white,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Add new',
+                        style: scText(
+                          12.5,
+                          weight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -1263,211 +1200,148 @@ class _SelfCareTabState extends State<SelfCareTab> {
         ),
         const SizedBox(height: 16),
 
-        // ── Horizontal Category Chips ──
-        SizedBox(
-          height: 36,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            itemCount: categoryTabs.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 8),
-            itemBuilder: (context, i) {
-              final cat = categoryTabs[i];
-              final sel = _activeCategory == cat['id'];
-              return GestureDetector(
-                onTap: () => setState(() => _activeCategory = cat['id'] as String),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
-                  decoration: BoxDecoration(
-                    color: sel ? const Color(0xFFFC5C82) : Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: sel ? const Color(0xFFFC5C82) : const Color(0xFFF0E0DA),
-                      width: 1.5,
-                    ),
-                    boxShadow: sel ? [
-                      BoxShadow(color: const Color(0xFFFC5C82).withOpacity(0.25), blurRadius: 8, offset: const Offset(0, 3)),
-                    ] : [],
-                  ),
-                  alignment: Alignment.center,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        cat['icon'] as IconData,
-                        size: 16,
-                        color: sel ? Colors.white : const Color(0xFF2D1B14),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        cat['label'] as String,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: sel ? Colors.white : const Color(0xFF2D1B14),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: 16),
-
-        // ── Products Grid ──
-        if (filteredProducts.isEmpty)
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 56),
-              child: Column(
-                children: [
-                  Container(
-                    width: 72, height: 72,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFE4EC),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.inventory_2_outlined, size: 32, color: Color(0xFFFC5C82)),
-                  ),
-                  const SizedBox(height: 14),
-                  const Text(
-                    "No products found",
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF2D1B14)),
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    "Try a different category or search term",
-                    style: TextStyle(fontSize: 12, color: Color(0xFFA89B94)),
-                  ),
-                ],
-              ),
-            ),
+        if (list.isEmpty)
+          const ScEmptyState(
+            icon: Icons.checklist_rounded,
+            title: 'All reminders cleared',
+            message:
+                'Schedule a reminder to sync tasks with your cycle phases.',
           )
         else
-          GridView.builder(
+          ListView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: 14,
-              crossAxisSpacing: 14,
-              childAspectRatio: 0.72,
-            ),
-            itemCount: filteredProducts.length,
-            itemBuilder: (context, idx) {
-              final p = filteredProducts[idx];
-
-              // Phase → color
-              Color accent = const Color(0xFFFC5C82);
-              Color bg     = const Color(0xFFFFE4EC);
-              if (p.phase == 'follicular') { accent = const Color(0xFFE8834A); bg = const Color(0xFFFFF0E6); }
-              else if (p.phase == 'ovulation') { accent = const Color(0xFF6BCB9B); bg = const Color(0xFFE6F5EF); }
-              else if (p.phase == 'luteal') { accent = const Color(0xFFB07FD4); bg = const Color(0xFFF0E6FF); }
-
-              return GestureDetector(
-                onTap: () {
-                  showModalBottomSheet(
-                    context: context,
-                    isScrollControlled: true,
-                    backgroundColor: Colors.transparent,
-                    builder: (ctx) => ProductDetailsDialog(product: p, ),
-                  );
-                },
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFFFC5C82).withOpacity(0.06),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Product Illustration Box
-                      Expanded(
-                        child: ClipRRect(
-                          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-                          child: _buildProductIllustration(p.imagePath, accent, bg),
-                        ),
-                      ),
-
-                      // Product Info
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // Brand
-                            Text(
-                              p.brand.toUpperCase(),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 9,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.8,
-                                color: Color(0xFFA89B94),
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            // Name
-                            Text(
-                              p.name,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xFF2D1B14),
-                                height: 1.2,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            // Price row
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  p.price,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w900,
-                                    color: accent,
-                                  ),
-                                ),
-                                Container(
-                                  width: 28, height: 28,
-                                  decoration: BoxDecoration(
-                                    color: accent,
-                                    shape: BoxShape.circle,
-                                    boxShadow: [
-                                      BoxShadow(color: accent.withOpacity(0.3), blurRadius: 6, offset: const Offset(0, 2)),
-                                    ],
-                                  ),
-                                  child: const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 14),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
+            itemCount: list.length,
+            itemBuilder: (context, idx) =>
+                _buildReminderTile(state, list[idx], idx),
           ),
         const SizedBox(height: 24),
       ],
     );
   }
 
+  Widget _buildReminderTile(BloomState state, Reminder r, int idx) {
+    final tone = _reminderTone(r.category);
+    final done = r.completed;
+    final hasDescription = r.description != null && r.description!.isNotEmpty;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: idx.isEven ? ScRadius.tileA : ScRadius.tileB,
+        border: Border.all(color: ScColors.line),
+      ),
+      child: ClipRRect(
+        borderRadius: idx.isEven ? ScRadius.tileA : ScRadius.tileB,
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Time block
+              Container(
+                width: 70,
+                color: done ? ScTone.neutral.bg : tone.bg,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      _mapReminderIcon(r.category),
+                      size: 20,
+                      color: done ? ScTone.neutral.fg : tone.fg,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      r.scheduled_time.substring(0, 5),
+                      style: scText(
+                        14,
+                        weight: FontWeight.w800,
+                        color: done ? ScTone.neutral.fg : tone.fg,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        r.title,
+                        style:
+                            scText(
+                              14,
+                              weight: FontWeight.w800,
+                              color: done ? ScColors.inkSoft : ScColors.ink,
+                            ).copyWith(
+                              decoration: done
+                                  ? TextDecoration.lineThrough
+                                  : null,
+                            ),
+                      ),
+                      if (hasDescription) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          r.description!,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: scText(
+                            11.5,
+                            weight: FontWeight.w500,
+                            color: ScColors.inkSoft,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          ScPill(
+                            label: _reminderLabel(r.category),
+                            background: tone.bg,
+                            foreground: tone.fg,
+                            fontSize: 10,
+                          ),
+                          ScPill(
+                            label: _cap(r.repeat_interval),
+                            icon: Icons.repeat_rounded,
+                            background: ScColors.petal,
+                            foreground: ScColors.inkSoft,
+                            fontSize: 10,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  ScCheckDot(
+                    done: done,
+                    onTap: () => state.toggleReminder(r.id),
+                  ),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(
+                      Icons.delete_outline_rounded,
+                      color: ScColors.inkSoft,
+                      size: 20,
+                    ),
+                    onPressed: () => state.deleteReminder(r.id),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

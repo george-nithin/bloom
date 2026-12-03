@@ -16,6 +16,7 @@ import '../postpartum/act_postpartum_hub.dart';
 import 'components/hero_header.dart';
 import 'components/bloom_impact_comparison_card.dart';
 import 'components/daily_stories_section.dart';
+import 'components/home_quick_actions_row.dart';
 import 'components/pregnancy_home_section.dart';
 import 'components/postpartum_hero_header.dart';
 import 'components/cycle_phases_row.dart';
@@ -398,7 +399,11 @@ class _HomeTabState extends State<HomeTab> {
               onNavigateWithIntro: _navigateWithIntro,
             ),
           ],
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
+
+          // Quick-log actions row (Log period, Symptoms, Sex, Test)
+          const HomeQuickActionsRow(),
+          const SizedBox(height: 22),
 
           // Daily Stories strip (synced from Calendar)
           const DailyStoriesSection(),

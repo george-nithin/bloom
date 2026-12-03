@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../models/wellness_profile.dart';
 import '../../../state/bloom_state.dart';
-import '../../../theme/bloom_theme.dart';
+import 'sc_ui.dart';
 
 /// Progressive, non-overwhelming personalization & insights section embedded
 /// inside the Self Care Hub.
@@ -52,16 +52,16 @@ class _WellnessProfileSectionState extends State<WellnessProfileSection>
 
   Future<void> _openTopicQuestion(WellnessTopic topic) async {
     HapticFeedback.lightImpact();
-    final existing = widget.state.wellnessProfile.selectedValuesForTopic(topic.id);
+    final existing = widget.state.wellnessProfile.selectedValuesForTopic(
+      topic.id,
+    );
 
     final result = await showModalBottomSheet<_TopicSheetResult>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => WellnessQuestionSheet(
-        topic: topic,
-        initialSelections: existing,
-      ),
+      builder: (ctx) =>
+          WellnessQuestionSheet(topic: topic, initialSelections: existing),
     );
 
     if (!mounted || result == null) return;
@@ -82,7 +82,8 @@ class _WellnessProfileSectionState extends State<WellnessProfileSection>
   ) async {
     setState(() {
       _isAnalyzing = true;
-      _analyzingLabel = 'Personalizing insights for ${topic.shortLabel.toLowerCase()}...';
+      _analyzingLabel =
+          'Personalizing insights for ${topic.shortLabel.toLowerCase()}...';
     });
     _pulseController.repeat(reverse: true);
 
@@ -155,23 +156,23 @@ class _WellnessProfileSectionState extends State<WellnessProfileSection>
           child: _isAnalyzing
               ? _buildAnalyzingCard()
               : nextTopic != null
-                  ? _buildProgressiveCheckInCard(
-                      topic: nextTopic,
-                      answeredCount: answeredCount,
-                      totalCount: visibleTopics.length,
-                    )
-                  : const SizedBox.shrink(),
+              ? _buildProgressiveCheckInCard(
+                  topic: nextTopic,
+                  answeredCount: answeredCount,
+                  totalCount: visibleTopics.length,
+                )
+              : const SizedBox.shrink(),
         ),
 
-        // 2. Personalized Insights generated from saved answers
+        // 2. Personalized insights generated from saved answers
         if (!_isAnalyzing && insights.isNotEmpty) ...[
-          const SizedBox(height: 14),
+          const SizedBox(height: 20),
           _buildInsightsSection(insights),
         ],
 
-        // 3. Saved Wellness Profile summary chips (editable anytime)
+        // 3. Saved wellness profile summary (editable anytime)
         if (!_isAnalyzing && answeredCount > 0) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           _buildSavedProfileStrip(
             visibleTopics: visibleTopics,
             profile: profile,
@@ -180,34 +181,21 @@ class _WellnessProfileSectionState extends State<WellnessProfileSection>
         ],
 
         if (nextTopic != null || insights.isNotEmpty || _isAnalyzing)
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
       ],
     );
   }
 
   Widget _buildAnalyzingCard() {
-    return Container(
+    return ScCard(
       key: const ValueKey('wellness_analyzing_card'),
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFFF0F6), Color(0xFFFFF8FA)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: BloomColors.primary.withValues(alpha: 0.22),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: BloomColors.primary.withValues(alpha: 0.08),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
+      surface: ScSurface.blush,
+      radius: ScRadius.leaf,
+      padding: const EdgeInsets.all(22),
+      watermark: Icons.auto_awesome_rounded,
+      watermarkAlignment: Alignment.topRight,
+      watermarkShift: const Offset(26, -26),
+      watermarkSize: 130,
       child: Column(
         children: [
           AnimatedBuilder(
@@ -217,20 +205,16 @@ class _WellnessProfileSectionState extends State<WellnessProfileSection>
               return Transform.scale(scale: scale, child: child);
             },
             child: Container(
-              width: 52,
-              height: 52,
+              width: 56,
+              height: 56,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: const LinearGradient(
-                  colors: [BloomColors.primary, Color(0xFFE85D8A)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
+                gradient: ScGradients.rose,
                 boxShadow: [
                   BoxShadow(
-                    color: BloomColors.primary.withValues(alpha: 0.28),
-                    blurRadius: 14,
-                    offset: const Offset(0, 4),
+                    color: ScColors.rose.withValues(alpha: 0.3),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
                   ),
                 ],
               ),
@@ -245,28 +229,21 @@ class _WellnessProfileSectionState extends State<WellnessProfileSection>
           Text(
             _analyzingLabel,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: BloomColors.textDark,
-            ),
+            style: scText(15, weight: FontWeight.w800),
           ),
-          const SizedBox(height: 6),
-          const Text(
+          const SizedBox(height: 4),
+          Text(
             'Tailoring your Self Care recommendations',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 12,
-              color: Color(0xFF7A6D68),
-            ),
+            style: scText(12, weight: FontWeight.w500, color: ScColors.inkSoft),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: const LinearProgressIndicator(
               minHeight: 5,
-              backgroundColor: Color(0xFFFFDCEB),
-              valueColor: AlwaysStoppedAnimation<Color>(BloomColors.primary),
+              backgroundColor: Colors.white,
+              valueColor: AlwaysStoppedAnimation<Color>(ScColors.rose),
             ),
           ),
         ],
@@ -279,99 +256,97 @@ class _WellnessProfileSectionState extends State<WellnessProfileSection>
     required int answeredCount,
     required int totalCount,
   }) {
-    return Container(
+    return ScCard(
       key: ValueKey('progressive_prompt_${topic.id}'),
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFFF2F7), Colors.white],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: topic.accentColor.withValues(alpha: 0.22),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: topic.accentColor.withValues(alpha: 0.08),
-            blurRadius: 14,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
+      surface: ScSurface.white,
+      radius: ScRadius.leaf,
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
+      watermark: topic.icon,
+      watermarkAlignment: Alignment.topRight,
+      watermarkShift: const Offset(34, -34),
+      watermarkSize: 160,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: topic.accentColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  topic.categoryTag,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: topic.accentColor,
-                  ),
+              Flexible(
+                child: ScPill(
+                  label: topic.categoryTag,
+                  icon: Icons.favorite_rounded,
                 ),
               ),
               const Spacer(),
-              Text(
-                '$answeredCount of $totalCount personalized',
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF8C7B75),
-                ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    '$answeredCount of $totalCount personalized',
+                    style: scText(
+                      10.5,
+                      weight: FontWeight.w600,
+                      color: ScColors.inkSoft,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  SizedBox(
+                    width: 104,
+                    child: Row(
+                      children: List.generate(totalCount, (i) {
+                        return Expanded(
+                          child: Container(
+                            height: 4,
+                            margin: EdgeInsets.only(
+                              right: i == totalCount - 1 ? 0 : 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: i < answeredCount
+                                  ? ScColors.rose
+                                  : ScColors.blush,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 18),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      topic.accentColor,
-                      topic.accentColor.withValues(alpha: 0.72),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(topic.icon, color: Colors.white, size: 22),
+              ScIconBadge(
+                icon: topic.icon,
+                size: 54,
+                iconSize: 26,
+                foreground: Colors.white,
+                gradient: ScGradients.rose,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       topic.question,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: BloomColors.textDark,
-                        height: 1.3,
+                      style: scText(
+                        16.5,
+                        weight: FontWeight.w800,
+                        height: 1.28,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 6),
                     Text(
                       topic.teaser,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF7A6D68),
-                        height: 1.35,
+                      style: scText(
+                        12.5,
+                        weight: FontWeight.w500,
+                        color: ScColors.inkSoft,
+                        height: 1.4,
                       ),
                     ),
                   ],
@@ -379,64 +354,67 @@ class _WellnessProfileSectionState extends State<WellnessProfileSection>
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           Row(
             children: [
               Expanded(
                 child: GestureDetector(
                   onTap: () => _openTopicQuestion(topic),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    padding: const EdgeInsets.symmetric(vertical: 13),
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [BloomColors.primary, Color(0xFFE85D8A)],
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                      ),
-                      borderRadius: BorderRadius.circular(14),
+                      gradient: ScGradients.rose,
+                      borderRadius: BorderRadius.circular(16),
                       boxShadow: [
                         BoxShadow(
-                          color: BloomColors.primary.withValues(alpha: 0.25),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
+                          color: ScColors.rose.withValues(alpha: 0.28),
+                          blurRadius: 12,
+                          offset: const Offset(0, 5),
                         ),
                       ],
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
+                        const Icon(
+                          Icons.timer_outlined,
+                          size: 17,
+                          color: Colors.white,
+                        ),
+                        const SizedBox(width: 7),
                         Text(
-                          'Answer (10 sec)',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
+                          'Answer in 10 sec',
+                          style: scText(
+                            13,
+                            weight: FontWeight.w700,
                             color: Colors.white,
                           ),
-                        ),
-                        SizedBox(width: 6),
-                        Icon(
-                          Icons.arrow_forward_rounded,
-                          size: 16,
-                          color: Colors.white,
                         ),
                       ],
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 6),
               TextButton(
                 onPressed: () {
                   HapticFeedback.selectionClick();
                   widget.state.skipWellnessTopic(topic.id);
                 },
                 style: TextButton.styleFrom(
-                  foregroundColor: const Color(0xFF8C7B75),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  foregroundColor: ScColors.inkSoft,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
                 ),
-                child: const Text(
+                child: Text(
                   'Skip for now',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                  style: scText(
+                    12,
+                    weight: FontWeight.w600,
+                    color: ScColors.inkSoft,
+                  ),
                 ),
               ),
             ],
@@ -450,108 +428,75 @@ class _WellnessProfileSectionState extends State<WellnessProfileSection>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            const Icon(
-              Icons.insights_rounded,
-              size: 18,
-              color: BloomColors.primary,
-            ),
-            const SizedBox(width: 6),
-            const Expanded(
-              child: Text(
-                'Personalized For You',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: BloomColors.textDark,
-                ),
-              ),
-            ),
-            TextButton.icon(
-              onPressed: _openProfileOverview,
-              icon: const Icon(Icons.tune_rounded, size: 15),
-              label: const Text('Your Profile'),
-              style: TextButton.styleFrom(
-                foregroundColor: BloomColors.primary,
-                textStyle: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-            ),
-          ],
+        ScSectionHeader(
+          icon: Icons.auto_awesome_rounded,
+          title: 'Personalized for you',
+          actionLabel: 'Your profile',
+          onAction: _openProfileOverview,
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         SizedBox(
-          height: 168,
+          height: 196,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
+            clipBehavior: Clip.none,
             itemCount: insights.length,
             separatorBuilder: (_, __) => const SizedBox(width: 12),
-            itemBuilder: (context, index) {
-              final insight = insights[index];
-              return _buildInsightCard(insight);
-            },
+            itemBuilder: (context, index) =>
+                _buildInsightCard(insights[index], index),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildInsightCard(WellnessInsight insight) {
-    return Container(
-      width: 270,
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: insight.bgColor,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: insight.accentColor.withValues(alpha: 0.2),
-        ),
-      ),
+  Widget _buildInsightCard(WellnessInsight insight, int index) {
+    final surface = ScSurface.at(index);
+    final radius = index.isEven ? ScRadius.leaf : ScRadius.leafAlt;
+    final hasAction =
+        insight.recommendedTool != null && insight.actionLabel != null;
+
+    return ScCard(
+      surface: surface,
+      radius: radius,
+      width: 276,
+      padding: const EdgeInsets.all(16),
+      watermark: insight.icon,
+      watermarkSize: 108,
+      watermarkShift: const Offset(26, 26),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(insight.icon, size: 16, color: insight.accentColor),
+              ScIconBadge(
+                icon: insight.icon,
+                size: 34,
+                background: surface.chipBg,
+                foreground: surface.chipFg,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   insight.badge,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: insight.accentColor,
+                  style: scText(
+                    11.5,
+                    weight: FontWeight.w700,
+                    color: surface.sub,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Text(
             insight.title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: BloomColors.textDark,
-            ),
+            style: scText(15, weight: FontWeight.w800, color: surface.fg),
           ),
           const SizedBox(height: 4),
           Expanded(
@@ -559,46 +504,44 @@ class _WellnessProfileSectionState extends State<WellnessProfileSection>
               insight.body,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 12,
-                color: Color(0xFF6B5E59),
-                height: 1.32,
+              style: scText(
+                12,
+                weight: FontWeight.w500,
+                color: surface.sub,
+                height: 1.38,
               ),
             ),
           ),
-          if (insight.recommendedTool != null && insight.actionLabel != null)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: GestureDetector(
-                onTap: () => widget.onOpenTool(insight.recommendedTool!),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: insight.accentColor.withValues(alpha: 0.25),
+          if (hasAction)
+            GestureDetector(
+              onTap: () => widget.onOpenTool(insight.recommendedTool!),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: surface.chipBg,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      insight.actionLabel!,
+                      style: scText(
+                        11.5,
+                        weight: FontWeight.w700,
+                        color: surface.chipFg,
+                      ),
                     ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        insight.actionLabel!,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: insight.accentColor,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Icon(
-                        Icons.arrow_forward_ios_rounded,
-                        size: 10,
-                        color: insight.accentColor,
-                      ),
-                    ],
-                  ),
+                    const SizedBox(width: 2),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 16,
+                      color: surface.chipFg,
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -616,53 +559,43 @@ class _WellnessProfileSectionState extends State<WellnessProfileSection>
         .where((t) => profile.hasAnsweredTopic(t.id))
         .toList();
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFF3E2E8)),
-      ),
+    return ScCard(
+      surface: ScSurface.white,
+      radius: ScRadius.softAlt,
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.person_outline_rounded,
-                size: 16,
-                color: BloomColors.primary,
+              const ScIconBadge(
+                icon: Icons.person_rounded,
+                size: 30,
+                iconSize: 16,
               ),
-              const SizedBox(width: 6),
-              const Expanded(
+              const SizedBox(width: 10),
+              Expanded(
                 child: Text(
-                  'Your Saved Wellness Profile',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: BloomColors.textDark,
-                  ),
+                  'Your wellness profile',
+                  style: scText(14, weight: FontWeight.w800),
                 ),
               ),
               GestureDetector(
                 onTap: _openProfileOverview,
-                child: Text(
-                  '$answeredCount/${visibleTopics.length} topics',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: BloomColors.primary,
-                  ),
+                child: ScPill(
+                  label: '$answeredCount/${visibleTopics.length} topics',
+                  icon: Icons.tune_rounded,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: answeredTopics.map((topic) {
+            children: List.generate(answeredTopics.length, (i) {
+              final topic = answeredTopics[i];
+              final tone = ScTone.at(i);
               final answers = profile.selectedValuesForTopic(topic.id);
               final summary = answers.length == 1
                   ? answers.first
@@ -672,37 +605,30 @@ class _WellnessProfileSectionState extends State<WellnessProfileSection>
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
-                    vertical: 6,
+                    vertical: 7,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFF5F8),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: topic.accentColor.withValues(alpha: 0.22),
-                    ),
+                    color: tone.bg,
+                    borderRadius: i.isEven ? ScRadius.tileA : ScRadius.tileB,
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(topic.icon, size: 13, color: topic.accentColor),
-                      const SizedBox(width: 5),
+                      Icon(topic.icon, size: 14, color: tone.fg),
+                      const SizedBox(width: 6),
                       Flexible(
                         child: Text(
                           '${topic.shortLabel}: $summary',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: BloomColors.textDark,
-                          ),
+                          style: scText(11, weight: FontWeight.w700),
                         ),
                       ),
                     ],
                   ),
                 ),
               );
-            }).toList(),
+            }),
           ),
         ],
       ),
@@ -717,8 +643,7 @@ class _TopicSheetResult {
   const _TopicSheetResult({this.selectedValues, this.skipped = false});
 }
 
-/// Clean single-topic question sheet inspired by Clover & Flo,
-/// styled in Bloom's warm rose/blush design language.
+/// Single-topic question sheet in Bloom's rose/blush language.
 class WellnessQuestionSheet extends StatefulWidget {
   final WellnessTopic topic;
   final List<String> initialSelections;
@@ -797,13 +722,14 @@ class _WellnessQuestionSheetState extends State<WellnessQuestionSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final maxHeight = MediaQuery.of(context).size.height * 0.86;
+    final maxHeight = MediaQuery.of(context).size.height * 0.88;
+    final multi = widget.topic.multiSelect;
 
     return Container(
       constraints: BoxConstraints(maxHeight: maxHeight),
       decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        color: ScColors.mist,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
       ),
       child: SafeArea(
         top: false,
@@ -815,55 +741,30 @@ class _WellnessQuestionSheetState extends State<WellnessQuestionSheet> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: const Color(0xFFE5D8DC),
+                color: ScColors.line,
                 borderRadius: BorderRadius.circular(4),
               ),
             ),
-            // Top bar: Back + Skip
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+              padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(
-                      Icons.arrow_back_rounded,
-                      color: BloomColors.textDark,
-                    ),
+                    icon: const Icon(Icons.close_rounded, color: ScColors.ink),
                     onPressed: () => Navigator.pop(context),
                   ),
-                  Expanded(
-                    child: Center(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: widget.topic.accentColor.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Text(
-                          widget.topic.categoryTag,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: widget.topic.accentColor,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                  const Spacer(),
                   TextButton(
                     onPressed: () => Navigator.pop(
                       context,
                       const _TopicSheetResult(skipped: true),
                     ),
-                    child: const Text(
+                    child: Text(
                       'Skip',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF8C7B75),
+                      style: scText(
+                        14,
+                        weight: FontWeight.w700,
+                        color: ScColors.inkSoft,
                       ),
                     ),
                   ),
@@ -871,42 +772,46 @@ class _WellnessQuestionSheetState extends State<WellnessQuestionSheet> {
               ),
             ),
 
-            // Question title + optional guidance note
+            // Header
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Column(
                 children: [
+                  ScIconBadge(
+                    icon: widget.topic.icon,
+                    size: 60,
+                    iconSize: 28,
+                    foreground: Colors.white,
+                    gradient: ScGradients.rose,
+                  ),
+                  const SizedBox(height: 12),
+                  ScPill(label: widget.topic.categoryTag),
+                  const SizedBox(height: 12),
                   Text(
                     widget.topic.question,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 21,
-                      fontWeight: FontWeight.w800,
-                      color: BloomColors.textDark,
-                      height: 1.28,
-                    ),
+                    style: scText(21, weight: FontWeight.w800, height: 1.25),
                   ),
                   if (widget.topic.guidanceNote != null) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     Text(
                       widget.topic.guidanceNote!,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFF7A6D68),
-                        height: 1.4,
+                      style: scText(
+                        12.5,
+                        weight: FontWeight.w500,
+                        color: ScColors.inkSoft,
+                        height: 1.45,
                       ),
                     ),
                   ],
-                  if (widget.topic.multiSelect) ...[
-                    const SizedBox(height: 6),
-                    const Text(
-                      'Choose all that apply',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF9C8B85),
-                      ),
+                  if (multi) ...[
+                    const SizedBox(height: 10),
+                    const ScPill(
+                      label: 'Choose all that apply',
+                      icon: Icons.checklist_rounded,
+                      background: Colors.white,
+                      foreground: ScColors.inkSoft,
                     ),
                   ],
                 ],
@@ -914,7 +819,7 @@ class _WellnessQuestionSheetState extends State<WellnessQuestionSheet> {
             ),
             const SizedBox(height: 18),
 
-            // Stacked rounded option cards (Clover-inspired, Bloom palette)
+            // Option cards
             Flexible(
               child: ListView.separated(
                 shrinkWrap: true,
@@ -931,61 +836,78 @@ class _WellnessQuestionSheetState extends State<WellnessQuestionSheet> {
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 180),
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 16,
+                        horizontal: 16,
+                        vertical: 14,
                       ),
                       decoration: BoxDecoration(
-                        color: isSelected
-                            ? const Color(0xFFFFF0F6)
-                            : const Color(0xFFF7F4F6),
-                        borderRadius: BorderRadius.circular(16),
+                        color: isSelected ? ScColors.petal : Colors.white,
+                        borderRadius: index.isEven
+                            ? ScRadius.tileA
+                            : ScRadius.tileB,
                         border: Border.all(
-                          color: isSelected
-                              ? BloomColors.primary
-                              : Colors.transparent,
-                          width: 1.6,
+                          color: isSelected ? ScColors.rose : ScColors.line,
+                          width: isSelected ? 1.6 : 1,
                         ),
                       ),
                       child: Row(
                         children: [
                           Expanded(
                             child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   option.label,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: isSelected
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
-                                    color: BloomColors.textDark,
+                                  style: scText(
+                                    14.5,
+                                    weight: isSelected
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
                                   ),
                                 ),
                                 if (option.subtitle != null) ...[
                                   const SizedBox(height: 3),
                                   Text(
                                     option.subtitle!,
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: Color(0xFF7A6D68),
+                                    style: scText(
+                                      11.5,
+                                      weight: FontWeight.w500,
+                                      color: ScColors.inkSoft,
                                     ),
                                   ),
                                 ],
                               ],
                             ),
                           ),
-                          if (isSelected)
-                            const Padding(
-                              padding: EdgeInsets.only(left: 8),
-                              child: Icon(
-                                Icons.check_circle_rounded,
-                                color: BloomColors.primary,
-                                size: 20,
+                          const SizedBox(width: 10),
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            width: 24,
+                            height: 24,
+                            decoration: BoxDecoration(
+                              shape: multi
+                                  ? BoxShape.rectangle
+                                  : BoxShape.circle,
+                              borderRadius: multi
+                                  ? BorderRadius.circular(8)
+                                  : null,
+                              color: isSelected
+                                  ? ScColors.rose
+                                  : Colors.transparent,
+                              border: Border.all(
+                                color: isSelected
+                                    ? ScColors.rose
+                                    : ScColors.rose.withValues(alpha: 0.35),
+                                width: 1.6,
                               ),
                             ),
+                            child: isSelected
+                                ? const Icon(
+                                    Icons.check_rounded,
+                                    size: 16,
+                                    color: Colors.white,
+                                  )
+                                : null,
+                          ),
                         ],
                       ),
                     ),
@@ -999,31 +921,31 @@ class _WellnessQuestionSheetState extends State<WellnessQuestionSheet> {
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 18),
               child: SizedBox(
                 width: double.infinity,
-                child: ElevatedButton(
+                child: ElevatedButton.icon(
                   onPressed: _selected.isEmpty
                       ? null
                       : () => Navigator.pop(
-                            context,
-                            _TopicSheetResult(
-                              selectedValues: _selected.toList(),
-                            ),
-                          ),
+                          context,
+                          _TopicSheetResult(selectedValues: _selected.toList()),
+                        ),
+                  icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                  label: Text(
+                    'Save & personalize',
+                    style: scText(
+                      15,
+                      weight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: BloomColors.primary,
-                    disabledBackgroundColor: const Color(0xFFF3C6DA),
+                    backgroundColor: ScColors.rose,
+                    disabledBackgroundColor: const Color(0xFFF7C5D9),
                     foregroundColor: Colors.white,
                     disabledForegroundColor: Colors.white,
                     elevation: 0,
-                    padding: const EdgeInsets.symmetric(vertical: 15),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                  child: const Text(
-                    'Save & Personalize',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
+                      borderRadius: BorderRadius.circular(18),
                     ),
                   ),
                 ),
@@ -1049,13 +971,17 @@ class _WellnessProfileOverviewSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final maxHeight = MediaQuery.of(context).size.height * 0.8;
+    final maxHeight = MediaQuery.of(context).size.height * 0.82;
+    final answeredCount = topics
+        .where((t) => profile.selectedValuesForTopic(t.id).isNotEmpty)
+        .length;
+    final ratio = topics.isEmpty ? 0.0 : answeredCount / topics.length;
 
     return Container(
       constraints: BoxConstraints(maxHeight: maxHeight),
       decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        color: ScColors.mist,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
       ),
       child: SafeArea(
         top: false,
@@ -1067,40 +993,66 @@ class _WellnessProfileOverviewSheet extends StatelessWidget {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: const Color(0xFFE5D8DC),
+                color: ScColors.line,
                 borderRadius: BorderRadius.circular(4),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
+              padding: const EdgeInsets.fromLTRB(20, 14, 12, 4),
               child: Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Your Wellness Profile',
-                          style: TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.w800,
-                            color: BloomColors.textDark,
-                          ),
+                          'Your wellness profile',
+                          style: scText(20, weight: FontWeight.w800),
                         ),
-                        SizedBox(height: 2),
+                        const SizedBox(height: 3),
                         Text(
-                          'Tap any topic to answer or update at your own pace',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Color(0xFF7A6D68),
+                          'Tap any topic to answer or update it',
+                          style: scText(
+                            12,
+                            weight: FontWeight.w500,
+                            color: ScColors.inkSoft,
                           ),
                         ),
                       ],
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded),
+                    icon: const Icon(Icons.close_rounded, color: ScColors.ink),
                     onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: LinearProgressIndicator(
+                        value: ratio,
+                        minHeight: 6,
+                        backgroundColor: ScColors.blush,
+                        valueColor: const AlwaysStoppedAnimation<Color>(
+                          ScColors.rose,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    '$answeredCount/${topics.length}',
+                    style: scText(
+                      12,
+                      weight: FontWeight.w700,
+                      color: ScColors.rose,
+                    ),
                   ),
                 ],
               ),
@@ -1108,42 +1060,37 @@ class _WellnessProfileOverviewSheet extends StatelessWidget {
             Flexible(
               child: ListView.separated(
                 shrinkWrap: true,
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
                 itemCount: topics.length,
                 separatorBuilder: (_, __) => const SizedBox(height: 10),
                 itemBuilder: (context, index) {
                   final topic = topics[index];
                   final answers = profile.selectedValuesForTopic(topic.id);
                   final answered = answers.isNotEmpty;
+                  final tone = ScTone.at(index);
 
                   return GestureDetector(
                     onTap: () => Navigator.pop(context, topic),
                     child: Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: answered
-                            ? const Color(0xFFFFF5F8)
-                            : const Color(0xFFF9F7F8),
-                        borderRadius: BorderRadius.circular(16),
+                        color: answered ? ScColors.petal : Colors.white,
+                        borderRadius: index.isEven
+                            ? ScRadius.tileA
+                            : ScRadius.tileB,
                         border: Border.all(
                           color: answered
-                              ? topic.accentColor.withValues(alpha: 0.25)
-                              : const Color(0xFFEEE5E9),
+                              ? ScColors.rose.withValues(alpha: 0.3)
+                              : ScColors.line,
                         ),
                       ),
                       child: Row(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Icon(
-                              topic.icon,
-                              size: 20,
-                              color: topic.accentColor,
-                            ),
+                          ScIconBadge(
+                            icon: topic.icon,
+                            size: 44,
+                            background: tone.bg,
+                            foreground: tone.fg,
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -1152,24 +1099,21 @@ class _WellnessProfileOverviewSheet extends StatelessWidget {
                               children: [
                                 Text(
                                   topic.shortLabel,
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                    color: BloomColors.textDark,
-                                  ),
+                                  style: scText(14, weight: FontWeight.w800),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
                                   answered
                                       ? answers.join(', ')
-                                      : 'Not answered yet — tap to personalize',
+                                      : 'Not answered yet. Tap to personalize.',
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 12,
+                                  style: scText(
+                                    12,
+                                    weight: FontWeight.w500,
                                     color: answered
-                                        ? const Color(0xFF5D4E4A)
-                                        : const Color(0xFF9C8B85),
+                                        ? ScColors.ink
+                                        : ScColors.inkSoft,
                                   ),
                                 ),
                               ],
@@ -1177,10 +1121,12 @@ class _WellnessProfileOverviewSheet extends StatelessWidget {
                           ),
                           Icon(
                             answered
-                                ? Icons.edit_outlined
+                                ? Icons.check_circle_rounded
                                 : Icons.add_circle_outline_rounded,
-                            size: 18,
-                            color: topic.accentColor,
+                            size: 22,
+                            color: answered
+                                ? ScColors.rose
+                                : ScColors.rose.withValues(alpha: 0.55),
                           ),
                         ],
                       ),

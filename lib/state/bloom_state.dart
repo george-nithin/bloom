@@ -32,12 +32,12 @@ import '../models/exercise_model.dart';
 import '../models/subscription_plan.dart';
 import '../models/partner_model.dart';
 import '../models/partner_quiz_model.dart';
+import '../models/wellness_profile.dart';
 import '../features/assessments/models/assessment_result.dart';
 import '../models/lab_report.dart';
 import '../features/hydration/services/hydration_state.dart';
 import '../features/hydration/services/hydration_repository.dart';
 import '../models/pregnancy_outcome.dart';
-import '../models/wellness_profile.dart';
 
 String _encodeStateData(Map<String, dynamic> data) {
   return json.encode(data);
@@ -622,6 +622,45 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
   String? _avatarId;
   WellnessProfile _wellnessProfile = const WellnessProfile();
 
+  WellnessProfile get wellnessProfile => _wellnessProfile;
+
+  Future<void> saveWellnessTopicAnswer(
+    String topicId,
+    List<String> values,
+  ) async {
+    _wellnessProfile = _wellnessProfile.withTopicAnswer(topicId, values);
+    _saveState();
+    notifyListeners();
+    try {
+      final user = currentUser;
+      if (user != null) {
+        await Supabase.instance.client
+            .from('profiles')
+            .update({'wellness_profile': _wellnessProfile.toJson()})
+            .eq('id', user.id);
+      }
+    } catch (e) {
+      debugPrint('Error syncing wellness_profile to Supabase: $e');
+    }
+  }
+
+  Future<void> skipWellnessTopic(String topicId) async {
+    _wellnessProfile = _wellnessProfile.withTopicSkipped(topicId);
+    _saveState();
+    notifyListeners();
+    try {
+      final user = currentUser;
+      if (user != null) {
+        await Supabase.instance.client
+            .from('profiles')
+            .update({'wellness_profile': _wellnessProfile.toJson()})
+            .eq('id', user.id);
+      }
+    } catch (e) {
+      debugPrint('Error syncing skipped wellness topic to Supabase: $e');
+    }
+  }
+
   // Pregnancy features state
   List<PregnancySession> _pregnancySessions = [];
   List<PregnancyChapter> _pregnancyChapters = [];
@@ -757,7 +796,6 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
   Map<String, List<AssessmentResult>> get assessmentHistory =>
       _assessmentHistory;
   String? get avatarId => _avatarId;
-  WellnessProfile get wellnessProfile => _wellnessProfile;
   Map<String, List<String>> get sc => _sc;
   int get cyLen => _cycleController?.cyLen ?? _cachedCyLen;
   int get pLen => _cycleController?.pLen ?? _cachedPLen;
@@ -1344,10 +1382,12 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         if (decoded.containsKey('journalBgImage'))
           _journalBgImage = decoded['journalBgImage'];
         if (decoded.containsKey('dob')) _dob = decoded['dob'];
-        if (decoded.containsKey('height'))
+        if (decoded['height'] is num) {
           _height = (decoded['height'] as num).toDouble();
-        if (decoded.containsKey('weight'))
+        }
+        if (decoded['weight'] is num) {
           _weight = (decoded['weight'] as num).toDouble();
+        }
         if (decoded.containsKey('notificationsEnabled'))
           _notificationsEnabled = decoded['notificationsEnabled'];
         if (decoded.containsKey('hasCompletedOnboarding'))
@@ -1414,8 +1454,14 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         if (decoded.containsKey('isPartnerUser')) {
           _isPartnerUser = decoded['isPartnerUser'] ?? false;
         }
-        if (decoded['avatarId'] is String && (decoded['avatarId'] as String).isNotEmpty) {
+        if (decoded['avatarId'] is String &&
+            (decoded['avatarId'] as String).isNotEmpty) {
           _avatarId = decoded['avatarId'] as String;
+        }
+        if (decoded['wellnessProfile'] is Map) {
+          _wellnessProfile = WellnessProfile.fromJson(
+            Map<String, dynamic>.from(decoded['wellnessProfile'] as Map),
+          );
         }
 
         if (parsedCycles != null && parsedCycles.isNotEmpty)
@@ -1727,6 +1773,7 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         'partner': _partner.toJson(),
         'isPartnerUser': _isPartnerUser,
         'avatarId': _avatarId,
+        'wellnessProfile': _wellnessProfile.toJson(),
       };
       final String jsonStr = json.encode(data);
       await prefs.setString("bloom_v2", jsonStr);
@@ -1765,24 +1812,6 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
     notifyListeners();
     await _saveState();
     syncProfileToSupabase();
-  }
-
-  /// Persists updates to the user's progressive Self Care wellness profile.
-  Future<void> updateWellnessProfile(WellnessProfile profile) async {
-    _wellnessProfile = profile;
-    notifyListeners();
-    await _saveState();
-    syncProfileToSupabase();
-  }
-
-  /// Saves a single progressive Self Care check-in answer.
-  Future<void> saveWellnessTopicAnswer(String topicId, List<String> values) async {
-    await updateWellnessProfile(_wellnessProfile.withTopicAnswer(topicId, values));
-  }
-
-  /// Defers a progressive Self Care topic without nagging the user.
-  Future<void> skipWellnessTopic(String topicId) async {
-    await updateWellnessProfile(_wellnessProfile.withTopicSkipped(topicId));
   }
 
   /// Mock purchase — persists locally. In production, connect to payment provider.
@@ -2116,8 +2145,9 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
   /* ===== STATE MUTATIONS ===== */
 
   DailyLog getDailyLog(String date) {
-    if (_cycleController!.dailyLogs.containsKey(date)) {
-      return _cycleController!.dailyLogs[date]!;
+    final map = _cycleController?.dailyLogs ?? _cachedDailyLogs;
+    if (map.containsKey(date)) {
+      return map[date]!;
     }
 
     // Check if it's a period day by checking cycles
@@ -2145,6 +2175,20 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       createdAt: DateTime.now().toIso8601String(),
       updatedAt: DateTime.now().toIso8601String(),
     );
+  }
+
+  /// Saves a [DailyLog] locally (SharedPreferences) and syncs it to Supabase `daily_logs`.
+  Future<void> saveDailyLog(DailyLog log) async {
+    final updated = log.copyWith(updatedAt: DateTime.now().toIso8601String());
+    _cachedDailyLogs[updated.date] = updated;
+    if (_cycleController != null) {
+      await _cycleController!.addOrUpdateDailyLog(updated, currentUser?.id);
+    }
+    _saveState();
+    try {
+      _partnerController?.broadcastHealthDataUpdated().catchError((_) {});
+    } catch (_) {}
+    notifyListeners();
   }
 
   static final RegExp _uuidRegex = RegExp(
@@ -3695,7 +3739,12 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       _activeSubscription = null;
       _wellnessProfile = const WellnessProfile();
       _avatarId = null;
-      _cycleController?.syncFromBloomState(cycles: [], dailyLogs: {}, moodLogs: []);
+    _wellnessProfile = const WellnessProfile();
+      _cycleController?.syncFromBloomState(
+        cycles: [],
+        dailyLogs: {},
+        moodLogs: [],
+      );
       _journalController?.syncFromBloomState(this, [], 'coquette', null);
       _pregnancyController?.clear();
       _assessmentController?.syncFromBloomState(this, {});
@@ -3903,6 +3952,15 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
             'sleep': (item['sleep'] as num?)?.toDouble(),
             'activity': item['activity'],
             'notes': item['notes'],
+            'libido': item['libido'],
+            'lhTestResult': item['lh_test_result'],
+            'pregnancyTestResult': item['pregnancy_test_result'],
+            'sexActivities': item['sex_activities'] != null
+                ? List<String>.from(item['sex_activities'])
+                : [],
+            'cervicalMucus': item['cervical_mucus'],
+            'travelStatus': item['travel_status'],
+            'illnessStatus': item['illness_status'],
             'createdAt': item['created_at'] ?? DateTime.now().toIso8601String(),
             'updatedAt': item['updated_at'] ?? DateTime.now().toIso8601String(),
           };
@@ -4433,6 +4491,7 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
     _partner = const PartnerConnection();
     _isPartnerUser = false;
     _avatarId = null;
+    _wellnessProfile = const WellnessProfile();
     _partnerNickname = 'Babe';
     _partnerQuizAnswers.clear();
     _hasCompletedOnboarding = false;

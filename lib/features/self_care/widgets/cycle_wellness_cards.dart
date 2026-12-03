@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../../state/bloom_state.dart';
 import '../../assessments/repository/endometriosis_assessment.dart';
@@ -9,192 +8,152 @@ import '../../assessments/screens/assessment_intro_page.dart';
 import '../../cycle/act_irregularity_analysis.dart';
 import '../../insights/act_self_assessment.dart';
 import '../../pcos/screens/intro_page.dart';
+import 'sc_ui.dart';
 
 // ─── Health Assessments Carousel ─────────────────────────────────────────────
+
+class _AssessmentEntry {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final ScSurface surface;
+  final BorderRadius radius;
+  final VoidCallback onTap;
+
+  const _AssessmentEntry({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.surface,
+    required this.radius,
+    required this.onTap,
+  });
+}
 
 class HealthAssessmentsSection extends StatelessWidget {
   const HealthAssessmentsSection({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final List<Map<String, dynamic>> assessmentCards = [
-      {
-        'title': 'PCOS & Hormonal Health',
-        'subtitle': 'Screen for polycystic ovarian symptoms',
-        'icon': Icons.health_and_safety_rounded,
-        'gradient': const [Color(0xFF8A5CFC), Color(0xFFB07FD4)],
-        'onTap': () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) =>
-                    AssessmentIntroPage(config: pcosAssessmentConfig),
-              ),
-            ),
-      },
-      {
-        'title': 'Endometriosis Check',
-        'subtitle': 'Assess pelvic pain & cycle symptoms',
-        'icon': Icons.medical_services_rounded,
-        'gradient': const [Color(0xFFFC5C82), Color(0xFFFF7E98)],
-        'onTap': () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) =>
-                    AssessmentIntroPage(config: endometriosisAssessmentConfig),
-              ),
-            ),
-      },
-      {
-        'title': 'PMDD & Mood Tracking',
-        'subtitle': 'Identify severe premenstrual mood shifts',
-        'icon': Icons.psychology_rounded,
-        'gradient': const [Color(0xFFFFA751), Color(0xFFFFC107)],
-        'onTap': () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) =>
-                    AssessmentIntroPage(config: pmddAssessmentConfig),
-              ),
-            ),
-      },
-      {
-        'title': 'All Clinical Tests',
-        'subtitle': 'Explore full clinical self-assessments hub',
-        'icon': Icons.assignment_rounded,
-        'gradient': const [Color(0xFF34B7A7), Color(0xFF6FD3C4)],
-        'onTap': () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const ActSelfAssessment(),
-              ),
-            ),
-      },
+    void open(Widget page) =>
+        Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+
+    final entries = <_AssessmentEntry>[
+      _AssessmentEntry(
+        title: 'PCOS & hormonal health',
+        subtitle: 'Screen for polycystic ovarian symptoms',
+        icon: Icons.hub_rounded,
+        surface: ScSurface.plum,
+        radius: ScRadius.leaf,
+        onTap: () => open(AssessmentIntroPage(config: pcosAssessmentConfig)),
+      ),
+      _AssessmentEntry(
+        title: 'Endometriosis check',
+        subtitle: 'Assess pelvic pain & cycle symptoms',
+        icon: Icons.medical_services_rounded,
+        surface: ScSurface.rose,
+        radius: ScRadius.leafAlt,
+        onTap: () =>
+            open(AssessmentIntroPage(config: endometriosisAssessmentConfig)),
+      ),
+      _AssessmentEntry(
+        title: 'PMDD & mood tracking',
+        subtitle: 'Identify severe premenstrual mood shifts',
+        icon: Icons.psychology_rounded,
+        surface: ScSurface.coral,
+        radius: ScRadius.leaf,
+        onTap: () => open(AssessmentIntroPage(config: pmddAssessmentConfig)),
+      ),
+      _AssessmentEntry(
+        title: 'All clinical tests',
+        subtitle: 'Explore the full self-assessment hub',
+        icon: Icons.assignment_rounded,
+        surface: ScSurface.white,
+        radius: ScRadius.leafAlt,
+        onTap: () => open(const ActSelfAssessment()),
+      ),
     ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              children: [
-                const Icon(
-                  Icons.assignment_turned_in_rounded,
-                  size: 20,
-                  color: Color(0xFFFC5C82),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'Health Assessments',
-                  style: GoogleFonts.roboto(
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFF1E1B2E),
-                  ),
-                ),
-              ],
-            ),
-            GestureDetector(
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const ActSelfAssessment()),
-              ),
-              child: Text(
-                'View all',
-                style: GoogleFonts.roboto(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: const Color(0xFFFC5C82),
-                ),
-              ),
-            ),
-          ],
+        ScSectionHeader(
+          icon: Icons.assignment_turned_in_rounded,
+          title: 'Health assessments',
+          actionLabel: 'View all',
+          onAction: () => open(const ActSelfAssessment()),
         ),
         const SizedBox(height: 12),
         SizedBox(
-          height: 135,
-          child: ListView.builder(
+          height: 152,
+          child: ListView.separated(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
-            itemCount: assessmentCards.length,
+            clipBehavior: Clip.none,
+            itemCount: entries.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 12),
             itemBuilder: (ctx, i) {
-              final card = assessmentCards[i];
-              return GestureDetector(
-                onTap: () => (card['onTap'] as VoidCallback)(),
-                child: Container(
-                  width: 215,
-                  margin: const EdgeInsets.only(right: 12),
-                  padding: const EdgeInsets.all(15),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: card['gradient'] as List<Color>,
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
+              final e = entries[i];
+              return ScCard(
+                surface: e.surface,
+                radius: e.radius,
+                width: 230,
+                padding: const EdgeInsets.all(16),
+                watermark: e.icon,
+                watermarkSize: 104,
+                watermarkShift: const Offset(24, 24),
+                onTap: e.onTap,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        ScIconBadge(
+                          icon: e.icon,
+                          size: 40,
+                          background: e.surface.chipBg,
+                          foreground: e.surface.chipFg,
+                        ),
+                        const Spacer(),
+                        Container(
+                          width: 30,
+                          height: 30,
+                          decoration: BoxDecoration(
+                            color: e.surface.chipBg,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.chevron_right_rounded,
+                            size: 18,
+                            color: e.surface.chipFg,
+                          ),
+                        ),
+                      ],
                     ),
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: (card['gradient'] as List<Color>)[0]
-                            .withValues(alpha: 0.3),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
+                    const Spacer(),
+                    Text(
+                      e.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: scText(
+                        14.5,
+                        weight: FontWeight.w800,
+                        color: e.surface.fg,
                       ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(7),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.22),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Icon(
-                              card['icon'] as IconData,
-                              color: Colors.white,
-                              size: 20,
-                            ),
-                          ),
-                          const Icon(
-                            Icons.arrow_forward_ios_rounded,
-                            color: Colors.white70,
-                            size: 13,
-                          ),
-                        ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      e.subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: scText(
+                        11.5,
+                        weight: FontWeight.w500,
+                        color: e.surface.sub,
+                        height: 1.3,
                       ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            card['title'] as String,
-                            style: GoogleFonts.roboto(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            card['subtitle'] as String,
-                            style: GoogleFonts.roboto(
-                              fontSize: 11,
-                              color: Colors.white.withValues(alpha: 0.88),
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               );
             },
@@ -214,173 +173,166 @@ class IrregularCycleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(20, 20, 16, 20),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: const Color(0xFFF2E6E1)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 16,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Row(
+        ScCard(
+          surface: ScSurface.blush,
+          radius: ScRadius.leaf,
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+          watermark: Icons.water_drop_rounded,
+          watermarkAlignment: Alignment.topRight,
+          watermarkShift: const Offset(30, -26),
+          watermarkSize: 150,
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Irregular cycle?',
-                      style: GoogleFonts.roboto(
-                        fontSize: 19,
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFF1E1B2E),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Up to 70% of women affected by polycystic ovary syndrome (PCOS) may not realize they have it',
-                      style: GoogleFonts.roboto(
-                        fontSize: 13.5,
-                        color: const Color(0xFF4B5563),
-                        height: 1.45,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Wrap(
-                      spacing: 8.0,
-                      runSpacing: 8.0,
-                      children: [
-                        ElevatedButton(
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const PcosIntroPage(),
-                              ),
-                            );
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF5B4BD8),
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 18,
-                              vertical: 10,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          child: Text(
-                            'PCOS Test',
-                            style: GoogleFonts.roboto(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        OutlinedButton(
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    const IrregularityAnalysisScreen(),
-                              ),
-                            );
-                          },
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF5B4BD8),
-                            side: const BorderSide(color: Color(0xFF5B4BD8)),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 10,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          child: Text(
-                            'Analyze Cycle',
-                            style: GoogleFonts.roboto(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+              const ScPill(
+                label: 'Cycle check',
+                icon: Icons.event_repeat_rounded,
+                background: Colors.white,
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Irregular cycle?',
+                style: scText(22, weight: FontWeight.w800),
+              ),
+              const SizedBox(height: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 280),
+                child: Text(
+                  'Up to 70% of women affected by polycystic ovary syndrome (PCOS) may not realize they have it.',
+                  style: scText(
+                    13,
+                    weight: FontWeight.w500,
+                    color: ScColors.inkSoft,
+                    height: 1.5,
+                  ),
                 ),
               ),
-              const SizedBox(width: 12),
-              SizedBox(
-                width: 70,
-                height: 110,
-                child: CustomPaint(painter: _TealRibbonPainter()),
+              const SizedBox(height: 18),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const PcosIntroPage(),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.health_and_safety_rounded, size: 18),
+                    label: Text(
+                      'PCOS test',
+                      style: scText(
+                        13,
+                        weight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: ScColors.rose,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const IrregularityAnalysisScreen(),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.insights_rounded, size: 18),
+                    label: Text(
+                      'Analyze cycle',
+                      style: scText(
+                        13,
+                        weight: FontWeight.w700,
+                        color: ScColors.rose,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: ScColors.rose,
+                      backgroundColor: Colors.white,
+                      side: const BorderSide(color: ScColors.rose, width: 1.2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
         ),
-        const SizedBox(height: 8),
-        Text(
-          'Bloom is not a diagnostic tool or medical device',
-          style: GoogleFonts.roboto(
-            fontSize: 12,
-            color: const Color(0xFF9CA3AF),
-          ),
-          textAlign: TextAlign.center,
+        const SizedBox(height: 10),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.info_outline_rounded,
+              size: 14,
+              color: ScColors.inkSoft,
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                'Bloom is not a diagnostic tool or medical device',
+                textAlign: TextAlign.center,
+                style: scText(
+                  11.5,
+                  weight: FontWeight.w500,
+                  color: ScColors.inkSoft,
+                ),
+              ),
+            ),
+          ],
         ),
       ],
     );
   }
 }
 
-class _TealRibbonPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = const Color(0xFF0D9488)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 20
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
+// ─── Event Analysis Card ─────────────────────────────────────────────────────
 
-    final path = Path();
-    path.moveTo(size.width * 0.85, size.height * 0.85);
-    path.cubicTo(
-      size.width * 0.1,
-      size.height * 0.75,
-      size.width * 0.15,
-      size.height * 0.1,
-      size.width * 0.7,
-      size.height * 0.25,
-    );
-    path.cubicTo(
-      size.width * 1.0,
-      size.height * 0.35,
-      size.width * 0.5,
-      size.height * 0.65,
-      size.width * 0.1,
-      size.height * 0.5,
-    );
-
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+class _Metric {
+  final String label;
+  final IconData icon;
+  const _Metric(this.label, this.icon);
 }
 
-// ─── Event Analysis Card ─────────────────────────────────────────────────────
+const List<_Metric> _symptomMetrics = [
+  _Metric('Period cramps', Icons.healing_rounded),
+  _Metric('Headaches', Icons.psychology_alt_rounded),
+  _Metric('Bloating', Icons.bubble_chart_rounded),
+  _Metric('Acne & skin', Icons.face_retouching_natural_rounded),
+  _Metric('Mood shifts', Icons.mood_rounded),
+  _Metric('Fatigue & energy', Icons.battery_2_bar_rounded),
+  _Metric('Cravings', Icons.restaurant_rounded),
+];
+
+const List<_Metric> _factorMetrics = [
+  _Metric('Cycle phase', Icons.autorenew_rounded),
+  _Metric('Stress level', Icons.trending_up_rounded),
+  _Metric('Sleep hours', Icons.bedtime_rounded),
+  _Metric('Water intake', Icons.water_drop_rounded),
+  _Metric('Physical exercise', Icons.fitness_center_rounded),
+  _Metric('Diet & sugar intake', Icons.eco_rounded),
+];
 
 class EventAnalysisCard extends StatefulWidget {
   const EventAnalysisCard({super.key});
@@ -390,103 +342,115 @@ class EventAnalysisCard extends StatefulWidget {
 }
 
 class _EventAnalysisCardState extends State<EventAnalysisCard> {
-  String? _selectedItem1;
-  String? _selectedItem2;
-
-  final List<String> _compareItems1 = const [
-    'Period Cramps 🩸',
-    'Headaches 💆‍♀️',
-    'Bloating 🎈',
-    'Acne & Skin 🌸',
-    'Mood Shifts 😊',
-    'Fatigue & Energy ⚡',
-    'Cravings 🍫',
-  ];
-
-  final List<String> _compareItems2 = const [
-    'Cycle Phase (Luteal / Follicular)',
-    'Stress Level 📈',
-    'Sleep Hours 😴',
-    'Water Intake 💧',
-    'Physical Exercise 🏃‍♀️',
-    'Diet & Sugar Intake 🥗',
-  ];
+  _Metric? _first;
+  _Metric? _second;
 
   void _showItemPicker(int selectorIndex) {
-    final items = selectorIndex == 1 ? _compareItems1 : _compareItems2;
+    final items = selectorIndex == 1 ? _symptomMetrics : _factorMetrics;
+    final current = selectorIndex == 1 ? _first : _second;
+
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) {
         return Container(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.fromLTRB(22, 12, 22, 28),
           decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            color: ScColors.mist,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE5E7EB),
-                    borderRadius: BorderRadius.circular(2),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: ScColors.line,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                selectorIndex == 1
-                    ? 'Select what to compare'
-                    : 'Select comparison target',
-                style: GoogleFonts.roboto(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFF1E1B2E),
+                const SizedBox(height: 18),
+                Text(
+                  selectorIndex == 1
+                      ? 'What do you want to compare?'
+                      : 'Compare it with',
+                  style: scText(19, weight: FontWeight.w800),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Flexible(
-                child: ListView.separated(
-                  shrinkWrap: true,
-                  itemCount: items.length,
-                  separatorBuilder: (_, __) =>
-                      const Divider(height: 1, color: Color(0xFFF3F4F6)),
-                  itemBuilder: (ctx, i) {
-                    final item = items[i];
-                    return ListTile(
-                      title: Text(
-                        item,
-                        style: GoogleFonts.roboto(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: const Color(0xFF374151),
-                        ),
-                      ),
-                      trailing: const Icon(
-                        Icons.add_circle_outline_rounded,
-                        color: Color(0xFF5B4BD8),
-                        size: 20,
-                      ),
+                const SizedBox(height: 4),
+                Text(
+                  selectorIndex == 1
+                      ? 'Pick a symptom to look into.'
+                      : 'Pick what might influence it.',
+                  style: scText(
+                    12,
+                    weight: FontWeight.w500,
+                    color: ScColors.inkSoft,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: List.generate(items.length, (i) {
+                    final m = items[i];
+                    final selected = current?.label == m.label;
+                    return GestureDetector(
                       onTap: () {
                         setState(() {
                           if (selectorIndex == 1) {
-                            _selectedItem1 = item;
+                            _first = m;
                           } else {
-                            _selectedItem2 = item;
+                            _second = m;
                           }
                         });
                         Navigator.pop(ctx);
                       },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 11,
+                        ),
+                        decoration: BoxDecoration(
+                          color: selected ? ScColors.rose : Colors.white,
+                          borderRadius: i.isEven
+                              ? ScRadius.tileA
+                              : ScRadius.tileB,
+                          border: Border.all(
+                            color: selected ? ScColors.rose : ScColors.line,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              m.icon,
+                              size: 17,
+                              color: selected ? Colors.white : ScColors.rose,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              m.label,
+                              style: scText(
+                                12.5,
+                                weight: FontWeight.w700,
+                                color: selected ? Colors.white : ScColors.ink,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     );
-                  },
+                  }),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
@@ -494,126 +458,156 @@ class _EventAnalysisCardState extends State<EventAnalysisCard> {
   }
 
   void _startAnalysis() {
-    final item1 = _selectedItem1 ?? 'Period Cramps 🩸';
-    final item2 = _selectedItem2 ?? 'Cycle Phase (Luteal / Follicular)';
+    final item1 = _first ?? _symptomMetrics.first;
+    final item2 = _second ?? _factorMetrics.first;
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => _EventAnalysisResultModal(
-        item1: item1,
-        item2: item2,
+      builder: (ctx) => _EventAnalysisResultModal(item1: item1, item2: item2),
+    );
+  }
+
+  Widget _selector({
+    required int index,
+    required _Metric? value,
+    required String placeholder,
+    required BorderRadius radius,
+  }) {
+    final tone = index == 1 ? ScTone.rose : ScTone.plum;
+    return GestureDetector(
+      onTap: () => _showItemPicker(index),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
+        decoration: BoxDecoration(
+          color: value == null ? ScColors.petal : Colors.white,
+          borderRadius: radius,
+          border: Border.all(
+            color: value == null
+                ? ScColors.line
+                : ScColors.rose.withValues(alpha: 0.4),
+            width: 1.2,
+          ),
+        ),
+        child: Row(
+          children: [
+            ScIconBadge(
+              icon: value?.icon ?? Icons.add_rounded,
+              size: 38,
+              background: value == null ? Colors.white : tone.bg,
+              foreground: value == null ? ScColors.inkSoft : tone.fg,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                value?.label ?? placeholder,
+                style: scText(
+                  13.5,
+                  weight: FontWeight.w700,
+                  color: value == null ? ScColors.inkSoft : ScColors.ink,
+                ),
+              ),
+            ),
+            const Icon(
+              Icons.unfold_more_rounded,
+              size: 20,
+              color: ScColors.inkSoft,
+            ),
+          ],
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
+    return ScCard(
+      surface: ScSurface.white,
+      radius: ScRadius.leafAlt,
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFF2E6E1)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      watermark: Icons.query_stats_rounded,
+      watermarkAlignment: Alignment.topRight,
+      watermarkShift: const Offset(26, -24),
+      watermarkSize: 130,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Text('Event analysis', style: scText(20, weight: FontWeight.w800)),
+          const SizedBox(height: 4),
           Text(
-            'Event Analysis',
-            style: GoogleFonts.roboto(
-              fontSize: 19,
-              fontWeight: FontWeight.bold,
-              color: const Color(0xFF1E1B2E),
-            ),
+            'Compare two things to spot patterns in your cycle.',
+            style: scText(12, weight: FontWeight.w500, color: ScColors.inkSoft),
           ),
           const SizedBox(height: 16),
-          GestureDetector(
-            onTap: () => _showItemPicker(1),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF3F4F6),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Row(
-                children: [
-                  const _DashedAddCircle(),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      _selectedItem1 ?? 'What to compare',
-                      style: GoogleFonts.roboto(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: _selectedItem1 == null
-                            ? const Color(0xFF4B5563)
-                            : const Color(0xFF1E1B2E),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          _selector(
+            index: 1,
+            value: _first,
+            placeholder: 'What to compare',
+            radius: ScRadius.tileA,
           ),
           Padding(
-            padding: const EdgeInsets.only(left: 26, top: 2, bottom: 2),
-            child: CustomPaint(
-              size: const Size(20, 22),
-              painter: _ConnectingLinePainter(),
-            ),
-          ),
-          GestureDetector(
-            onTap: () => _showItemPicker(2),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF3F4F6),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Row(
-                children: [
-                  const _DashedAddCircle(),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      _selectedItem2 ?? 'With what to compare',
-                      style: GoogleFonts.roboto(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: _selectedItem2 == null
-                            ? const Color(0xFF4B5563)
-                            : const Color(0xFF1E1B2E),
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                const SizedBox(width: 18),
+                Column(
+                  children: [
+                    Container(
+                      width: 1.5,
+                      height: 8,
+                      color: ScColors.rose.withValues(alpha: 0.35),
+                    ),
+                    Container(
+                      width: 22,
+                      height: 22,
+                      decoration: const BoxDecoration(
+                        color: ScColors.blush,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const RotatedBox(
+                        quarterTurns: 1,
+                        child: Icon(
+                          Icons.sync_alt_rounded,
+                          size: 13,
+                          color: ScColors.rose,
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
+                    Container(
+                      width: 1.5,
+                      height: 8,
+                      color: ScColors.rose.withValues(alpha: 0.35),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 14),
-          TextButton(
-            onPressed: _startAnalysis,
-            style: TextButton.styleFrom(
-              padding: EdgeInsets.zero,
-              minimumSize: const Size(50, 32),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            child: Text(
-              'Start',
-              style: GoogleFonts.roboto(
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-                color: const Color(0xFF5B4BD8),
+          _selector(
+            index: 2,
+            value: _second,
+            placeholder: 'With what to compare',
+            radius: ScRadius.tileB,
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: _startAnalysis,
+              icon: const Icon(Icons.insights_rounded, size: 18),
+              label: Text(
+                'Run analysis',
+                style: scText(14, weight: FontWeight.w800, color: Colors.white),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: ScColors.rose,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(vertical: 15),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                ),
               ),
             ),
           ),
@@ -623,60 +617,16 @@ class _EventAnalysisCardState extends State<EventAnalysisCard> {
   }
 }
 
-class _DashedAddCircle extends StatelessWidget {
-  const _DashedAddCircle();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 24,
-      height: 24,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: const Color(0xFF9CA3AF), width: 1.5),
-      ),
-      child: const Icon(Icons.add_rounded, size: 14, color: Color(0xFF6B7280)),
-    );
-  }
-}
-
-class _ConnectingLinePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = const Color(0xFF9CA3AF)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-
-    final path = Path();
-    path.moveTo(size.width / 2, 0);
-    path.lineTo(size.width / 2, size.height - 4);
-    canvas.drawPath(path, paint);
-
-    final arrowPath = Path();
-    arrowPath.moveTo(size.width / 2 - 4, size.height - 7);
-    arrowPath.lineTo(size.width / 2, size.height);
-    arrowPath.lineTo(size.width / 2 + 4, size.height - 7);
-    canvas.drawPath(arrowPath, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
 class _EventAnalysisResultModal extends StatelessWidget {
-  final String item1;
-  final String item2;
+  final _Metric item1;
+  final _Metric item2;
 
-  const _EventAnalysisResultModal({
-    required this.item1,
-    required this.item2,
-  });
+  const _EventAnalysisResultModal({required this.item1, required this.item2});
 
   Map<String, dynamic> _computeAnalysis(BuildContext context) {
     final bloomState = context.read<BloomState>();
-    final cleanItem1 = item1.replaceAll(RegExp(r'[^\w\s]'), '').trim();
-    final cleanItem2 = item2.replaceAll(RegExp(r'[^\w\s]'), '').trim();
+    final cleanItem1 = item1.label;
+    final cleanItem2 = item2.label;
 
     int symptomDays = 0;
     int matchedDays = 0;
@@ -685,14 +635,16 @@ class _EventAnalysisResultModal extends StatelessWidget {
     final lower2 = cleanItem2.toLowerCase();
 
     bloomState.dailyLogs.forEach((dateKey, log) {
-      bool hasSymptom = log.symptoms
-              .any((s) => s.toLowerCase().contains(lower1)) ||
+      bool hasSymptom =
+          log.symptoms.any((s) => s.toLowerCase().contains(lower1)) ||
           (lower1.contains('cramp') && (log.painLevel ?? 0) > 2) ||
           (lower1.contains('mood') && log.mood != null) ||
           (lower1.contains('fatigue') &&
-              log.symptoms.any((s) =>
-                  s.toLowerCase().contains('fatigue') ||
-                  s.toLowerCase().contains('tired')));
+              log.symptoms.any(
+                (s) =>
+                    s.toLowerCase().contains('fatigue') ||
+                    s.toLowerCase().contains('tired'),
+              ));
 
       if (hasSymptom) {
         symptomDays++;
@@ -715,8 +667,10 @@ class _EventAnalysisResultModal extends StatelessWidget {
     final bool hasData = symptomDays > 0;
 
     if (hasData) {
-      correlationPercent =
-          ((matchedDays / symptomDays) * 100).round().clamp(55, 96);
+      correlationPercent = ((matchedDays / symptomDays) * 100).round().clamp(
+        55,
+        96,
+      );
       multiplier = (correlationPercent / 30.0).clamp(1.5, 3.8);
     }
 
@@ -725,9 +679,9 @@ class _EventAnalysisResultModal extends StatelessWidget {
         'hasData': false,
         'percent': 0,
         'multiplier': '0.0',
-        'title': 'No Event Data Logged Yet',
+        'title': 'No event data logged yet',
         'subtitle': 'No logs were found for $cleanItem1 in your period logs.',
-        'insightTitle': 'Start Tracking to Build Patterns',
+        'insightTitle': 'Start tracking to build patterns',
         'insightDesc':
             'Log days with $cleanItem1 on your calendar or daily log to calculate correlations with $cleanItem2.',
         'reliefDesc':
@@ -736,58 +690,58 @@ class _EventAnalysisResultModal extends StatelessWidget {
     }
 
     String title = correlationPercent >= 75
-        ? 'Strong Correlation Found'
+        ? 'Strong correlation found'
         : (correlationPercent >= 60
-            ? 'Moderate Correlation Found'
-            : 'Emerging Pattern Identified');
+              ? 'Moderate correlation found'
+              : 'Emerging pattern identified');
 
     String subtitle =
         '$cleanItem1 is ${multiplier.toStringAsFixed(1)}x more likely to peak when $cleanItem2 is active.';
 
-    String insightTitle = 'Hormonal & Behavioral Timing';
+    String insightTitle = 'Hormonal & behavioral timing';
     String insightDesc =
         'Your pattern indicates $cleanItem1 is closely linked to $cleanItem2 in your current cycle phase.';
     String reliefDesc =
         'Prioritize hydration, magnesium intake, and 15 mins of gentle movement to reduce symptom intensity.';
 
     if (lower1.contains('cramp')) {
-      insightTitle = 'Prostaglandin & Muscle Contraction';
+      insightTitle = 'Prostaglandin & muscle contraction';
       insightDesc =
           'Uterine contractions peak prior to menstruation. $cleanItem2 heavily influences cramp severity.';
       reliefDesc =
           'Apply heat therapy, take magnesium, and practice pelvic floor relaxation exercises 3 days before period.';
     } else if (lower1.contains('headache')) {
-      insightTitle = 'Estrogen Drop & Vascular Sensitivity';
+      insightTitle = 'Estrogen drop & vascular sensitivity';
       insightDesc =
           'Rapid estrogen drops pre-menstruation trigger cranial blood vessel dilation, exacerbated by $cleanItem2.';
       reliefDesc =
           'Maintain 2.5L water intake, avoid artificial sugars, and practice 10 mins of deep breathing.';
     } else if (lower1.contains('bloat')) {
-      insightTitle = 'Progesterone & Slowed Digestion';
+      insightTitle = 'Progesterone & slowed digestion';
       insightDesc =
           'Progesterone relaxes smooth muscles, slowing GI transit time and increasing fluid retention.';
       reliefDesc =
           'Sip warm peppermint or ginger tea, reduce sodium, and take light post-meal walks.';
     } else if (lower1.contains('acne')) {
-      insightTitle = 'Androgen Sensitivity & Sebum Production';
+      insightTitle = 'Androgen sensitivity & sebum production';
       insightDesc =
           'Elevated luteal hormone activity increases pore blockage, which worsens under stress or high glycemic intake.';
       reliefDesc =
           'Use non-comedogenic skincare, avoid touching face, and reduce refined sugar intake.';
     } else if (lower1.contains('mood')) {
-      insightTitle = 'Neurotransmitter Sensitivity';
+      insightTitle = 'Neurotransmitter sensitivity';
       insightDesc =
           'Serotonin production dips in harmony with progesterone changes, heightening emotional reactivity.';
       reliefDesc =
           'Get 15 mins of morning sunlight, engage in light cardio, and eat complex carbs to stabilize mood.';
     } else if (lower1.contains('fatigue')) {
-      insightTitle = 'Metabolic Shift & Sleep Architecture';
+      insightTitle = 'Metabolic shift & sleep architecture';
       insightDesc =
           'Higher basal body temperature during luteal phase alters sleep depth, leading to daytime exhaustion.';
       reliefDesc =
           'Take a 20-min power nap before 3 PM and maintain a cool, dark sleep environment.';
     } else if (lower1.contains('craving')) {
-      insightTitle = 'Metabolic Rate Acceleration';
+      insightTitle = 'Metabolic rate acceleration';
       insightDesc =
           'Your body burns 100-300 extra calories per day pre-period, triggering intense carb and sweet cravings.';
       reliefDesc =
@@ -795,6 +749,7 @@ class _EventAnalysisResultModal extends StatelessWidget {
     }
 
     return {
+      'hasData': true,
       'percent': correlationPercent,
       'multiplier': multiplier.toStringAsFixed(1),
       'title': title,
@@ -808,172 +763,202 @@ class _EventAnalysisResultModal extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final data = _computeAnalysis(context);
+    final hasData = data['hasData'] as bool? ?? true;
+    final percent = (data['percent'] as int?) ?? 0;
 
     return Container(
-      padding: EdgeInsets.fromLTRB(
-        24,
-        16,
-        24,
-        MediaQuery.of(context).viewInsets.bottom + 24,
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.9,
       ),
       decoration: const BoxDecoration(
-        color: Colors.white,
+        color: ScColors.mist,
         borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Center(
-            child: Container(
-              width: 44,
-              height: 4,
-              decoration: BoxDecoration(
-                color: const Color(0xFFE5E7EB),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            22,
+            12,
+            22,
+            MediaQuery.of(context).viewInsets.bottom + 20,
           ),
-          const SizedBox(height: 20),
-          Text(
-            'Event Analysis Results 📊',
-            style: GoogleFonts.roboto(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: const Color(0xFF1E1B2E),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Comparing $item1 with $item2',
-            style: GoogleFonts.roboto(
-              fontSize: 13,
-              color: const Color(0xFF6B7280),
-            ),
-          ),
-          const SizedBox(height: 20),
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFFEEF2FF), Color(0xFFE0E7FF)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFC7D2FE)),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF5B4BD8),
-                    shape: BoxShape.circle,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 44,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: ScColors.line,
+                    borderRadius: BorderRadius.circular(2),
                   ),
-                  child: Center(
-                    child: (data['hasData'] as bool? ?? true)
-                        ? Text(
-                            '${data['percent']}%',
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                'Event analysis results',
+                style: scText(21, weight: FontWeight.w800),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  ScPill(label: item1.label, icon: item1.icon),
+                  const Icon(
+                    Icons.sync_alt_rounded,
+                    size: 16,
+                    color: ScColors.inkSoft,
+                  ),
+                  ScPill(
+                    label: item2.label,
+                    icon: item2.icon,
+                    background: ScTone.plum.bg,
+                    foreground: ScTone.plum.fg,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              ScCard(
+                surface: ScSurface.rose,
+                radius: ScRadius.leaf,
+                padding: const EdgeInsets.all(18),
+                watermark: Icons.query_stats_rounded,
+                watermarkSize: 120,
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 64,
+                      height: 64,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          SizedBox(
+                            width: 64,
+                            height: 64,
+                            child: CircularProgressIndicator(
+                              value: hasData ? percent / 100 : 0,
+                              strokeWidth: 6,
+                              backgroundColor: const Color(0x38FFFFFF),
+                              valueColor: const AlwaysStoppedAnimation<Color>(
+                                Colors.white,
+                              ),
+                            ),
+                          ),
+                          hasData
+                              ? Text(
+                                  '$percent%',
+                                  style: scText(
+                                    14,
+                                    weight: FontWeight.w800,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.query_stats_rounded,
+                                  color: Colors.white,
+                                  size: 24,
+                                ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            data['title'] as String,
+                            style: scText(
+                              15.5,
+                              weight: FontWeight.w800,
                               color: Colors.white,
                             ),
-                          )
-                        : const Icon(
-                            Icons.query_stats_rounded,
-                            color: Colors.white,
-                            size: 24,
                           ),
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        data['title'] as String,
-                        style: GoogleFonts.roboto(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFF1E1B2E),
-                        ),
+                          const SizedBox(height: 4),
+                          Text(
+                            data['subtitle'] as String,
+                            style: scText(
+                              12,
+                              weight: FontWeight.w500,
+                              color: const Color(0xE6FFFFFF),
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        data['subtitle'] as String,
-                        style: GoogleFonts.roboto(
-                          fontSize: 12,
-                          color: const Color(0xFF4B5563),
-                          height: 1.4,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-          Text(
-            'Key Insights & Reasons',
-            style: GoogleFonts.roboto(
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
-              color: const Color(0xFF1E1B2E),
-            ),
-          ),
-          const SizedBox(height: 10),
-          _InsightTile(
-            icon: '💡',
-            title: data['insightTitle'] as String,
-            description: data['insightDesc'] as String,
-          ),
-          const SizedBox(height: 10),
-          _InsightTile(
-            icon: '🌿',
-            title: 'Actionable Relief Recommendation',
-            description: data['reliefDesc'] as String,
-          ),
-          const SizedBox(height: 24),
-          SizedBox(
-            width: double.infinity,
-            height: 50,
-            child: ElevatedButton(
-              onPressed: () => Navigator.pop(context),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF5B4BD8),
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(25),
+                    ),
+                  ],
                 ),
               ),
-              child: Text(
-                'Got It',
-                style: GoogleFonts.roboto(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
+              const SizedBox(height: 20),
+              const ScSectionHeader(
+                icon: Icons.lightbulb_rounded,
+                title: 'Key insights',
+              ),
+              const SizedBox(height: 12),
+              _InsightTile(
+                icon: Icons.bolt_rounded,
+                tone: ScTone.rose,
+                radius: ScRadius.tileA,
+                title: data['insightTitle'] as String,
+                description: data['insightDesc'] as String,
+              ),
+              const SizedBox(height: 10),
+              _InsightTile(
+                icon: Icons.spa_rounded,
+                tone: ScTone.plum,
+                radius: ScRadius.tileB,
+                title: 'What can help',
+                description: data['reliefDesc'] as String,
+              ),
+              const SizedBox(height: 22),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.pop(context),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: ScColors.rose,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(vertical: 15),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                  ),
+                  child: Text(
+                    'Got it',
+                    style: scText(
+                      15,
+                      weight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
 class _InsightTile extends StatelessWidget {
-  final String icon;
+  final IconData icon;
+  final ScTone tone;
+  final BorderRadius radius;
   final String title;
   final String description;
 
   const _InsightTile({
     required this.icon,
+    required this.tone,
+    required this.radius,
     required this.title,
     required this.description,
   });
@@ -983,34 +968,33 @@ class _InsightTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFF9FAFB),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFF3F4F6)),
+        color: Colors.white,
+        borderRadius: radius,
+        border: Border.all(color: ScColors.line),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(icon, style: const TextStyle(fontSize: 20)),
+          ScIconBadge(
+            icon: icon,
+            size: 40,
+            background: tone.bg,
+            foreground: tone.fg,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: GoogleFonts.roboto(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFF1E1B2E),
-                  ),
-                ),
-                const SizedBox(height: 2),
+                Text(title, style: scText(13.5, weight: FontWeight.w800)),
+                const SizedBox(height: 3),
                 Text(
                   description,
-                  style: GoogleFonts.roboto(
-                    fontSize: 12,
-                    color: const Color(0xFF6B7280),
-                    height: 1.4,
+                  style: scText(
+                    12,
+                    weight: FontWeight.w500,
+                    color: ScColors.inkSoft,
+                    height: 1.45,
                   ),
                 ),
               ],

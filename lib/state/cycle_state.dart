@@ -97,10 +97,20 @@ class CycleState extends ChangeNotifier with SafeChangeNotifier {
               .from('daily_logs')
               .upsert(payload, onConflict: 'user_id, date');
         } catch (_) {
-          // Fallback to primary key (id = '${userId}_${date}') if unique constraint differs
-          await Supabase.instance.client
-              .from('daily_logs')
-              .upsert(payload);
+          // Fallback to primary key or core columns if extended migration hasn't run yet
+          try {
+            await Supabase.instance.client
+                .from('daily_logs')
+                .upsert(payload);
+          } catch (_) {
+            final corePayload = log.toCoreSupabaseJson(actualUserId);
+            await Supabase.instance.client
+                .from('daily_logs')
+                .upsert(corePayload, onConflict: 'user_id, date')
+                .catchError((_) => Supabase.instance.client
+                    .from('daily_logs')
+                    .upsert(corePayload));
+          }
         }
       }
     } catch (e) {

@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import '../../../widgets/bloom_pill_bottom_nav_bar.dart';
 import '../../../widgets/global_gradient_background.dart';
-import'../screens/partner_cycle_timeline.dart';
-import'../screens/partner_gifting_screen.dart';
-import'../screens/partner_home_dashboard.dart';
-import'../screens/partner_profile_settings.dart';
-import'../screens/partner_quiz_screen.dart';
-import'../widgets/partner_nudge_listener.dart';
-import'../widgets/partner_ui_kit.dart';
+import '../screens/partner_cycle_timeline.dart';
+import '../screens/partner_gifting_screen.dart';
+import '../screens/partner_home_dashboard.dart';
+import '../screens/partner_profile_settings.dart';
+import '../screens/partner_quiz_screen.dart';
+import '../widgets/partner_nudge_listener.dart';
+import '../widgets/partner_ui_kit.dart';
 
 class PartnerShellScreen extends StatefulWidget {
   const PartnerShellScreen({super.key});
@@ -23,27 +23,27 @@ class _PartnerShellScreenState extends State<PartnerShellScreen> {
     _NavItem(
       icon: Icons.home_outlined,
       activeIcon: Icons.home_rounded,
-      label:'Today',
+      label: 'Today',
     ),
     _NavItem(
       icon: Icons.quiz_outlined,
       activeIcon: Icons.quiz_rounded,
-      label:'Quiz',
+      label: 'Quiz',
     ),
     _NavItem(
       icon: Icons.card_giftcard_outlined,
       activeIcon: Icons.card_giftcard_rounded,
-      label:'Gifting',
+      label: 'Gifting',
     ),
     _NavItem(
       icon: Icons.calendar_month_outlined,
       activeIcon: Icons.calendar_month_rounded,
-      label:'Calendar',
+      label: 'Calendar',
     ),
     _NavItem(
       icon: Icons.person_outline_rounded,
       activeIcon: Icons.person_rounded,
-      label:'Profile',
+      label: 'Profile',
     ),
   ];
 
@@ -74,10 +74,7 @@ class _PartnerShellScreenState extends State<PartnerShellScreen> {
             duration: const Duration(milliseconds: 240),
             switchInCurve: Curves.easeOutCubic,
             switchOutCurve: Curves.easeInCubic,
-            child: KeyedSubtree(
-              key: ValueKey(_idx),
-              child: _screen(),
-            ),
+            child: KeyedSubtree(key: ValueKey(_idx), child: _screen()),
           ),
         ),
       ),

@@ -12,6 +12,7 @@ import '../../widgets/bloom_controls.dart';
 import '../../widgets/bloom_components.dart';
 import '../../widgets/bloom_dialog.dart';
 import '../legal/act_data_privacy_consent.dart';
+import '../../widgets/bloom_optimizing_screen.dart';
 import '../partner/act_partner_onboarding.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -29,6 +30,7 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
+  bool _isOptimizing = false;
 
   bool _isPregnant = false;
   bool _tryingToConceive = false;
@@ -129,7 +131,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       bloomState.updatePregnancyState(false, null);
     }
 
-    bloomState.completeOnboarding();
+    setState(() => _isOptimizing = true);
   }
 
   @override
@@ -141,6 +143,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
       final state = context.watch<BloomState>();
+    // ── Post-Onboarding Optimizing Transition ──────────────────────────
+    if (_isOptimizing) {
+      return BloomOptimizingScreen(
+        titlePrefix: 'Personalizing ',
+        titleHighlight: 'Bloom',
+        titleSuffix: '\nfor your unique rhythm',
+        onComplete: () {
+          if (!mounted) return;
+          context.read<BloomState>().completeOnboarding();
+        },
+      );
+    }
+
     // ── Pre-Onboarding Gate: Data Privacy & Legal Consent ──────────────
     if (!_hasAcceptedPrivacy) {
       return DataPrivacyConsentScreen(

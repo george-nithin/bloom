@@ -47,8 +47,14 @@ class DailyLog {
   /// Libido level: 'low', 'normal', 'high'.
   final String? libido;
 
-  /// LH (Luteinizing Hormone) test result: 'negative', 'positive', 'peak'.
+  /// LH (Luteinizing Hormone) test result: 'negative', 'positive', 'peak', 'didnt_take', 'my_method'.
   final String? lhTestResult;
+
+  /// Pregnancy test result: 'didnt_take', 'positive', 'negative', 'faint_line'.
+  final String? pregnancyTestResult;
+
+  /// Logged sex and sex drive tags (e.g. 'Protected sex', 'Orgasm', 'High sex drive').
+  final List<String> sexActivities;
 
   /// Travel status: 'none', 'short_trip', 'long_trip', 'timezone_change'.
   final String? travelStatus;
@@ -78,6 +84,8 @@ class DailyLog {
     this.cervicalMucus,
     this.libido,
     this.lhTestResult,
+    this.pregnancyTestResult,
+    this.sexActivities = const [],
     this.travelStatus,
     this.illnessStatus,
   });
@@ -104,12 +112,14 @@ class DailyLog {
         'cervicalMucus': cervicalMucus,
         'libido': libido,
         'lhTestResult': lhTestResult,
+        'pregnancyTestResult': pregnancyTestResult,
+        'sexActivities': sexActivities,
         'travelStatus': travelStatus,
         'illnessStatus': illnessStatus,
       };
 
-  /// Serializes to snake_case columns matching the Supabase `daily_logs` table.
-  Map<String, dynamic> toSupabaseJson(String userId) {
+  /// Core snake_case columns guaranteed to exist on older Supabase `daily_logs` schemas.
+  Map<String, dynamic> toCoreSupabaseJson(String userId) {
     final normalizedDate = date.contains('T') ? date.split('T').first : date;
     return {
       'id': '${userId}_$normalizedDate',
@@ -132,6 +142,18 @@ class DailyLog {
       'notes': notes.map((n) => n.toJson()).toList(),
       'created_at': createdAt,
       'updated_at': updatedAt,
+    };
+  }
+
+  /// Serializes to snake_case columns matching the Supabase `daily_logs` table,
+  /// including extended test and intimacy columns.
+  Map<String, dynamic> toSupabaseJson(String userId) {
+    return {
+      ...toCoreSupabaseJson(userId),
+      'libido': libido,
+      'lh_test_result': lhTestResult,
+      'pregnancy_test_result': pregnancyTestResult,
+      'sex_activities': sexActivities,
     };
   }
 
@@ -160,6 +182,11 @@ class DailyLog {
         cervicalMucus: json['cervicalMucus'] ?? json['cervical_mucus'],
         libido: json['libido'],
         lhTestResult: json['lhTestResult'] ?? json['lh_test_result'],
+        pregnancyTestResult:
+            json['pregnancyTestResult'] ?? json['pregnancy_test_result'],
+        sexActivities: List<String>.from(
+          json['sexActivities'] ?? json['sex_activities'] ?? [],
+        ),
         travelStatus: json['travelStatus'] ?? json['travel_status'],
         illnessStatus: json['illnessStatus'] ?? json['illness_status'],
       );
@@ -186,8 +213,13 @@ class DailyLog {
     String? cervicalMucus,
     String? libido,
     String? lhTestResult,
+    String? pregnancyTestResult,
+    List<String>? sexActivities,
     String? travelStatus,
     String? illnessStatus,
+    bool clearLhTestResult = false,
+    bool clearPregnancyTestResult = false,
+    bool clearLibido = false,
   }) {
     return DailyLog(
       date: date ?? this.date,
@@ -209,8 +241,13 @@ class DailyLog {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       cervicalMucus: cervicalMucus ?? this.cervicalMucus,
-      libido: libido ?? this.libido,
-      lhTestResult: lhTestResult ?? this.lhTestResult,
+      libido: clearLibido ? null : (libido ?? this.libido),
+      lhTestResult:
+          clearLhTestResult ? null : (lhTestResult ?? this.lhTestResult),
+      pregnancyTestResult: clearPregnancyTestResult
+          ? null
+          : (pregnancyTestResult ?? this.pregnancyTestResult),
+      sexActivities: sexActivities ?? this.sexActivities,
       travelStatus: travelStatus ?? this.travelStatus,
       illnessStatus: illnessStatus ?? this.illnessStatus,
     );

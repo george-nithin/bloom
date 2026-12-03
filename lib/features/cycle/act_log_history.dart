@@ -44,6 +44,11 @@ class LogHistoryScreen extends StatelessWidget {
     if (log.cervicalMucus != null && log.cervicalMucus!.isNotEmpty) count++;
     if (log.libido != null && log.libido!.isNotEmpty) count++;
     if (log.lhTestResult != null && log.lhTestResult!.isNotEmpty) count++;
+    if (log.pregnancyTestResult != null &&
+        log.pregnancyTestResult!.isNotEmpty) {
+      count++;
+    }
+    count += log.sexActivities.length;
     if (log.travelStatus != null &&
         log.travelStatus!.isNotEmpty &&
         log.travelStatus != 'none') {
@@ -571,10 +576,13 @@ class _DayLogsDetailSheet extends StatelessWidget {
                       const SizedBox(height: 16),
                     ],
 
-                    // 5. Cycle Observations (Mucus, Libido, LH, Travel/Illness)
+                    // 5. Cycle Observations (Mucus, Libido, Tests, Sex, Travel/Illness)
                     if ((log.cervicalMucus != null && log.cervicalMucus!.isNotEmpty) ||
                         (log.libido != null && log.libido!.isNotEmpty) ||
                         (log.lhTestResult != null && log.lhTestResult!.isNotEmpty) ||
+                        (log.pregnancyTestResult != null &&
+                            log.pregnancyTestResult!.isNotEmpty) ||
+                        log.sexActivities.isNotEmpty ||
                         (log.travelStatus != null &&
                             log.travelStatus!.isNotEmpty &&
                             log.travelStatus != 'none') ||
@@ -583,7 +591,7 @@ class _DayLogsDetailSheet extends StatelessWidget {
                             log.illnessStatus != 'none')) ...[
                       _SectionLabel(
                         icon: Icons.insights_rounded,
-                        label: 'Cycle Signals',
+                        label: 'Cycle Signals & Tests',
                         color: const Color(0xFF7B5EA7),
                       ),
                       const SizedBox(height: 8),
@@ -603,8 +611,19 @@ class _DayLogsDetailSheet extends StatelessWidget {
                             ),
                           if (log.lhTestResult != null && log.lhTestResult!.isNotEmpty)
                             _LogPill(
-                              label: 'LH Test: ${log.lhTestResult}',
+                              label: 'Ovulation test: ${log.lhTestResult!.replaceAll('_', ' ')}',
+                              color: const Color(0xFF2AA198),
+                            ),
+                          if (log.pregnancyTestResult != null &&
+                              log.pregnancyTestResult!.isNotEmpty)
+                            _LogPill(
+                              label: 'Pregnancy test: ${log.pregnancyTestResult!.replaceAll('_', ' ')}',
                               color: const Color(0xFFE68A2E),
+                            ),
+                          for (final sexTag in log.sexActivities)
+                            _LogPill(
+                              label: sexTag,
+                              color: BloomColors.primary,
                             ),
                           if (log.travelStatus != null &&
                               log.travelStatus!.isNotEmpty &&

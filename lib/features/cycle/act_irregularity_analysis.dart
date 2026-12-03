@@ -1,966 +1,454 @@
 import 'dart:math';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+import '../../models/cycle.dart';
+import '../../models/daily_log.dart';
 import '../../state/bloom_state.dart';
 import '../../state/cycle_state.dart';
-import '../../models/cycle.dart';
-import 'package:provider/provider.dart';
+import '../../theme/bloom_theme.dart';
+import 'dialogs/log_period_dialog.dart';
 
+class CycleDeviationRow {
+  final int cycleIndex;
+  final DateTime startDate;
+  final int lengthDays;
+  final int deviationDays;
+
+  const CycleDeviationRow({
+    required this.cycleIndex,
+    required this.startDate,
+    required this.lengthDays,
+    required this.deviationDays,
+  });
+}
+
+/// Pure, accurate cycle analytics calculator grounded in standard clinical
+/// regularity ranges (21–35 day cycle length, <= 7 day cycle-to-cycle spread).
+class CycleAnalysisMetrics {
+  final int totalCycles;
+  final List<int> validCycleLengths;
+  final List<int> periodLengths;
+  final int averageCycleLength;
+  final int averagePeriodLength;
+  final int? shortestCycle;
+  final int? longestCycle;
+  final int? variationDays;
+  final double regularityScore; // 0.0..1.0
+  final String statusLabel;
+  final Color statusColor;
+  final DateTime? nextExpectedPeriod;
+  final List<CycleDeviationRow> historyRows;
+  final List<MapEntry<String, int>> topSymptoms;
+
+  const CycleAnalysisMetrics({
+    required this.totalCycles,
+    required this.validCycleLengths,
+    required this.periodLengths,
+    required this.averageCycleLength,
+    required this.averagePeriodLength,
+    required this.shortestCycle,
+    required this.longestCycle,
+    required this.variationDays,
+    required this.regularityScore,
+    required this.statusLabel,
+    required this.statusColor,
+    required this.nextExpectedPeriod,
+    required this.historyRows,
+    required this.topSymptoms,
+  });
+
+  static CycleAnalysisMetrics compute(
+    List<Cycle> rawCycles,
+    Map<String, DailyLog> dailyLogs, {
+    required int fallbackCycleLength,
+    required int fallbackPeriodLength,
+  }) {
+    final safeFallbackCycle = fallbackCycleLength > 0 ? fallbackCycleLength : 28;
+    final safeFallbackPeriod = fallbackPeriodLength > 0 ? fallbackPeriodLength : 5;
+
+    final dated = <({Cycle cycle, DateTime start})>[];
+    for (final c in rawCycles) {
+      final parsed = DateTime.tryParse(c.startDate);
+      if (parsed != null) {
+        dated.add((
+          cycle: c,
+          start: DateTime(parsed.year, parsed.month, parsed.day),
+        ));
+      }
+    }
+    dated.sort((a, b) => a.start.compareTo(b.start));
+
+    // 1. Valid cycle intervals (filter out sub-15-day duplicate/spotting logs)
+    final validLengths = <int>[];
+    final intervalStarts = <DateTime>[];
+    for (int i = 1; i < dated.length; i++) {
+      final diff = dated[i].start.difference(dated[i - 1].start).inDays;
+      if (diff >= 15 && diff <= 90) {
+        validLengths.add(diff);
+        intervalStarts.add(dated[i - 1].start);
+      }
+    }
+
+    final avgCycle = validLengths.isNotEmpty
+        ? (validLengths.reduce((a, b) => a + b) / validLengths.length).round()
+        : safeFallbackCycle;
+
+    // 2. Period durations (explicit endDate or recorded periodLength)
+    final pLengths = <int>[];
+    for (final entry in dated) {
+      final endRaw = entry.cycle.endDate;
+      if (endRaw != null && endRaw.isNotEmpty) {
+        final end = DateTime.tryParse(endRaw);
+        if (end != null) {
+          final days = end.difference(entry.start).inDays + 1;
+          if (days >= 1 && days <= 15) {
+            pLengths.add(days);
+            continue;
+          }
+        }
+      }
+      if (entry.cycle.periodLength != null &&
+          entry.cycle.periodLength! >= 1 &&
+          entry.cycle.periodLength! <= 15) {
+        pLengths.add(entry.cycle.periodLength!);
+      }
+    }
+    final avgPeriod = pLengths.isNotEmpty
+        ? (pLengths.reduce((a, b) => a + b) / pLengths.length).round()
+        : safeFallbackPeriod;
+
+    final shortest = validLengths.isEmpty ? null : validLengths.reduce(min);
+    final longest = validLengths.isEmpty ? null : validLengths.reduce(max);
+    final spread = (shortest != null && longest != null) ? longest - shortest : null;
+
+    // 3. Regularity classification (ACOG/FIGO: 21-35d length, <=7d variation)
+    final double regScore;
+    final String status;
+    final Color color;
+
+    if (validLengths.isEmpty) {
+      regScore = 1.0;
+      status = 'Building baseline';
+      color = const Color(0xFFE85D8A);
+    } else {
+      final inTypicalRange =
+          validLengths.where((l) => l >= 21 && l <= 35 && (l - avgCycle).abs() <= 4).length;
+      regScore = (inTypicalRange / validLengths.length).clamp(0.0, 1.0);
+
+      if (spread! <= 7 && avgCycle >= 21 && avgCycle <= 35) {
+        status = 'Regular';
+        color = const Color(0xFF4EB89B);
+      } else if (spread <= 10) {
+        status = 'Slightly variable';
+        color = const Color(0xFFE68A2E);
+      } else {
+        status = 'Variable';
+        color = BloomColors.primary;
+      }
+    }
+
+    // 4. Deviation rows (newest first for scannability)
+    final rows = <CycleDeviationRow>[];
+    for (int i = 0; i < validLengths.length; i++) {
+      rows.add(
+        CycleDeviationRow(
+          cycleIndex: i + 1,
+          startDate: intervalStarts[i],
+          lengthDays: validLengths[i],
+          deviationDays: validLengths[i] - avgCycle,
+        ),
+      );
+    }
+    final sortedRows = rows.reversed.toList();
+
+    // 5. Next expected period
+    final DateTime? nextPeriod = dated.isEmpty
+        ? null
+        : dated.last.start.add(Duration(days: avgCycle));
+
+    // 6. Top logged symptoms across daily logs
+    final freq = <String, int>{};
+    for (final log in dailyLogs.values) {
+      for (final s in log.symptoms) {
+        final clean = s.trim();
+        if (clean.isNotEmpty) {
+          freq[clean] = (freq[clean] ?? 0) + 1;
+        }
+      }
+    }
+    final topSymptoms = freq.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+
+    return CycleAnalysisMetrics(
+      totalCycles: dated.length,
+      validCycleLengths: validLengths,
+      periodLengths: pLengths,
+      averageCycleLength: avgCycle,
+      averagePeriodLength: avgPeriod,
+      shortestCycle: shortest,
+      longestCycle: longest,
+      variationDays: spread,
+      regularityScore: regScore,
+      statusLabel: status,
+      statusColor: color,
+      nextExpectedPeriod: nextPeriod,
+      historyRows: sortedRows,
+      topSymptoms: topSymptoms.take(4).toList(),
+    );
+  }
+}
+
+/// High-priority editorial Cycle Analysis page grounded in accurate cycle data,
+/// using Bloom asset illustrations cleanly where visuals add clarity.
 class IrregularityAnalysisScreen extends StatefulWidget {
-  const IrregularityAnalysisScreen({Key? key})
-      : super(key: key);
+  const IrregularityAnalysisScreen({super.key});
 
   @override
-  State<IrregularityAnalysisScreen> createState() => _IrregularityAnalysisScreenState();
+  State<IrregularityAnalysisScreen> createState() =>
+      _IrregularityAnalysisScreenState();
+}
 
-  }
-
-class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen> {
-  BloomState get state => context.read<BloomState>();
-
-  // ── Pure computation (unchanged) ──────────────────────────────────────────
-
-  List<Cycle> get _sortedCycles {
-    final c = List<Cycle>.from(context.read<BloomState>().cycles);
-    c.sort((a, b) => a.startDate.compareTo(b.startDate));
-    return c;
-  }
-
-  int get _avgCycleLen => context.read<BloomState>().cyLen > 0 ? context.read<BloomState>().cyLen : 28;
-  int get _avgPeriodLen => context.read<BloomState>().pLen > 0 ? context.read<BloomState>().pLen : 5;
-
-  List<int> get _computedCycleLengths {
-    final cycles = _sortedCycles;
-    final List<int> lengths = [];
-    for (int i = 1; i < cycles.length; i++) {
-      final prev = DateTime.parse(cycles[i - 1].startDate);
-      final curr = DateTime.parse(cycles[i].startDate);
-      lengths.add(curr.difference(prev).inDays);
-    }
-    return lengths;
-  }
-
-  List<int> get _computedPeriodLengths {
-    return _sortedCycles
-        .where((c) => c.endDate != null)
-        .map((c) {
-          final s = DateTime.parse(c.startDate);
-          final e = DateTime.parse(c.endDate!);
-          return e.difference(s).inDays + 1;
-        })
-        .toList();
-  }
-
-  int get _longestCycle =>
-      _computedCycleLengths.isEmpty ? 0 : _computedCycleLengths.reduce(max);
-  int get _shortestCycle =>
-      _computedCycleLengths.isEmpty ? 0 : _computedCycleLengths.reduce(min);
-
-  List<_CycleDeviation> get _deviations {
-    final cycles = _sortedCycles;
-    final List<_CycleDeviation> result = [];
-    for (int i = 1; i < cycles.length; i++) {
-      final prevStart = DateTime.parse(cycles[i - 1].startDate);
-      final predicted = prevStart.add(Duration(days: _avgCycleLen));
-      final actual = DateTime.parse(cycles[i].startDate);
-      final diff = actual.difference(predicted).inDays;
-      result.add(_CycleDeviation(
-        cycleNumber: i + 1,
-        predictedDate: predicted,
-        actualDate: actual,
-        deviation: diff,
-        cycle: cycles[i],
-      ));
-    }
-    return result;
-  }
-
-  /// A period is considered IRREGULAR if actual start is more than 2 days
-  /// earlier or later than the predicted start date.
-  int get _missedPeriods => _deviations.where((d) => d.deviation > 7).length;
-
-  double get _consistencyPercent {
-    final lengths = _computedCycleLengths;
-    if (lengths.isEmpty) return 1.0;
-    // Consistent if within 2 days of average (matches 2-day irregularity window)
-    final onTime = lengths.where((l) => (l - _avgCycleLen).abs() <= 2).length;
-    return onTime / lengths.length;
-  }
-
-  String get _consistencyLabel {
-    final p = _consistencyPercent;
-    if (p >= 0.8) return 'Regular';
-    if (p >= 0.5) return 'Slightly Irregular';
-    return 'Irregular';
-  }
-
-  Color get _consistencyColor {
-    final p = _consistencyPercent;
-    if (p >= 0.8) return const Color(0xFF6BAA5C);
-    if (p >= 0.5) return const Color(0xFFE8A035);
-    return const Color(0xFFE85D75);
-  }
-
-  // ── Build ─────────────────────────────────────────────────────────────────
-
+class _IrregularityAnalysisScreenState
+    extends State<IrregularityAnalysisScreen> {
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<CycleState>();
-    return Scaffold(
-      backgroundColor: const Color(0xFFF7F7FA),
-      body: context.read<BloomState>().cycles.isEmpty
-          ? _buildEmpty(context)
-          : CustomScrollView(
-              physics: const BouncingScrollPhysics(),
-              slivers: [
-                _buildAppBar(context),
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
-                  sliver: SliverList(
-                    delegate: SliverChildListDelegate([
-                      const SizedBox(height: 4),
-                      _buildHeroNumbers(),
-                      const SizedBox(height: 28),
-                      _buildConsistencyBar(),
-                      const SizedBox(height: 28),
-                      _buildCycleBarChart(),
-                      const SizedBox(height: 28),
-                      _buildDeviationLineChart(),
-                      const SizedBox(height: 28),
-                      _buildPredictedVsActualTable(),
-                      const SizedBox(height: 28),
-                      _buildSummaryCards(),
-                      const SizedBox(height: 32),
-                      _buildInsightsSection(),
-                    ]),
-                  ),
-                ),
-              ],
-            ),
+    final cycleState = context.watch<CycleState>();
+    final bloomState = context.watch<BloomState>();
+
+    final metrics = CycleAnalysisMetrics.compute(
+      cycleState.cycles.isNotEmpty ? cycleState.cycles : bloomState.cycles,
+      cycleState.dailyLogs.isNotEmpty
+          ? cycleState.dailyLogs
+          : bloomState.dailyLogs,
+      fallbackCycleLength: bloomState.cyLen,
+      fallbackPeriodLength: bloomState.pLen,
     );
-  }
 
-  // ── AppBar ────────────────────────────────────────────────────────────────
-
-  Widget _buildAppBar(BuildContext context) {
-    return SliverAppBar(
-      pinned: true,
-      elevation: 0,
-      backgroundColor: const Color(0xFFF7F7FA),
-      surfaceTintColor: Colors.transparent,
-      leading: GestureDetector(
-        onTap: () => Navigator.pop(context),
-        child: Container(
-          margin: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            shape: BoxShape.circle,
-            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 8)],
-          ),
-          child: const Icon(Icons.arrow_back_ios_new, size: 16, color: Color(0xFF2D1B14)),
-        ),
-      ),
-      title: Text(
-        'Cycle Analysis',
-        style: GoogleFonts.roboto(fontSize: 17, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14)),
-      ),
-      centerTitle: true,
-    );
-  }
-
-  // ── Empty state ───────────────────────────────────────────────────────────
-
-  Widget _buildEmpty(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F7FA),
+      backgroundColor: const Color(0xFFFDF8FA),
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF7F7FA),
+        backgroundColor: Colors.transparent,
         elevation: 0,
-        leading: GestureDetector(
-          onTap: () => Navigator.pop(context),
-          child: Container(
-            margin: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
+        leading: IconButton(
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            size: 18,
+            color: BloomColors.textDark,
+          ),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: ShaderMask(
+          shaderCallback: (bounds) => const LinearGradient(
+            colors: [
+              BloomColors.primary,
+              Color(0xFFE85D8A),
+              BloomColors.gradientBottom,
+            ],
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+          ).createShader(bounds),
+          child: Text(
+            'Cycle Analysis',
+            style: GoogleFonts.roboto(
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
               color: Colors.white,
-              shape: BoxShape.circle,
-              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 8)],
+              letterSpacing: -0.3,
             ),
-            child: const Icon(Icons.arrow_back_ios_new, size: 16, color: Color(0xFF2D1B14)),
           ),
         ),
-        title: Text('Cycle Analysis',
-            style: GoogleFonts.roboto(fontSize: 17, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
-        centerTitle: true,
       ),
-      body: Center(
+      body: metrics.totalCycles == 0
+          ? _buildEmptyState(context, bloomState)
+          : SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // 1. Editorial Hero Card with asset illustration
+                  _buildHeroCard(metrics),
+                  const SizedBox(height: 16),
+
+                  // 2. Shortest / Average / Longest Metrics Strip
+                  _buildRangeStrip(metrics),
+                  const SizedBox(height: 20),
+
+                  // 3. Cycle Length Bar Chart (when 2+ cycles exist)
+                  if (metrics.validCycleLengths.isNotEmpty) ...[
+                    _buildCycleChartCard(metrics),
+                    const SizedBox(height: 20),
+                  ],
+
+                  // 4. Period & Symptom Patterns Card (with subtle SVG illustration)
+                  _buildPeriodAndSymptomCard(metrics),
+                  const SizedBox(height: 20),
+
+                  // 5. Cycle-by-Cycle History Table
+                  if (metrics.historyRows.isNotEmpty) ...[
+                    _buildHistoryCard(metrics),
+                    const SizedBox(height: 20),
+                  ],
+
+                  // 6. Short, Factual Takeaways (human tone, no AI fluff)
+                  _buildTakeawaysCard(metrics),
+                ],
+              ),
+            ),
+    );
+  }
+
+  Widget _buildEmptyState(BuildContext context, BloomState bloomState) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              padding: const EdgeInsets.all(28),
-              decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle,
-                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 20)]),
-              child: const Icon(Icons.bar_chart_rounded, size: 56, color: Color(0xFFD6C9FF)),
+            SizedBox(
+              height: 150,
+              child: Image.asset(
+                'assets/images/woman_flat.png',
+                fit: BoxFit.contain,
+              ),
             ),
-            const SizedBox(height: 24),
-            Text('No cycle data yet',
-                style: GoogleFonts.roboto(fontSize: 22, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
+            const SizedBox(height: 20),
+            Text(
+              'No cycle history yet',
+              style: GoogleFonts.roboto(
+                fontSize: 21,
+                fontWeight: FontWeight.w800,
+                color: BloomColors.textDark,
+              ),
+            ),
             const SizedBox(height: 8),
-            Text('Start logging your periods to see\nyour cycle analysis here.',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.roboto(fontSize: 14, color: const Color(0xFFA89B94), height: 1.5)),
+            Text(
+              'Log your period dates to see accurate cycle averages, regularity, and symptom patterns.',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.roboto(
+                fontSize: 13.5,
+                color: const Color(0xFF7B6B68),
+                height: 1.45,
+              ),
+            ),
+            const SizedBox(height: 22),
+            ElevatedButton(
+              onPressed: () {
+                showLogPeriodDialog(context, bloomState, () {
+                  if (mounted) setState(() {});
+                });
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: BloomColors.primary,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 28,
+                  vertical: 14,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                ),
+              ),
+              child: Text(
+                'Log your first period',
+                style: GoogleFonts.roboto(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  // ── Hero Numbers ──────────────────────────────────────────────────────────
-
-  Widget _buildHeroNumbers() {
-    final lengths = _computedCycleLengths;
-    final periodLens = _computedPeriodLengths;
-    final avgActual = lengths.isEmpty
-        ? _avgCycleLen
-        : (lengths.reduce((a, b) => a + b) / lengths.length).round();
-    final avgPeriod = periodLens.isEmpty
-        ? _avgPeriodLen
-        : (periodLens.reduce((a, b) => a + b) / periodLens.length).round();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Big stat: total cycles
-        RichText(
-          text: TextSpan(
-            children: [
-              TextSpan(
-                text: '${_sortedCycles.length}',
-                style: GoogleFonts.roboto(fontSize: 64, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14), height: 1),
-              ),
-              TextSpan(
-                text: ' cycles tracked',
-                style: GoogleFonts.roboto(fontSize: 18, fontWeight: FontWeight.w500, color: const Color(0xFFA89B94)),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          _consistencyLabel,
-          style: GoogleFonts.roboto(fontSize: 15, fontWeight: FontWeight.w600, color: _consistencyColor),
-        ),
-        const SizedBox(height: 20),
-        // Quick stats row
-        Row(
-          children: [
-            _bigStatPill('Avg cycle', '$avgActual d', const Color(0xFFB07FD4)),
-            const SizedBox(width: 10),
-            _bigStatPill('Avg period', '$avgPeriod d', const Color(0xFFFC5C82)),
-            const SizedBox(width: 10),
-            _bigStatPill('Longest', '${_longestCycle > 0 ? _longestCycle : "--"} d', const Color(0xFFE8A035)),
-            const SizedBox(width: 10),
-            _bigStatPill('Shortest', '${_shortestCycle > 0 ? _shortestCycle : "--"} d', const Color(0xFF6BAA5C)),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _bigStatPill(String label, String value, Color color) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 3))],
-        ),
-        child: Column(
-          children: [
-            Text(value, style: GoogleFonts.roboto(fontSize: 16, fontWeight: FontWeight.bold, color: color)),
-            const SizedBox(height: 3),
-            Text(label, style: GoogleFonts.roboto(fontSize: 9, color: const Color(0xFFA89B94), fontWeight: FontWeight.w500),
-                textAlign: TextAlign.center),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ── Consistency Bar ───────────────────────────────────────────────────────
-
-  Widget _buildConsistencyBar() {
-    final percent = _consistencyPercent;
-    final color = _consistencyColor;
-    final missed = _missedPeriods;
-    final irregular = _deviations.where((d) => d.deviation.abs() > 5).length;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text('Consistency Score',
-                style: GoogleFonts.roboto(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
-            Text('${(percent * 100).round()}%',
-                style: GoogleFonts.roboto(fontSize: 16, fontWeight: FontWeight.bold, color: color)),
-          ],
-        ),
-        const SizedBox(height: 10),
-        // Track
-        Container(
-          height: 10,
-          decoration: BoxDecoration(
-            color: const Color(0xFFEEEEEE),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: FractionallySizedBox(
-            alignment: Alignment.centerLeft,
-            widthFactor: percent.clamp(0.0, 1.0),
-            child: Container(
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        // Three inline summary stats
-        Row(
-          children: [
-            _inlineStat('${(percent * 100).round()}%', 'on time', const Color(0xFF6BAA5C)),
-            _divider(),
-            _inlineStat('$missed', 'possibly missed', const Color(0xFFE85D75)),
-            _divider(),
-            _inlineStat('$irregular', 'irregular', const Color(0xFFE8A035)),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _inlineStat(String val, String label, Color color) {
-    return Expanded(
-      child: Column(
-        children: [
-          Text(val, style: GoogleFonts.roboto(fontSize: 20, fontWeight: FontWeight.bold, color: color)),
-          const SizedBox(height: 2),
-          Text(label, style: GoogleFonts.roboto(fontSize: 10, color: const Color(0xFFA89B94)), textAlign: TextAlign.center),
-        ],
-      ),
-    );
-  }
-
-  Widget _divider() => Container(width: 1, height: 32, color: const Color(0xFFEEEEEE));
-
-  // ── Cycle Bar Chart (fl_chart) ────────────────────────────────────────────
-
-  Widget _buildCycleBarChart() {
-    final lengths = _computedCycleLengths;
-    if (lengths.isEmpty) return const SizedBox.shrink();
-    final maxLen = lengths.reduce(max).toDouble();
-    final avgDouble = _avgCycleLen.toDouble();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Cycle Length History',
-            style: GoogleFonts.roboto(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
-        const SizedBox(height: 4),
-        Text('Days between each period start',
-            style: GoogleFonts.roboto(fontSize: 12, color: const Color(0xFFA89B94))),
-        const SizedBox(height: 16),
-        Container(
-          padding: const EdgeInsets.fromLTRB(12, 20, 12, 12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(22),
-            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 14, offset: const Offset(0, 4))],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  _legendDot(const Color(0xFFB07FD4)),
-                  const SizedBox(width: 5),
-                  Text('On time (±3 days)',
-                      style: GoogleFonts.roboto(fontSize: 11, color: const Color(0xFF8A7B76))),
-                  const SizedBox(width: 16),
-                  _legendDot(const Color(0xFFE8A035)),
-                  const SizedBox(width: 5),
-                  Text('Irregular',
-                      style: GoogleFonts.roboto(fontSize: 11, color: const Color(0xFF8A7B76))),
-                  const SizedBox(width: 16),
-                  Container(width: 20, height: 1.5,
-                      color: const Color(0xFFB07FD4).withValues(alpha: 0.5)),
-                  const SizedBox(width: 5),
-                  Text('avg', style: GoogleFonts.roboto(fontSize: 11, color: const Color(0xFFB07FD4))),
-                ],
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                height: 180,
-                child: BarChart(
-                  BarChartData(
-                    alignment: BarChartAlignment.spaceAround,
-                    maxY: (maxLen * 1.25).ceilToDouble(),
-                    extraLinesData: ExtraLinesData(
-                      horizontalLines: [
-                        HorizontalLine(
-                          y: avgDouble,
-                          color: const Color(0xFFB07FD4).withValues(alpha: 0.5),
-                          strokeWidth: 1.5,
-                          dashArray: [6, 4],
-                          label: HorizontalLineLabel(
-                            show: true,
-                            alignment: Alignment.topRight,
-                            style: GoogleFonts.roboto(fontSize: 9, color: const Color(0xFFB07FD4)),
-                            labelResolver: (_) => 'avg ${_avgCycleLen}d',
-                          ),
-                        ),
-                      ],
-                    ),
-                    barTouchData: BarTouchData(
-                      enabled: true,
-                      touchTooltipData: BarTouchTooltipData(
-                        getTooltipItem: (group, _, rod, __) {
-                          final len = lengths[group.x];
-                          return BarTooltipItem(
-                            '${len}d',
-                            GoogleFonts.roboto(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
-                          );
-                        },
-                      ),
-                    ),
-                    titlesData: FlTitlesData(
-                      bottomTitles: AxisTitles(
-                        sideTitles: SideTitles(
-                          showTitles: true,
-                          getTitlesWidget: (v, meta) {
-                            final idx = v.round();
-                            if (idx < 0 || idx >= lengths.length) return const SizedBox.shrink();
-                            return Padding(
-                              padding: const EdgeInsets.only(top: 4),
-                              child: Text('C${idx + 2}',
-                                  style: GoogleFonts.roboto(fontSize: 9, color: const Color(0xFFA89B94))),
-                            );
-                          },
-                        ),
-                      ),
-                      leftTitles: AxisTitles(
-                        sideTitles: SideTitles(
-                          showTitles: true,
-                          reservedSize: 30,
-                          getTitlesWidget: (v, _) => Text(
-                            '${v.round()}',
-                            style: GoogleFonts.roboto(fontSize: 9, color: const Color(0xFFA89B94)),
-                          ),
-                        ),
-                      ),
-                      topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                      rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                    ),
-                    gridData: FlGridData(
-                      show: true,
-                      drawVerticalLine: false,
-                      getDrawingHorizontalLine: (_) => FlLine(
-                          color: Colors.black.withValues(alpha: 0.05), strokeWidth: 1),
-                    ),
-                    borderData: FlBorderData(show: false),
-                    barGroups: lengths.asMap().entries.map((e) {
-                      final isNormal = (e.value - _avgCycleLen).abs() <= 3;
-                      final barColor = isNormal ? const Color(0xFFB07FD4) : const Color(0xFFE8A035);
-                      return BarChartGroupData(
-                        x: e.key,
-                        barRods: [
-                          BarChartRodData(
-                            toY: e.value.toDouble(),
-                            width: 18,
-                            borderRadius: const BorderRadius.vertical(
-                                top: Radius.circular(6), bottom: Radius.circular(2)),
-                            gradient: LinearGradient(
-                              begin: Alignment.bottomCenter,
-                              end: Alignment.topCenter,
-                              colors: [barColor.withValues(alpha: 0.6), barColor],
-                            ),
-                          ),
-                        ],
-                      );
-                    }).toList(),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _legendDot(Color color) => Container(
-      width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle));
-
-  // ── Deviation Line Chart (fl_chart) ───────────────────────────────────────
-
-  Widget _buildDeviationLineChart() {
-    final devs = _deviations;
-    if (devs.isEmpty) return const SizedBox.shrink();
-
-    final spots = devs.asMap().entries.map((e) {
-      return FlSpot(e.key.toDouble(), e.value.deviation.toDouble());
-    }).toList();
-
-    final minY = spots.map((s) => s.y).reduce(min);
-    final maxY = spots.map((s) => s.y).reduce(max);
-    final padding = 5.0;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Deviation from Predicted',
-            style: GoogleFonts.roboto(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
-        const SizedBox(height: 4),
-        Text('Days early (−) or late (+) vs prediction',
-            style: GoogleFonts.roboto(fontSize: 12, color: const Color(0xFFA89B94))),
-        const SizedBox(height: 16),
-        Container(
-          padding: const EdgeInsets.fromLTRB(12, 20, 16, 12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(22),
-            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 14, offset: const Offset(0, 4))],
-          ),
-          child: SizedBox(
-            height: 180,
-            child: LineChart(
-              LineChartData(
-                minX: 0,
-                maxX: (devs.length - 1).toDouble(),
-                minY: minY - padding,
-                maxY: maxY + padding,
-                lineTouchData: LineTouchData(
-                  touchTooltipData: LineTouchTooltipData(
-                    getTooltipItems: (spots) => spots.map((s) {
-                      final d = devs[s.x.round()].deviation;
-                      final label = d == 0
-                          ? 'On time'
-                          : d < 0
-                              ? '${d.abs()}d early'
-                              : '${d}d late';
-                      return LineTooltipItem(
-                        label,
-                        GoogleFonts.roboto(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
-                      );
-                    }).toList(),
-                  ),
-                ),
-                extraLinesData: ExtraLinesData(
-                  horizontalLines: [
-                    HorizontalLine(
-                      y: 0,
-                      color: const Color(0xFF6BAA5C).withValues(alpha: 0.5),
-                      strokeWidth: 1.5,
-                      dashArray: [6, 4],
-                      label: HorizontalLineLabel(
-                        show: true,
-                        alignment: Alignment.topRight,
-                        style: GoogleFonts.roboto(fontSize: 9, color: const Color(0xFF6BAA5C)),
-                        labelResolver: (_) => 'on time',
-                      ),
-                    ),
-                  ],
-                ),
-                gridData: FlGridData(
-                  show: true,
-                  drawVerticalLine: false,
-                  getDrawingHorizontalLine: (_) => FlLine(
-                      color: Colors.black.withValues(alpha: 0.05), strokeWidth: 1),
-                ),
-                borderData: FlBorderData(show: false),
-                titlesData: FlTitlesData(
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      getTitlesWidget: (v, meta) {
-                        final idx = v.round();
-                        if (idx < 0 || idx >= devs.length) return const SizedBox.shrink();
-                        return Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Text('C${devs[idx].cycleNumber}',
-                              style: GoogleFonts.roboto(fontSize: 9, color: const Color(0xFFA89B94))),
-                        );
-                      },
-                    ),
-                  ),
-                  leftTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 32,
-                      getTitlesWidget: (v, _) => Text(
-                        '${v.round()}d',
-                        style: GoogleFonts.roboto(fontSize: 9, color: const Color(0xFFA89B94)),
-                      ),
-                    ),
-                  ),
-                  topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                ),
-                lineBarsData: [
-                  LineChartBarData(
-                    spots: spots,
-                    isCurved: true,
-                    curveSmoothness: 0.3,
-                    color: const Color(0xFFFC5C82),
-                    barWidth: 2.5,
-                    dotData: FlDotData(
-                      show: true,
-                      getDotPainter: (spot, _, __, ___) {
-                        final d = devs[spot.x.round()].deviation;
-                        final Color c = d.abs() <= 2
-                            ? const Color(0xFF6BAA5C)
-                            : d.abs() <= 5
-                                ? const Color(0xFFE8A035)
-                                : const Color(0xFFE85D75);
-                        return FlDotCirclePainter(radius: 4, color: c, strokeWidth: 0);
-                      },
-                    ),
-                    belowBarData: BarAreaData(
-                      show: true,
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          const Color(0xFFFC5C82).withValues(alpha: 0.15),
-                          const Color(0xFFFC5C82).withValues(alpha: 0.0),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ── Predicted vs Actual ───────────────────────────────────────────────────
-
-  Widget _buildPredictedVsActualTable() {
-    final devs = _deviations;
-    if (devs.isEmpty) return const SizedBox.shrink();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Predicted vs Actual',
-            style: GoogleFonts.roboto(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
-        const SizedBox(height: 4),
-        Text('How accurately your cycle was predicted',
-            style: GoogleFonts.roboto(fontSize: 12, color: const Color(0xFFA89B94))),
-        const SizedBox(height: 14),
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(22),
-            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 14, offset: const Offset(0, 4))],
-          ),
-          child: Column(
-            children: [
-              // Header
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                decoration: const BoxDecoration(
-                  color: Color(0xFFF7F7FA),
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(child: Text('Cycle', style: GoogleFonts.roboto(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFFA89B94)))),
-                    Expanded(child: Text('Predicted', style: GoogleFonts.roboto(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFFA89B94)))),
-                    Expanded(child: Text('Actual', style: GoogleFonts.roboto(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFFA89B94)))),
-                    SizedBox(width: 64, child: Text('Diff', textAlign: TextAlign.center, style: GoogleFonts.roboto(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFFA89B94)))),
-                  ],
-                ),
-              ),
-              ...devs.asMap().entries.map((e) {
-                final isLast = e.key == devs.length - 1;
-                return _deviationRow(e.value, isLast: isLast);
-              }),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _deviationRow(_CycleDeviation d, {bool isLast = false}) {
-    final abs = d.deviation.abs();
-    final Color diffColor;
-    final String diffLabel;
-    if (abs <= 2) {
-      diffColor = const Color(0xFF6BAA5C);
-      diffLabel = 'On time';
-    } else if (abs <= 5) {
-      diffColor = const Color(0xFFE8A035);
-      diffLabel = d.deviation < 0 ? '${abs}d early' : '${abs}d late';
-    } else {
-      diffColor = const Color(0xFFE85D75);
-      diffLabel = d.deviation < 0 ? '${abs}d early' : '${abs}d late';
-    }
-
-    return Column(
-      children: [
-        const Divider(height: 1, color: Color(0xFFF0F0F0), indent: 18, endIndent: 18),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text('Cycle ${d.cycleNumber}',
-                    style: GoogleFonts.roboto(fontSize: 13, fontWeight: FontWeight.w600, color: const Color(0xFF2D1B14))),
-              ),
-              Expanded(
-                child: Text(DateFormat('MMM d').format(d.predictedDate),
-                    style: GoogleFonts.roboto(fontSize: 12, color: const Color(0xFF6B5E59))),
-              ),
-              Expanded(
-                child: Text(DateFormat('MMM d').format(d.actualDate),
-                    style: GoogleFonts.roboto(fontSize: 12, color: const Color(0xFF6B5E59))),
-              ),
-              SizedBox(
-                width: 64,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: diffColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(diffLabel,
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.roboto(fontSize: 10, fontWeight: FontWeight.bold, color: diffColor)),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ── Summary Cards ─────────────────────────────────────────────────────────
-
-  Widget _buildSummaryCards() {
-    final missed = _missedPeriods;
-    final irregular = _deviations.where((d) => d.deviation.abs() > 5).length;
-    final total = _sortedCycles.length;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Irregularity Summary',
-            style: GoogleFonts.roboto(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            _summaryCard('$missed', 'Possibly\nmissed', const Color(0xFFE85D75), Icons.warning_amber_rounded),
-            const SizedBox(width: 10),
-            _summaryCard('$irregular', 'Significantly\nirregular', const Color(0xFFE8A035), Icons.swap_horiz),
-            const SizedBox(width: 10),
-            _summaryCard('$total', 'Total\ncycles', const Color(0xFF6BAA5C), Icons.check_circle_outline),
-          ],
-        ),
-        const SizedBox(height: 16),
-        // Disclaimer
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFF8F0),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFFFDFB0)),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('⚕️', style: TextStyle(fontSize: 16)),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'For medical advice about irregular cycles, always consult a healthcare provider.',
-                  style: GoogleFonts.roboto(fontSize: 11, color: const Color(0xFF8A7B76), height: 1.45),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _summaryCard(String value, String label, Color color, IconData icon) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 12, offset: const Offset(0, 4))],
-        ),
-        child: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(color: color.withValues(alpha: 0.1), shape: BoxShape.circle),
-              child: Icon(icon, color: color, size: 18),
-            ),
-            const SizedBox(height: 10),
-            Text(value, style: GoogleFonts.roboto(fontSize: 24, fontWeight: FontWeight.bold, color: color)),
-            const SizedBox(height: 4),
-            Text(label,
-                style: GoogleFonts.roboto(fontSize: 10, color: const Color(0xFFA89B94), height: 1.3),
-                textAlign: TextAlign.center),
-          ],
-        ),
-      ),
-    );
-  }
-  // ── Insights & Awareness ──────────────────────────────────────────────────
-
-  Widget _buildInsightsSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Section header
-        Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: const Color(0xFFE8D5FF),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(Icons.lightbulb_outline_rounded, color: Color(0xFFB07FD4), size: 20),
-            ),
-            const SizedBox(width: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Insights & Awareness',
-                    style: GoogleFonts.roboto(fontSize: 18, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
-                Text('What your cycle is telling you',
-                    style: GoogleFonts.roboto(fontSize: 12, color: const Color(0xFFA89B94))),
-              ],
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-
-        // Personalized tip banner
-        _buildPersonalisedBanner(),
-        const SizedBox(height: 20),
-
-        // What is an irregular cycle?
-        _insightExpandable(
-          emoji: '🔬',
-          title: 'What is an irregular cycle?',
-          body:
-              'A typical cycle lasts 21–35 days. Irregular cycles are those that vary more than 7–9 days in length from cycle to cycle, or that fall outside the 21–35 day window.\n\nOccasional variation is completely normal — stress, illness, or travel can shift a cycle by a few days. Persistent irregularity lasting more than 3 months is worth tracking closely.',
-          color: const Color(0xFFB07FD4),
-        ),
-        const SizedBox(height: 10),
-
-        // Common causes
-        Text('Common Causes', style: GoogleFonts.roboto(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
-        const SizedBox(height: 10),
-        _causesGrid(),
-        const SizedBox(height: 20),
-
-        // Myth vs Fact
-        Text('Myth vs Fact', style: GoogleFonts.roboto(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
-        const SizedBox(height: 10),
-        _mythFactCard(
-          myth: 'Irregular periods always mean something is seriously wrong.',
-          fact: 'Many cases of cycle variation are caused by lifestyle factors like stress, diet, or exercise — all manageable.',
-        ),
-        const SizedBox(height: 8),
-        _mythFactCard(
-          myth: 'You can\'t get pregnant with irregular cycles.',
-          fact: 'You can still ovulate and conceive with irregular cycles, though timing may be harder to predict.',
-        ),
-        const SizedBox(height: 8),
-        _mythFactCard(
-          myth: 'A 28-day cycle is the only normal cycle.',
-          fact: 'Any cycle between 21–35 days is considered normal. The 28-day cycle is just an average.',
-        ),
-        const SizedBox(height: 20),
-
-        // When to see a doctor
-        _whenToSeeDoctor(),
-        const SizedBox(height: 20),
-
-        // Lifestyle tips
-        Text('Lifestyle Tips', style: GoogleFonts.roboto(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
-        const SizedBox(height: 10),
-        _lifestyleTips(),
-      ],
-    );
-  }
-
-  // ── Personalised Banner ──────────────────────────────────────────────────
-
-  Widget _buildPersonalisedBanner() {
-    final p = _consistencyPercent;
-    final String emoji;
-    final String title;
-    final String body;
-    final Color color;
-
-    if (p >= 0.8) {
-      emoji = '🎉';
-      title = 'Your cycle looks healthy!';
-      body = 'Over ${(p * 100).round()}% of your cycles fall within 3 days of your average. Keep logging to maintain this accuracy.';
-      color = const Color(0xFF6BAA5C);
-    } else if (p >= 0.5) {
-      emoji = '📊';
-      title = 'Slight variability detected';
-      body = 'About ${(p * 100).round()}% of your cycles are on time. This is common and often linked to lifestyle factors — stress, sleep, or diet.';
-      color = const Color(0xFFE8A035);
-    } else {
-      emoji = '⚠️';
-      title = 'Significant irregularity noticed';
-      body = 'Only ${(p * 100).round()}% of your tracked cycles are on time. Read the insights below and consider speaking to a healthcare provider.';
-      color = const Color(0xFFE85D75);
-    }
+  Widget _buildHeroCard(CycleAnalysisMetrics m) {
+    final nextText = m.nextExpectedPeriod != null
+        ? 'Next period ~${DateFormat('MMM d').format(m.nextExpectedPeriod!)}'
+        : '${m.totalCycles} ${m.totalCycles == 1 ? 'cycle' : 'cycles'} logged';
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      key: const ValueKey('cycle_analysis_hero_card'),
+      padding: const EdgeInsets.fromLTRB(20, 20, 14, 20),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
+        gradient: const LinearGradient(
+          colors: [Color(0xFFFFEEF5), Color(0xFFFFF8F5)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(
+          color: BloomColors.primary.withValues(alpha: 0.18),
+        ),
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(emoji, style: const TextStyle(fontSize: 28)),
-          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title,
-                    style: GoogleFonts.roboto(fontSize: 14, fontWeight: FontWeight.bold, color: color)),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: m.statusColor.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    m.statusLabel,
+                    style: GoogleFonts.roboto(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      color: m.statusColor,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  '${m.averageCycleLength}-day cycle',
+                  style: GoogleFonts.roboto(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                    color: BloomColors.textDark,
+                    letterSpacing: -0.6,
+                  ),
+                ),
                 const SizedBox(height: 4),
-                Text(body,
-                    style: GoogleFonts.roboto(fontSize: 12, color: const Color(0xFF6B5E59), height: 1.5)),
+                Text(
+                  '${m.averagePeriodLength}-day periods • $nextText',
+                  style: GoogleFonts.roboto(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                    color: const Color(0xFF6B5E59),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Based on ${m.totalCycles} logged ${m.totalCycles == 1 ? 'cycle' : 'cycles'}',
+                  style: GoogleFonts.roboto(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF9C8B88),
+                  ),
+                ),
               ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 96,
+            height: 112,
+            child: Image.asset(
+              'assets/images/woman_flat.png',
+              fit: BoxFit.contain,
             ),
           ),
         ],
@@ -968,304 +456,499 @@ class _IrregularityAnalysisScreenState extends State<IrregularityAnalysisScreen>
     );
   }
 
-  // ── Insight Expandable Card ───────────────────────────────────────────────
+  Widget _buildRangeStrip(CycleAnalysisMetrics m) {
+    return Row(
+      children: [
+        Expanded(
+          child: _MetricBox(
+            label: 'Shortest',
+            value: m.shortestCycle != null ? '${m.shortestCycle}d' : '—',
+            accent: const Color(0xFFE85D8A),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _MetricBox(
+            label: 'Average',
+            value: '${m.averageCycleLength}d',
+            accent: BloomColors.primary,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _MetricBox(
+            label: 'Longest',
+            value: m.longestCycle != null ? '${m.longestCycle}d' : '—',
+            accent: const Color(0xFFE68A5C),
+          ),
+        ),
+      ],
+    );
+  }
 
-  Widget _insightExpandable({
-    required String emoji,
-    required String title,
-    required String body,
-    required Color color}) {
+  Widget _buildCycleChartCard(CycleAnalysisMetrics m) {
+    final displayLengths = m.validCycleLengths.length > 6
+        ? m.validCycleLengths.sublist(m.validCycleLengths.length - 6)
+        : m.validCycleLengths;
+    final maxY = max(38.0, (displayLengths.reduce(max) + 5).toDouble());
+
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 12, offset: const Offset(0, 4))],
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFF3E4EA)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Text(emoji, style: const TextStyle(fontSize: 20)),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(title,
-                    style: GoogleFonts.roboto(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
-              ),
-              Container(width: 3, height: 36, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(4))),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(body,
-              style: GoogleFonts.roboto(fontSize: 12, color: const Color(0xFF6B5E59), height: 1.55)),
-        ],
-      ),
-    );
-  }
-
-  // ── Causes Grid ──────────────────────────────────────────────────────────
-
-  Widget _causesGrid() {
-    final causes = [
-      ('😰', 'Stress', 'High cortisol disrupts the hormones that trigger ovulation.', const Color(0xFFE85D75)),
-      ('🏃', 'Exercise', 'Intense or sudden changes in activity can delay ovulation.', const Color(0xFFFC5C82)),
-      ('🍔', 'Diet & weight', 'Low BMI or sudden weight changes affect oestrogen levels.', const Color(0xFFE8A035)),
-      ('🌙', 'Sleep', 'Poor sleep disrupts melatonin, which regulates your cycle.', const Color(0xFF5BBFDE)),
-      ('🦋', 'Thyroid', 'Both hypo and hyperthyroidism can cause irregular cycles.', const Color(0xFFB07FD4)),
-      ('💊', 'PCOS', 'Polycystic ovary syndrome is one of the most common causes.', const Color(0xFF6BAA5C)),
-    ];
-
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: causes.length,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        childAspectRatio: 1.55,
-      ),
-      itemBuilder: (_, i) {
-        final c = causes[i];
-        return Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 3))],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Text(c.$1, style: const TextStyle(fontSize: 18)),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(c.$2,
-                        style: GoogleFonts.roboto(fontSize: 12, fontWeight: FontWeight.bold, color: c.$4)),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(c.$3,
-                  style: GoogleFonts.roboto(fontSize: 10, color: const Color(0xFF8A7B76), height: 1.4),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  // ── Myth vs Fact ─────────────────────────────────────────────────────────
-
-  Widget _mythFactCard({required String myth, required String fact}) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 3))],
-      ),
-      child: Column(
-        children: [
-          // Myth row
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: const BoxDecoration(
-              color: Color(0xFFFFF0F0),
-              borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE85D75),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text('MYTH',
-                      style: GoogleFonts.roboto(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.white)),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(myth,
-                      style: GoogleFonts.roboto(fontSize: 12, color: const Color(0xFF6B5E59), height: 1.4,
-                          decoration: TextDecoration.lineThrough, decorationColor: const Color(0xFFE85D75))),
-                ),
-              ],
-            ),
-          ),
-          // Fact row
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF6BAA5C),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text('FACT',
-                      style: GoogleFonts.roboto(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.white)),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(fact,
-                      style: GoogleFonts.roboto(fontSize: 12, color: const Color(0xFF2D1B14), height: 1.4, fontWeight: FontWeight.w500)),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ── When to See a Doctor ─────────────────────────────────────────────────
-
-  Widget _whenToSeeDoctor() {
-    final checks = [
-      'Your cycles are consistently shorter than 21 days or longer than 35 days',
-      'You have missed 3 or more consecutive periods',
-      'You experience very heavy bleeding (soaking a pad/tampon every hour)',
-      'You have severe pelvic pain during or between periods',
-      'Your cycles have changed significantly after previously being regular',
-      'You have been trying to conceive for 12+ months without success',
-    ];
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFFFDFB0)),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 3))],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFF3E0),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Text('🩺', style: TextStyle(fontSize: 18)),
-              ),
-              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('When to See a Doctor',
-                        style: GoogleFonts.roboto(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
-                    Text('Consult if any of the following apply',
-                        style: GoogleFonts.roboto(fontSize: 10, color: const Color(0xFFA89B94))),
+                    Text(
+                      'Cycle Length History',
+                      style: GoogleFonts.roboto(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: BloomColors.textDark,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Typical adult range: 21–35 days',
+                      style: GoogleFonts.roboto(
+                        fontSize: 12,
+                        color: const Color(0xFF8C7B78),
+                      ),
+                    ),
                   ],
+                ),
+              ),
+              if (m.variationDays != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF0F5),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '±${m.variationDays}d spread',
+                    style: GoogleFonts.roboto(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: BloomColors.primary,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          SizedBox(
+            height: 170,
+            child: BarChart(
+              BarChartData(
+                maxY: maxY,
+                minY: 0,
+                gridData: FlGridData(
+                  show: true,
+                  drawVerticalLine: false,
+                  horizontalInterval: 10,
+                  getDrawingHorizontalLine: (_) => FlLine(
+                    color: const Color(0xFFF3E8EC),
+                    strokeWidth: 1,
+                  ),
+                ),
+                borderData: FlBorderData(show: false),
+                titlesData: FlTitlesData(
+                  topTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  rightTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  leftTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: 28,
+                      interval: 10,
+                      getTitlesWidget: (val, _) => Text(
+                        '${val.toInt()}',
+                        style: GoogleFonts.roboto(
+                          fontSize: 10.5,
+                          color: const Color(0xFF9C8B88),
+                        ),
+                      ),
+                    ),
+                  ),
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      getTitlesWidget: (val, _) {
+                        final idx = val.toInt();
+                        if (idx < 0 || idx >= displayLengths.length) {
+                          return const SizedBox.shrink();
+                        }
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            '${displayLengths[idx]}d',
+                            style: GoogleFonts.roboto(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: BloomColors.textDark,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                barGroups: List.generate(displayLengths.length, (i) {
+                  final len = displayLengths[i];
+                  final isNormal = len >= 21 && len <= 35;
+                  return BarChartGroupData(
+                    x: i,
+                    barRods: [
+                      BarChartRodData(
+                        toY: len.toDouble(),
+                        width: 22,
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(8),
+                        ),
+                        gradient: LinearGradient(
+                          begin: Alignment.bottomCenter,
+                          end: Alignment.topCenter,
+                          colors: isNormal
+                              ? const [
+                                  Color(0xFFF6B2C6),
+                                  BloomColors.primary,
+                                ]
+                              : const [
+                                  Color(0xFFF7C9A8),
+                                  Color(0xFFE68A2E),
+                                ],
+                        ),
+                      ),
+                    ],
+                  );
+                }),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPeriodAndSymptomCard(CycleAnalysisMetrics m) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFF3E4EA)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Period & Symptom Patterns',
+                      style: GoogleFonts.roboto(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: BloomColors.textDark,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Average bleeding length: ${m.averagePeriodLength} days',
+                      style: GoogleFonts.roboto(
+                        fontSize: 12.5,
+                        color: const Color(0xFF7B6B68),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                width: 44,
+                height: 44,
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF0F5),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: SvgPicture.asset(
+                  'assets/images/periods/hotwaterbag.svg',
+                  fit: BoxFit.contain,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 14),
-          ...checks.map((item) => Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Padding(
-                  padding: EdgeInsets.only(top: 2),
-                  child: Icon(Icons.radio_button_checked, size: 14, color: Color(0xFFE8A035)),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(item,
-                      style: GoogleFonts.roboto(fontSize: 12, color: const Color(0xFF6B5E59), height: 1.4)),
-                ),
-              ],
+          if (m.topSymptoms.isEmpty)
+            Text(
+              'Log daily symptoms to see your most frequent patterns here.',
+              style: GoogleFonts.roboto(
+                fontSize: 12.5,
+                color: const Color(0xFF8C7B78),
+              ),
+            )
+          else
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: m.topSymptoms.map((entry) {
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF4F7),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: BloomColors.primary.withValues(alpha: 0.2),
+                    ),
+                  ),
+                  child: Text(
+                    '${entry.key} · ${entry.value}×',
+                    style: GoogleFonts.roboto(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: BloomColors.textDark,
+                    ),
+                  ),
+                );
+              }).toList(),
             ),
-          )),
         ],
       ),
     );
   }
 
-  // ── Lifestyle Tips ───────────────────────────────────────────────────────
-
-  Widget _lifestyleTips() {
-    final tips = [
-      ('😴', 'Prioritise sleep', 'Aim for 7–9 hours. Poor sleep is one of the biggest disruptors of the hormonal cycle.', const Color(0xFF5BBFDE)),
-      ('🥗', 'Balanced nutrition', 'Iron, zinc, magnesium and Vitamin D all play a role in healthy hormone production.', const Color(0xFF6BAA5C)),
-      ('🧘', 'Manage stress', 'Yoga, meditation, or simply walking outdoors can significantly lower cortisol levels.', const Color(0xFFB07FD4)),
-      ('💧', 'Stay hydrated', 'Dehydration can worsen cramps and affect hormonal balance. Aim for 2–3L daily.', const Color(0xFF5BBFDE)),
-      ('📅', 'Track consistently', 'The more data you log, the more accurate your predictions become. Log every cycle.', const Color(0xFFFC5C82)),
-      ('🚫', 'Limit alcohol & caffeine', 'Excess caffeine or alcohol can interfere with oestrogen metabolism.', const Color(0xFFE8A035)),
-    ];
-
-    return Column(
-      children: tips.map((tip) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 3))],
+  Widget _buildHistoryCard(CycleAnalysisMetrics m) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFF3E4EA)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Recent Cycles',
+            style: GoogleFonts.roboto(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: BloomColors.textDark,
+            ),
           ),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: tip.$4.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
-                ),
-                child: Center(child: Text(tip.$1, style: const TextStyle(fontSize: 18))),
+          const SizedBox(height: 14),
+          ...m.historyRows.take(6).map((row) {
+            final dev = row.deviationDays;
+            final devLabel = dev == 0
+                ? 'On avg'
+                : (dev > 0 ? '+${dev}d' : '${dev}d');
+            final isClose = dev.abs() <= 3;
+            final pillColor = isClose
+                ? const Color(0xFF4EB89B)
+                : const Color(0xFFE68A2E);
+
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          DateFormat('MMM d, yyyy').format(row.startDate),
+                          style: GoogleFonts.roboto(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: BloomColors.textDark,
+                          ),
+                        ),
+                        Text(
+                          'Cycle ${row.cycleIndex}',
+                          style: GoogleFonts.roboto(
+                            fontSize: 11.5,
+                            color: const Color(0xFF8C7B78),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    '${row.lengthDays} days',
+                    style: GoogleFonts.roboto(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: BloomColors.textDark,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: pillColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      devLabel,
+                      style: GoogleFonts.roboto(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: pillColor,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(tip.$2,
-                        style: GoogleFonts.roboto(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
-                    const SizedBox(height: 2),
-                    Text(tip.$3,
-                        style: GoogleFonts.roboto(fontSize: 11, color: const Color(0xFF8A7B76), height: 1.4)),
-                  ],
-                ),
-              ),
-              Container(width: 3, height: 40,
-                  decoration: BoxDecoration(color: tip.$4, borderRadius: BorderRadius.circular(4))),
-            ],
-          ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTakeawaysCard(CycleAnalysisMetrics m) {
+    final notes = <String>[];
+    if (m.validCycleLengths.isEmpty) {
+      notes.add(
+        'Log one more period start to calculate your exact cycle length and variation.',
+      );
+    } else {
+      notes.add(
+        'Your recorded cycles ranged from ${m.shortestCycle} to ${m.longestCycle} days (${m.variationDays}-day spread).',
+      );
+      if (m.averageCycleLength >= 21 && m.averageCycleLength <= 35) {
+        notes.add(
+          'Your ${m.averageCycleLength}-day average sits comfortably inside the typical 21–35 day range.',
+        );
+      } else {
+        notes.add(
+          'Your ${m.averageCycleLength}-day average falls outside the typical 21–35 day range — worth sharing with a clinician if it persists.',
+        );
+      }
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF5F8),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: BloomColors.primary.withValues(alpha: 0.15),
         ),
-      )).toList(),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Summary',
+            style: GoogleFonts.roboto(
+              fontSize: 14.5,
+              fontWeight: FontWeight.w800,
+              color: BloomColors.textDark,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ...notes.map(
+            (n) => Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 6, right: 8),
+                    child: CircleAvatar(
+                      radius: 2.5,
+                      backgroundColor: BloomColors.primary,
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      n,
+                      style: GoogleFonts.roboto(
+                        fontSize: 13,
+                        color: const Color(0xFF5D4E4A),
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
-// ── Data model (unchanged) ────────────────────────────────────────────────────
+class _MetricBox extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color accent;
 
-class _CycleDeviation {
-  final int cycleNumber;
-  final DateTime predictedDate;
-  final DateTime actualDate;
-  final int deviation;
-  final Cycle cycle;
+  const _MetricBox({
+    required this.label,
+    required this.value,
+    required this.accent,
+  });
 
-  const _CycleDeviation({
-    required this.cycleNumber,
-    required this.predictedDate,
-    required this.actualDate,
-    required this.deviation,
-    required this.cycle});
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFF3E4EA)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: GoogleFonts.roboto(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: const Color(0xFF8C7B78),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: GoogleFonts.roboto(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              color: accent,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
