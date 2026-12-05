@@ -3,1097 +3,733 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../models/pregnancy_week_detail.dart';
 import '../../../../theme/bloom_theme.dart';
+import '../theme/week_detail_theme.dart';
 
-// ─── Baby Hero Overview ───────────────────────────────────────────────────────
-
-class BabyHeroOverview extends StatefulWidget {
+/// Modern editorial Bento hero for the Pregnancy Week Detail screen.
+class BabyHeroOverview extends StatelessWidget {
   final int week;
   final PregnancyWeekDetail detail;
   final String? overviewText;
+  final bool showSizeHero;
 
   const BabyHeroOverview({
-    Key? key,
+    super.key,
     required this.week,
     required this.detail,
     this.overviewText,
-  }) : super(key: key);
+    this.showSizeHero = false,
+  });
 
-  @override
-  State<BabyHeroOverview> createState() => _BabyHeroOverviewState();
-}
-
-class _BabyHeroOverviewState extends State<BabyHeroOverview>
-    with TickerProviderStateMixin {
-  // ── Background animation ──────────────────────────────────────────────────
-  late final AnimationController _bgCtrl;
-  late final Animation<double> _bgAnim;
-
-  // ── Trimester palette ─────────────────────────────────────────────────────
-  _TrimesterPalette get _palette {
-    if (widget.week <= 13) {
-      return const _TrimesterPalette(
-        gradientA: [Color(0xFF6BBBFF), Color(0xFF9DD4FF), Color(0xFFD6EEFF)],
-        gradientB: [Color(0xFF93C5FD), Color(0xFFBADAFF), Color(0xFFEDF5FF)],
-        accentColor: Color(0xFF1A5FB4),
-        accentLight: Color(0xFF8EC5F7),
-        trimesterName: '1st Trimester',
-        tagBg: Color(0xFFD6EEFF),
-        tagText: Color(0xFF1A5FB4),
-        labelPrimary: Color(0xFF0A3666),
-        labelSecondary: Color(0xFF3B82F6),
-      );
-    } else if (widget.week <= 27) {
-      return const _TrimesterPalette(
-        gradientA: [Color(0xFFFF8EC4), Color(0xFFFFB5D8), Color(0xFFFFDDEE)],
-        gradientB: [Color(0xFFFFA4CA), Color(0xFFFFCBE2), Color(0xFFFFEEF5)],
-        accentColor: Color(0xFFB4195F),
-        accentLight: Color(0xFFF7A8CE),
-        trimesterName: '2nd Trimester',
-        tagBg: Color(0xFFFFD6E8),
-        tagText: Color(0xFFB4195F),
-        labelPrimary: Color(0xFF660A38),
-        labelSecondary: Color(0xFFEC4899),
-      );
-    } else {
-      return const _TrimesterPalette(
-        gradientA: [Color(0xFFAA88FF), Color(0xFFC8AEFF), Color(0xFFE4D6FF)],
-        gradientB: [Color(0xFFBFA0F5), Color(0xFFD5C0FF), Color(0xFFEFEAFF)],
-        accentColor: Color(0xFF5B1AB4),
-        accentLight: Color(0xFFB89CF7),
-        trimesterName: '3rd Trimester',
-        tagBg: Color(0xFFE4D6FF),
-        tagText: Color(0xFF5B1AB4),
-        labelPrimary: Color(0xFF300A66),
-        labelSecondary: Color(0xFF9B59E8),
-      );
+  static String fruitAssetFor(String? fruitName) {
+    if (fruitName == null || fruitName.trim().isEmpty) {
+      return 'assets/images/pregnancy/fruits/avocado.png';
     }
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _bgCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 8),
-    )..repeat(reverse: true);
-    _bgAnim = CurvedAnimation(parent: _bgCtrl, curve: Curves.easeInOut);
-  }
-
-  @override
-  void dispose() {
-    _bgCtrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = _palette;
-    final detail = widget.detail;
-    final overview = widget.overviewText ?? detail.overview ?? '';
-
-    return AnimatedBuilder(
-      animation: _bgAnim,
-      builder: (context, child) {
-        final t = _bgAnim.value;
-
-        // Interpolate colors between two gradient states for the moving effect
-        final colors = List.generate(
-          palette.gradientA.length,
-          (i) => Color.lerp(palette.gradientA[i], palette.gradientB[i], t)!,
-        );
-
-        // Alignment sweeps left ↔ right for the aurora-like motion
-        final begin = Alignment.lerp(
-          const Alignment(-0.6, -1.0),
-          const Alignment(0.6, -1.0),
-          t,
-        )!;
-        final end = Alignment.lerp(
-          const Alignment(0.6, 1.0),
-          const Alignment(-0.6, 1.0),
-          t,
-        )!;
-
-        return Container(
-          margin: const EdgeInsets.only(bottom: 24),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: colors,
-              begin: begin,
-              end: end,
-            ),
-          ),
-          child: child,
-        );
-      },
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // ── Header ───────────────────────────────────────────────────────
-          Padding(
-            padding: const EdgeInsets.fromLTRB(22, 34, 22, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Trimester label
-                Text(
-                  '${_palette.trimesterName}  ·  Week ${widget.week}',
-                  style: GoogleFonts.roboto(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: _palette.accentColor.withValues(alpha: 0.72),
-                    letterSpacing: 0.5,
-                  ),
-                ),
-                const SizedBox(height: 4),
-
-                // "Week" + week-number display — like "Work Life" in reference
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      'Week',
-                      style: GoogleFonts.roboto(
-                        fontSize: 58,
-                        fontWeight: FontWeight.w600,
-                        color: _palette.labelPrimary,
-                        letterSpacing: -2.5,
-                        height: 1.0,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: Text(
-                        '${widget.week}',
-                        style: GoogleFonts.roboto(
-                          fontSize: 58,
-                          fontWeight: FontWeight.w300,
-                          color: _palette.accentColor.withValues(alpha: 0.28),
-                          letterSpacing: -2.5,
-                          height: 1.0,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 14),
-
-                // Headline
-                Text(
-                  _extractHeadline(overview, widget.week),
-                  style: GoogleFonts.roboto(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w500,
-                    color: _palette.labelPrimary,
-                    height: 1.3,
-                    letterSpacing: -0.2,
-                  ),
-                ),
-
-                if (overview.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    overview,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.roboto(
-                      fontSize: 12.5,
-                      color: _palette.accentColor.withValues(alpha: 0.62),
-                      height: 1.55,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 32),
-
-          // ── Horizontal Card Fan ───────────────────────────────────────────
-          _buildCardFan(context, _palette, detail),
-
-          const SizedBox(height: 32),
-        ],
-      ),
-    );
-  }
-
-  // ─── Horizontal Fan: Left · Center · Right ───────────────────────────────
-  //
-  // Three cards spread across the full width like a hand of playing cards.
-  // Paint order (back → front): Growth | Insight | BabySize
-  //
-  Widget _buildCardFan(
-    BuildContext context,
-    _TrimesterPalette palette,
-    PregnancyWeekDetail detail,
-  ) {
-    return LayoutBuilder(builder: (context, constraints) {
-      final w = constraints.maxWidth; // full screen width (no horizontal padding)
-      final cardW = w * 0.44;         // each card = 44% of width
-      final centerX = (w - cardW) / 2;
-      
-      // We want them overlapping in the center.
-      // Move left card slightly left of center, right card slightly right.
-      final offset = w * 0.08;
-
-      return SizedBox(
-        // Height accounts for card body + vertical shift from rotation
-        height: 150,
-        child: Stack(
-          clipBehavior: Clip.hardEdge,
-          children: [
-            // ── GROWTH card — left, rotated CCW, stacked behind ──────────────────────────
-            Positioned(
-              left: centerX - offset,
-              width: cardW,
-              top: 10,
-              bottom: 0,
-              child: Transform.rotate(
-                angle: -0.25, // tilt left
-                alignment: Alignment.bottomCenter,
-                child: _GrowthCard(
-                  week: widget.week,
-                  detail: detail,
-                  palette: palette,
-                  onTap: () => _openMeasurementsPopup(context, detail, palette),
-                ),
-              ),
-            ),
-
-            // ── INSIGHT card — right, rotated CW, stacked behind ─────────────────────────
-            Positioned(
-              left: centerX + offset,
-              width: cardW,
-              top: 10,
-              bottom: 0,
-              child: Transform.rotate(
-                angle: 0.25, // tilt right
-                alignment: Alignment.bottomCenter,
-                child: _InsightCard(
-                  week: widget.week,
-                  palette: palette,
-                  onTap: () => _openInsightPopup(context, detail, palette),
-                ),
-              ),
-            ),
-
-            // ── BABY SIZE card — center, front, no tilt ──────────
-            Positioned(
-              left: centerX,
-              width: cardW,
-              top: 0,
-              bottom: 0,
-              child: Transform.rotate(
-                angle: -0.03, // barely perceptible tilt
-                alignment: Alignment.bottomCenter,
-                child: _BabySizeCard(
-                  detail: detail,
-                  palette: palette,
-                  onTap: () => _openSizePopup(context, detail, palette),
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    });
-  }
-
-  // ─── Popup launchers ──────────────────────────────────────────────────────
-
-  void _openSizePopup(
-    BuildContext context,
-    PregnancyWeekDetail detail,
-    _TrimesterPalette palette,
-  ) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _SizeDetailModal(
-        week: widget.week,
-        detail: detail,
-        palette: palette,
-      ),
-    );
-  }
-
-  void _openMeasurementsPopup(
-    BuildContext context,
-    PregnancyWeekDetail detail,
-    _TrimesterPalette palette,
-  ) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _MeasurementsDetailModal(
-        week: widget.week,
-        detail: detail,
-        palette: palette,
-      ),
-    );
-  }
-
-  void _openInsightPopup(
-    BuildContext context,
-    PregnancyWeekDetail detail,
-    _TrimesterPalette palette,
-  ) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _InsightDetailModal(
-        week: widget.week,
-        detail: detail,
-        palette: palette,
-      ),
-    );
-  }
-
-  String _extractHeadline(String text, int week) {
-    if (text.isEmpty) return 'A milestone week of growth & wonder';
-    final sentences = text.split(RegExp(r'(?<=[.!?])\s+'));
-    if (sentences.isNotEmpty) {
-      final first = sentences.first.trim();
-      if (first.length < 72) return first;
-    }
-    return 'Your baby is growing beautifully in Week $week';
-  }
-}
-
-// ─── Baby Size Card ───────────────────────────────────────────────────────────
-
-class _BabySizeCard extends StatefulWidget {
-  final PregnancyWeekDetail detail;
-  final _TrimesterPalette palette;
-  final VoidCallback onTap;
-
-  const _BabySizeCard({
-    required this.detail,
-    required this.palette,
-    required this.onTap,
-  });
-
-  @override
-  State<_BabySizeCard> createState() => _BabySizeCardState();
-}
-
-class _BabySizeCardState extends State<_BabySizeCard> {
-  bool _pressed = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = widget.palette;
-    final d = widget.detail;
-
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapUp: (_) {
-        setState(() => _pressed = false);
-        widget.onTap();
-      },
-      onTapCancel: () => setState(() => _pressed = false),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 100),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: _pressed ? Colors.white.withValues(alpha: 0.90) : Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: p.accentLight.withValues(alpha: 0.45), width: 1),
-          boxShadow: [
-            BoxShadow(
-              color: p.accentColor.withValues(alpha: 0.18),
-              blurRadius: 22,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _BadgeChip(label: 'BABY SIZE', palette: p),
-                Text(d.fruitEmoji ?? '🥑',
-                    style: const TextStyle(fontSize: 20)),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'Size of a\n${d.fruitSizeName ?? 'Sweet Miracle'}',
-              style: GoogleFonts.roboto(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: p.labelPrimary,
-                height: 1.2,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                Text(
-                  'Tap to see comparison',
-                  style: GoogleFonts.roboto(
-                    fontSize: 11,
-                    color: p.accentColor.withValues(alpha: 0.58),
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(width: 2),
-                Icon(Icons.arrow_forward_rounded,
-                    size: 11,
-                    color: p.accentColor.withValues(alpha: 0.55)),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ─── Growth Card ──────────────────────────────────────────────────────────────
-
-class _GrowthCard extends StatefulWidget {
-  final int week;
-  final PregnancyWeekDetail detail;
-  final _TrimesterPalette palette;
-  final VoidCallback onTap;
-
-  const _GrowthCard({
-    required this.week,
-    required this.detail,
-    required this.palette,
-    required this.onTap,
-  });
-
-  @override
-  State<_GrowthCard> createState() => _GrowthCardState();
-}
-
-class _GrowthCardState extends State<_GrowthCard> {
-  bool _pressed = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = widget.palette;
-    final d = widget.detail;
-    final wk = widget.week;
-
-    final weight = d.babyWeightG != null && d.babyWeightG! > 0
-        ? '${d.babyWeightG!.toStringAsFixed(0)}g'
-        : '~${(wk * 25)}g';
-    final length = d.babyLengthCm != null && d.babyLengthCm! > 0
-        ? '${d.babyLengthCm!.toStringAsFixed(1)} cm'
-        : '~${(wk * 1.2).toStringAsFixed(1)} cm';
-
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapUp: (_) {
-        setState(() => _pressed = false);
-        widget.onTap();
-      },
-      onTapCancel: () => setState(() => _pressed = false),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 100),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: _pressed ? Colors.white.withValues(alpha: 0.90) : Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: p.accentLight.withValues(alpha: 0.45), width: 1),
-          boxShadow: [
-            BoxShadow(
-              color: p.accentColor.withValues(alpha: 0.16),
-              blurRadius: 18,
-              offset: const Offset(0, 7),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _BadgeChip(label: 'GROWTH', palette: p),
-                Icon(Icons.straighten_rounded,
-                    size: 14,
-                    color: p.accentColor.withValues(alpha: 0.50)),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(
-              weight,
-              style: GoogleFonts.roboto(
-                fontSize: 26,
-                fontWeight: FontWeight.w700,
-                color: p.labelPrimary,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              length,
-              style: GoogleFonts.roboto(
-                fontSize: 12,
-                color: p.accentColor.withValues(alpha: 0.62),
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ─── Insight Card ─────────────────────────────────────────────────────────────
-
-class _InsightCard extends StatefulWidget {
-  final int week;
-  final _TrimesterPalette palette;
-  final VoidCallback onTap;
-
-  const _InsightCard({
-    required this.week,
-    required this.palette,
-    required this.onTap,
-  });
-
-  @override
-  State<_InsightCard> createState() => _InsightCardState();
-}
-
-class _InsightCardState extends State<_InsightCard> {
-  bool _pressed = false;
-
-  String get _milestone {
-    final w = widget.week;
-    if (w <= 6) return 'Heart forms';
-    if (w <= 8) return 'Heartbeat';
-    if (w <= 10) return 'Tiny fingers';
-    if (w <= 13) return 'Reflexes';
-    if (w <= 16) return 'Yawning!';
-    if (w <= 20) return 'First Kicks';
-    if (w <= 24) return 'Hearing you';
-    if (w <= 27) return 'Eyes open';
-    if (w <= 30) return 'Dream States';
-    if (w <= 34) return 'Head down';
-    return 'Almost here';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = widget.palette;
-
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapUp: (_) {
-        setState(() => _pressed = false);
-        widget.onTap();
-      },
-      onTapCancel: () => setState(() => _pressed = false),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 100),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: _pressed ? Colors.white.withValues(alpha: 0.90) : Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: p.accentLight.withValues(alpha: 0.45), width: 1),
-          boxShadow: [
-            BoxShadow(
-              color: p.accentColor.withValues(alpha: 0.16),
-              blurRadius: 18,
-              offset: const Offset(0, 7),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _BadgeChip(label: 'INSIGHT', palette: p),
-                Icon(Icons.auto_awesome_rounded,
-                    size: 14,
-                    color: p.accentColor.withValues(alpha: 0.50)),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(
-              _milestone,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.roboto(
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-                color: p.labelPrimary,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Row(
-              children: [
-                Text(
-                  'Tap to explore',
-                  style: GoogleFonts.roboto(
-                    fontSize: 11,
-                    color: p.accentColor.withValues(alpha: 0.58),
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(width: 2),
-                Icon(Icons.arrow_forward_rounded,
-                    size: 11,
-                    color: p.accentColor.withValues(alpha: 0.55)),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ─── Badge chip ───────────────────────────────────────────────────────────────
-
-class _BadgeChip extends StatelessWidget {
-  final String label;
-  final _TrimesterPalette palette;
-
-  const _BadgeChip({required this.label, required this.palette});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(
-        color: palette.tagBg,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        label,
-        style: GoogleFonts.roboto(
-          fontSize: 9,
-          fontWeight: FontWeight.w800,
-          color: palette.tagText,
-          letterSpacing: 0.6,
-        ),
-      ),
-    );
-  }
-}
-
-// ─── Trimester Palette ────────────────────────────────────────────────────────
-
-class _TrimesterPalette {
-  // Two gradient states — animated between for moving background
-  final List<Color> gradientA;
-  final List<Color> gradientB;
-  final Color accentColor;
-  final Color accentLight;
-  final String trimesterName;
-  final Color tagBg;
-  final Color tagText;
-  final Color labelPrimary;
-  final Color labelSecondary;
-
-  const _TrimesterPalette({
-    required this.gradientA,
-    required this.gradientB,
-    required this.accentColor,
-    required this.accentLight,
-    required this.trimesterName,
-    required this.tagBg,
-    required this.tagText,
-    required this.labelPrimary,
-    required this.labelSecondary,
-  });
-}
-
-// ─── 1. Size Detail Modal ─────────────────────────────────────────────────────
-
-class _SizeDetailModal extends StatelessWidget {
-  final int week;
-  final PregnancyWeekDetail detail;
-  final _TrimesterPalette palette;
-
-  const _SizeDetailModal(
-      {required this.week, required this.detail, required this.palette});
-
-  String _getFruitAsset(String? fruitName) {
-    if (fruitName == null)
-      return 'assets/images/pregnancy/fruits/poppy-seed.png';
     final name = fruitName.toLowerCase();
     String filename;
-    if (name.contains('poppy')) filename = 'poppy-seed.png';
-    else if (name.contains('sesame')) filename = 'sesame.png';
-    else if (name.contains('lentil')) filename = 'lentils.png';
-    else if (name.contains('blueberry')) filename = 'blueberry.png';
-    else if (name.contains('raspberry')) filename = 'raspberry.png';
-    else if (name.contains('grapefruit')) filename = 'grapefruit.png';
-    else if (name.contains('grape')) filename = 'grapes.png';
-    else if (name.contains('fig')) filename = 'fig.png';
-    else if (name.contains('lime')) filename = 'lime.png';
-    else if (name.contains('lemon')) filename = 'lemon.png';
-    else if (name.contains('peach')) filename = 'peach.png';
-    else if (name.contains('apple')) filename = 'apple.png';
-    else if (name.contains('avocado')) filename = 'avocado.png';
-    else if (name.contains('pear')) filename = 'pear.png';
-    else if (name.contains('mango')) filename = 'mango.png';
-    else if (name.contains('banana')) filename = 'banana.png';
-    else if (name.contains('carrot')) filename = 'carrot.png';
-    else if (name.contains('papaya')) filename = 'papaya.png';
-    else if (name.contains('corn')) filename = 'corn.png';
-    else if (name.contains('cauliflower')) filename = 'Cauliflower.png';
-    else if (name.contains('eggplant')) filename = 'Eggplant.png';
-    else if (name.contains('cabbage')) filename = 'Cabbage.png';
-    else if (name.contains('coconut')) filename = 'coconut.png';
-    else if (name.contains('pineapple')) filename = 'pineapple.png';
-    else if (name.contains('cantaloupe')) filename = 'Cantaloupe.png';
-    else filename = 'avocado.png';
+    if (name.contains('poppy')) {
+      filename = 'poppy-seed.png';
+    } else if (name.contains('sesame')) {
+      filename = 'sesame.png';
+    } else if (name.contains('lentil')) {
+      filename = 'lentils.png';
+    } else if (name.contains('blueberry')) {
+      filename = 'blueberry.png';
+    } else if (name.contains('raspberry')) {
+      filename = 'raspberry.png';
+    } else if (name.contains('grapefruit')) {
+      filename = 'grapefruit.png';
+    } else if (name.contains('grape')) {
+      filename = 'grapes.png';
+    } else if (name.contains('fig')) {
+      filename = 'fig.png';
+    } else if (name.contains('lime')) {
+      filename = 'lime.png';
+    } else if (name.contains('lemon')) {
+      filename = 'lemon.png';
+    } else if (name.contains('peach')) {
+      filename = 'peach.png';
+    } else if (name.contains('apple')) {
+      filename = 'apple.png';
+    } else if (name.contains('avocado')) {
+      filename = 'avocado.png';
+    } else if (name.contains('pear')) {
+      filename = 'pear.png';
+    } else if (name.contains('mango')) {
+      filename = 'mango.png';
+    } else if (name.contains('banana')) {
+      filename = 'banana.png';
+    } else if (name.contains('carrot')) {
+      filename = 'carrot.png';
+    } else if (name.contains('papaya')) {
+      filename = 'papaya.png';
+    } else if (name.contains('corn')) {
+      filename = 'corn.png';
+    } else if (name.contains('cauliflower')) {
+      filename = 'Cauliflower.png';
+    } else if (name.contains('eggplant')) {
+      filename = 'Eggplant.png';
+    } else if (name.contains('cabbage')) {
+      filename = 'Cabbage.png';
+    } else if (name.contains('coconut')) {
+      filename = 'coconut.png';
+    } else if (name.contains('pineapple')) {
+      filename = 'pineapple.png';
+    } else if (name.contains('cantaloupe')) {
+      filename = 'Cantaloupe.png';
+    } else {
+      filename = 'avocado.png';
+    }
     return 'assets/images/pregnancy/fruits/$filename';
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final fruitName = detail.fruitSizeName ?? 'Sweet Seed';
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-                color: Colors.grey.shade300,
-                borderRadius: BorderRadius.circular(10)),
-          ),
-          const SizedBox(height: 24),
-          Text('BABY SIZE',
-              style: GoogleFonts.roboto(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: palette.accentColor,
-                  letterSpacing: 1.2)),
-          const SizedBox(height: 6),
-          Text(
-            'Week $week: $fruitName ${detail.fruitEmoji ?? ''}',
-            style: GoogleFonts.roboto(
-                fontSize: 24,
-                fontWeight: FontWeight.w700,
-                color: const Color(0xFF1E1822)),
-          ),
-          const SizedBox(height: 24),
-          Container(
-            width: 120,
-            height: 120,
-            decoration: BoxDecoration(
-              color: palette.tagBg,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: palette.accentLight, width: 1),
-            ),
-            padding: const EdgeInsets.all(18),
-            child: Image.asset(
-              _getFruitAsset(detail.fruitSizeName),
-              fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) => Center(
-                  child: Text(detail.fruitEmoji ?? '🥑',
-                      style: const TextStyle(fontSize: 54))),
-            ),
-          ),
-          const SizedBox(height: 20),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: palette.tagBg.withValues(alpha: 0.5),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: palette.accentLight),
-            ),
-            child: Text(
-              'At Week $week, your baby is roughly the size of a $fruitName. '
-              'Their body is steadily growing in proportion, and vital internal '
-              'structures are maturing every day.',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.roboto(
-                  fontSize: 13.5,
-                  color: const Color(0xFF4A4250),
-                  height: 1.55),
-            ),
-          ),
-          const SizedBox(height: 24),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: palette.accentColor,
-              minimumSize: const Size(double.infinity, 50),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14)),
-              elevation: 0,
-            ),
-            child: Text('Got it',
-                style: GoogleFonts.roboto(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white)),
-          ),
-        ],
-      ),
-    );
+  String _headline(String overview) {
+    if (overview.trim().isEmpty) {
+      return 'Your little one is growing steadily this week.';
+    }
+    final firstSentence = overview.split(RegExp(r'(?<=[.!?])\s+')).first.trim();
+    if (firstSentence.length <= 82) return firstSentence;
+    return '${firstSentence.substring(0, 79)}...';
   }
-}
 
-// ─── 2. Measurements Detail Modal ─────────────────────────────────────────────
-
-class _MeasurementsDetailModal extends StatelessWidget {
-  final int week;
-  final PregnancyWeekDetail detail;
-  final _TrimesterPalette palette;
-
-  const _MeasurementsDetailModal(
-      {required this.week, required this.detail, required this.palette});
+  String _growthSummary() {
+    final len = detail.babyLengthCm;
+    final wt = detail.babyWeightG;
+    if (len != null && wt != null) {
+      return '${len.toStringAsFixed(1)} cm · ${wt >= 1000 ? '${(wt / 1000).toStringAsFixed(2)} kg' : '${wt.round()} g'}';
+    }
+    if (len != null) return '${len.toStringAsFixed(1)} cm';
+    if (wt != null) return '${wt.round()} g';
+    return 'Tap to view';
+  }
 
   @override
   Widget build(BuildContext context) {
-    final weight = detail.babyWeightG != null && detail.babyWeightG! > 0
-        ? detail.babyWeightG!
-        : (week * 25).toDouble();
-    final length = detail.babyLengthCm != null && detail.babyLengthCm! > 0
-        ? detail.babyLengthCm!
-        : (week * 1.2);
-    final weightPct = (weight / 3500.0).clamp(0.02, 1.0);
-    final lengthPct = (length / 51.0).clamp(0.04, 1.0);
+    final accent = TrimesterHelper.colorForWeek(week);
+    final trimesterLabel = TrimesterHelper.labelForWeek(week);
+    final overview = (overviewText ?? detail.overview ?? '').trim();
+    final fruitName = detail.fruitSizeName?.trim().isNotEmpty == true
+        ? detail.fruitSizeName!
+        : 'Growing Berry';
+    final weeksLeft = (40 - week).clamp(0, 40);
 
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-                color: Colors.grey.shade300,
-                borderRadius: BorderRadius.circular(10)),
-          ),
-          const SizedBox(height: 24),
-          Text('GROWTH',
-              style: GoogleFonts.roboto(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: palette.accentColor,
-                  letterSpacing: 1.2)),
-          const SizedBox(height: 6),
-          Text('Week $week Growth Vitals',
-              style: GoogleFonts.roboto(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF1E1822))),
-          const SizedBox(height: 24),
-          _buildMetricBar(
-            title: 'Baby Weight',
-            value: '${weight.toStringAsFixed(0)} g',
-            target: 'Full-term target: ~3500g',
-            progress: weightPct,
-            color: palette.accentColor,
-            icon: Icons.scale_rounded,
-          ),
-          const SizedBox(height: 16),
-          _buildMetricBar(
-            title: 'Length',
-            value: '${length.toStringAsFixed(1)} cm',
-            target: 'Full-term target: ~51cm',
-            progress: lengthPct,
-            color: palette.labelSecondary,
-            icon: Icons.straighten_rounded,
-          ),
-          const SizedBox(height: 24),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: palette.accentColor,
-              minimumSize: const Size(double.infinity, 50),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14)),
-              elevation: 0,
-            ),
-            child: Text('Close',
-                style: GoogleFonts.roboto(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white)),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMetricBar({
-    required String title,
-    required String value,
-    required String target,
-    required double progress,
-    required Color color,
-    required IconData icon,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: color.withValues(alpha: 0.18)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 17, color: color),
-              const SizedBox(width: 8),
-              Text(title,
-                  style: GoogleFonts.roboto(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: color)),
-              const Spacer(),
-              Text(value,
-                  style: GoogleFonts.roboto(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      color: BloomColors.textDark)),
-            ],
-          ),
-          const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 7,
-              backgroundColor: color.withValues(alpha: 0.12),
-              valueColor: AlwaysStoppedAnimation(color),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(target,
-              style: GoogleFonts.roboto(
-                  fontSize: 11, color: Colors.grey.shade500)),
-        ],
-      ),
-    );
-  }
-}
-
-// ─── 3. Insight Detail Modal ──────────────────────────────────────────────────
-
-class _InsightDetailModal extends StatelessWidget {
-  final int week;
-  final PregnancyWeekDetail detail;
-  final _TrimesterPalette palette;
-
-  const _InsightDetailModal(
-      {required this.week, required this.detail, required this.palette});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-                color: Colors.grey.shade300,
-                borderRadius: BorderRadius.circular(10)),
-          ),
-          const SizedBox(height: 24),
-          Text('MILESTONE',
-              style: GoogleFonts.roboto(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: palette.accentColor,
-                  letterSpacing: 1.2)),
-          const SizedBox(height: 6),
-          Text('Week $week Breakthrough',
-              style: GoogleFonts.roboto(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF1E1822))),
-          const SizedBox(height: 20),
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: palette.tagBg.withValues(alpha: 0.6),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: palette.accentLight),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
+      key: const ValueKey('baby_hero_overview'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (showSizeHero) ...[
+          // ── Section Header Row ("Your Baby" · "Trimester") ───────────────
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  children: [
-                    Icon(Icons.auto_awesome_rounded,
-                        size: 18, color: palette.accentColor),
-                    const SizedBox(width: 8),
-                    Text("What's happening this week?",
-                        style: GoogleFonts.roboto(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                            color: palette.accentColor)),
-                  ],
-                ),
-                const SizedBox(height: 12),
                 Text(
-                  detail.babyDevelopment ??
-                      detail.overview ??
-                      'Your baby is actively forming new nerve connections, '
-                          'practicing breathing motions, and responding to your '
-                          'touch and voice.',
+                  'Your Baby',
                   style: GoogleFonts.roboto(
-                      fontSize: 13.5,
-                      color: const Color(0xFF2E2436),
-                      height: 1.6),
+                    fontSize: 17.5,
+                    fontWeight: FontWeight.w800,
+                    color: BloomColors.textDark,
+                    letterSpacing: -0.3,
+                  ),
+                ),
+                GestureDetector(
+                  onTap: () => _openInsightSheet(context, accent, overview),
+                  child: Text(
+                    trimesterLabel,
+                    style: GoogleFonts.roboto(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: BloomColors.textMuted,
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 24),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: palette.accentColor,
-              minimumSize: const Size(double.infinity, 50),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14)),
-              elevation: 0,
+          const SizedBox(height: 10),
+
+          // ── Floating Hero Pill Card with Subtle Stacked Depth ────────────
+          Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.bottomCenter,
+            children: [
+              // Subtle stacked shadow card underneath (matching reference)
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: -6,
+                height: 24,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.72),
+                    borderRadius: BorderRadius.circular(22),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF2D1B14).withValues(alpha: 0.04),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              GestureDetector(
+                onTap: () => _openSizeSheet(context, accent),
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(26),
+                    border: Border.all(color: const Color(0xFFF3E7EC)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: BloomColors.primary.withValues(alpha: 0.06),
+                        blurRadius: 20,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      // Glowing radial-gradient orb holding the fruit illustration
+                      Container(
+                        width: 60,
+                        height: 60,
+                        padding: const EdgeInsets.all(11),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: const RadialGradient(
+                            colors: [Color(0xFFFFC299), Color(0xFFF37A64)],
+                            center: Alignment(-0.25, -0.25),
+                            radius: 0.95,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFFF37A64)
+                                  .withValues(alpha: 0.34),
+                              blurRadius: 14,
+                              offset: const Offset(0, 5),
+                            ),
+                          ],
+                        ),
+                        child: Image.asset(
+                          fruitAssetFor(detail.fruitSizeName),
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => const Icon(
+                            Icons.child_care_rounded,
+                            size: 28,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 15),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              weeksLeft == 0
+                                  ? 'Week $week · Due week'
+                                  : 'Week $week · $weeksLeft wks to go',
+                              style: GoogleFonts.roboto(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w500,
+                                color: BloomColors.textMuted,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              'Size of a $fruitName',
+                              style: GoogleFonts.roboto(
+                                fontSize: 17.5,
+                                fontWeight: FontWeight.w800,
+                                color: BloomColors.textDark,
+                                letterSpacing: -0.2,
+                              ),
+                            ),
+                            if (overview.isNotEmpty) ...[
+                              const SizedBox(height: 3),
+                              Text(
+                                _headline(overview),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.roboto(
+                                  fontSize: 12.5,
+                                  color: BloomColors.textMuted,
+                                  height: 1.38,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                        color: BloomColors.textMuted.withValues(alpha: 0.65),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 22),
+        ],
+
+        // ── Quick Highlights Header ("Baby Overview" · "Show more") ────────
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: Text(
+                  'Baby Overview',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.roboto(
+                    fontSize: 17.5,
+                    fontWeight: FontWeight.w800,
+                    color: BloomColors.textDark,
+                    letterSpacing: -0.3,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              GestureDetector(
+                onTap: () => _openInsightSheet(context, accent, overview),
+                child: Text(
+                  'Show more',
+                  style: GoogleFonts.roboto(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: BloomColors.textMuted,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+
+        // ── Soft Rounded White Tray with 2×2 Glowing-Orb Pills ─────────────
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.9),
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(color: const Color(0xFFF3E7EC)),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF2D1B14).withValues(alpha: 0.035),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: _GlowOrbPill(
+                      key: const ValueKey('bento_tile_size'),
+                      icon: Icons.eco_rounded,
+                      gradLight: const Color(0xFFFFC194),
+                      gradDark: const Color(0xFFF08056),
+                      title: 'Baby Size',
+                      subtitle: fruitName,
+                      onTap: () => _openSizeSheet(context, accent),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _GlowOrbPill(
+                      key: const ValueKey('bento_tile_growth'),
+                      icon: Icons.straighten_rounded,
+                      gradLight: const Color(0xFFFF8AB4),
+                      gradDark: BloomColors.primary,
+                      title: 'Growth',
+                      subtitle: _growthSummary(),
+                      onTap: () => _openGrowthSheet(context, accent),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: _GlowOrbPill(
+                      key: const ValueKey('bento_tile_insight'),
+                      icon: Icons.auto_awesome_rounded,
+                      gradLight: const Color(0xFFCBB6F8),
+                      gradDark: const Color(0xFF8C5CF2),
+                      title: 'Insight',
+                      subtitle: 'Week $week brief',
+                      onTap: () => _openInsightSheet(context, accent, overview),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _GlowOrbPill(
+                      icon: Icons.calendar_today_rounded,
+                      gradLight: const Color(0xFF9CD8B0),
+                      gradDark: const Color(0xFF56A86B),
+                      title: 'Countdown',
+                      subtitle: weeksLeft == 0 ? 'Due week' : '$weeksLeft wks left',
+                      onTap: () => _openInsightSheet(context, accent, overview),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+      ],
+    );
+  }
+
+  // ── Detail Bottom Sheets ──────────────────────────────────────────────────
+
+  void _openSizeSheet(BuildContext context, Color accent) {
+    final fruitName = detail.fruitSizeName ?? 'Growing Berry';
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _EditorialDetailSheet(
+        accent: accent,
+        badge: 'SIZE COMPARISON · WEEK $week',
+        title: 'About the size of a $fruitName',
+        visual: Container(
+          width: 112,
+          height: 112,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: const Color(0xFFFFF4F7),
+            border: Border.all(color: accent.withValues(alpha: 0.2)),
+          ),
+          child: Image.asset(
+            fruitAssetFor(detail.fruitSizeName),
+            fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) =>
+                Icon(Icons.eco_rounded, size: 48, color: accent),
+          ),
+        ),
+        body:
+            'At week $week, your baby is roughly the size of a $fruitName (${_growthSummary()}), developing new features every day.',
+      ),
+    );
+  }
+
+  void _openGrowthSheet(BuildContext context, Color accent) {
+    final len = detail.babyLengthCm != null
+        ? '${detail.babyLengthCm!.toStringAsFixed(1)} cm'
+        : 'Developing';
+    final wt = detail.babyWeightG != null
+        ? (detail.babyWeightG! >= 1000
+            ? '${(detail.babyWeightG! / 1000).toStringAsFixed(2)} kg'
+            : '${detail.babyWeightG!.round()} g')
+        : 'Growing';
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _EditorialDetailSheet(
+        accent: accent,
+        badge: 'GROWTH MEASUREMENTS · WEEK $week',
+        title: 'Estimated Length & Weight',
+        visual: Row(
+          children: [
+            Expanded(
+              child: _SheetStatBox(
+                icon: Icons.straighten_rounded,
+                label: 'Length',
+                value: len,
+                accent: BloomColors.primary,
+              ),
             ),
-            child: Text('Understood',
+            const SizedBox(width: 12),
+            Expanded(
+              child: _SheetStatBox(
+                icon: Icons.monitor_weight_outlined,
+                label: 'Weight',
+                value: wt,
+                accent: const Color(0xFF8C5CF2),
+              ),
+            ),
+          ],
+        ),
+        body:
+            'Every baby grows at their own unique pace. These measurements represent typical averages for Week $week.',
+      ),
+    );
+  }
+
+  void _openInsightSheet(BuildContext context, Color accent, String overview) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _EditorialDetailSheet(
+        accent: accent,
+        badge: 'WEEKLY OVERVIEW · WEEK $week',
+        title: 'What\'s special about Week $week',
+        body: overview.isNotEmpty
+            ? overview
+            : 'Week $week brings important developmental milestones as your baby continues to grow.',
+      ),
+    );
+  }
+}
+
+class _GlowOrbPill extends StatelessWidget {
+  final IconData icon;
+  final Color gradLight;
+  final Color gradDark;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  const _GlowOrbPill({
+    super.key,
+    required this.icon,
+    required this.gradLight,
+    required this.gradDark,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFDF9FB),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: const Color(0xFFF4E8ED)),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF2D1B14).withValues(alpha: 0.025),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [gradLight, gradDark],
+                  center: const Alignment(-0.25, -0.25),
+                  radius: 0.95,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: gradDark.withValues(alpha: 0.3),
+                    blurRadius: 7,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Icon(icon, size: 15, color: Colors.white),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.roboto(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: BloomColors.textDark,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.roboto(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: BloomColors.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EditorialDetailSheet extends StatelessWidget {
+  final Color accent;
+  final String badge;
+  final String title;
+  final Widget? visual;
+  final String body;
+
+  const _EditorialDetailSheet({
+    required this.accent,
+    required this.badge,
+    required this.title,
+    this.visual,
+    required this.body,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      padding: const EdgeInsets.fromLTRB(24, 14, 24, 30),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: const Color(0xFFE5D8DC),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                badge,
                 style: GoogleFonts.roboto(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.6,
+                  color: accent,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.roboto(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: BloomColors.textDark,
+              ),
+            ),
+            if (visual != null) ...[
+              const SizedBox(height: 18),
+              visual!,
+            ],
+            const SizedBox(height: 18),
+            Text(
+              body,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.roboto(
+                fontSize: 14.5,
+                height: 1.6,
+                color: BloomColors.textMuted,
+              ),
+            ),
+            const SizedBox(height: 22),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: ElevatedButton(
+                onPressed: () => Navigator.of(context).pop(),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: BloomColors.primary,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                ),
+                child: Text(
+                  'Got it',
+                  style: GoogleFonts.roboto(
                     fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white)),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SheetStatBox extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final Color accent;
+
+  const _SheetStatBox({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.accent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, color: accent, size: 22),
+          const SizedBox(height: 8),
+          Text(
+            label,
+            style: GoogleFonts.roboto(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: BloomColors.textMuted,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: GoogleFonts.roboto(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: BloomColors.textDark,
+            ),
           ),
         ],
       ),

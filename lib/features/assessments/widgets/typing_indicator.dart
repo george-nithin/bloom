@@ -61,18 +61,36 @@ class _TypingIndicatorState extends State<TypingIndicator>
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            // Bot avatar
+            // Bloom logo avatar
             Container(
-              width: 32,
-              height: 32,
+              width: 34,
+              height: 34,
+              padding: const EdgeInsets.all(5),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: const LinearGradient(
-                  colors: [BloomColors.primary, BloomColors.secondary],
+                color: Colors.white,
+                border: Border.all(
+                  color: BloomColors.primary.withValues(alpha: 0.25),
+                  width: 1.4,
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: BloomColors.primary.withValues(alpha: 0.14),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
-              child: const Center(
-                child: Text('✿', style: TextStyle(fontSize: 14)),
+              child: ClipOval(
+                child: Image.asset(
+                  'assets/images/logo.png',
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const Icon(
+                    Icons.spa_rounded,
+                    size: 16,
+                    color: BloomColors.primary,
+                  ),
+                ),
               ),
             ),
             const SizedBox(width: 8),

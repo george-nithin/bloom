@@ -14,7 +14,13 @@ class TherapyBookingSheet extends StatefulWidget {
 class _TherapyBookingSheetState extends State<TherapyBookingSheet> {
   int? _selectedMood;
   bool _confirmed = false;
-  static const _moods = ['😊', '😐', '😟', '😢', '😡'];
+  static const _moodIcons = [
+    Icons.sentiment_very_satisfied_rounded,
+    Icons.sentiment_neutral_rounded,
+    Icons.psychology_alt_rounded,
+    Icons.sentiment_dissatisfied_rounded,
+    Icons.mood_bad_rounded,
+  ];
   static const _moodLabels = ['Good', 'Okay', 'Anxious', 'Sad', 'Frustrated'];
 
   @override
@@ -65,7 +71,7 @@ class _TherapyBookingSheetState extends State<TherapyBookingSheet> {
             const SizedBox(height: 20),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: List.generate(_moods.length, (i) {
+              children: List.generate(_moodIcons.length, (i) {
                 final selected = _selectedMood == i;
                 return GestureDetector(
                   onTap: () => setState(() => _selectedMood = i),
@@ -89,7 +95,13 @@ class _TherapyBookingSheetState extends State<TherapyBookingSheet> {
                     ),
                     child: Column(
                       children: [
-                        Text(_moods[i], style: const TextStyle(fontSize: 24)),
+                        Icon(
+                          _moodIcons[i],
+                          size: 26,
+                          color: selected
+                              ? const Color(0xFFE85D75)
+                              : BloomColors.textMuted,
+                        ),
                         const SizedBox(height: 4),
                         Text(
                           _moodLabels[i],
@@ -127,7 +139,13 @@ class _TherapyBookingSheetState extends State<TherapyBookingSheet> {
               ),
             ),
           ] else ...[
-            const Center(child: Text('🎉', style: TextStyle(fontSize: 48))),
+            const Center(
+              child: Icon(
+                Icons.celebration_rounded,
+                size: 48,
+                color: BloomColors.primary,
+              ),
+            ),
             const SizedBox(height: 12),
             Text(
               "You're all set!",
@@ -365,7 +383,13 @@ class _AppointmentBookingSheetState extends State<AppointmentBookingSheet> {
               ),
             ),
           ] else ...[
-            const Center(child: Text('✅', style: TextStyle(fontSize: 48))),
+            const Center(
+              child: Icon(
+                Icons.check_circle_rounded,
+                size: 48,
+                color: Color(0xFF56A86B),
+              ),
+            ),
             const SizedBox(height: 12),
             Text(
               'Appointment booked!',

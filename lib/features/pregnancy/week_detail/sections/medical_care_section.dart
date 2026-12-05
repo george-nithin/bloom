@@ -41,7 +41,7 @@ class _MedicalCareSectionState extends State<MedicalCareSection> {
     return SectionCard(
       title: 'Medical Care',
       color: widget.color,
-      emoji: '🏥',
+      icon: Icons.medical_services_rounded,
       pattern: PatternType.burst,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -102,7 +102,7 @@ class _MedicalCareSectionState extends State<MedicalCareSection> {
                           duration: const Duration(milliseconds: 1400),
                           content: Text(
                             !reminderOn
-                                ? 'Reminder set 🔔'
+                                ? 'Reminder set'
                                 : 'Reminder removed',
                           ),
                         ),

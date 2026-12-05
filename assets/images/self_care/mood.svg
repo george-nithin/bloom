@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <circle cx="62" cy="60" r="44" fill="#FDE5C6" opacity="0.8"/>
+  <circle cx="62" cy="60" r="30" fill="#F5B25C"/>
+  <circle cx="62" cy="60" r="22" fill="#F9C982"/>
+  <!-- Subtle sun rays -->
+  <path d="M62 12 L62 20 M62 100 L62 108 M14 60 L22 60 M102 60 L110 60 M28 26 L34 32 M90 88 L96 94 M96 26 L90 32 M34 88 L28 94" stroke="#E08B32" stroke-width="3" stroke-linecap="round" opacity="0.65"/>
+  <!-- Gentle serene smile arc -->
+  <circle cx="53" cy="56" r="2.8" fill="#5A3916"/>
+  <circle cx="71" cy="56" r="2.8" fill="#5A3916"/>
+  <path d="M52 66 Q62 74, 72 66" stroke="#5A3916" stroke-width="2.8" stroke-linecap="round"/>
+</svg>

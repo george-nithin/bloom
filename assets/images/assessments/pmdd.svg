@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 120" fill="none">
+  <defs>
+    <linearGradient id="pmddBg" x1="0" y1="0" x2="180" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF5EC"/>
+      <stop offset="100%" stop-color="#FFE6D1"/>
+    </linearGradient>
+    <linearGradient id="pmddSun" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFC278"/>
+      <stop offset="100%" stop-color="#E58A48"/>
+    </linearGradient>
+  </defs>
+  <rect width="180" height="120" rx="18" fill="url(#pmddBg)"/>
+  <!-- Radiant sun halo -->
+  <circle cx="90" cy="54" r="34" fill="#FFD9B8" opacity="0.6"/>
+  <circle cx="90" cy="54" r="22" fill="url(#pmddSun)"/>
+  <!-- Calm crescent cloud -->
+  <path d="M108 52 C108 45, 114 40, 121 40 C127 40, 132 44, 133 49 C138 49, 142 53, 142 58 C142 63, 138 67, 132 67 L110 67 C105 67, 101 63, 101 58 C101 54, 104 52, 108 52 Z" fill="#FFFFFF" opacity="0.92"/>
+  <path d="M40 58 C40 53, 44 49, 49 49 C53 49, 57 52, 58 55 C61 55, 64 58, 64 61 C64 64, 61 67, 57 67 L42 67 C39 67, 36 64, 36 61 C36 59, 38 58, 40 58 Z" fill="#FFFFFF" opacity="0.82"/>
+  <!-- Calming layered mood waves -->
+  <path d="M0 84 Q45 70, 90 84 T180 84 L180 120 L0 120 Z" fill="#F6B483" opacity="0.45"/>
+  <path d="M0 94 Q45 82, 90 94 T180 94 L180 120 L0 120 Z" fill="#E58A48" opacity="0.32"/>
+  <!-- Sparkles -->
+  <path d="M56 30 L58 34 L62 36 L58 38 L56 42 L54 38 L50 36 L54 34 Z" fill="#E58A48" opacity="0.7"/>
+  <circle cx="128" cy="28" r="3" fill="#F29E5E" opacity="0.6"/>
+</svg>

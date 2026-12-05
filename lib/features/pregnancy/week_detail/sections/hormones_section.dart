@@ -45,7 +45,7 @@ class _HormonesSectionState extends State<HormonesSection> {
   }
 
   Widget _buildIconBubble(int index) {
-    final emoji = EmojiUtils.hormone(index);
+    final icon = EmojiUtils.hormone(index);
     final tileColor = palette[index % palette.length];
 
     return Container(
@@ -54,20 +54,20 @@ class _HormonesSectionState extends State<HormonesSection> {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: LinearGradient(
-          colors: [tileColor.withOpacity(0.5), tileColor],
+          colors: [tileColor.withValues(alpha: 0.55), tileColor],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         boxShadow: [
           BoxShadow(
-            color: tileColor.withOpacity(0.4),
+            color: tileColor.withValues(alpha: 0.35),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
         ],
       ),
       alignment: Alignment.center,
-      child: Text(emoji, style: const TextStyle(fontSize: 40)),
+      child: Icon(icon, color: Colors.white, size: 36),
     );
   }
 
@@ -78,7 +78,7 @@ class _HormonesSectionState extends State<HormonesSection> {
     return SectionCard(
       title: 'Hormones',
       color: color,
-      emoji: '🧬',
+      icon: Icons.biotech_rounded,
       pattern: PatternType.molecule,
       child: Column(
         children: [

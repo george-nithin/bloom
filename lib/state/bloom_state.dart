@@ -893,7 +893,8 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
   }
 
   bool get isPregnant => _isPregnant;
-  bool get tryingToConceive => _cycleController?.tryingToConceive ?? false;
+  bool get tryingToConceive =>
+      _cycleController?.tryingToConceive ?? _cachedTryingToConceive;
   DateTime? get pregnancyStartDate => _pregnancyStartDate;
   DateTime? get pregnancyConfirmationDate => _pregnancyConfirmationDate;
   DateTime? get estimatedDueDate => _estimatedDueDate;
@@ -901,8 +902,11 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
   List<PregnancyOutcome> get pregnancyOutcomes => _pregnancyOutcomes;
 
   void setTryingToConceive(bool val) {
+    _cachedTryingToConceive = val;
     _cycleController?.setTryingToConceive(val);
+    notifyListeners();
     _saveState();
+    syncProfileToSupabase();
   }
 
   /// Returns the next predicted period start date, or null if no cycles.

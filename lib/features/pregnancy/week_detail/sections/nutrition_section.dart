@@ -1,214 +1,536 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'dart:math';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../theme/bloom_theme.dart';
 import '../theme/week_detail_theme.dart';
-import '../painters/week_detail_painters.dart';
-import '../components/shared_components.dart';
 
 class NutritionSection extends StatelessWidget {
   final String text;
-  const NutritionSection({Key? key, required this.text}) : super(key: key);
+  final int week;
 
-  List<String> _splitSentences(String text) {
-    return text
-        .split(RegExp(r'(?<=[.!?])\s+'))
-        .map((s) => s.trim())
+  const NutritionSection({
+    super.key,
+    required this.text,
+    this.week = 16,
+  });
+
+  List<String> _splitTips(String raw) {
+    final bulletPrefix = RegExp(r'^[\s•◦▪▫‣⁃\-\*–—●]+');
+    return raw
+        .split(RegExp(r'\n+|(?<=[.!?])\s+'))
+        .map((s) => s.replaceFirst(bulletPrefix, '').trim())
         .where((s) => s.isNotEmpty)
         .toList();
   }
 
+  // Trimester-appropriate daily nutrition targets (reference guidance, not calorie counting).
+  _DailyNutritionTargets _targetsForWeek(int w) {
+    if (w <= 13) {
+      return const _DailyNutritionTargets(
+        dailyKcal: '2,000',
+        extraKcal: '+0',
+        extraLabel: '1st Tri Base',
+        waterGoal: '2.3L',
+        proteinG: 71,
+        carbsG: 175,
+        fatG: 60,
+        arcFill: 0.72,
+      );
+    }
+    if (w <= 27) {
+      return const _DailyNutritionTargets(
+        dailyKcal: '2,340',
+        extraKcal: '+340',
+        extraLabel: 'Extra kcal',
+        waterGoal: '2.5L',
+        proteinG: 75,
+        carbsG: 185,
+        fatG: 65,
+        arcFill: 0.82,
+      );
+    }
+    return const _DailyNutritionTargets(
+      dailyKcal: '2,450',
+      extraKcal: '+450',
+      extraLabel: 'Extra kcal',
+      waterGoal: '2.7L',
+      proteinG: 85,
+      carbsG: 195,
+      fatG: 70,
+      arcFill: 0.90,
+    );
+  }
+
+  List<_NutrientBadge> _badgesForTip(String tip) {
+    final lower = tip.toLowerCase();
+    final List<_NutrientBadge> badges = [];
+    if (lower.contains('protein') ||
+        lower.contains('egg') ||
+        lower.contains('bean') ||
+        lower.contains('lean')) {
+      badges.add(const _NutrientBadge('Protein', Color(0xFFE8A449)));
+    }
+    if (lower.contains('iron') ||
+        lower.contains('spinach') ||
+        lower.contains('leafy')) {
+      badges.add(const _NutrientBadge('Iron', Color(0xFFE86A5D)));
+    }
+    if (lower.contains('folate') || lower.contains('folic')) {
+      badges.add(const _NutrientBadge('Folate', Color(0xFF9B6BC9)));
+    }
+    if (lower.contains('calcium') || lower.contains('dairy')) {
+      badges.add(const _NutrientBadge('Calcium', Color(0xFF4CA89E)));
+    }
+    if (lower.contains('water') ||
+        lower.contains('hydrat') ||
+        lower.contains('fluid')) {
+      badges.add(const _NutrientBadge('Hydration', Color(0xFF5BA4CF)));
+    }
+    if (lower.contains('fiber') ||
+        lower.contains('fibre') ||
+        lower.contains('whole grain')) {
+      badges.add(const _NutrientBadge('Fiber', Color(0xFF56A86B)));
+    }
+    if (lower.contains('omega') || lower.contains('dha') || lower.contains('fish')) {
+      badges.add(const _NutrientBadge('Omega-3', Color(0xFF9B6BC9)));
+    }
+    if (badges.isEmpty) {
+      badges.add(const _NutrientBadge('Daily Tip', BloomColors.primary));
+    }
+    return badges.take(2).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final points = _splitSentences(text);
+    final points = _splitTips(text);
+    final targets = _targetsForWeek(week);
 
     return Column(
+      key: const ValueKey('nutrition_daily_goals_section'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // 1. MACRO TRACKER MOCKUP
+        // ── 1. Warm Editorial Daily Nutrition Guide Card ────────────────────
         Container(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(24),
+            color: const Color(0xFFFFFBF8),
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: const Color(0xFFF2E4E9)),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.04),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
+                color: const Color(0xFF2D1B14).withValues(alpha: 0.04),
+                blurRadius: 20,
+                offset: const Offset(0, 8),
               ),
             ],
           ),
           child: Column(
             children: [
-              // Header
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Daily Goal',
-                        style: AppTextStyles.sf(
-                          fontSize: 14,
-                          color: const Color(0xFF6B7280),
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '2537 cal',
-                        style: AppTextStyles.sf(
-                          fontSize: 14,
-                          color: const Color(0xFFFF5252),
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF3F4F6),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Row(
-                      children: [
-                        Text(
-                          'Edit',
-                          style: AppTextStyles.sf(
-                            fontSize: 13,
-                            color: const Color(0xFF111827),
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        const Icon(Icons.edit, size: 14, color: Color(0xFF111827)),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              
-              // Calorie Ring
+              // Top Corner Targets + Sweeping Gradient Arc
               SizedBox(
-                height: 160,
-                width: 160,
-                child: CustomPaint(
-                  painter: _RingPainter(
-                    progress: (2537 - 1857) / 2537,
-                    ringColor: const Color(0xFFFF5252),
-                    backgroundColor: const Color(0xFFF3F4F6),
-                    strokeWidth: 12,
-                  ),
-                  child: Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          '1857',
-                          style: AppTextStyles.sf(
-                            fontSize: 36,
-                            fontWeight: FontWeight.w800,
-                            color: const Color(0xFF111827),
-                            letterSpacing: -1,
+                height: 162,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    // Top-left: Extra kcal target for this trimester
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            targets.extraKcal,
+                            style: GoogleFonts.roboto(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: BloomColors.textDark,
+                            ),
                           ),
-                        ),
-                        Text(
-                          'calories left',
-                          style: AppTextStyles.sf(
-                            fontSize: 14,
-                            color: const Color(0xFF6B7280),
-                            fontWeight: FontWeight.w500,
+                          Text(
+                            targets.extraLabel,
+                            style: GoogleFonts.roboto(
+                              fontSize: 11.5,
+                              color: BloomColors.textMuted,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
+                    // Top-right: Daily hydration goal
+                    Positioned(
+                      top: 0,
+                      right: 0,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            targets.waterGoal,
+                            style: GoogleFonts.roboto(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: BloomColors.textDark,
+                            ),
+                          ),
+                          Text(
+                            'Water Goal',
+                            style: GoogleFonts.roboto(
+                              fontSize: 11.5,
+                              color: BloomColors.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    // Center semi-circular gradient arc
+                    Positioned(
+                      top: 16,
+                      child: SizedBox(
+                        width: 214,
+                        height: 140,
+                        child: CustomPaint(
+                          painter: _SemiArcPainter(progress: targets.arcFill),
+                        ),
+                      ),
+                    ),
+                    // Center Hero Target Readout
+                    Positioned(
+                      bottom: 20,
+                      child: Column(
+                        children: [
+                          Text(
+                            targets.dailyKcal,
+                            style: GoogleFonts.roboto(
+                              fontSize: 40,
+                              fontWeight: FontWeight.w700,
+                              color: BloomColors.textDark,
+                              letterSpacing: -1.4,
+                              height: 1.0,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Daily Target kcal',
+                            style: GoogleFonts.roboto(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w500,
+                              color: BloomColors.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 24),
 
-              // Macro Cards
+              const SizedBox(height: 8),
+
+              // ── 3 Circular Macro Target Rings (Amber · Coral · Plum) ──────
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  _MacroCard(
-                    title: 'Carbs',
-                    titleColor: const Color(0xFFF59E0B),
-                    consumed: 97,
-                    total: 237,
-                    unit: 'g',
+                  Expanded(
+                    child: _MacroTargetRing(
+                      label: 'Protein',
+                      value: '${targets.proteinG}g',
+                      color: const Color(0xFFE8A449),
+                      fill: 0.78,
+                    ),
                   ),
-                  _MacroCard(
-                    title: 'Protein',
-                    titleColor: const Color(0xFFFF5252),
-                    consumed: 40,
-                    total: 93,
-                    unit: 'g',
+                  Expanded(
+                    child: _MacroTargetRing(
+                      label: 'Carbs',
+                      value: '${targets.carbsG}g',
+                      color: const Color(0xFFEA6E5C),
+                      fill: 0.68,
+                    ),
                   ),
-                  _MacroCard(
-                    title: 'Fat',
-                    titleColor: const Color(0xFF3B82F6),
-                    consumed: 43,
-                    total: 63,
-                    unit: 'g',
-                  ),
-                  _MacroCard(
-                    title: 'Fibre',
-                    titleColor: const Color(0xFF10B981),
-                    consumed: 43,
-                    total: 63,
-                    unit: 'g',
+                  Expanded(
+                    child: _MacroTargetRing(
+                      label: 'Healthy Fat',
+                      value: '${targets.fatG}g',
+                      color: const Color(0xFF9B6BC9),
+                      fill: 0.74,
+                    ),
                   ),
                 ],
               ),
             ],
           ),
         ),
-        
-        const SizedBox(height: 24),
 
-        // 2. ACTUAL NUTRITION DATA (from database)
-        SectionCard(
-          title: 'Nutrition Tips',
-          color: const Color(0xFF6BCB9B),
-          emoji: '🥗',
-          pattern: PatternType.dots,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: points.map((point) {
-              return Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF6BCB9B).withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFF6BCB9B).withOpacity(0.2)),
+        const SizedBox(height: 20),
+
+        // ── 2. "Today" Two-Card Focus Row (matching reference) ──────────────
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(
+            'Today',
+            style: GoogleFonts.roboto(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: BloomColors.textDark,
+              letterSpacing: -0.3,
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: const [
+            Expanded(
+              child: _TodayFocusTile(
+                title: 'Prenatal essentials',
+                subtitle: 'Folate · Iron · Calcium',
+                icon: Icons.track_changes_rounded,
+                accent: BloomColors.primary,
+              ),
+            ),
+            SizedBox(width: 10),
+            Expanded(
+              child: _TodayFocusTile(
+                title: 'Stay hydrated',
+                subtitle: '8–10 glasses daily',
+                icon: Icons.water_drop_outlined,
+                accent: Color(0xFF4CA89E),
+              ),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 20),
+
+        // ── 3. Editorial Nutrition Tips List (matching reference bottom list) ─
+        if (points.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Flexible(
+                  child: Text(
+                    'Nutrition Tips',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.roboto(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: BloomColors.textDark,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
                 ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(Icons.eco_rounded, color: Color(0xFF6BCB9B), size: 20),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        point,
+                const SizedBox(width: 8),
+                Text(
+                  'Week $week',
+                  style: GoogleFonts.roboto(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: BloomColors.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: const Color(0xFFF2E4E9)),
+            ),
+            child: Column(
+              children: List.generate(points.length, (i) {
+                final tip = points[i];
+                final badges = _badgesForTip(tip);
+                final isLast = i == points.length - 1;
+                return Container(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                  decoration: BoxDecoration(
+                    border: isLast
+                        ? null
+                        : const Border(
+                            bottom: BorderSide(color: Color(0xFFF4E9ED)),
+                          ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        tip,
                         style: AppTextStyles.sf(
-                          fontSize: 14.5,
+                          fontSize: 14,
                           height: 1.5,
-                          color: const Color(0xFF2D1B14),
+                          color: BloomColors.textDark,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 8),
+                      Row(
+                        children: badges
+                            .map(
+                              (b) => Container(
+                                margin: const EdgeInsets.only(right: 6),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 9,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: b.color.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  b.label,
+                                  style: GoogleFonts.roboto(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: b.color,
+                                  ),
+                                ),
+                              ),
+                            )
+                            .toList(),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+      ],
+    );
+  }
+}
+
+class _DailyNutritionTargets {
+  final String dailyKcal;
+  final String extraKcal;
+  final String extraLabel;
+  final String waterGoal;
+  final int proteinG;
+  final int carbsG;
+  final int fatG;
+  final double arcFill;
+
+  const _DailyNutritionTargets({
+    required this.dailyKcal,
+    required this.extraKcal,
+    required this.extraLabel,
+    required this.waterGoal,
+    required this.proteinG,
+    required this.carbsG,
+    required this.fatG,
+    required this.arcFill,
+  });
+}
+
+class _NutrientBadge {
+  final String label;
+  final Color color;
+  const _NutrientBadge(this.label, this.color);
+}
+
+class _TodayFocusTile extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color accent;
+
+  const _TodayFocusTile({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.accent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFF2E4E9)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: GoogleFonts.roboto(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: BloomColors.textDark,
+                    height: 1.25,
+                  ),
                 ),
-              );
-            }).toList(),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: GoogleFonts.roboto(
+                    fontSize: 11.5,
+                    color: BloomColors.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          Icon(icon, size: 18, color: accent),
+        ],
+      ),
+    );
+  }
+}
+
+class _MacroTargetRing extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color color;
+  final double fill;
+
+  const _MacroTargetRing({
+    required this.label,
+    required this.value,
+    required this.color,
+    required this.fill,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        SizedBox(
+          width: 68,
+          height: 68,
+          child: CustomPaint(
+            painter: _SmallRingPainter(color: color, progress: fill),
+            child: Center(
+              child: Text(
+                value,
+                style: GoogleFonts.roboto(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: BloomColors.textDark,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 7),
+        Text(
+          label,
+          style: GoogleFonts.roboto(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: BloomColors.textMuted,
           ),
         ),
       ],
@@ -216,150 +538,86 @@ class NutritionSection extends StatelessWidget {
   }
 }
 
-class _MacroCard extends StatelessWidget {
-  final String title;
-  final Color titleColor;
-  final double consumed;
-  final double total;
-  final String unit;
-
-  const _MacroCard({
-    required this.title,
-    required this.titleColor,
-    required this.consumed,
-    required this.total,
-    required this.unit,
-  });
+class _SemiArcPainter extends CustomPainter {
+  final double progress;
+  const _SemiArcPainter({required this.progress});
 
   @override
-  Widget build(BuildContext context) {
-    double progress = total > 0 ? consumed / total : 0;
-    double left = total - consumed;
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height * 0.86);
+    final radius = size.width * 0.44;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+    const startAngle = math.pi * 0.92;
+    const totalSweep = math.pi * 1.16;
 
-    return Container(
-      width: (MediaQuery.of(context).size.width - 48 - 30) / 4, // 4 items, padding 24*2, gap 10*3
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
+    final trackPaint = Paint()
+      ..color = const Color(0xFFEDE4E7)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 9.5
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(rect, startAngle, totalSweep, false, trackPaint);
+
+    final activePaint = Paint()
+      ..shader = const LinearGradient(
+        colors: [
+          Color(0xFFE8A449),
+          Color(0xFFEA6E5C),
+          BloomColors.primary,
+          Color(0xFF9B6BC9),
         ],
-      ),
-      child: Column(
-        children: [
-          Text(
-            title,
-            style: AppTextStyles.sf(
-              fontSize: 12,
-              color: titleColor,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 50,
-            width: 50,
-            child: CustomPaint(
-              painter: _RingPainter(
-                progress: progress,
-                ringColor: titleColor,
-                backgroundColor: const Color(0xFFF3F4F6),
-                strokeWidth: 5,
-              ),
-              child: Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      '${consumed.toInt()}',
-                      style: AppTextStyles.sf(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: const Color(0xFF111827),
-                        height: 1.0,
-                      ),
-                    ),
-                    Text(
-                      '/${total.toInt()}$unit',
-                      style: AppTextStyles.sf(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w500,
-                        color: const Color(0xFF6B7280),
-                        height: 1.0,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            '${left.toInt()}$unit left',
-            style: AppTextStyles.sf(
-              fontSize: 11,
-              color: const Color(0xFF6B7280),
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
-      ),
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+      ).createShader(rect)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 9.5
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(
+      rect,
+      startAngle,
+      totalSweep * progress.clamp(0.05, 1.0),
+      false,
+      activePaint,
     );
   }
+
+  @override
+  bool shouldRepaint(covariant _SemiArcPainter oldDelegate) =>
+      oldDelegate.progress != progress;
 }
 
-class _RingPainter extends CustomPainter {
+class _SmallRingPainter extends CustomPainter {
+  final Color color;
   final double progress;
-  final Color ringColor;
-  final Color backgroundColor;
-  final double strokeWidth;
-
-  _RingPainter({
-    required this.progress,
-    required this.ringColor,
-    required this.backgroundColor,
-    required this.strokeWidth,
-  });
+  const _SmallRingPainter({required this.color, required this.progress});
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final radius = (size.width - strokeWidth) / 2;
+    final radius = (size.shortestSide - 7) / 2;
 
-    final bgPaint = Paint()
-      ..color = backgroundColor
-      ..strokeWidth = strokeWidth
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..color = const Color(0xFFEDE4E7)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 5.5,
+    );
 
-    final fgPaint = Paint()
-      ..color = ringColor
-      ..strokeWidth = strokeWidth
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-
-    canvas.drawCircle(center, radius, bgPaint);
-
-    final sweepAngle = 2 * pi * progress;
     canvas.drawArc(
       Rect.fromCircle(center: center, radius: radius),
-      -pi / 2, // Start at top
-      sweepAngle,
+      -math.pi / 2,
+      2 * math.pi * progress.clamp(0.05, 1.0),
       false,
-      fgPaint,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 5.5
+        ..strokeCap = StrokeCap.round,
     );
   }
 
   @override
-  bool shouldRepaint(covariant _RingPainter oldDelegate) {
-    return oldDelegate.progress != progress ||
-           oldDelegate.ringColor != ringColor ||
-           oldDelegate.backgroundColor != backgroundColor ||
-           oldDelegate.strokeWidth != strokeWidth;
-  }
+  bool shouldRepaint(covariant _SmallRingPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.progress != progress;
 }

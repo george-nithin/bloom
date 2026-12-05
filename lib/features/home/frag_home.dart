@@ -401,9 +401,11 @@ class _HomeTabState extends State<HomeTab> {
           ],
           const SizedBox(height: 18),
 
-          // Quick-log actions row (Log period, Symptoms, Sex, Test)
-          const HomeQuickActionsRow(),
-          const SizedBox(height: 22),
+          // Quick-log actions row (Log period, Symptoms, Sex, Test) — hidden in pregnancy mode
+          if (!state.isPregnant) ...[
+            const HomeQuickActionsRow(),
+            const SizedBox(height: 22),
+          ],
 
           // Daily Stories strip (synced from Calendar)
           const DailyStoriesSection(),

@@ -3,7 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../theme/bloom_theme.dart';
 
-
 class AppTextStyles {
   static TextStyle sf({
     double fontSize = 14,
@@ -26,34 +25,32 @@ class AppTextStyles {
   }
 }
 
-
-
-
 const List<Color> palette = [
-  Color(0xFFFF7E98),
-  Color(0xFFB07FD4),
-  Color(0xFF6BBFB5),
-  Color(0xFF5BA4CF),
-  Color(0xFF6BCB9B),
-  Color(0xFFFF9950),
+  BloomColors.primary,
+  Color(0xFFE87A9A),
+  Color(0xFFF09878),
+  Color(0xFF9B6BC9),
+  Color(0xFF4CA89E),
+  Color(0xFFE8A458),
 ];
 
+/// Harmonized Bloom editorial trimester accents.
 class TrimesterHelper {
   static Color colorForWeek(int week) {
-    if (week <= 13) return const Color(0xFFC28A54); // Copper/Gold
-    if (week <= 26) return const Color(0xFF5D9B51); // Green
-    return const Color(0xFF5387C6); // Blue
+    if (week <= 13) return const Color(0xFFE07A5F); // Warm terracotta peach
+    if (week <= 27) return BloomColors.primary; // Bloom signature rose
+    return const Color(0xFF8C5CF2); // Soft royal plum
   }
 
   static Color lightForWeek(int week) {
-    if (week <= 13) return const Color(0xFFF7EFE6);
-    if (week <= 26) return const Color(0xFFEAF4E9);
-    return const Color(0xFFE9F0F8);
+    if (week <= 13) return const Color(0xFFFFF3EC);
+    if (week <= 27) return const Color(0xFFFFEFF5);
+    return const Color(0xFFF4EEFF);
   }
 
   static String labelForWeek(int week) {
     if (week <= 13) return '1st Trimester';
-    if (week <= 26) return '2nd Trimester';
+    if (week <= 27) return '2nd Trimester';
     return '3rd Trimester';
   }
 }

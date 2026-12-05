@@ -15,6 +15,7 @@ class HomeQuickActionsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<BloomState>();
+    if (state.isPregnant) return const SizedBox.shrink();
     final todayKey = DateFormat('yyyy-MM-dd').format(DateTime.now());
     final todayLog = state.getDailyLog(todayKey);
 

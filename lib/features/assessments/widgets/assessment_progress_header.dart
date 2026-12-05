@@ -47,17 +47,24 @@ class AssessmentProgressHeader extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            'PCOS Assessment',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: BloomColors.primary,
-                              letterSpacing: 0.3,
+                          Flexible(
+                            child: Text(
+                              'PCOS Assessment',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: BloomColors.primary,
+                                letterSpacing: 0.3,
+                              ),
                             ),
                           ),
+                          const SizedBox(width: 8),
                           Text(
                             'Question $current of $total',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 12,
                               color: isDark ? Colors.white60 : BloomColors.textMuted,

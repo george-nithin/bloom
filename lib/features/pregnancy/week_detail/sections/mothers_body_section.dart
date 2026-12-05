@@ -24,7 +24,7 @@ class MothersBodySection extends StatelessWidget {
     return SectionCard(
       title: "Mother's Body",
       color: headerColor,
-      emoji: '🌺',
+      icon: Icons.pregnant_woman_rounded,
       pattern: PatternType.wave,
       child: GridView.builder(
         shrinkWrap: true,
@@ -38,7 +38,7 @@ class MothersBodySection extends StatelessWidget {
         itemCount: points.length,
         itemBuilder: (context, i) {
           final tileColor = tileColors[i % tileColors.length];
-          final emoji = EmojiUtils.bodyPart(points[i]);
+          final icon = EmojiUtils.bodyPart(points[i]);
           return Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
@@ -67,7 +67,7 @@ class MothersBodySection extends StatelessWidget {
                     color: Colors.white.withValues(alpha: 0.25),
                     shape: BoxShape.circle,
                   ),
-                  child: Text(emoji, style: const TextStyle(fontSize: 18)),
+                  child: Icon(icon, color: Colors.white, size: 19),
                 ),
                 const Spacer(),
                 Text(

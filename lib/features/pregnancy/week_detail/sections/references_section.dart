@@ -15,7 +15,7 @@ class ReferencesSection extends StatelessWidget {
     return SectionCard(
       title: 'References',
       color: color,
-      emoji: '📚',
+      icon: Icons.menu_book_rounded,
       pattern: PatternType.dots,
       child: Column(
         children: items

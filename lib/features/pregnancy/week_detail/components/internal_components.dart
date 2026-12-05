@@ -8,14 +8,15 @@ class ProductCard extends StatelessWidget {
   final String name;
   final double price;
   final Color color;
-  final String emoji;
+  final IconData icon;
   final bool inCart;
   final VoidCallback onTap;
   const ProductCard({
+    super.key,
     required this.name,
     required this.price,
     required this.color,
-    required this.emoji,
+    required this.icon,
     required this.inCart,
     required this.onTap,
   });
@@ -59,7 +60,7 @@ class ProductCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Center(
-                  child: Text(emoji, style: const TextStyle(fontSize: 34)),
+                  child: Icon(icon, size: 34, color: color),
                 ),
               ),
             ),
@@ -141,7 +142,11 @@ class TherapyBookingCard extends StatelessWidget {
               shape: BoxShape.circle,
             ),
             child: const Center(
-              child: Text('💬', style: TextStyle(fontSize: 22)),
+              child: Icon(
+                Icons.chat_bubble_outline_rounded,
+                size: 22,
+                color: Colors.white,
+              ),
             ),
           ),
           const SizedBox(width: 14),

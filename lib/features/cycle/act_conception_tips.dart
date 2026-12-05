@@ -1,17 +1,44 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart' hide TextDirection;
+import 'package:provider/provider.dart';
+
 import '../../state/bloom_state.dart';
 import '../../state/cycle_state.dart';
 import '../../theme/bloom_theme.dart';
-import 'package:provider/provider.dart';
+import '../../utils/fertility_utils.dart';
+import '../pregnancy/week_detail/widgets/bloom_guidance_chat_screen.dart';
+import 'act_fertility_chances.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// MAIN SCREEN: All About Conception — Tips & Advice
+// Typography helper (100% Roboto, Bloom warm palette)
+// ─────────────────────────────────────────────────────────────────────────────
+
+TextStyle _roboto(
+  double size, {
+  FontWeight w = FontWeight.w500,
+  Color c = BloomColors.textDark,
+  double? h,
+  double? ls,
+}) =>
+    GoogleFonts.roboto(
+      fontSize: size,
+      fontWeight: w,
+      color: c,
+      height: h,
+      letterSpacing: ls,
+    );
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MAIN SCREEN: All About Conception
 // ─────────────────────────────────────────────────────────────────────────────
 
 class ConceptionTipsScreen extends StatefulWidget {
-  const ConceptionTipsScreen({Key? key}) : super(key: key);
+  const ConceptionTipsScreen({super.key});
 
   @override
   State<ConceptionTipsScreen> createState() => _ConceptionTipsScreenState();
@@ -19,307 +46,1496 @@ class ConceptionTipsScreen extends StatefulWidget {
 
 class _ConceptionTipsScreenState extends State<ConceptionTipsScreen>
     with SingleTickerProviderStateMixin {
-  late AnimationController _anim;
-  int _activeCategory = 0;
+  late final AnimationController _curveController;
+  final Set<int> _completedActions = {0};
+  int? _expandedMythIndex = 0;
 
-  final List<_Category> _categories = [
-    _Category(label: 'Fertility', emoji: '🌸'),
-    _Category(label: 'Nutrition', emoji: '🥗'),
-    _Category(label: 'Lifestyle', emoji: '🧘'),
-    _Category(label: 'Medical', emoji: '🏥'),
-    _Category(label: 'Intimacy', emoji: '💑'),
+  static const _dailyActions = [
+    _ConceptionAction(
+      title: 'Folic acid (400–800 mcg)',
+      subtitle:
+          'Take daily starting at least one month before conception to lower neural tube defect risk.',
+      icon: Icons.medication_liquid_rounded,
+      accent: BloomColors.primary,
+      tint: Color(0xFFFFEEF4),
+    ),
+    _ConceptionAction(
+      title: 'Log fertile biomarkers',
+      subtitle:
+          'Track cervical mucus clarity, LH ovulation strips, or waking basal temperature each morning.',
+      icon: Icons.track_changes_rounded,
+      accent: Color(0xFF2B8A8A),
+      tint: Color(0xFFE9F6F5),
+    ),
+    _ConceptionAction(
+      title: 'Rest & steady hydration',
+      subtitle:
+          'Aim for 7–9 hours of regular sleep and balanced meals to support predictable ovulation.',
+      icon: Icons.bedtime_rounded,
+      accent: Color(0xFFD97724),
+      tint: Color(0xFFFFF4E8),
+    ),
+  ];
+
+  static const _guides = [
+    _ConceptionGuide(
+      title: 'Timing & Ovulation',
+      subtitle: '6-day window, LH surge & frequency',
+      svgAsset: 'assets/images/self_care/assessments.svg',
+      icon: Icons.calendar_today_rounded,
+      theme: BloomGuidanceTheme.mentalHealth,
+      messages: [
+        'Your fertile window spans 6 days each cycle: the 5 days leading up to ovulation plus ovulation day itself.',
+        'Sperm can survive in fertile cervical mucus for up to 5 days, while an egg remains viable for 12 to 24 hours after release.',
+        'Having intercourse every 1 to 2 days during the fertile window yields conception rates comparable to daily intercourse while reducing pressure.',
+        'Ovulation predictor kits (OPKs) detect the luteinizing hormone (LH) surge roughly 24 to 36 hours before ovulation.',
+        'Clear, stretchy, egg-white cervical mucus signals rising estrogen and peak receptivity right before egg release.',
+      ],
+    ),
+    _ConceptionGuide(
+      title: 'Nutrition & Supplements',
+      subtitle: 'Folate, vitamin D, iron & caffeine',
+      svgAsset: 'assets/images/self_care/hydration.svg',
+      icon: Icons.eco_rounded,
+      theme: BloomGuidanceTheme.partnerTips,
+      messages: [
+        'Start a prenatal vitamin containing 400 to 800 mcg of folic acid daily at least 1 to 3 months before trying to conceive.',
+        'Include iron-rich foods (lentils, spinach, lean meats) paired with vitamin C to build healthy preconception stores.',
+        'Keep caffeine intake moderate — under 200 mg per day (roughly one 12-oz cup of brewed coffee).',
+        'Prioritize omega-3 DHA from low-mercury fish (such as salmon or sardines) or an algae-based supplement.',
+        'Ask your clinician whether checking vitamin D and B12 levels makes sense for your diet and sun exposure.',
+      ],
+    ),
+    _ConceptionGuide(
+      title: 'Lifestyle & Partner Health',
+      subtitle: 'Sleep, movement & sperm quality',
+      svgAsset: 'assets/images/self_care/yoga.svg',
+      icon: Icons.favorite_outline_rounded,
+      theme: BloomGuidanceTheme.specialConditions,
+      messages: [
+        'Consistent 7 to 9 hours of sleep supports regular luteinizing hormone pulses and predictable ovulation.',
+        'Moderate movement such as brisk walking, yoga, or strength training supports insulin sensitivity and reproductive health.',
+        'Avoid smoking and vaping, and minimize alcohol while trying to conceive — both affect egg and sperm quality.',
+        'Sperm take roughly 74 days to mature, so partner habits (avoiding excess heat, tobacco, and heavy alcohol) matter 2 to 3 months ahead.',
+        'Use fertility-friendly lubricants if needed; standard petroleum or silicone lubricants can slow sperm motility.',
+      ],
+    ),
+    _ConceptionGuide(
+      title: 'Preconception Check-up',
+      subtitle: 'Screenings, vaccines & when to ask',
+      svgAsset: 'assets/images/assessments/thyroid.svg',
+      icon: Icons.medical_services_outlined,
+      theme: BloomGuidanceTheme.lifestyle,
+      messages: [
+        'Schedule a preconception visit to review current prescriptions, supplements, and family health history.',
+        'Confirm immunity to rubella and varicella before pregnancy, as live vaccines are given at least one month prior to conceiving.',
+        'If you have irregular cycles, fatigue, or thyroid history, ask your clinician about a baseline TSH screening.',
+        'Clinical guidance recommends consulting a fertility specialist after 12 months of trying if under age 35, or after 6 months if 35 or older.',
+        'Seek earlier evaluation at any age if cycles are consistently shorter than 21 days, longer than 35 days, or absent.',
+      ],
+    ),
+  ];
+
+  static const _myths = [
+    _MythFact(
+      myth: 'You must ovulate on Day 14 of your cycle.',
+      fact:
+          'Only a minority of cycles ovulate on Day 14. Ovulation typically occurs 12 to 14 days before your next period, which shifts earlier in shorter cycles and later in longer ones.',
+    ),
+    _MythFact(
+      myth: 'Lying flat or elevating your hips after sex increases conception odds.',
+      fact:
+          'Motile sperm enter the cervical canal within seconds to minutes. Resting briefly is comfortable, but elevating your legs has no clinical effect on pregnancy rates.',
+    ),
+    _MythFact(
+      myth: 'You need to have sex every single day during the fertile window.',
+      fact:
+          'Clinical studies show intercourse every 1 to 2 days across the fertile window achieves essentially the same per-cycle pregnancy rate as daily timing.',
+    ),
+    _MythFact(
+      myth: 'If it takes more than two months, something must be wrong.',
+      fact:
+          'Even in healthy couples with well-timed intercourse, the average chance of conceiving is about 20% to 25% per cycle, with roughly 85% conceiving within one year.',
+    ),
   ];
 
   @override
   void initState() {
     super.initState();
-    _anim = AnimationController(
+    _curveController = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 10),
-    )..repeat(reverse: true);
+      duration: const Duration(milliseconds: 900),
+    )..forward();
   }
 
   @override
   void dispose() {
-    _anim.dispose();
+    _curveController.dispose();
     super.dispose();
   }
 
-  List<_TipData> get _activeTips {
-    switch (_activeCategory) {
-      case 0:
-        return _fertilityTips;
-      case 1:
-        return _nutritionTips;
-      case 2:
-        return _lifestyleTips;
-      case 3:
-        return _medicalTips;
-      case 4:
-        return _intimacyTips;
-      default:
-        return _fertilityTips;
-    }
+  void _toggleAction(int index) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      if (_completedActions.contains(index)) {
+        _completedActions.remove(index);
+      } else {
+        _completedActions.add(index);
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<CycleState>();
+    final bloomState = context.watch<BloomState>();
+    final cycleState = context.watch<CycleState>();
+
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final prediction = FertilityUtils.predictForDate(
+      date: today,
+      state: bloomState,
+    );
+
+    final cyLen = (cycleState.cyLen > 0 ? cycleState.cyLen : 28).clamp(21, 45);
+    final pLen = (cycleState.pLen > 0 ? cycleState.pLen : 5).clamp(2, 9);
+    final ovulationDay = (cyLen - 14).clamp(pLen + 2, cyLen - 6);
+    final fertileStartDay = (ovulationDay - 5).clamp(1, ovulationDay);
+    final currentDay = prediction.cycleDay?.clamp(1, cyLen);
+
+    final expectedOvulation = prediction.expectedOvulation;
+    final hasCycleData = bloomState.cycles.isNotEmpty;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFFBF5FF),
+      backgroundColor: const Color(0xFFFFF9F6),
       body: CustomScrollView(
         physics: const BouncingScrollPhysics(),
         slivers: [
-          // ── Hero SliverAppBar ──────────────────────────────────────
-          SliverAppBar(
-            expandedHeight: 240,
-            pinned: true,
-            backgroundColor: const Color(0xFF5B4BD8),
-            leading: GestureDetector(
-              onTap: () => Navigator.pop(context),
-              child: Container(
-                margin: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.arrow_back_ios_new,
-                    color: Colors.white, size: 16),
-              ),
-            ),
-            title: Text(
-              'All About Conception',
-              style: GoogleFonts.roboto(
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                  fontSize: 16),
-            ),
-            flexibleSpace: FlexibleSpaceBar(
-              background: _buildHero(),
+          SliverToBoxAdapter(
+            child: _AtmosphericHeroSection(
+              animation: _curveController,
+              cyLen: cyLen,
+              pLen: pLen,
+              fertileStartDay: fertileStartDay,
+              ovulationDay: ovulationDay,
+              currentDay: currentDay,
+              prediction: prediction,
+              hasCycleData: hasCycleData,
+              onBack: () => Navigator.of(context).pop(),
             ),
           ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 36),
+            sliver: SliverList(
+              delegate: SliverChildListDelegate([
+                // ── Connected Peak Days Card (Ref 1) ──────────────────────
+                _PeakWindowConnectedCard(
+                  expectedOvulation: expectedOvulation,
+                  ovulationDay: ovulationDay,
+                  hasCycleData: hasCycleData,
+                  today: today,
+                  onOpenCalendar: () => Navigator.of(context)
+                      .push(FertilityChancesScreen.route()),
+                ),
+                const SizedBox(height: 18),
 
-          SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+                // ── Weekly Preconception Focus with Segmented Arc (Ref 5) ─
+                _SegmentedArcActionsCard(
+                  actions: _dailyActions,
+                  completedIndices: _completedActions,
+                  onToggle: _toggleAction,
+                ),
+                const SizedBox(height: 18),
+
+                // ── 6-Day Fertile Window Stage Breakdown (Ref 4) ──────────
+                _FertileStagesSummaryCard(
+                  cyLen: cyLen,
+                  pLen: pLen,
+                  fertileStartDay: fertileStartDay,
+                  ovulationDay: ovulationDay,
+                ),
+                const SizedBox(height: 22),
+
+                // ── Illustrated Conception Guides (Pregnancy Details style) ─
+                _SectionHeader(
+                  eyebrow: 'ESSENTIAL GUIDES',
+                  title: 'Evidence-based conception library',
+                  subtitle:
+                      'Tap any guide to open step-by-step clinical notes.',
+                ),
+                const SizedBox(height: 12),
+                _ConceptionGuidesGrid(guides: _guides),
+                const SizedBox(height: 22),
+
+                // ── Clinical Numbers at a Glance ──────────────────────────
+                const _ClinicalSnapshotCard(),
+                const SizedBox(height: 22),
+
+                // ── Myth vs Clinical Fact ─────────────────────────────────
+                _SectionHeader(
+                  eyebrow: 'EVIDENCE CHECK',
+                  title: 'Common myths, clarified',
+                  subtitle:
+                      'Grounded in ACOG and ASRM reproductive guidelines.',
+                ),
+                const SizedBox(height: 12),
+                ...List.generate(_myths.length, (i) {
+                  final item = _myths[i];
+                  final expanded = _expandedMythIndex == i;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: _MythFactTile(
+                      item: item,
+                      expanded: expanded,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        setState(() {
+                          _expandedMythIndex = expanded ? null : i;
+                        });
+                      },
+                    ),
+                  );
+                }),
+              ]),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 1. ATMOSPHERIC HERO + LUMINOUS FERTILE RHYTHM CURVE (Ref 2)
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _AtmosphericHeroSection extends StatelessWidget {
+  final Animation<double> animation;
+  final int cyLen;
+  final int pLen;
+  final int fertileStartDay;
+  final int ovulationDay;
+  final int? currentDay;
+  final FertilityPrediction prediction;
+  final bool hasCycleData;
+  final VoidCallback onBack;
+
+  const _AtmosphericHeroSection({
+    required this.animation,
+    required this.cyLen,
+    required this.pLen,
+    required this.fertileStartDay,
+    required this.ovulationDay,
+    required this.currentDay,
+    required this.prediction,
+    required this.hasCycleData,
+    required this.onBack,
+  });
+
+  String _insightMessage() {
+    if (!hasCycleData || currentDay == null) {
+      return 'Log your last period to personalize your 6-day fertile window';
+    }
+    if (prediction.status == FertilityStatus.ovulation) {
+      return 'Estimated peak ovulation day — highest chance of conception';
+    }
+    if (prediction.status == FertilityStatus.high ||
+        prediction.status == FertilityStatus.medium) {
+      final daysToOv = ovulationDay - currentDay!;
+      if (daysToOv > 0) {
+        return 'Inside your fertile window · ovulation in $daysToOv ${daysToOv == 1 ? 'day' : 'days'}';
+      }
+      return 'Inside your 6-day fertile window today';
+    }
+    if (currentDay! < fertileStartDay) {
+      final wait = fertileStartDay - currentDay!;
+      return 'Fertile window opens in $wait ${wait == 1 ? 'day' : 'days'} (Cycle Day $fertileStartDay)';
+    }
+    return 'Luteal phase · next fertile window begins next cycle';
+  }
+
+  String _headerSubtitle() {
+    if (!hasCycleData || currentDay == null) {
+      return '$cyLen-day cycle baseline';
+    }
+    final todayStr = DateFormat('EEEE, d MMM').format(DateTime.now());
+    return '$todayStr · Day $currentDay of $cyLen';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final topPad = MediaQuery.of(context).padding.top;
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color(0xFFFFDCE8),
+            Color(0xFFFFEFE7),
+            Color(0xFFFFFAF6),
+            Color(0xFFFFF9F6),
+          ],
+          stops: [0.0, 0.36, 0.78, 1.0],
+        ),
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(18, topPad + 10, 18, 16),
+        child: Column(
+          children: [
+            // Top App Bar row
+            Row(
               children: [
-                const SizedBox(height: 20),
+                Material(
+                  color: Colors.white.withValues(alpha: 0.78),
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: onBack,
+                    child: const SizedBox(
+                      width: 40,
+                      height: 40,
+                      child: Icon(
+                        Icons.arrow_back_ios_new_rounded,
+                        size: 18,
+                        color: BloomColors.textDark,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    children: [
+                      Text(
+                        'All About Conception',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _roboto(
+                          18,
+                          w: FontWeight.w800,
+                          c: BloomColors.textDark,
+                          ls: -0.2,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _headerSubtitle(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _roboto(
+                          12.5,
+                          w: FontWeight.w500,
+                          c: BloomColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 50),
+              ],
+            ),
+            const SizedBox(height: 18),
 
-                // ── Category tabs ──────────────────────────────────────
-                SizedBox(
-                  height: 44,
-                  child: ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: _categories.length,
-                    itemBuilder: (ctx, i) {
-                      final selected = i == _activeCategory;
-                      return GestureDetector(
-                        onTap: () => setState(() => _activeCategory = i),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          margin: const EdgeInsets.only(right: 8),
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 0),
-                          decoration: BoxDecoration(
-                            color: selected
-                                ? const Color(0xFF5B4BD8)
-                                : Colors.white,
-                            borderRadius: BorderRadius.circular(22),
-                            border: Border.all(
-                              color: selected
-                                  ? const Color(0xFF5B4BD8)
-                                  : const Color(0xFFE5E7EB),
-                            ),
-                            boxShadow: selected
-                                ? [
-                                    BoxShadow(
-                                      color: const Color(0xFF5B4BD8)
-                                          .withOpacity(0.3),
-                                      blurRadius: 8,
-                                      offset: const Offset(0, 3),
-                                    ),
-                                  ]
-                                : [],
+            // Luminous Fertile Rhythm Curve
+            SizedBox(
+              height: 128,
+              width: double.infinity,
+              child: AnimatedBuilder(
+                animation: animation,
+                builder: (context, _) {
+                  return CustomPaint(
+                    painter: _FertileCurvePainter(
+                      progress: Curves.easeOutCubic.transform(animation.value),
+                      cyLen: cyLen,
+                      fertileStartDay: fertileStartDay,
+                      ovulationDay: ovulationDay,
+                      currentDay: currentDay,
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 6),
+
+            // X-axis cycle milestones
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Flexible(
+                  child: Text(
+                    'Day 1',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _roboto(10.5, c: BloomColors.textMuted),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    'Fertile D$fertileStartDay',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _roboto(
+                      10.5,
+                      w: FontWeight.w700,
+                      c: BloomColors.primary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    'Peak D$ovulationDay',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _roboto(
+                      10.5,
+                      w: FontWeight.w700,
+                      c: const Color(0xFF2B8A8A),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    'Day $cyLen',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _roboto(10.5, c: BloomColors.textMuted),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+
+            // Soft Insight Pill
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.92),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: BloomColors.primary.withValues(alpha: 0.14),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: BloomColors.primary.withValues(alpha: 0.06),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE9F6F5),
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: const Icon(
+                      Icons.auto_awesome_rounded,
+                      size: 16,
+                      color: Color(0xFF2B8A8A),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      _insightMessage(),
+                      style: _roboto(
+                        12.8,
+                        w: FontWeight.w600,
+                        c: BloomColors.textDark,
+                        h: 1.35,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FertileCurvePainter extends CustomPainter {
+  final double progress;
+  final int cyLen;
+  final int fertileStartDay;
+  final int ovulationDay;
+  final int? currentDay;
+
+  _FertileCurvePainter({
+    required this.progress,
+    required this.cyLen,
+    required this.fertileStartDay,
+    required this.ovulationDay,
+    required this.currentDay,
+  });
+
+  double _yForDay(double day, double height) {
+    final peakCenter = ovulationDay - 0.5;
+    final sigma = 3.2;
+    final dist = (day - peakCenter) / sigma;
+    final gaussian = math.exp(-0.5 * dist * dist);
+    final baseline = 0.78 - 0.08 * math.sin((day / cyLen) * math.pi);
+    final normalized = (baseline - gaussian * 0.58).clamp(0.14, 0.86);
+    return normalized * height;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    const steps = 80;
+    final points = <Offset>[];
+
+    for (int i = 0; i <= steps; i++) {
+      final t = i / steps;
+      final day = 1 + t * (cyLen - 1);
+      points.add(Offset(t * w, _yForDay(day, h)));
+    }
+
+    // Soft glowing area fill under the curve
+    final fillPath = Path()..moveTo(0, h);
+    for (final p in points) {
+      fillPath.lineTo(p.dx, p.dy);
+    }
+    fillPath
+      ..lineTo(w, h)
+      ..close();
+
+    final fillPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          BloomColors.primary.withValues(alpha: 0.16 * progress),
+          const Color(0xFFFFD6C2).withValues(alpha: 0.08 * progress),
+          Colors.white.withValues(alpha: 0.0),
+        ],
+      ).createShader(Rect.fromLTWH(0, 0, w, h));
+    canvas.drawPath(fillPath, fillPaint);
+
+    // Subtle dashed guides at fertile window start & ovulation peak
+    final fertileX = ((fertileStartDay - 1) / (cyLen - 1)) * w;
+    final ovX = ((ovulationDay - 1) / (cyLen - 1)) * w;
+    final fertileY = _yForDay(fertileStartDay.toDouble(), h);
+    final ovY = _yForDay(ovulationDay.toDouble(), h);
+
+    _drawDashedVertical(
+      canvas,
+      fertileX,
+      fertileY + 8,
+      h - 2,
+      BloomColors.primary.withValues(alpha: 0.28),
+    );
+    _drawDashedVertical(
+      canvas,
+      ovX,
+      ovY + 8,
+      h - 2,
+      const Color(0xFF2B8A8A).withValues(alpha: 0.34),
+    );
+
+    // Smooth gradient stroke
+    final strokePath = Path()..moveTo(points.first.dx, points.first.dy);
+    for (int i = 1; i < points.length; i++) {
+      final prev = points[i - 1];
+      final curr = points[i];
+      final mid = Offset((prev.dx + curr.dx) / 2, (prev.dy + curr.dy) / 2);
+      strokePath.quadraticBezierTo(prev.dx, prev.dy, mid.dx, mid.dy);
+    }
+    strokePath.lineTo(points.last.dx, points.last.dy);
+
+    final strokePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.2
+      ..strokeCap = StrokeCap.round
+      ..shader = const LinearGradient(
+        colors: [
+          Color(0xFFEFA593),
+          Color(0xFFF37299),
+          Color(0xFF3FB3A8),
+          Color(0xFFF4B17A),
+        ],
+        stops: [0.0, 0.38, 0.56, 1.0],
+      ).createShader(Rect.fromLTWH(0, 0, w, h));
+
+    canvas.save();
+    canvas.clipRect(Rect.fromLTWH(0, 0, w * progress.clamp(0.05, 1.0), h));
+    canvas.drawPath(strokePath, strokePaint);
+    canvas.restore();
+
+    if (progress > 0.6) {
+      // Fertile start node
+      _drawNode(canvas, Offset(fertileX, fertileY), BloomColors.primary);
+      // Ovulation peak node
+      _drawNode(canvas, Offset(ovX, ovY), const Color(0xFF2B8A8A));
+
+      // Current day subtle halo if distinct
+      if (currentDay != null &&
+          currentDay != fertileStartDay &&
+          currentDay != ovulationDay) {
+        final cx = ((currentDay! - 1) / (cyLen - 1)) * w;
+        final cy = _yForDay(currentDay!.toDouble(), h);
+        canvas.drawCircle(
+          Offset(cx, cy),
+          6.5,
+          Paint()..color = BloomColors.textDark.withValues(alpha: 0.14),
+        );
+        canvas.drawCircle(
+          Offset(cx, cy),
+          3.8,
+          Paint()..color = BloomColors.textDark,
+        );
+      }
+    }
+  }
+
+  void _drawNode(Canvas canvas, Offset center, Color color) {
+    canvas.drawCircle(
+      center,
+      10,
+      Paint()..color = color.withValues(alpha: 0.16),
+    );
+    canvas.drawCircle(center, 6, Paint()..color = Colors.white);
+    canvas.drawCircle(
+      center,
+      4.2,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4,
+    );
+  }
+
+  void _drawDashedVertical(
+    Canvas canvas,
+    double x,
+    double yStart,
+    double yEnd,
+    Color color,
+  ) {
+    final p = Paint()
+      ..color = color
+      ..strokeWidth = 1.2;
+    double y = yStart;
+    while (y < yEnd) {
+      canvas.drawLine(Offset(x, y), Offset(x, math.min(y + 4, yEnd)), p);
+      y += 8;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _FertileCurvePainter old) =>
+      old.progress != progress ||
+      old.cyLen != cyLen ||
+      old.ovulationDay != ovulationDay ||
+      old.currentDay != currentDay;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 2. CONNECTED PILL PEAK WINDOW CARD (Ref 1)
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _PeakWindowConnectedCard extends StatelessWidget {
+  final DateTime? expectedOvulation;
+  final int ovulationDay;
+  final bool hasCycleData;
+  final DateTime today;
+  final VoidCallback onOpenCalendar;
+
+  const _PeakWindowConnectedCard({
+    required this.expectedOvulation,
+    required this.ovulationDay,
+    required this.hasCycleData,
+    required this.today,
+    required this.onOpenCalendar,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final dayFmt = DateFormat('EEE');
+    final dateFmt = DateFormat('d');
+
+    String label1, value1;
+    String label2, value2;
+    String label3, value3;
+
+    if (hasCycleData && expectedOvulation != null) {
+      final d1 = expectedOvulation!.subtract(const Duration(days: 2));
+      final d2 = expectedOvulation!.subtract(const Duration(days: 1));
+      final d3 = expectedOvulation!;
+      label1 = dayFmt.format(d1);
+      value1 = dateFmt.format(d1);
+      label2 = dayFmt.format(d2);
+      value2 = dateFmt.format(d2);
+      label3 = d3.year == today.year &&
+              d3.month == today.month &&
+              d3.day == today.day
+          ? 'Today'
+          : dayFmt.format(d3);
+      value3 = dateFmt.format(d3);
+    } else {
+      label1 = 'O-2';
+      value1 = 'D${ovulationDay - 2}';
+      label2 = 'O-1';
+      value2 = 'D${ovulationDay - 1}';
+      label3 = 'Peak';
+      value3 = 'D$ovulationDay';
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: BloomColors.primary.withValues(alpha: 0.12),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [BloomColors.primary, Color(0xFFFF8AA8)],
+                  ),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.event_available_rounded,
+                  color: Colors.white,
+                  size: 16,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'PEAK CONCEPTION WINDOW',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _roboto(
+                    11,
+                    w: FontWeight.w800,
+                    c: BloomColors.textMuted,
+                    ls: 0.8,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'The two days before ovulation and ovulation day carry the highest per-cycle conception chance.',
+            style: _roboto(
+              15,
+              w: FontWeight.w600,
+              c: BloomColors.textDark,
+              h: 1.4,
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Connected 3-pill strip
+          Row(
+            children: [
+              Expanded(
+                child: _ConnectedDayPill(
+                  label: label1,
+                  value: value1,
+                  bg: const Color(0xFFF3EEFF),
+                  textColor: const Color(0xFF4C3D8F),
+                ),
+              ),
+              Container(
+                width: 10,
+                height: 5,
+                color: const Color(0xFFFBE9D7),
+              ),
+              Expanded(
+                child: _ConnectedDayPill(
+                  label: label2,
+                  value: value2,
+                  bg: const Color(0xFFFFF1E2),
+                  textColor: const Color(0xFF9C5111),
+                ),
+              ),
+              Container(
+                width: 10,
+                height: 5,
+                color: const Color(0xFFFFD8E4),
+              ),
+              Expanded(
+                child: _ConnectedDayPill(
+                  label: label3,
+                  value: value3,
+                  bg: BloomColors.primary,
+                  textColor: Colors.white,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // Action row
+          Row(
+            children: [
+              Expanded(
+                child: Material(
+                  color: const Color(0xFFFFEEF4),
+                  borderRadius: BorderRadius.circular(16),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: onOpenCalendar,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.calendar_month_rounded,
+                            size: 17,
+                            color: BloomColors.primary,
                           ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              'View fertility calendar',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: _roboto(
+                                13.5,
+                                w: FontWeight.w700,
+                                c: BloomColors.primary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          const Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 16,
+                            color: BloomColors.primary,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ConnectedDayPill extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color bg;
+  final Color textColor;
+
+  const _ConnectedDayPill({
+    required this.label,
+    required this.value,
+    required this.bg,
+    required this.textColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: _roboto(
+                12,
+                w: FontWeight.w500,
+                c: textColor.withValues(alpha: 0.85),
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Text(
+            value,
+            style: _roboto(14, w: FontWeight.w800, c: textColor),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 3. SEGMENTED ARC WEEKLY FOCUS CARD (Ref 5)
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _ConceptionAction {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color accent;
+  final Color tint;
+
+  const _ConceptionAction({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.accent,
+    required this.tint,
+  });
+}
+
+class _SegmentedArcActionsCard extends StatelessWidget {
+  final List<_ConceptionAction> actions;
+  final Set<int> completedIndices;
+  final ValueChanged<int> onToggle;
+
+  const _SegmentedArcActionsCard({
+    required this.actions,
+    required this.completedIndices,
+    required this.onToggle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final completed = completedIndices.length;
+    final total = actions.length;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color(0xFFFFF4F7),
+            Colors.white,
+            Colors.white,
+          ],
+          stops: [0.0, 0.45, 1.0],
+        ),
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(
+          color: BloomColors.primary.withValues(alpha: 0.14),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: BloomColors.primary.withValues(alpha: 0.05),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          // Top Segmented Arc Gauge + Counter
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 118),
+            child: Stack(
+              alignment: Alignment.bottomCenter,
+              children: [
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: _ThreeSegmentArcPainter(
+                      completedCount: completed,
+                      totalCount: total,
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 36),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Text(
+                        '$completed OF $total ACTIONS TODAY',
+                        style: _roboto(
+                          10.5,
+                          w: FontWeight.w800,
+                          c: BloomColors.textMuted,
+                          ls: 0.9,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFEEF4),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          'DAILY PREP',
+                          style: _roboto(
+                            10.5,
+                            w: FontWeight.w800,
+                            c: BloomColors.primary,
+                            ls: 0.8,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'What to focus on today',
+                        textAlign: TextAlign.center,
+                        style: _roboto(
+                          19,
+                          w: FontWeight.w800,
+                          c: BloomColors.textDark,
+                          ls: -0.3,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Action items
+          ...List.generate(actions.length, (i) {
+            final action = actions[i];
+            final done = completedIndices.contains(i);
+            return Padding(
+              padding: EdgeInsets.only(bottom: i == actions.length - 1 ? 0 : 10),
+              child: Material(
+                color: done ? action.tint : const Color(0xFFFAF7F8),
+                borderRadius: BorderRadius.circular(18),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: () => onToggle(i),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 13,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: done
+                            ? action.accent.withValues(alpha: 0.35)
+                            : const Color(0xFFECE6E8),
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: done ? action.accent : Colors.white,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: done
+                                  ? action.accent
+                                  : const Color(0xFFDAD1D4),
+                            ),
+                          ),
+                          child: Center(
+                            child: done
+                                ? const Icon(
+                                    Icons.check_rounded,
+                                    color: Colors.white,
+                                    size: 18,
+                                  )
+                                : Text(
+                                    '${i + 1}',
+                                    style: _roboto(
+                                      13.5,
+                                      w: FontWeight.w800,
+                                      c: BloomColors.textDark,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                _categories[i].emoji,
-                                style: const TextStyle(fontSize: 14),
+                                action.title,
+                                style: _roboto(
+                                  14.5,
+                                  w: FontWeight.w700,
+                                  c: BloomColors.textDark,
+                                ),
                               ),
-                              const SizedBox(width: 6),
+                              const SizedBox(height: 3),
                               Text(
-                                _categories[i].label,
-                                style: GoogleFonts.roboto(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: selected
-                                      ? Colors.white
-                                      : const Color(0xFF374151),
+                                action.subtitle,
+                                style: _roboto(
+                                  12.3,
+                                  w: FontWeight.w400,
+                                  c: BloomColors.textMuted,
+                                  h: 1.4,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                      );
-                    },
+                        const SizedBox(width: 8),
+                        Icon(
+                          action.icon,
+                          size: 18,
+                          color: done
+                              ? action.accent
+                              : BloomColors.textMuted.withValues(alpha: 0.6),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-
-                const SizedBox(height: 20),
-
-                // ── Featured tip card ──────────────────────────────────
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: _FeaturedTipCard(tip: _activeTips.first),
-                ),
-
-                const SizedBox(height: 16),
-
-                // ── Remaining tips ─────────────────────────────────────
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Column(
-                    children: _activeTips
-                        .skip(1)
-                        .map((tip) => _TipListCard(tip: tip))
-                        .toList(),
-                  ),
-                ),
-
-                const SizedBox(height: 24),
-
-                // ── Myth vs Fact section ───────────────────────────────
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: _MythVsFactSection(),
-                ),
-
-                const SizedBox(height: 24),
-
-                // ── Cycle stats card ───────────────────────────────────
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: _ConceptionStatsCard(),
-                ),
-
-                const SizedBox(height: 32),
-              ],
-            ),
-          ),
+              ),
+            );
+          }),
         ],
       ),
     );
   }
+}
 
-  Widget _buildHero() {
-    return AnimatedBuilder(
-      animation: _anim,
-      builder: (context, _) {
-        return Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color(0xFF7C3AED),
-                Color(0xFF5B4BD8),
-                Color(0xFF4338CA),
+class _ThreeSegmentArcPainter extends CustomPainter {
+  final int completedCount;
+  final int totalCount;
+
+  _ThreeSegmentArcPainter({
+    required this.completedCount,
+    required this.totalCount,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final radius = math.min(size.width * 0.42, 128.0);
+    final center = Offset(size.width / 2, radius + 12);
+    final rect = Rect.fromCircle(center: center, radius: radius);
+
+    const startDeg = 198.0;
+    const sweepTotalDeg = 144.0;
+    const gapDeg = 10.0;
+    final segDeg = (sweepTotalDeg - gapDeg * (totalCount - 1)) / totalCount;
+
+    final colors = [
+      BloomColors.primary,
+      const Color(0xFF2B8A8A),
+      const Color(0xFFD97724),
+    ];
+
+    for (int i = 0; i < totalCount; i++) {
+      final sRad = (startDeg + i * (segDeg + gapDeg)) * math.pi / 180;
+      final swRad = segDeg * math.pi / 180;
+      final active = i < completedCount;
+
+      final paint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 9
+        ..strokeCap = StrokeCap.round
+        ..color = active ? colors[i % colors.length] : const Color(0xFFEAE3E6);
+
+      canvas.drawArc(rect, sRad, swRad, false, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ThreeSegmentArcPainter old) =>
+      old.completedCount != completedCount || old.totalCount != totalCount;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 4. 6-DAY FERTILE WINDOW STAGE BREAKDOWN CARD (Ref 4)
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _FertileStagesSummaryCard extends StatelessWidget {
+  final int cyLen;
+  final int pLen;
+  final int fertileStartDay;
+  final int ovulationDay;
+
+  const _FertileStagesSummaryCard({
+    required this.cyLen,
+    required this.pLen,
+    required this.fertileStartDay,
+    required this.ovulationDay,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final preFertileDays = math.max(1, fertileStartDay - pLen - 1);
+    const fertileDays = 6;
+    final lutealDays = math.max(8, cyLen - ovulationDay);
+
+    final stages = [
+      _CycleStageMetric(
+        label: 'Period',
+        days: '${pLen}d',
+        flex: math.max(2, pLen),
+        color: const Color(0xFFF6CFD9),
+      ),
+      _CycleStageMetric(
+        label: 'Follicular',
+        days: '${preFertileDays}d',
+        flex: math.max(2, preFertileDays),
+        color: const Color(0xFFFADBB8),
+      ),
+      const _CycleStageMetric(
+        label: 'Fertile',
+        days: '${fertileDays}d',
+        flex: 7,
+        color: BloomColors.primary,
+      ),
+      _CycleStageMetric(
+        label: 'Luteal',
+        days: '${lutealDays}d',
+        flex: math.max(4, lutealDays),
+        color: const Color(0xFF2B8A8A),
+      ),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(
+          color: BloomColors.primary.withValues(alpha: 0.12),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFEEF4),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  'CYCLE MAP',
+                  style: _roboto(
+                    10.5,
+                    w: FontWeight.w800,
+                    c: BloomColors.primary,
+                    ls: 0.7,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              Container(
+                width: 34,
+                height: 34,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFE9F6F5),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.timeline_rounded,
+                  size: 18,
+                  color: Color(0xFF2B8A8A),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          RichText(
+            textAlign: TextAlign.center,
+            text: TextSpan(
+              children: [
+                TextSpan(
+                  text: '6 ',
+                  style: _roboto(32, w: FontWeight.w900, c: BloomColors.textDark),
+                ),
+                TextSpan(
+                  text: 'fertile days',
+                  style: _roboto(18, w: FontWeight.w600, c: BloomColors.textMuted),
+                ),
               ],
             ),
           ),
-          child: Stack(
+          const SizedBox(height: 4),
+          Text(
+            'Across your $cyLen-day cycle (Days $fertileStartDay–$ovulationDay)',
+            textAlign: TextAlign.center,
+            style: _roboto(12.5, w: FontWeight.w600, c: BloomColors.primary),
+          ),
+          const SizedBox(height: 18),
+
+          // 4 color-coded rounded horizontal stage blocks (Ref 4)
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFAF7F8),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Column(
+              children: [
+                SizedBox(
+                  height: 34,
+                  child: Row(
+                    children: [
+                      for (int i = 0; i < stages.length; i++) ...[
+                        Expanded(
+                          flex: stages[i].flex,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: stages[i].color,
+                              borderRadius: BorderRadius.circular(9),
+                            ),
+                          ),
+                        ),
+                        if (i < stages.length - 1) const SizedBox(width: 5),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: stages.map((s) {
+                    return Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 7,
+                                height: 7,
+                                decoration: BoxDecoration(
+                                  color: s.color,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  s.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: _roboto(
+                                    10.8,
+                                    w: FontWeight.w600,
+                                    c: BloomColors.textMuted,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            s.days,
+                            style: _roboto(
+                              12.5,
+                              w: FontWeight.w800,
+                              c: BloomColors.textDark,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          // Bottom clinical facts row
+          Row(
             children: [
-              // Floating sperm/egg decoration elements
-              ...List.generate(8, (i) {
-                final progress = (_anim.value + i / 8) % 1.0;
-                final x = (i * 40.0 + 10) % (MediaQuery.of(context).size.width - 40);
-                final y = 240 - 240 * progress;
-                final scale = 0.5 + progress * 0.5;
-                return Positioned(
-                  left: x,
-                  top: y.clamp(-20, 250),
-                  child: Opacity(
-                    opacity: math.sin(progress * math.pi).clamp(0, 0.5),
-                    child: Transform.scale(
-                      scale: scale,
-                      child: Text(
-                        i % 2 == 0 ? '🌸' : '✨',
-                        style: const TextStyle(fontSize: 14),
-                      ),
-                    ),
-                  ),
-                );
-              }),
-
-              // Large decorative circles
-              Positioned(
-                right: -40,
-                bottom: -40,
-                child: Container(
-                  width: 200,
-                  height: 200,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white.withOpacity(0.06),
-                  ),
-                ),
-              ),
-              Positioned(
-                left: -20,
-                top: -20,
-                child: Container(
-                  width: 120,
-                  height: 120,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white.withOpacity(0.05),
-                  ),
-                ),
-              ),
-
-              // Text content
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 80, 20, 20),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              Expanded(
+                child: Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                    const Icon(
+                      Icons.schedule_rounded,
+                      size: 16,
+                      color: BloomColors.textMuted,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
                       child: Text(
-                        'FOR YOU',
-                        style: GoogleFonts.roboto(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                          letterSpacing: 1,
+                        'Sperm: up to 5 days',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _roboto(
+                          12,
+                          w: FontWeight.w700,
+                          c: BloomColors.textDark,
                         ),
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'All about conception:\ntips and advice',
-                      style: GoogleFonts.roboto(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                        height: 1.2,
-                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.brightness_1_outlined,
+                      size: 15,
+                      color: BloomColors.primary,
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Science-backed guidance for your TTC journey',
-                      style: GoogleFonts.roboto(
-                        fontSize: 13,
-                        color: Colors.white.withOpacity(0.8),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Egg: 12–24 hours',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _roboto(
+                          12,
+                          w: FontWeight.w700,
+                          c: BloomColors.textDark,
+                        ),
                       ),
                     ),
                   ],
@@ -327,469 +1543,207 @@ class _ConceptionTipsScreenState extends State<ConceptionTipsScreen>
               ),
             ],
           ),
-        );
-      },
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// DATA MODELS
-// ─────────────────────────────────────────────────────────────────────────────
-
-class _Category {
-  final String label;
-  final String emoji;
-  const _Category({required this.label, required this.emoji});
-}
-
-class _TipData {
-  final String emoji;
-  final String title;
-  final String summary;
-  final String detail;
-  final Color accentColor;
-
-  const _TipData({
-    required this.emoji,
-    required this.title,
-    required this.summary,
-    required this.detail,
-    this.accentColor = const Color(0xFF5B4BD8)});
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// TIP CONTENT DATA
-// ─────────────────────────────────────────────────────────────────────────────
-
-const _fertilityTips = [
-  _TipData(
-    emoji: '🌸',
-    title: 'Know Your Ovulation Window',
-    summary:
-        'Your 6-day fertile window starts 5 days before ovulation. This is your prime conception opportunity each cycle.',
-    detail:
-        'Use a combination of methods to pinpoint ovulation: OPKs (ovulation predictor kits) detect the LH surge 24–36 hours before egg release; BBT (basal body temperature) charting confirms ovulation retroactively; cervical mucus monitoring shows fertile-quality mucus (clear and stretchy) as ovulation approaches. Together, these methods create a comprehensive picture of your fertility.',
-    accentColor: Color(0xFFEC4899),
-  ),
-  _TipData(
-    emoji: '📊',
-    title: 'Track Your Cycle Consistently',
-    summary:
-        'A minimum of 3 cycles of data reveals your unique ovulation pattern.',
-    detail:
-        'Use your cycle tracking app every day — even on days when nothing seems to be happening. Log your temperature, cervical mucus, mood, energy, and symptoms. Over 3 months, patterns emerge that help you predict your most fertile days with much greater accuracy than calendar calculations alone.',
-    accentColor: Color(0xFF7C3AED),
-  ),
-  _TipData(
-    emoji: '⏰',
-    title: 'Timing Intercourse Strategically',
-    summary:
-        'Have sex every 1–2 days during your fertile window for best results.',
-    detail:
-        'Research shows that couples who have sex every 1–2 days during the fertile window have higher conception rates than those who try to target only ovulation day. This approach ensures live sperm are always present in the reproductive tract as ovulation approaches, accounting for variability in ovulation timing.',
-    accentColor: Color(0xFFDB2777),
-  ),
-  _TipData(
-    emoji: '🔁',
-    title: 'Understand Cycle Variability',
-    summary:
-        'Even regular cycles can vary by several days each month. Don\'t rely on averages alone.',
-    detail:
-        'A 28-day cycle is an average, not a rule. Your own cycle may regularly be 26 or 32 days, and can vary by 2–5 days from month to month due to stress, illness, travel, or hormonal fluctuations. This is why tracking multiple biomarkers (not just dates) is far more reliable than calendar-based predictions.',
-    accentColor: Color(0xFF2563EB),
-  ),
-];
-
-const _nutritionTips = [
-  _TipData(
-    emoji: '🥗',
-    title: 'Eat a Fertility-Supportive Diet',
-    summary:
-        'A "fertility diet" rich in plants, whole grains, and healthy fats supports hormonal balance.',
-    detail:
-        'The Harvard Nurses\' Health Study found that women who ate more plant-based protein, high-fat dairy, whole grains, and iron-rich plant foods had lower rates of ovulatory infertility. Reduce trans fats, refined carbohydrates, and sugary beverages. Focus on: leafy greens (folate), oily fish (omega-3), avocados (healthy fats), and berries (antioxidants).',
-    accentColor: Color(0xFF059669),
-  ),
-  _TipData(
-    emoji: '💊',
-    title: 'Start Prenatal Vitamins Now',
-    summary:
-        'Folic acid, vitamin D, and iron are especially important before conception.',
-    detail:
-        'Folic acid (400–800 mcg/day) is the most critical preconception supplement — it reduces the risk of neural tube defects by 70% when taken before and during early pregnancy. Also consider: Vitamin D (many are deficient; supports egg quality), CoQ10 (antioxidant for egg quality, especially after 35), and omega-3s (DHA for fetal brain development). Always consult your doctor first.',
-    accentColor: Color(0xFF7C3AED),
-  ),
-  _TipData(
-    emoji: '💧',
-    title: 'Stay Well Hydrated',
-    summary:
-        'Good hydration improves cervical mucus quality and overall reproductive health.',
-    detail:
-        'Adequate water intake (8–10 glasses/day) is essential for producing fertile-quality cervical mucus that helps sperm travel. Dehydration thickens cervical mucus, making it harder for sperm to penetrate. Hydration also supports optimal uterine lining development and overall cellular health. Avoid excessive caffeine (> 200 mg/day), which may affect implantation.',
-    accentColor: Color(0xFF0EA5E9),
-  ),
-  _TipData(
-    emoji: '🐟',
-    title: 'Choose Fertility-Friendly Proteins',
-    summary:
-        'Plant proteins and low-mercury fish are preferable during preconception.',
-    detail:
-        'Research suggests substituting one serving of animal protein with plant protein daily may reduce ovulatory infertility risk. Opt for legumes, nuts, seeds, tofu, and eggs. When eating fish, choose low-mercury options: salmon, sardines, trout, and tilapia are excellent choices. Limit high-mercury fish (swordfish, shark, king mackerel) which can accumulate in the body.',
-    accentColor: Color(0xFF2563EB),
-  ),
-];
-
-const _lifestyleTips = [
-  _TipData(
-    emoji: '🧘',
-    title: 'Manage Stress Actively',
-    summary:
-        'Chronic stress can suppress ovulation. Build daily stress-relief habits.',
-    detail:
-        'High cortisol levels can inhibit the pituitary hormones needed to trigger ovulation (FSH and LH), potentially delaying or suppressing it. Practice: meditation (even 10 min/day reduces cortisol), yoga (especially restorative styles), journaling, nature walks, and social connection. Seeking counseling or joining a TTC support group can significantly reduce emotional burden.',
-    accentColor: Color(0xFFDB2777),
-  ),
-  _TipData(
-    emoji: '🏃',
-    title: 'Exercise in Moderation',
-    summary:
-        'Moderate exercise supports fertility; excessive exercise can disrupt your cycle.',
-    detail:
-        'The sweet spot: 30–45 minutes of moderate-intensity exercise most days. This supports healthy body weight, insulin sensitivity, and hormonal balance. However, very high-intensity or excessive endurance exercise (marathon training, intense CrossFit) can suppress ovulation, especially if combined with low body fat. If your period becomes irregular or disappears, reduce intensity.',
-    accentColor: Color(0xFFEA580C),
-  ),
-  _TipData(
-    emoji: '🛌',
-    title: 'Prioritize 7–9 Hours of Sleep',
-    summary:
-        'Sleep quality directly affects the hormones that regulate your cycle.',
-    detail:
-        'Your reproductive hormones (FSH, LH, estrogen, progesterone) are regulated by the hypothalamus, which is sensitive to sleep patterns. Poor or irregular sleep disrupts these hormonal cascades, potentially affecting ovulation timing. Melatonin produced during deep sleep also has antioxidant effects that protect egg quality. Keep a consistent sleep schedule — even on weekends.',
-    accentColor: Color(0xFF7C3AED),
-  ),
-  _TipData(
-    emoji: '🚭',
-    title: 'Eliminate Harmful Substances',
-    summary:
-        'Smoking, excessive alcohol, and recreational drugs all negatively impact fertility.',
-    detail:
-        'Smoking accelerates the depletion of your ovarian reserve (eggs) by years, increases miscarriage risk, and affects egg quality. Alcohol disrupts hormone levels and may impair implantation — no safe amount has been established during conception attempts. Recreational drugs (cannabis, opioids, cocaine) can suppress ovulation and affect sperm quality. Discuss all medications with your doctor.',
-    accentColor: Color(0xFFDC2626),
-  ),
-];
-
-const _medicalTips = [
-  _TipData(
-    emoji: '🏥',
-    title: 'Get a Pre-Conception Check-up',
-    summary:
-        'A pre-conception appointment helps identify and address health issues before trying.',
-    detail:
-        'Schedule a pre-conception visit with your OB/GYN or GP. They will: review your medical and family history, check for infections (STIs, rubella immunity), assess thyroid function (hypothyroidism affects fertility), review current medications for safety, update vaccinations, and discuss genetic screening options. This visit is one of the most impactful steps you can take.',
-    accentColor: Color(0xFF059669),
-  ),
-  _TipData(
-    emoji: '🦋',
-    title: 'Screen for Thyroid Disorders',
-    summary:
-        'Undiagnosed thyroid issues are a common and treatable cause of cycle irregularity.',
-    detail:
-        'The thyroid gland regulates metabolism and directly affects reproductive hormones. Both hypothyroidism (underactive) and hyperthyroidism (overactive) can cause irregular periods, anovulation, and increased miscarriage risk. A simple TSH blood test can identify thyroid dysfunction. When treated (often with medication), fertility often normalizes quickly.',
-    accentColor: Color(0xFF7C3AED),
-  ),
-  _TipData(
-    emoji: '🩺',
-    title: 'Understand PCOS and Endometriosis',
-    summary:
-        'These conditions affect millions of women and are major but treatable causes of fertility challenges.',
-    detail:
-        'PCOS (Polycystic Ovary Syndrome) affects 6–12% of women of reproductive age and disrupts ovulation. Signs include irregular periods, excess androgen (acne, facial hair), and ovarian cysts on ultrasound. Endometriosis affects ~10% and causes tissue similar to the uterine lining to grow outside the uterus, affecting egg quality and implantation. Both can be managed with lifestyle changes and medical treatment.',
-    accentColor: Color(0xFFEC4899),
-  ),
-  _TipData(
-    emoji: '⏳',
-    title: 'Know When to See a Specialist',
-    summary:
-        'Seeking help early is smart, not a sign of failure.',
-    detail:
-        'See a fertility specialist (reproductive endocrinologist) if: you\'ve been trying for 12 months under 35, or 6 months over 35; you have irregular or absent periods; you\'ve had 2 or more miscarriages; you have a history of pelvic inflammatory disease, endometriosis, or PCOS; or your partner has known fertility concerns. Early evaluation can save months of uncertainty.',
-    accentColor: Color(0xFF2563EB),
-  ),
-];
-
-const _intimacyTips = [
-  _TipData(
-    emoji: '💑',
-    title: 'Keep Intimacy Enjoyable',
-    summary:
-        'TTC sex doesn\'t have to feel like a chore. Maintaining connection matters.',
-    detail:
-        'The pressure of timed intercourse can strain relationships and create performance anxiety. Maintain non-procreative intimacy throughout the month. Communicate openly with your partner about emotional needs. Consider making "regular" sex versus "timed" sex — having some spontaneous intimacy disconnected from fertility monitoring can help preserve the joy of your relationship.',
-    accentColor: Color(0xFFEC4899),
-  ),
-  _TipData(
-    emoji: '🌡️',
-    title: 'Avoid Lubricants That Harm Sperm',
-    summary:
-        'Many common lubricants impair sperm motility significantly.',
-    detail:
-        'Studies show that commercial lubricants — including water-based, oil-based, and saliva — can reduce sperm motility by 60–100%. If you need lubrication, choose products specifically labeled "sperm-friendly" or "fertility-compatible" such as Pre-Seed, Conceive Plus, or YES Baby. Natural options like canola oil or raw egg whites are also thought to be less harmful to sperm.',
-    accentColor: Color(0xFF7C3AED),
-  ),
-  _TipData(
-    emoji: '🚿',
-    title: 'Post-Sex Positioning is a Myth',
-    summary:
-        'You don\'t need to lie with your legs up. Sperm reach the cervix within seconds.',
-    detail:
-        'Sperm reach the cervical mucus within 15 seconds of ejaculation. While lying down briefly post-sex won\'t hurt, there\'s no scientific evidence that special positions (legs elevated, hips elevated) improve conception rates. Likewise, rushing to the bathroom won\'t wash out sperm already in the cervix. Focus on what\'s evidence-based: timing and sperm-friendly conditions.',
-    accentColor: Color(0xFF059669),
-  ),
-  _TipData(
-    emoji: '💬',
-    title: 'Communicate Through the TTC Journey',
-    summary:
-        'Open communication with your partner prevents emotional distance.',
-    detail:
-        'The TTC journey can bring unexpected emotions: grief after negative tests, anxiety around fertile windows, and feelings of inadequacy. Couples who talk openly about these feelings report higher relationship satisfaction. Share your emotional experience, not just the logistics. Consider couples therapy or TTC support groups — they normalize the emotional rollercoaster and build resilience.',
-    accentColor: Color(0xFFDB2777),
-  ),
-];
-
-// ─────────────────────────────────────────────────────────────────────────────
-// FEATURED TIP CARD
-// ─────────────────────────────────────────────────────────────────────────────
-
-class _FeaturedTipCard extends StatefulWidget {
-  final _TipData tip;
-  const _FeaturedTipCard({required this.tip});
-
-  @override
-  State<_FeaturedTipCard> createState() => _FeaturedTipCardState();
-}
-
-class _FeaturedTipCardState extends State<_FeaturedTipCard> {
-  bool _expanded = false;
-
-  @override
-  Widget build(BuildContext context) {
-      final state = context.watch<CycleState>();
-    return GestureDetector(
-      onTap: () => setState(() => _expanded = !_expanded),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 280),
-        curve: Curves.easeInOut,
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              widget.tip.accentColor.withOpacity(0.15),
-              widget.tip.accentColor.withOpacity(0.05),
-            ],
-          ),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-              color: widget.tip.accentColor.withOpacity(0.3), width: 1.5),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: widget.tip.accentColor.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Text(widget.tip.emoji,
-                      style: const TextStyle(fontSize: 28)),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: widget.tip.accentColor.withOpacity(0.15),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          '⭐ TOP TIP',
-                          style: GoogleFonts.roboto(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            color: widget.tip.accentColor,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        widget.tip.title,
-                        style: GoogleFonts.roboto(
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w800,
-                          color: const Color(0xFF1E1B2E),
-                          height: 1.25,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(
-                  _expanded
-                      ? Icons.keyboard_arrow_up_rounded
-                      : Icons.keyboard_arrow_down_rounded,
-                  color: widget.tip.accentColor,
-                  size: 22,
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              widget.tip.summary,
-              style: GoogleFonts.roboto(
-                fontSize: 13.5,
-                color: const Color(0xFF374151),
-                height: 1.5,
-              ),
-            ),
-            if (_expanded) ...[
-              const SizedBox(height: 14),
-              Container(
-                height: 1,
-                color: widget.tip.accentColor.withOpacity(0.2),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                widget.tip.detail,
-                style: GoogleFonts.roboto(
-                  fontSize: 13,
-                  color: const Color(0xFF4B5563),
-                  height: 1.65,
-                ),
-              ),
-            ],
-          ],
-        ),
+        ],
       ),
     );
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// TIP LIST CARD
-// ─────────────────────────────────────────────────────────────────────────────
+class _CycleStageMetric {
+  final String label;
+  final String days;
+  final int flex;
+  final Color color;
 
-class _TipListCard extends StatefulWidget {
-  final _TipData tip;
-  const _TipListCard({required this.tip});
-
-  @override
-  State<_TipListCard> createState() => _TipListCardState();
+  const _CycleStageMetric({
+    required this.label,
+    required this.days,
+    required this.flex,
+    required this.color,
+  });
 }
 
-class _TipListCardState extends State<_TipListCard> {
-  bool _expanded = false;
+// ─────────────────────────────────────────────────────────────────────────────
+// 5. 2×2 ILLUSTRATED CONCEPTION GUIDES (Pregnancy Details Pattern)
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _ConceptionGuide {
+  final String title;
+  final String subtitle;
+  final String svgAsset;
+  final IconData icon;
+  final BloomGuidanceTheme theme;
+  final List<String> messages;
+
+  const _ConceptionGuide({
+    required this.title,
+    required this.subtitle,
+    required this.svgAsset,
+    required this.icon,
+    required this.theme,
+    required this.messages,
+  });
+}
+
+class _ConceptionGuidesGrid extends StatelessWidget {
+  final List<_ConceptionGuide> guides;
+
+  const _ConceptionGuidesGrid({required this.guides});
 
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<CycleState>();
-    return GestureDetector(
-      onTap: () => setState(() => _expanded = !_expanded),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeInOut,
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    return Column(
+      children: [
+        for (int i = 0; i < guides.length; i += 2) ...[
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: widget.tip.accentColor.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Center(
-                    child: Text(widget.tip.emoji,
-                        style: const TextStyle(fontSize: 20)),
-                  ),
-                ),
+                Expanded(child: _IllustratedGuideTile(guide: guides[i])),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    widget.tip.title,
-                    style: GoogleFonts.roboto(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: const Color(0xFF1E1B2E),
-                    ),
-                  ),
-                ),
-                Icon(
-                  _expanded
-                      ? Icons.keyboard_arrow_up_rounded
-                      : Icons.keyboard_arrow_down_rounded,
-                  color: widget.tip.accentColor,
+                  child: i + 1 < guides.length
+                      ? _IllustratedGuideTile(guide: guides[i + 1])
+                      : const SizedBox.shrink(),
                 ),
               ],
             ),
-            if (_expanded) ...[
+          ),
+          if (i + 2 < guides.length) const SizedBox(height: 12),
+        ],
+      ],
+    );
+  }
+}
+
+class _IllustratedGuideTile extends StatelessWidget {
+  final _ConceptionGuide guide;
+
+  const _IllustratedGuideTile({required this.guide});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(22),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: () {
+          HapticFeedback.lightImpact();
+          openBloomGuidanceChat(
+            context,
+            title: guide.title,
+            headerTag: 'CONCEPTION GUIDE',
+            subtitle: guide.subtitle,
+            icon: guide.icon,
+            messages: guide.messages,
+            theme: guide.theme,
+          );
+        },
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                guide.theme.softColor,
+                Colors.white,
+                Colors.white,
+              ],
+              stops: const [0.0, 0.52, 1.0],
+            ),
+            border: Border.all(
+              color: guide.theme.accentColor.withValues(alpha: 0.16),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: guide.theme.accentColor.withValues(alpha: 0.06),
+                blurRadius: 14,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.9),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: guide.theme.accentColor.withValues(alpha: 0.12),
+                      ),
+                    ),
+                    child: SvgPicture.asset(
+                      guide.svgAsset,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                  Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: guide.theme.softColor,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.arrow_forward_rounded,
+                      size: 15,
+                      color: guide.theme.accentColor,
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 12),
               Text(
-                widget.tip.summary,
-                style: GoogleFonts.roboto(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: widget.tip.accentColor,
-                  height: 1.4,
+                guide.title,
+                style: _roboto(
+                  14.5,
+                  w: FontWeight.w800,
+                  c: BloomColors.textDark,
+                  h: 1.2,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
               Text(
-                widget.tip.detail,
-                style: GoogleFonts.roboto(
-                  fontSize: 12.5,
-                  color: const Color(0xFF4B5563),
-                  height: 1.6,
-                ),
-              ),
-            ] else ...[
-              const SizedBox(height: 6),
-              Text(
-                widget.tip.summary,
+                guide.subtitle,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.roboto(
-                  fontSize: 12.5,
-                  color: const Color(0xFF6B7280),
-                  height: 1.4,
+                style: _roboto(
+                  12,
+                  w: FontWeight.w400,
+                  c: BloomColors.textMuted,
+                  h: 1.35,
+                ),
+              ),
+              const Spacer(),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: guide.theme.accentColor.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '${guide.messages.length} clinical notes',
+                  style: _roboto(
+                    10.5,
+                    w: FontWeight.w700,
+                    c: guide.theme.accentColor,
+                  ),
                 ),
               ),
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -797,278 +1751,347 @@ class _TipListCardState extends State<_TipListCard> {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// MYTH VS FACT SECTION
+// 6. CLINICAL SNAPSHOT CARD
 // ─────────────────────────────────────────────────────────────────────────────
 
-class _MythVsFactSection extends StatefulWidget {
-  const _MythVsFactSection();
-
-  @override
-  State<_MythVsFactSection> createState() => _MythVsFactSectionState();
-}
-
-class _MythVsFactSectionState extends State<_MythVsFactSection> {
-  int _revealed = -1;
-
-  final _myths = [
-    _MythFact(
-      myth: 'You can get pregnant any day of the month.',
-      fact:
-          'You can only conceive during a 6-day window each cycle — the 5 days before ovulation and ovulation day itself.',
-    ),
-    _MythFact(
-      myth: 'Stress causes infertility.',
-      fact:
-          'While chronic extreme stress may affect ovulation, normal day-to-day stress does not cause infertility. Infertility itself causes stress — not the other way around for most people.',
-    ),
-    _MythFact(
-      myth: 'You need to have sex every day when TTC.',
-      fact:
-          'Every other day during the fertile window is just as effective and more sustainable. Daily sex doesn\'t significantly deplete sperm count in healthy men.',
-    ),
-    _MythFact(
-      myth: 'Legs up after sex improves your chances.',
-      fact:
-          'Sperm reach the cervical canal within 15 seconds. Post-sex positions don\'t improve pregnancy rates in any clinical study.',
-    ),
-  ];
+class _ClinicalSnapshotCard extends StatelessWidget {
+  const _ClinicalSnapshotCard();
 
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<CycleState>();
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: const Color(0xFF1E1B2E),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: BloomColors.primary.withValues(alpha: 0.12),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Text('🔍', style: TextStyle(fontSize: 22)),
-              const SizedBox(width: 10),
-              Text(
-                'Myth vs. Fact',
-                style: GoogleFonts.roboto(
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE9F6F5),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.insights_rounded,
+                  size: 16,
+                  color: Color(0xFF2B8A8A),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Clinical conception benchmarks',
+                  style: _roboto(
+                    15,
+                    w: FontWeight.w800,
+                    c: BloomColors.textDark,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            'Tap a myth to reveal the truth',
-            style: GoogleFonts.roboto(
-              fontSize: 12,
-              color: Colors.white.withOpacity(0.55),
-            ),
-          ),
-          const SizedBox(height: 16),
-          ..._myths.asMap().entries.map((e) {
-            final i = e.key;
-            final item = e.value;
-            final isRevealed = _revealed == i;
-            return GestureDetector(
-              onTap: () => setState(() => _revealed = isRevealed ? -1 : i),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 250),
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: isRevealed
-                      ? const Color(0xFF059669).withOpacity(0.15)
-                      : Colors.white.withOpacity(0.07),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: isRevealed
-                        ? const Color(0xFF059669).withOpacity(0.4)
-                        : Colors.white.withOpacity(0.1),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(isRevealed ? '✅' : '❌',
-                            style: const TextStyle(fontSize: 16)),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            isRevealed ? item.fact : item.myth,
-                            style: GoogleFonts.roboto(
-                              fontSize: 13,
-                              color: isRevealed
-                                  ? const Color(0xFF6EE7B7)
-                                  : Colors.white.withOpacity(0.75),
-                              height: 1.4,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (!isRevealed) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        'Tap to reveal fact →',
-                        style: GoogleFonts.roboto(
-                          fontSize: 11,
-                          color: const Color(0xFF7C3AED).withOpacity(0.8),
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ],
+          const SizedBox(height: 14),
+          Row(
+            children: const [
+              Expanded(
+                child: _BenchmarkBox(
+                  value: '20–25%',
+                  label: 'Average chance per cycle',
+                  accent: BloomColors.primary,
+                  tint: Color(0xFFFFF2F6),
                 ),
               ),
-            );
-          }).toList(),
+              SizedBox(width: 10),
+              Expanded(
+                child: _BenchmarkBox(
+                  value: '~85%',
+                  label: 'Conceive within 12 months',
+                  accent: Color(0xFF2B8A8A),
+                  tint: Color(0xFFEFF8F7),
+                ),
+              ),
+              SizedBox(width: 10),
+              Expanded(
+                child: _BenchmarkBox(
+                  value: '400 mcg',
+                  label: 'Daily folic acid baseline',
+                  accent: Color(0xFFD97724),
+                  tint: Color(0xFFFFF6EB),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFAF7F8),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.verified_outlined,
+                  size: 17,
+                  color: Color(0xFF2B8A8A),
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Text(
+                    'Tracking cycle length alongside cervical mucus or LH strips improves fertile-window accuracy over calendar dates alone.',
+                    style: _roboto(
+                      12.3,
+                      w: FontWeight.w400,
+                      c: BloomColors.textMuted,
+                      h: 1.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 }
+
+class _BenchmarkBox extends StatelessWidget {
+  final String value;
+  final String label;
+  final Color accent;
+  final Color tint;
+
+  const _BenchmarkBox({
+    required this.value,
+    required this.label,
+    required this.accent,
+    required this.tint,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+      decoration: BoxDecoration(
+        color: tint,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: _roboto(17.5, w: FontWeight.w900, c: accent),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: _roboto(
+              10.5,
+              w: FontWeight.w600,
+              c: BloomColors.textDark,
+              h: 1.25,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 7. MYTH VS CLINICAL FACT ACCORDION
+// ─────────────────────────────────────────────────────────────────────────────
 
 class _MythFact {
   final String myth;
   final String fact;
+
   const _MythFact({required this.myth, required this.fact});
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STATS CARD
-// ─────────────────────────────────────────────────────────────────────────────
+class _MythFactTile extends StatelessWidget {
+  final _MythFact item;
+  final bool expanded;
+  final VoidCallback onTap;
 
-class _ConceptionStatsCard extends StatelessWidget {
-  const _ConceptionStatsCard();
+  const _MythFactTile({
+    required this.item,
+    required this.expanded,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<CycleState>();
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFF3E8FF), Color(0xFFFCE7F3)],
-        ),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFDDD6FE), width: 1.5),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '📈 Did You Know?',
-            style: GoogleFonts.roboto(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: const Color(0xFF1E1B2E),
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          padding: const EdgeInsets.all(15),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: expanded
+                  ? BloomColors.primary.withValues(alpha: 0.28)
+                  : const Color(0xFFEDE6E8),
             ),
           ),
-          const SizedBox(height: 16),
-          Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _StatBubble(
-                value: '30%',
-                label: 'Chance per cycle\nunder age 30',
-                color: const Color(0xFF7C3AED),
-              ),
-              const SizedBox(width: 12),
-              _StatBubble(
-                value: '85%',
-                label: 'Couples conceive\nwithin 1 year',
-                color: const Color(0xFFDB2777),
-              ),
-              const SizedBox(width: 12),
-              _StatBubble(
-                value: '6',
-                label: 'Days in your\nfertile window',
-                color: const Color(0xFF059669),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.6),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Row(
-              children: [
-                const Text('💡', style: TextStyle(fontSize: 20)),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Couples who track their fertile window have up to 3× better conception rates than those who don\'t.',
-                    style: GoogleFonts.roboto(
-                      fontSize: 13,
-                      color: const Color(0xFF374151),
-                      height: 1.4,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
                     ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFEEF4),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      'MYTH',
+                      style: _roboto(
+                        10,
+                        w: FontWeight.w800,
+                        c: BloomColors.primary,
+                        ls: 0.6,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      item.myth,
+                      style: _roboto(
+                        13.8,
+                        w: FontWeight.w700,
+                        c: BloomColors.textDark,
+                        h: 1.35,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Icon(
+                    expanded
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
+                    size: 20,
+                    color: BloomColors.textMuted,
+                  ),
+                ],
+              ),
+              if (expanded) ...[
+                const SizedBox(height: 11),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEFF8F7),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.check_circle_rounded,
+                        size: 16,
+                        color: Color(0xFF2B8A8A),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          item.fact,
+                          style: _roboto(
+                            12.8,
+                            w: FontWeight.w400,
+                            c: BloomColors.textDark,
+                            h: 1.45,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
-class _StatBubble extends StatelessWidget {
-  final String value;
-  final String label;
-  final Color color;
+class _SectionHeader extends StatelessWidget {
+  final String eyebrow;
+  final String title;
+  final String subtitle;
 
-  const _StatBubble({
-    required this.value,
-    required this.label,
-    required this.color});
+  const _SectionHeader({
+    required this.eyebrow,
+    required this.title,
+    required this.subtitle,
+  });
 
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<CycleState>();
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
-        decoration: BoxDecoration(
-          color: color.withOpacity(0.1),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withOpacity(0.25)),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          eyebrow,
+          style: _roboto(
+            10.5,
+            w: FontWeight.w800,
+            c: BloomColors.primary,
+            ls: 1.0,
+          ),
         ),
-        child: Column(
-          children: [
-            Text(
-              value,
-              style: GoogleFonts.roboto(
-                fontSize: 22,
-                fontWeight: FontWeight.w900,
-                color: color,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: GoogleFonts.roboto(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w600,
-                color: const Color(0xFF374151),
-                height: 1.3,
-              ),
-            ),
-          ],
+        const SizedBox(height: 4),
+        Text(
+          title,
+          style: _roboto(
+            19,
+            w: FontWeight.w800,
+            c: BloomColors.textDark,
+            ls: -0.2,
+          ),
         ),
-      ),
+        const SizedBox(height: 2),
+        Text(
+          subtitle,
+          style: _roboto(12.8, w: FontWeight.w400, c: BloomColors.textMuted),
+        ),
+      ],
     );
   }
 }
@@ -1078,113 +2101,146 @@ class _StatBubble extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────────────────
 
 class ConceptionTipsCard extends StatelessWidget {
-  const ConceptionTipsCard({Key? key}) : super(key: key);
+  const ConceptionTipsCard({super.key});
 
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<CycleState>();
-    return GestureDetector(
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(
-            builder: (_) => ConceptionTipsScreen()),
-      ),
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF5B4BD8), Color(0xFF7C3AED)],
-          ),
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF5B4BD8).withOpacity(0.35),
-              blurRadius: 18,
-              offset: const Offset(0, 8),
-            ),
-          ],
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(24),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(24),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const ConceptionTipsScreen()),
         ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      'FOR YOU',
-                      style: GoogleFonts.roboto(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                        letterSpacing: 1,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'All about\nconception:\ntips and advice',
-                    style: GoogleFonts.roboto(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                      height: 1.2,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      'Read more',
-                      style: GoogleFonts.roboto(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF5B4BD8),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            // Sperm + egg illustration
-            Column(
-              children: [
-                const SizedBox(height: 8),
-                Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Container(
-                      width: 72,
-                      height: 72,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.white.withOpacity(0.15),
-                      ),
-                    ),
-                    const Text('🥚', style: TextStyle(fontSize: 40)),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                const Text('🌸', style: TextStyle(fontSize: 24)),
-                const Text('✨', style: TextStyle(fontSize: 18)),
+        child: Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xFFFFEEF4),
+                Color(0xFFFFF6F0),
+                Colors.white,
               ],
             ),
-          ],
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(
+              color: BloomColors.primary.withValues(alpha: 0.18),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: BloomColors.primary.withValues(alpha: 0.08),
+                blurRadius: 18,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: BloomColors.primary.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        'CONCEPTION GUIDE',
+                        style: _roboto(
+                          10,
+                          w: FontWeight.w800,
+                          c: BloomColors.primary,
+                          ls: 0.8,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'All about conception',
+                      style: _roboto(
+                        18,
+                        w: FontWeight.w800,
+                        c: BloomColors.textDark,
+                        h: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Fertile window timing, daily prep & clinical guidance.',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: _roboto(
+                        12.5,
+                        w: FontWeight.w400,
+                        c: BloomColors.textMuted,
+                        h: 1.35,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: BloomColors.primary,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              'Explore guide',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: _roboto(
+                                12.5,
+                                w: FontWeight.w700,
+                                c: Colors.white,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          const Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 14,
+                            color: Colors.white,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Container(
+                width: 76,
+                height: 88,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.9),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: BloomColors.primary.withValues(alpha: 0.12),
+                  ),
+                ),
+                child: SvgPicture.asset(
+                  'assets/images/self_care/assessments.svg',
+                  fit: BoxFit.contain,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 import '../../../state/bloom_state.dart';
 import '../../assessments/repository/endometriosis_assessment.dart';
@@ -16,6 +17,7 @@ class _AssessmentEntry {
   final String title;
   final String subtitle;
   final IconData icon;
+  final String illustrationAsset;
   final ScSurface surface;
   final BorderRadius radius;
   final VoidCallback onTap;
@@ -24,6 +26,7 @@ class _AssessmentEntry {
     required this.title,
     required this.subtitle,
     required this.icon,
+    required this.illustrationAsset,
     required this.surface,
     required this.radius,
     required this.onTap,
@@ -43,7 +46,8 @@ class HealthAssessmentsSection extends StatelessWidget {
         title: 'PCOS & hormonal health',
         subtitle: 'Screen for polycystic ovarian symptoms',
         icon: Icons.hub_rounded,
-        surface: ScSurface.plum,
+        illustrationAsset: 'assets/images/assessments/pcos.svg',
+        surface: ScSurface.white,
         radius: ScRadius.leaf,
         onTap: () => open(AssessmentIntroPage(config: pcosAssessmentConfig)),
       ),
@@ -51,7 +55,8 @@ class HealthAssessmentsSection extends StatelessWidget {
         title: 'Endometriosis check',
         subtitle: 'Assess pelvic pain & cycle symptoms',
         icon: Icons.medical_services_rounded,
-        surface: ScSurface.rose,
+        illustrationAsset: 'assets/images/assessments/endometriosis.svg',
+        surface: ScSurface.white,
         radius: ScRadius.leafAlt,
         onTap: () =>
             open(AssessmentIntroPage(config: endometriosisAssessmentConfig)),
@@ -60,7 +65,8 @@ class HealthAssessmentsSection extends StatelessWidget {
         title: 'PMDD & mood tracking',
         subtitle: 'Identify severe premenstrual mood shifts',
         icon: Icons.psychology_rounded,
-        surface: ScSurface.coral,
+        illustrationAsset: 'assets/images/assessments/pmdd.svg',
+        surface: ScSurface.white,
         radius: ScRadius.leaf,
         onTap: () => open(AssessmentIntroPage(config: pmddAssessmentConfig)),
       ),
@@ -68,6 +74,7 @@ class HealthAssessmentsSection extends StatelessWidget {
         title: 'All clinical tests',
         subtitle: 'Explore the full self-assessment hub',
         icon: Icons.assignment_rounded,
+        illustrationAsset: 'assets/images/assessments/thyroid.svg',
         surface: ScSurface.white,
         radius: ScRadius.leafAlt,
         onTap: () => open(const ActSelfAssessment()),
@@ -85,7 +92,7 @@ class HealthAssessmentsSection extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         SizedBox(
-          height: 152,
+          height: 204,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
@@ -97,40 +104,32 @@ class HealthAssessmentsSection extends StatelessWidget {
               return ScCard(
                 surface: e.surface,
                 radius: e.radius,
-                width: 230,
-                padding: const EdgeInsets.all(16),
-                watermark: e.icon,
-                watermarkSize: 104,
-                watermarkShift: const Offset(24, 24),
+                width: 224,
+                padding: const EdgeInsets.all(12),
                 onTap: e.onTap,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        ScIconBadge(
-                          icon: e.icon,
-                          size: 40,
-                          background: e.surface.chipBg,
-                          foreground: e.surface.chipFg,
-                        ),
-                        const Spacer(),
-                        Container(
-                          width: 30,
-                          height: 30,
-                          decoration: BoxDecoration(
-                            color: e.surface.chipBg,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.chevron_right_rounded,
-                            size: 18,
-                            color: e.surface.chipFg,
+                    SizedBox(
+                      height: 98,
+                      width: double.infinity,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: SvgPicture.asset(
+                          e.illustrationAsset,
+                          fit: BoxFit.cover,
+                          placeholderBuilder: (_) => Center(
+                            child: ScIconBadge(
+                              icon: e.icon,
+                              size: 40,
+                              background: e.surface.chipBg,
+                              foreground: e.surface.chipFg,
+                            ),
                           ),
                         ),
-                      ],
+                      ),
                     ),
-                    const Spacer(),
+                    const SizedBox(height: 10),
                     Text(
                       e.title,
                       maxLines: 1,

@@ -34,20 +34,35 @@ class BotBubble extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Bot avatar
+                // Bloom logo avatar
                 Container(
-                  width: 32,
-                  height: 32,
-                  decoration: const BoxDecoration(
+                  width: 34,
+                  height: 34,
+                  padding: const EdgeInsets.all(5),
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      colors: [BloomColors.primary, BloomColors.secondary],
+                    color: Colors.white,
+                    border: Border.all(
+                      color: BloomColors.primary.withValues(alpha: 0.25),
+                      width: 1.4,
                     ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: BloomColors.primary.withValues(alpha: 0.14),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
                   ),
-                  child: Center(
-                    child: Text(
-                      question.botEmoji ?? '✿',
-                      style: const TextStyle(fontSize: 14),
+                  child: ClipOval(
+                    child: Image.asset(
+                      'assets/images/logo.png',
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => const Icon(
+                        Icons.spa_rounded,
+                        size: 16,
+                        color: BloomColors.primary,
+                      ),
                     ),
                   ),
                 ),
@@ -143,10 +158,20 @@ class _InfoCardWidget extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (card.emoji != null) ...[
-            Text(card.emoji!, style: const TextStyle(fontSize: 16)),
-            const SizedBox(width: 8),
-          ],
+          Container(
+            width: 26,
+            height: 26,
+            decoration: BoxDecoration(
+              color: BloomColors.primary.withValues(alpha: 0.14),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.lightbulb_outline_rounded,
+              size: 15,
+              color: BloomColors.primary,
+            ),
+          ),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

@@ -361,7 +361,10 @@ class _WellnessProfileSectionState extends State<WellnessProfileSection>
                 child: GestureDetector(
                   onTap: () => _openTopicQuestion(topic),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 13,
+                      horizontal: 10,
+                    ),
                     decoration: BoxDecoration(
                       gradient: ScGradients.rose,
                       borderRadius: BorderRadius.circular(16),
@@ -382,12 +385,16 @@ class _WellnessProfileSectionState extends State<WellnessProfileSection>
                           color: Colors.white,
                         ),
                         const SizedBox(width: 7),
-                        Text(
-                          'Answer in 10 sec',
-                          style: scText(
-                            13,
-                            weight: FontWeight.w700,
-                            color: Colors.white,
+                        Flexible(
+                          child: Text(
+                            'Answer in 10 sec',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: scText(
+                              13,
+                              weight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
                       ],

@@ -117,4 +117,21 @@ void main() {
     expect(saved.symptoms, contains('Cramps'));
     expect(saved.mood, 'Calm');
   });
+
+  testWidgets('HomeQuickActionsRow is hidden during pregnancy mode',
+      (tester) async {
+    final state = BloomState();
+    await state.startPregnancy(
+      startDate: DateTime.now().subtract(const Duration(days: 70)),
+      confirmationDate: DateTime.now(),
+    );
+
+    await tester.pumpWidget(buildHarness(state));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Log period'), findsNothing);
+    expect(find.text('Symptoms'), findsNothing);
+    expect(find.text('Sex'), findsNothing);
+    expect(find.text('Test'), findsNothing);
+  });
 }

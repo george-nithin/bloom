@@ -337,14 +337,14 @@ class _OverviewCardState extends State<OverviewCard> {
           children: [
             if (detail.fruitSizeName != null)
               _buildMiniChip(
-                icon: detail.fruitEmoji ?? '🥑',
+                icon: Icons.eco_rounded,
                 label: 'Size: ${detail.fruitSizeName}',
                 color: const Color(0xFFE8F5E9),
                 textColor: const Color(0xFF2E7D32),
               ),
             const SizedBox(width: 8),
             _buildMiniChip(
-              icon: '🌱',
+              icon: Icons.spa_rounded,
               label: 'Trimester ${((detail.weekNumber - 1) ~/ 13) + 1}',
               color: const Color(0xFFEDE7F6),
               textColor: const Color(0xFF512DA8),
@@ -646,7 +646,7 @@ class _OverviewCardState extends State<OverviewCard> {
   }
 
   Widget _buildMiniChip({
-    required String icon,
+    required IconData icon,
     required String label,
     required Color color,
     required Color textColor,
@@ -660,7 +660,7 @@ class _OverviewCardState extends State<OverviewCard> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(icon, style: const TextStyle(fontSize: 13)),
+          Icon(icon, size: 14, color: textColor),
           const SizedBox(width: 5),
           Text(
             label,

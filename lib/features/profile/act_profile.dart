@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -29,8 +30,7 @@ import '../../state/partner_state.dart';
 class ProfileScreen extends StatefulWidget {
   final bool isTab;
 
-  const ProfileScreen({Key? key, this.isTab = false})
-    : super(key: key);
+  const ProfileScreen({Key? key, this.isTab = false}) : super(key: key);
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -56,7 +56,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     double opacity = 0.62,
     double blur = 18,
     Border? border,
-    List<BoxShadow>? shadow}) {
+    List<BoxShadow>? shadow,
+  }) {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
@@ -230,9 +231,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       return GestureDetector(
         onTap: () => Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (_) => SubscriptionPlansScreen(),
-          ),
+          MaterialPageRoute(builder: (_) => SubscriptionPlansScreen()),
         ),
         child: Container(
           decoration: BoxDecoration(
@@ -680,7 +679,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required String title,
     required String subtitle,
     required VoidCallback onTap,
-    Color iconColor = BloomColors.primary}) {
+    Color iconColor = BloomColors.primary,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
@@ -743,7 +743,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<BloomState>();
+    final state = context.watch<BloomState>();
     return Scaffold(
       backgroundColor: BloomColors.scaffoldBg,
       appBar: widget.isTab
@@ -769,240 +769,181 @@ class _ProfileScreenState extends State<ProfileScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         children: [
           if (widget.isTab) const SizedBox(height: 16),
-          
-            _buildProfileHeader(context),
 
-            const SizedBox(height: 24),
-            _buildGoalSelection(context),
-            const SizedBox(height: 8),
+          _buildProfileHeader(context),
 
-            _buildHeader("Account details", showAction: true),
-            _buildPremiumBanner(context),
-            
-            _buildHeader("My Bloom"),
-            _buildSectionContainer([
-              _buildSimpleTile(
-                icon: Icons.person_outline,
-                title: "My Details",
-                subtitle: "View or edit your personal info",
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => MyDetailsScreen(),
-                    ),
-                  ).then((_) => setState(() {}));
-                },
-              ),
-              _buildDivider(),
-              _buildSimpleTile(
-                icon: Icons.document_scanner_outlined,
-                title: "Medical & Lab Reports",
-                subtitle: "View your uploaded reports",
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => LabReportAnalyzerScreen(),
-                    ),
-                  );
-                },
-              ),
-              _buildDivider(),
-              _buildSimpleTile(
-                icon: Icons.shopping_bag_outlined,
-                title: "Bloom Shop",
-                subtitle: "Curated wellness, skincare & cycle essentials",
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => Scaffold(
-                        backgroundColor: BloomColors.scaffoldBg,
-                        appBar: AppBar(
-                          backgroundColor: Colors.white,
-                          elevation: 0,
-                          leading: IconButton(
-                            icon: const Icon(Icons.arrow_back, color: Colors.black),
-                            onPressed: () => Navigator.pop(context),
-                          ),
-                          title: const Text(
-                            "Bloom Shop",
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                              color: BloomColors.textDark,
-                            ),
-                          ),
-                        ),
-                        body: const ShopTab(),
-                      ),
-                    ),
-                  );
-                },
-              ),
-              _buildDivider(),
-              _buildSimpleTile(
-                icon: Icons.favorite_outline,
-                title: "Saved Products",
-                subtitle: "View products you've saved",
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => SavedProductsScreen(),
-                    ),
-                  );
-                },
-              ),
-              _buildDivider(),
-              _buildSimpleTile(
-                icon: Icons.alarm,
-                title: "Reminders",
-                subtitle: "Manage your daily alerts",
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => RemindersScreen(),
-                    ),
-                  );
-                },
-              ),
-              _buildDivider(),
-              _buildSimpleTile(
-                icon: Icons.book_outlined,
-                title: "My Diary",
-                subtitle: "Read your past entries",
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => Scaffold(
-                        appBar: AppBar(
-                          backgroundColor: Colors.white,
-                          elevation: 0,
-                          leading: IconButton(
-                            icon: const Icon(Icons.arrow_back, color: Colors.black),
-                            onPressed: () => Navigator.pop(context),
-                          ),
-                        ),
-                        body: JournalTab(),
-                      ),
-                    ),
-                  );
-                },
-              ),
-              _buildDivider(),
-              _buildSimpleTile(
-                icon: Icons.monitor_weight_outlined,
-                title: "Body Metrics",
-                subtitle: "Track your weight history",
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => WeightAnalyticsScreen(),
-                    ),
-                  );
-                },
-              ),
-            ]),
-            
-            _buildHeader("Other"),
-            _buildSectionContainer([
-              _buildSimpleTile(
-                icon: Icons.star_border,
-                title: "Rate the app",
-                subtitle: "Show some love on the App Store",
-                onTap: () {},
-              ),
-              _buildDivider(),
-              _buildSimpleTile(
-                icon: Icons.chat_bubble_outline,
-                title: "Feedback",
-                subtitle: "Help us improve Bloom",
-                onTap: () {},
-              ),
-              _buildDivider(),
-              _buildSimpleTile(
-                icon: Icons.description_outlined,
-                title: "Terms of Use",
-                subtitle: "Read our terms",
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const TermsOfUseScreen()),
-                ),
-              ),
-              _buildDivider(),
-              _buildSimpleTile(
-                icon: Icons.privacy_tip_outlined,
-                title: "Privacy Policy",
-                subtitle: "How we protect your data",
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()),
-                ),
-              ),
-            ]),
+          const SizedBox(height: 24),
+          _buildGoalSelection(context),
+          const SizedBox(height: 8),
 
-            const SizedBox(height: 16),
-            _buildSectionContainer([
-              InkWell(
-                borderRadius: BorderRadius.circular(20),
-                onTap: () => _confirmLogout(context),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFDE8E8),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(
-                          Icons.logout_rounded,
-                          color: Color(0xFFD94F4F),
-                          size: 20,
+          _buildHeader("Account details", showAction: true),
+          _buildPremiumBanner(context),
+
+          _buildHeader("My Bloom"),
+          _buildSimpleTile(
+            icon: Icons.person_rounded,
+            accentColor: BloomColors.primary,
+            title: "My Details",
+            subtitle: "View or edit your personal info.",
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => MyDetailsScreen()),
+              ).then((_) => setState(() {}));
+            },
+          ),
+          _buildSimpleTile(
+            icon: Icons.document_scanner_rounded,
+            accentColor: const Color(0xFF4A90D9),
+            title: "Medical & Lab Reports",
+            subtitle: "View and analyze your uploaded reports.",
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => LabReportAnalyzerScreen()),
+              );
+            },
+          ),
+          _buildSimpleTile(
+            icon: Icons.shopping_bag_rounded,
+            accentColor: const Color(0xFFE59A28),
+            title: "Bloom Shop",
+            subtitle: "Curated wellness, skincare & cycle essentials.",
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => Scaffold(
+                    backgroundColor: BloomColors.scaffoldBg,
+                    appBar: AppBar(
+                      backgroundColor: Colors.white,
+                      elevation: 0,
+                      leading: IconButton(
+                        icon: const Icon(Icons.arrow_back, color: Colors.black),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                      title: const Text(
+                        "Bloom Shop",
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: BloomColors.textDark,
                         ),
                       ),
-                      const SizedBox(width: 14),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              "Log Out",
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFFD94F4F),
-                              ),
-                            ),
-                            SizedBox(height: 2),
-                            Text(
-                              "Sign out of your Bloom account",
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Color(0xFF8C7A76),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Icon(
-                        Icons.chevron_right_rounded,
-                        color: Color(0xFFD94F4F),
-                        size: 20,
-                      ),
-                    ],
+                    ),
+                    body: const ShopTab(),
                   ),
                 ),
-              ),
-            ]),
-          
+              );
+            },
+          ),
+          _buildSimpleTile(
+            icon: Icons.favorite_rounded,
+            accentColor: const Color(0xFFE85D8A),
+            title: "Saved Products",
+            subtitle: "See your saved wellness products here.",
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => SavedProductsScreen()),
+              );
+            },
+          ),
+          _buildSimpleTile(
+            icon: Icons.notifications_active_rounded,
+            accentColor: const Color(0xFF8C5CF2),
+            title: "Reminders",
+            subtitle: "Manage your daily alerts and schedules.",
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => RemindersScreen()),
+              );
+            },
+          ),
+          _buildSimpleTile(
+            icon: Icons.menu_book_rounded,
+            accentColor: const Color(0xFFF07B56),
+            title: "My Diary",
+            subtitle: "Read and revisit your past entries.",
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => Scaffold(
+                    appBar: AppBar(
+                      backgroundColor: Colors.white,
+                      elevation: 0,
+                      leading: IconButton(
+                        icon: const Icon(Icons.arrow_back, color: Colors.black),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ),
+                    body: JournalTab(),
+                  ),
+                ),
+              );
+            },
+          ),
+          _buildSimpleTile(
+            icon: Icons.monitor_weight_rounded,
+            accentColor: const Color(0xFF3DA6A6),
+            title: "Body Metrics",
+            subtitle: "Track your weight and body history.",
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => WeightAnalyticsScreen()),
+              );
+            },
+          ),
+
+          _buildHeader("Other"),
+          _buildSimpleTile(
+            icon: Icons.star_rounded,
+            accentColor: const Color(0xFFE59A28),
+            title: "Rate the app",
+            subtitle: "Show some love on the App Store.",
+            onTap: () {},
+          ),
+          _buildSimpleTile(
+            icon: Icons.chat_bubble_rounded,
+            accentColor: const Color(0xFF8C5CF2),
+            title: "Feedback",
+            subtitle: "Help us improve Bloom for you.",
+            onTap: () {},
+          ),
+          _buildSimpleTile(
+            icon: Icons.description_rounded,
+            accentColor: const Color(0xFF4A90D9),
+            title: "Terms of Use",
+            subtitle: "Read our terms and service guidelines.",
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const TermsOfUseScreen()),
+            ),
+          ),
+          _buildSimpleTile(
+            icon: Icons.shield_rounded,
+            accentColor: const Color(0xFF56A86B),
+            title: "Privacy Policy",
+            subtitle: "See how we protect your health data.",
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()),
+            ),
+          ),
+
+          const SizedBox(height: 6),
+          _buildSimpleTile(
+            icon: Icons.logout_rounded,
+            accentColor: const Color(0xFFD94F4F),
+            title: "Log Out",
+            subtitle: "Sign out of your Bloom account.",
+            titleColor: const Color(0xFFD94F4F),
+            onTap: () => _confirmLogout(context),
+          ),
+
           const SizedBox(height: 32),
         ],
       ),
@@ -1062,164 +1003,220 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final isPregnant = state.isPregnant;
     final tryingToConceive = state.tryingToConceive;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return GridView.count(
+      key: const ValueKey('profile_goals_2x2_grid'),
+      crossAxisCount: 2,
+      mainAxisSpacing: 12,
+      crossAxisSpacing: 12,
+      childAspectRatio: 1.22,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
       children: [
-        Row(
-          children: [
-            Expanded(child: _buildGoalCard(
-              context,
-              icon: Icons.water_drop,
-              iconBgColor: const Color(0xFFFEE8ED),
-              iconColor: const Color(0xFFF9388F),
-              title: "Track cycle",
-              isSelected: !isPregnant && !tryingToConceive,
-              onTap: () {
-                if (isPregnant) {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => PregnancyOffboardingScreen(),
-                    ),
-                  ).then((_) => setState(() {}));
-                } else {
-                  // Normal cycle tracking mode (if previously TTC, disable it)
-                  // Assuming state handles this or can be ignored for UI demo
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Switched to Cycle Tracking")));
-                }
-              },
-            )),
-            const SizedBox(width: 12),
-            Expanded(child: _buildGoalCard(
-              context,
-              icon: Icons.child_friendly,
-              iconBgColor: const Color(0xFFFEE8ED),
-              iconColor: const Color(0xFFF9388F),
-              title: "Get pregnant",
-              isSelected: !isPregnant && tryingToConceive,
-              onTap: () {
-                if (isPregnant) {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => PregnancyOffboardingScreen(),
-                    ),
-                  ).then((_) => setState(() {}));
-                } else {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Switched to Get Pregnant (TTC)")));
-                }
-              },
-            )),
-          ],
+        _buildGoalCard(
+          context,
+          icon: Icons.water_drop_rounded,
+          accentColor: BloomColors.primary,
+          title: "Track cycle",
+          subtitle: "Periods & predictions",
+          // Track cycle stays active whenever not pregnant (including alongside Get pregnant)
+          isSelected: !isPregnant,
+          onTap: () {
+            if (isPregnant) {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => PregnancyOffboardingScreen()),
+              ).then((_) => setState(() {}));
+            } else if (tryingToConceive) {
+              state.setTryingToConceive(false);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text("Switched to Cycle Tracking")),
+              );
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text("Cycle Tracking is active")),
+              );
+            }
+          },
         ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(child: _buildGoalCard(
-              context,
-              icon: Icons.pregnant_woman,
-              iconBgColor: const Color(0xFFFEE8ED),
-              iconColor: const Color(0xFFF9388F),
-              title: "Track pregnancy",
-              isSelected: isPregnant,
-              onTap: () {
-                if (!isPregnant) {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => PregnancyOnboardingScreen(),
-                    ),
-                  ).then((_) => setState(() {}));
-                }
-              },
-            )),
-            const SizedBox(width: 12),
-            Expanded(child: _buildGoalCard(
-              context,
-              icon: Icons.pause_circle_outline,
-              iconBgColor: const Color(0xFFFEE8ED),
-              iconColor: const Color(0xFFF9388F),
-              title: "Track perimenopause",
-              isSelected: false,
-              onTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Perimenopause tracking coming soon!")));
-              },
-            )),
-          ],
+        _buildGoalCard(
+          context,
+          icon: Icons.favorite_rounded,
+          accentColor: const Color(0xFFE07A5F),
+          title: "Get pregnant",
+          subtitle: "Fertile days & ovulation",
+          isSelected: !isPregnant && tryingToConceive,
+          onTap: () {
+            if (isPregnant) {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => PregnancyOffboardingScreen()),
+              ).then((_) => setState(() {}));
+            } else {
+              final next = !tryingToConceive;
+              state.setTryingToConceive(next);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    next
+                        ? "Get Pregnant enabled alongside Cycle Tracking"
+                        : "Get Pregnant turned off — Cycle Tracking remains active",
+                  ),
+                ),
+              );
+            }
+          },
+        ),
+        _buildGoalCard(
+          context,
+          icon: Icons.pregnant_woman_rounded,
+          accentColor: const Color(0xFF8C5CF2),
+          title: "Track pregnancy",
+          subtitle: "Week-by-week journey",
+          isSelected: isPregnant,
+          onTap: () {
+            if (!isPregnant) {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => PregnancyOnboardingScreen()),
+              ).then((_) => setState(() {}));
+            }
+          },
+        ),
+        _buildGoalCard(
+          context,
+          icon: Icons.spa_rounded,
+          accentColor: const Color(0xFF3DA6A6),
+          title: "Perimenopause",
+          subtitle: "Coming soon",
+          isSelected: false,
+          badgeText: "Soon",
+          onTap: () {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text("Perimenopause tracking coming soon!"),
+              ),
+            );
+          },
         ),
       ],
     );
   }
 
-  Widget _buildGoalCard(BuildContext context, {
+  Widget _buildGoalCard(
+    BuildContext context, {
     required IconData icon,
-    required Color iconBgColor,
-    required Color iconColor,
+    required Color accentColor,
     required String title,
+    required String subtitle,
     required bool isSelected,
     required VoidCallback onTap,
+    String? badgeText,
   }) {
     return GestureDetector(
       onTap: onTap,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 12),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: isSelected ? const Color(0xFFF9388F) : Colors.transparent,
-                width: 2,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.04),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+        decoration: BoxDecoration(
+          gradient: isSelected
+              ? LinearGradient(
+                  colors: [accentColor.withValues(alpha: 0.11), Colors.white],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                )
+              : null,
+          color: isSelected ? null : Colors.white,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+            color: isSelected ? accentColor : const Color(0xFFF0E6EA),
+            width: isSelected ? 1.8 : 1.0,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: isSelected
+                  ? accentColor.withValues(alpha: 0.14)
+                  : const Color(0xFF2D1B14).withValues(alpha: 0.03),
+              blurRadius: isSelected ? 16 : 10,
+              offset: const Offset(0, 5),
             ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Container(
-                  width: 56,
-                  height: 56,
+                  width: 42,
+                  height: 42,
                   decoration: BoxDecoration(
-                    color: iconBgColor,
+                    color: accentColor.withValues(alpha: 0.13),
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(icon, color: iconColor, size: 28),
+                  child: Icon(icon, color: accentColor, size: 21),
                 ),
-                const SizedBox(height: 16),
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF2D1B14),
+                if (isSelected)
+                  Container(
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      color: accentColor,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.check_rounded,
+                      color: Colors.white,
+                      size: 14,
+                    ),
+                  )
+                else if (badgeText != null)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: accentColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      badgeText,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: accentColor,
+                      ),
+                    ),
                   ),
-                ),
               ],
             ),
-          ),
-          if (isSelected)
-            Positioned(
-              top: -8,
-              right: -8,
-              child: Container(
-                padding: const EdgeInsets.all(4),
-                decoration: const BoxDecoration(
-                  color: Color(0xFFF9388F),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.check, color: Colors.white, size: 16),
+            const Spacer(),
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w700,
+                color: BloomColors.textDark,
+                letterSpacing: -0.2,
               ),
             ),
-        ],
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w400,
+                color: Color(0xFF8C7E84),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1227,116 +1224,199 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _buildProfileHeader(BuildContext context) {
     final state = context.watch<BloomState>();
     final tier = state.currentTier;
-    
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        GestureDetector(
-          key: const ValueKey('profile_avatar_picker_trigger'),
-          onTap: () async {
-            final chosen = await showBloomAvatarPickerSheet(
-              context,
-              currentAvatarId: state.avatarId,
-            );
-            if (chosen != null) {
-              await state.setAvatarId(chosen);
-            }
-          },
-          child: Stack(
-            clipBehavior: Clip.none,
-            alignment: Alignment.center,
-            children: [
-              Container(
-                width: 96,
-                height: 96,
-                padding: const EdgeInsets.all(4),
+
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        gradient: const LinearGradient(
+          colors: [Color(0xFFFFEBF2), Color(0xFFFFF5F8), Color(0xFFFFFBF9)],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        alignment: Alignment.topCenter,
+        children: [
+          // Soft radiating sunburst rays centered behind the profile picture
+          Positioned.fill(
+            child: CustomPaint(
+              painter: _AvatarSunburstPainter(
+                rayColor: BloomColors.primary.withValues(alpha: 0.085),
+                centerYFraction: 0.34,
+              ),
+            ),
+          ),
+          // Soft bottom fade so the rays melt gently into the card bottom
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 70,
+            child: IgnorePointer(
+              child: Container(
                 decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: BloomColors.primary.withValues(alpha: 0.28),
-                    width: 2.2,
+                  gradient: LinearGradient(
+                    colors: [
+                      const Color(0xFFFFFBF9).withValues(alpha: 0.0),
+                      const Color(0xFFFFFBF9).withValues(alpha: 0.92),
+                    ],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
                   ),
                 ),
-                child: BloomAvatarWidget(
-                  avatarId: state.avatarId,
-                  size: 84,
-                  fallbackInitials: _getInitials(state.name),
-                  initialsFontSize: 28,
-                ),
               ),
-              Positioned(
-                right: 0,
-                bottom: 2,
-                child: Container(
-                  width: 30,
-                  height: 30,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [BloomColors.primary, Color(0xFFE85D8A)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 2.2),
-                    boxShadow: [
-                      BoxShadow(
-                        color: BloomColors.primary.withValues(alpha: 0.28),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 26, 20, 22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                GestureDetector(
+                  key: const ValueKey('profile_avatar_picker_trigger'),
+                  onTap: () async {
+                    final chosen = await showBloomAvatarPickerSheet(
+                      context,
+                      currentAvatarId: state.avatarId,
+                    );
+                    if (chosen != null) {
+                      await state.setAvatarId(chosen);
+                    }
+                  },
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    alignment: Alignment.center,
+                    children: [
+                      // Soft luminous center halo behind avatar
+                      Container(
+                        width: 112,
+                        height: 112,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: BloomColors.primary.withValues(
+                                alpha: 0.22,
+                              ),
+                              blurRadius: 26,
+                              spreadRadius: 2,
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        width: 96,
+                        height: 96,
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white.withValues(alpha: 0.85),
+                          border: Border.all(
+                            color: BloomColors.primary.withValues(alpha: 0.28),
+                            width: 2.2,
+                          ),
+                        ),
+                        child: BloomAvatarWidget(
+                          avatarId: state.avatarId,
+                          size: 84,
+                          fallbackInitials: _getInitials(state.name),
+                          initialsFontSize: 28,
+                        ),
+                      ),
+                      Positioned(
+                        right: 0,
+                        bottom: 2,
+                        child: Container(
+                          width: 30,
+                          height: 30,
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [BloomColors.primary, Color(0xFFE85D8A)],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 2.2),
+                            boxShadow: [
+                              BoxShadow(
+                                color: BloomColors.primary.withValues(
+                                  alpha: 0.28,
+                                ),
+                                blurRadius: 8,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: const Icon(
+                            Icons.edit_rounded,
+                            size: 14,
+                            color: Colors.white,
+                          ),
+                        ),
                       ),
                     ],
                   ),
-                  child: const Icon(
-                    Icons.edit_rounded,
-                    size: 14,
-                    color: Colors.white,
+                ),
+                const SizedBox(height: 14),
+                // Soft translucent pill badge (echoing reference's center pill under avatar)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 13,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.82),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: BloomColors.primary.withValues(alpha: 0.18),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.verified_rounded,
+                        size: 14,
+                        color: BloomColors.primary,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        tier == BloomPlanTier.free
+                            ? "Free Plan"
+                            : "Bloom Premium",
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: BloomColors.textDark,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          state.name.isNotEmpty ? state.name : 'Bestie',
-          style: const TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.w800,
-            color: BloomColors.textDark,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          state.currentUser?.email ?? "Guest Account",
-          style: TextStyle(
-            fontSize: 14,
-            color: BloomColors.textDark.withOpacity(0.5),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: const Color(0xFFE8F5E9),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.verified_user, size: 14, color: Color(0xFF4AC47F)),
-              const SizedBox(width: 6),
-              Text(
-                tier == BloomPlanTier.free ? "Free Plan" : "Bloom Premium",
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF4AC47F),
+                const SizedBox(height: 12),
+                Text(
+                  state.name.isNotEmpty ? state.name : 'Bestie',
+                  style: const TextStyle(
+                    fontSize: 23,
+                    fontWeight: FontWeight.w800,
+                    color: BloomColors.textDark,
+                    letterSpacing: -0.3,
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 4),
+                Text(
+                  state.currentUser?.email ?? "Guest Account",
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    color: BloomColors.textDark.withValues(alpha: 0.55),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -1353,9 +1433,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ],
       ),
-      child: Column(
-        children: children,
-      ),
+      child: Column(children: children),
     );
   }
 
@@ -1375,15 +1453,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: BloomColors.textDark,
+          Flexible(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: BloomColors.textDark,
+              ),
             ),
           ),
-          if (showAction)
+          if (showAction) ...[
+            const SizedBox(width: 8),
             const Text(
               "Transactions",
               style: TextStyle(
@@ -1392,6 +1475,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 color: Color(0xFF4AC47F), // Green accent for the text
               ),
             ),
+          ],
         ],
       ),
     );
@@ -1402,36 +1486,84 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required String title,
     String? subtitle,
     required VoidCallback onTap,
+    Color accentColor = BloomColors.primary,
+    Color? titleColor,
   }) {
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      leading: Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF7F8FA),
-          shape: BoxShape.circle,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFFF0E6EA)),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF2D1B14).withValues(alpha: 0.025),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: accentColor.withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(icon, color: accentColor, size: 22),
+                ),
+                const SizedBox(width: 15),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: titleColor ?? BloomColors.textDark,
+                          letterSpacing: -0.15,
+                        ),
+                      ),
+                      if (subtitle != null) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          subtitle,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w400,
+                            color: Color(0xFF8C7E84),
+                            height: 1.3,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color:
+                      titleColor?.withValues(alpha: 0.7) ??
+                      const Color(0xFF9C9196),
+                  size: 22,
+                ),
+              ],
+            ),
+          ),
         ),
-        child: Icon(icon, color: BloomColors.primary, size: 22),
       ),
-      title: Text(
-        title,
-        style: const TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-          color: BloomColors.textDark,
-        ),
-      ),
-      subtitle: subtitle != null
-          ? Text(
-              subtitle,
-              style: TextStyle(
-                fontSize: 13,
-                color: BloomColors.textDark.withOpacity(0.4),
-              ),
-            )
-          : null,
-      trailing: const Icon(Icons.chevron_right, color: Color(0xFFD1D5DB)),
-      onTap: onTap,
     );
   }
 
@@ -1445,9 +1577,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         } else {
           Navigator.push(
             context,
-            MaterialPageRoute(
-              builder: (_) => const SubscriptionPlansScreen(),
-            ),
+            MaterialPageRoute(builder: (_) => const SubscriptionPlansScreen()),
           );
         }
       },
@@ -1472,7 +1602,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 color: Colors.white.withOpacity(0.2),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.workspace_premium_rounded, color: Colors.white, size: 28),
+              child: const Icon(
+                Icons.workspace_premium_rounded,
+                color: Colors.white,
+                size: 28,
+              ),
             ),
             const SizedBox(width: 16),
             Expanded(
@@ -1489,7 +1623,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    isPremium ? "Manage your active subscription" : "Unlock your full Bloom experience",
+                    isPremium
+                        ? "Manage your active subscription"
+                        : "Unlock your full Bloom experience",
                     style: TextStyle(
                       color: Colors.white.withOpacity(0.9),
                       fontSize: 13,
@@ -1498,12 +1634,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ],
               ),
             ),
-            const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 20),
+            const Icon(
+              Icons.arrow_forward_rounded,
+              color: Colors.white,
+              size: 20,
+            ),
           ],
         ),
       ),
     );
   }
+
   void _showGoalSelectionSheet(BuildContext context, BloomState state) {
     showModalBottomSheet(
       context: context,
@@ -1528,10 +1669,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const SizedBox(height: 16),
               ListTile(
-                title: const Text(
-                  "Cycle Tracking",
-                  style: TextStyle(),
-                ),
+                title: const Text("Cycle Tracking", style: TextStyle()),
                 leading: const Icon(Icons.loop, color: BloomColors.primary),
                 onTap: () {
                   if (state.isPregnant) {
@@ -1539,8 +1677,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) =>
-                            PregnancyOffboardingScreen(),
+                        builder: (_) => PregnancyOffboardingScreen(),
                       ),
                     ).then((_) => setState(() {}));
                   } else {
@@ -1552,10 +1689,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 },
               ),
               ListTile(
-                title: const Text(
-                  "Pregnancy",
-                  style: TextStyle(),
-                ),
+                title: const Text("Pregnancy", style: TextStyle()),
                 leading: const Icon(
                   Icons.pregnant_woman,
                   color: BloomColors.primary,
@@ -1575,10 +1709,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 },
               ),
               ListTile(
-                title: const Text(
-                  "Postpartum",
-                  style: TextStyle(),
-                ),
+                title: const Text("Postpartum", style: TextStyle()),
                 leading: const Icon(
                   Icons.baby_changing_station,
                   color: BloomColors.primary,
@@ -1589,8 +1720,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) =>
-                            PregnancyOffboardingScreen(),
+                        builder: (_) => PregnancyOffboardingScreen(),
                       ),
                     ).then((_) => setState(() {}));
                   } else {
@@ -1655,22 +1785,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 'icon': '🌸',
                 'title': 'Exclusive Coquette Theme',
                 'desc': 'Unlock pastel aesthetics for your personal diary',
-                'cost': 200},
+                'cost': 200,
+              },
               {
                 'icon': '❄️',
                 'title': 'Cycle Streak Freeze',
                 'desc': 'Protect your daily care habit streak for 1 missed day',
-                'cost': 100},
+                'cost': 100,
+              },
               {
                 'icon': '🧘',
                 'title': 'VIP Self-Care Guide',
                 'desc': 'Access expert hormone & nutrition wellness audio',
-                'cost': 300},
+                'cost': 300,
+              },
               {
                 'icon': '✨',
                 'title': '24-Hour Premium Pass',
                 'desc': 'Unlock all Bloom Premium AI features for 1 day',
-                'cost': 500},
+                'cost': 500,
+              },
             ];
 
             return Padding(
@@ -1781,9 +1915,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               ElevatedButton(
                                 onPressed: () {
                                   if (canAfford) {
-                                    final success = context.read<BloomState>().spendGems(
-                                      cost,
-                                    );
+                                    final success = context
+                                        .read<BloomState>()
+                                        .spendGems(cost);
                                     if (success) {
                                       setSheetState(() {});
                                       setState(() {});
@@ -1907,7 +2041,7 @@ class _VideoAdDialogState extends State<_VideoAdDialog>
 
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<BloomState>();
+    final state = context.watch<BloomState>();
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
@@ -1958,10 +2092,7 @@ class _VideoAdDialogState extends State<_VideoAdDialog>
                     const SizedBox(width: 8),
                     const Text(
                       'Bloom Partner',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.white70,
-                      ),
+                      style: TextStyle(fontSize: 12, color: Colors.white70),
                     ),
                   ],
                 ),
@@ -2131,10 +2262,7 @@ class _VideoAdDialogState extends State<_VideoAdDialog>
                   icon: const Icon(Icons.check_circle_rounded),
                   label: const Text(
                     'Collect 100 Gems',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF10B981),
@@ -2248,7 +2376,7 @@ class _PartnerSharingSectionState extends State<_PartnerSharingSection>
 
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<BloomState>();
+    final state = context.watch<BloomState>();
     final partner = context.read<BloomState>().partner;
     final privacy = partner.privacy;
     final partnerName = partner.partnerName ?? 'Partner';
@@ -2547,4 +2675,57 @@ class _PartnerSharingSectionState extends State<_PartnerSharingSection>
     context.read<PartnerState>().updatePartnerPrivacy(updated);
     setState(() {});
   }
+}
+
+/// Draws soft alternating radial sunburst rays emanating behind the profile avatar.
+class _AvatarSunburstPainter extends CustomPainter {
+  final Color rayColor;
+  final double centerYFraction;
+
+  const _AvatarSunburstPainter({
+    required this.rayColor,
+    this.centerYFraction = 0.34,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height * centerYFraction);
+    final maxRadius = math.sqrt(
+      size.width * size.width + size.height * size.height,
+    );
+    const rayCount = 22;
+    final step = (2 * math.pi) / rayCount;
+
+    final paint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          rayColor.withValues(alpha: rayColor.a * 1.15),
+          rayColor.withValues(alpha: rayColor.a * 0.55),
+          rayColor.withValues(alpha: 0.0),
+        ],
+        stops: const [0.0, 0.55, 1.0],
+      ).createShader(Rect.fromCircle(center: center, radius: maxRadius * 0.72));
+
+    for (int i = 0; i < rayCount; i++) {
+      final startAngle = i * step;
+      final endAngle = startAngle + step * 0.48;
+      final path = Path()
+        ..moveTo(center.dx, center.dy)
+        ..lineTo(
+          center.dx + maxRadius * math.cos(startAngle),
+          center.dy + maxRadius * math.sin(startAngle),
+        )
+        ..lineTo(
+          center.dx + maxRadius * math.cos(endAngle),
+          center.dy + maxRadius * math.sin(endAngle),
+        )
+        ..close();
+      canvas.drawPath(path, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _AvatarSunburstPainter oldDelegate) =>
+      oldDelegate.rayColor != rayColor ||
+      oldDelegate.centerYFraction != centerYFraction;
 }

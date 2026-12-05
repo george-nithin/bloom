@@ -1,58 +1,55 @@
-import 'package:flutter/material.dart';
-import 'package:file_picker/file_picker.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'dart:async';
 import 'dart:io';
-import 'package:url_launcher/url_launcher.dart';
-import 'package:animate_do/animate_do.dart';
+import 'dart:math' as math;
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
+
 import '../../models/lab_report.dart';
 import '../../services/lab_ocr_service.dart';
 import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
-import 'package:provider/provider.dart';
 
 class LabReportAnalyzerScreen extends StatefulWidget {
   final LabReport? initialReport;
 
   const LabReportAnalyzerScreen({
-    Key? key,
-    this.initialReport}) : super(key: key);
+    super.key,
+    this.initialReport,
+  });
 
   @override
   State<LabReportAnalyzerScreen> createState() =>
       _LabReportAnalyzerScreenState();
 }
 
-class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen>
-    with SingleTickerProviderStateMixin {
-  late TabController _tabController;
+class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen> {
+  static const _tabs = ['Upload', 'Report', 'Insights', 'History'];
+
+  int _selectedTab = 0;
   bool _isProcessing = false;
-  String _processingMessage = "Scanning medical PDF document...";
+  String _processingMessage = 'Reading your report...';
+
   /// Injected at build time via `--dart-define=GEMINI_API_KEY=...` (or proxy via
   /// Supabase Edge Function in production). Never hardcode secret keys in source.
-  String _geminiApiKey = const String.fromEnvironment('GEMINI_API_KEY');
+  final String _geminiApiKey = const String.fromEnvironment('GEMINI_API_KEY');
 
   LabReport? _currentReport;
-  String _selectedSeverityFilter = "All";
+  String _selectedSeverityFilter = 'All';
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
     if (widget.initialReport != null) {
       _currentReport = widget.initialReport;
-      _tabController.animateTo(1);
+      _selectedTab = 1;
     } else if (context.read<BloomState>().labReports.isNotEmpty) {
       _currentReport = context.read<BloomState>().labReports.first;
     }
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
   }
 
   Future<void> _pickAndProcessFile() async {
@@ -61,11 +58,22 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen>
       try {
         result = await FilePicker.pickFiles(
           type: FileType.custom,
-          allowedExtensions: ['pdf', 'png', 'jpg', 'jpeg', 'PDF', 'PNG', 'JPG', 'JPEG'],
+          allowedExtensions: [
+            'pdf',
+            'png',
+            'jpg',
+            'jpeg',
+            'PDF',
+            'PNG',
+            'JPG',
+            'JPEG',
+          ],
           withData: true,
         );
       } catch (e) {
-        debugPrint("Custom file picking failed, retrying with FileType.any: $e");
+        debugPrint(
+          'Custom file picking failed, retrying with FileType.any: $e',
+        );
         result = await FilePicker.pickFiles(
           type: FileType.any,
           withData: true,
@@ -76,7 +84,7 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen>
         final file = result.files.first;
         setState(() {
           _isProcessing = true;
-          _processingMessage = "Extracting OCR text & analyzing with Gemini AI...";
+          _processingMessage = 'Reading ${file.name}...';
         });
 
         var report = await LabOcrService.processMedicalReport(
@@ -86,19 +94,22 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen>
           geminiApiKey: _geminiApiKey,
         );
 
-        // Upload file to Supabase if it exists locally
-        if (context.read<BloomState>().currentUser != null && file.path != null) {
+        // Upload file to Supabase storage if signed in and path is available
+        if (mounted &&
+            context.read<BloomState>().currentUser != null &&
+            file.path != null) {
           try {
-            final String ext = file.name.split('.').last;
-            final String storagePath = '${context.read<BloomState>().currentUser!.id}/${DateTime.now().millisecondsSinceEpoch}.$ext';
+            final ext = file.name.split('.').last;
+            final userId = context.read<BloomState>().currentUser!.id;
+            final storagePath =
+                '$userId/${DateTime.now().millisecondsSinceEpoch}.$ext';
             await Supabase.instance.client.storage
                 .from('lab-report-pdf')
                 .upload(storagePath, File(file.path!));
             final signedUrl = await Supabase.instance.client.storage
                 .from('lab-report-pdf')
                 .createSignedUrl(storagePath, 3600);
-            
-            // update report with short-lived signed URL for private bucket
+
             report = LabReport(
               id: report.id,
               fileName: report.fileName,
@@ -117,1221 +128,1316 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen>
               createdAt: report.createdAt,
             );
           } catch (e) {
-            debugPrint("Failed to upload lab report to storage: $e");
+            debugPrint('Failed to upload lab report to storage: $e');
           }
         }
 
+        if (!mounted) return;
         context.read<BloomState>().addLabReport(report);
 
         setState(() {
           _isProcessing = false;
           _currentReport = report;
+          _selectedSeverityFilter = 'All';
+          _selectedTab = 1;
         });
 
-        _tabController.animateTo(1); // Jump to Report Tab
-
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text("Successfully analyzed ${file.name}!"),
-              backgroundColor: BloomColors.primary,
-            ),
-          );
-        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Analyzed ${file.name}'),
+            backgroundColor: BloomColors.primary,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
       }
     } catch (e) {
-      setState(() {
-        _isProcessing = false;
-      });
-      if (mounted) {
-        String errorMsg = e.toString();
-        if (errorMsg.startsWith("Exception: ")) {
-          errorMsg = errorMsg.substring(11);
-        }
+      if (!mounted) return;
+      setState(() => _isProcessing = false);
 
-        final isInvalidDoc = errorMsg.toLowerCase().contains("invalid document") ||
-            errorMsg.toLowerCase().contains("not appear to be a");
+      String errorMsg = e.toString();
+      if (errorMsg.startsWith('Exception: ')) {
+        errorMsg = errorMsg.substring(11);
+      }
 
-        if (isInvalidDoc) {
-          // Show a clear, informative dialog for rejected non-medical files
-          showDialog(
-            context: context,
-            builder: (ctx) => AlertDialog(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-              contentPadding: EdgeInsets.zero,
-              content: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFF0F5),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.block_rounded, color: Color(0xFFFC5C82), size: 36),
-                    ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      "Not a Medical Report",
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 10),
-                    const Text(
-                      "The file you uploaded does not appear to be a medical or diagnostic lab report.\n\nPlease upload a valid lab report such as:\n• Blood test / CBC report\n• Thyroid panel (TSH, T3, T4)\n• Hormonal / PCOS panel\n• Vitamin & mineral profile\n• Lipid / metabolic report",
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 13, height: 1.5, color: Color(0xFF554841)),
-                    ),
-                    const SizedBox(height: 20),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFFC5C82),
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        ),
-                        onPressed: () => Navigator.pop(ctx),
-                        child: const Text("Got it, Upload Correct File"),
-                      ),
-                    ),
-                  ],
+      final isInvalidDoc =
+          errorMsg.toLowerCase().contains('invalid document') ||
+          errorMsg.toLowerCase().contains('not appear to be a');
+
+      if (isInvalidDoc) {
+        showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24),
+            ),
+            contentPadding: const EdgeInsets.all(24),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFFFEFF4),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.description_outlined,
+                    color: BloomColors.primary,
+                    size: 28,
+                  ),
                 ),
-              ),
+                const SizedBox(height: 16),
+                Text(
+                  'Not a lab report',
+                  style: GoogleFonts.roboto(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: BloomColors.textDark,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Please choose a blood test, thyroid, hormone, or vitamin lab report (PDF or image).',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.roboto(
+                    fontSize: 13.5,
+                    height: 1.45,
+                    color: BloomColors.textMuted,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: BloomColors.primary,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('Try another file'),
+                  ),
+                ),
+              ],
             ),
-          );
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(errorMsg),
-              backgroundColor: Colors.redAccent,
-              duration: const Duration(seconds: 4),
-            ),
-          );
-        }
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(errorMsg),
+            backgroundColor: const Color(0xFFD94F4F),
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 4),
+          ),
+        );
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<BloomState>();
+    final state = context.watch<BloomState>();
+
     return Scaffold(
-      backgroundColor: BloomColors.scaffoldBg,
+      backgroundColor: const Color(0xFFFDF8FA),
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, color: BloomColors.primary, size: 20),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          "Lab Report OCR & AI Analyzer",
-          style: GoogleFonts.roboto(
-            fontSize: 26,
-            fontWeight: FontWeight.bold,
-            color: BloomColors.primary,
+        scrolledUnderElevation: 0,
+        centerTitle: true,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 8),
+          child: IconButton(
+            icon: Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF0F5),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: BloomColors.textDark,
+                size: 16,
+              ),
+            ),
+            onPressed: () => Navigator.pop(context),
           ),
         ),
-        actions: [
-          if (context.read<BloomState>().labReports.isNotEmpty)
-            IconButton(
-              icon: const Icon(Icons.history, color: BloomColors.primary),
-              tooltip: "Report History",
-              onPressed: () => _tabController.animateTo(3),
+        title: ShaderMask(
+          shaderCallback: (bounds) => const LinearGradient(
+            colors: [BloomColors.primary, Color(0xFFFF7A90)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ).createShader(bounds),
+          child: Text(
+            'Lab Reports',
+            style: GoogleFonts.roboto(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+              letterSpacing: -0.2,
             ),
-        ],
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: BloomColors.primary,
-          unselectedLabelColor: const Color(0xFFA89B94),
-          indicatorColor: BloomColors.primary,
-          indicatorWeight: 3,
-          labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-          tabs: const [
-            Tab(icon: Icon(Icons.document_scanner, size: 18), text: "Upload"),
-            Tab(icon: Icon(Icons.assessment, size: 18), text: "Report"),
-            Tab(icon: Icon(Icons.insights, size: 18), text: "Insights"),
-            Tab(icon: Icon(Icons.history, size: 18), text: "History"),
-          ],
+          ),
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(56),
+          child: Container(
+            color: Colors.white,
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF9EFF3),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: BloomColors.primary.withValues(alpha: 0.08),
+                ),
+              ),
+              child: Row(
+                children: List.generate(_tabs.length, (i) {
+                  final selected = i == _selectedTab;
+                  return Expanded(
+                    child: GestureDetector(
+                      key: ValueKey('lab_tab_${_tabs[i].toLowerCase()}'),
+                      onTap: () => setState(() => _selectedTab = i),
+                      behavior: HitTestBehavior.opaque,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        curve: Curves.easeOutCubic,
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        decoration: BoxDecoration(
+                          gradient: selected
+                              ? const LinearGradient(
+                                  colors: [
+                                    BloomColors.primary,
+                                    Color(0xFFFF6E9C),
+                                  ],
+                                )
+                              : null,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          _tabs[i],
+                          style: GoogleFonts.roboto(
+                            fontSize: 12.5,
+                            fontWeight:
+                                selected ? FontWeight.w700 : FontWeight.w500,
+                            color: selected
+                                ? Colors.white
+                                : BloomColors.textMuted,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ),
+          ),
         ),
       ),
       body: SafeArea(
         child: _isProcessing
             ? _buildProcessingView()
-            : TabBarView(
-                controller: _tabController,
+            : IndexedStack(
+                index: _selectedTab,
                 children: [
-                  _buildUploadTab(),
-                  _buildDiagnosticReportTab(),
-                  _buildImprovementPlanTab(),
-                  _buildHistoryTab(),
+                  _buildUploadTab(state.labReports),
+                  _buildReportTab(),
+                  _buildInsightsTab(),
+                  _buildHistoryTab(state.labReports),
                 ],
               ),
       ),
     );
   }
 
-  // --- PROCESSING VIEW ---
+  // ── Processing View ───────────────────────────────────────────────────────
+
   Widget _buildProcessingView() {
-    return _AnimatedLoadingView(message: _processingMessage);
-  }
-
-  // --- TAB 1: UPLOAD & SCAN ---
-  Widget _buildUploadTab() {
-    final historyCount = context.read<BloomState>().labReports.length;
-
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Banner Card
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFFFC5C82), Color(0xFFFF8DA9)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFFFC5C82).withValues(alpha: 0.25),
-                  blurRadius: 15,
-                  offset: const Offset(0, 5),
-                )
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.2),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.biotech, color: Colors.white, size: 24),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        "AI Medical Report & OCR Scanner",
-                        style: GoogleFonts.roboto(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  "Upload your blood test, thyroid, hormonal, or PCOS lab PDFs. Our hybrid engine extracts diagnostic markers, categorizes critical/extreme issues, and builds actionable health insights.",
-                  style: TextStyle(color: Colors.white70, fontSize: 13, height: 1.4),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-
-          // Upload File Box
-          GestureDetector(
-            onTap: _pickAndProcessFile,
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(28),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: BloomColors.primary.withValues(alpha: 0.3),
-                  width: 2,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.04),
-                    blurRadius: 10,
-                  ),
-                ],
-              ),
-              child: Column(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFFFF0F5),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.cloud_upload_rounded,
-                        color: BloomColors.primary, size: 36),
-                  ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    "Tap to Upload Medical PDF or Image",
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF2D1B14),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    "Supports .PDF, .PNG, .JPG (Blood tests, Thyroid, CBC, Hormones)",
-                    style: TextStyle(fontSize: 12, color: Color(0xFFA89B94)),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 24),
-
-          // History Callout Banner
-          if (historyCount > 0) ...[
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.black.withValues(alpha: 0.05)),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: BloomColors.primary.withValues(alpha: 0.1),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.history, color: BloomColors.primary, size: 20),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          "Past Saved Reports ($historyCount)",
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                        ),
-                        Text(
-                          "Latest: ${context.read<BloomState>().labReports.first.title}",
-                          style: const TextStyle(fontSize: 12, color: Color(0xFFA89B94)),
-                        ),
-                      ],
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () => _tabController.animateTo(3),
-                    child: const Text("View All", style: TextStyle(fontWeight: FontWeight.bold)),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
-          ],
-
-          // Security & Privacy Info Card
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF9F7F5),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Row(
-              children: const [
-                Icon(Icons.shield_outlined, color: Color(0xFF6B5E57), size: 22),
-                SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    "Strict HIPAA & Privacy Standard: Patient names, DOBs, doctor details, and hospital codes are automatically stripped during analysis.",
-                    style: TextStyle(fontSize: 11, height: 1.3, color: Color(0xFF6B5E57)),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // --- TAB 2: DIAGNOSTIC REPORT ---
-  Widget _buildDiagnosticReportTab() {
-    if (_currentReport == null) {
-      return _buildNoReportSelectedView();
-    }
-
-    final report = _currentReport!;
-
-    // Counts for severity categories
-    final extremeCount = report.biomarkers.where((b) => b.status == BiomarkerStatus.critical).length;
-    final highCount = report.biomarkers.where((b) => b.status == BiomarkerStatus.high).length;
-    final lowCount = report.biomarkers.where((b) => b.status == BiomarkerStatus.low).length;
-    final normalCount = report.biomarkers.where((b) => b.status == BiomarkerStatus.normal).length;
-
-    // Filter list by selected severity
-    final filteredBiomarkers = report.biomarkers.where((b) {
-      if (_selectedSeverityFilter == "Extreme") return b.status == BiomarkerStatus.critical;
-      if (_selectedSeverityFilter == "High") return b.status == BiomarkerStatus.high;
-      if (_selectedSeverityFilter == "Low") return b.status == BiomarkerStatus.low;
-      if (_selectedSeverityFilter == "Normal") return b.status == BiomarkerStatus.normal;
-      return true;
-    }).toList();
-
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // GLOWING HERO SCORE CARD (Dynamic Color Glow based on Score)
-          _buildGlowingHeroScoreCard(report),
-          const SizedBox(height: 24),
-
-          // SEVERITY CATEGORY FILTERS
-          const Text(
-            "Categorized Issues & Severity",
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 10),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                _buildSeverityChip("All", report.biomarkers.length, Colors.grey.shade800),
-                if (extremeCount > 0)
-                  _buildSeverityChip("Extreme", extremeCount, const Color(0xFFB71C1C), icon: Icons.warning_amber_rounded),
-                if (highCount > 0)
-                  _buildSeverityChip("High", highCount, Colors.redAccent, icon: Icons.arrow_upward_rounded),
-                if (lowCount > 0)
-                  _buildSeverityChip("Low", lowCount, Colors.orange.shade800, icon: Icons.arrow_downward_rounded),
-                _buildSeverityChip("Normal", normalCount, Colors.teal, icon: Icons.check_circle_outline),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Biomarkers List
-          if (filteredBiomarkers.isEmpty)
-            Container(
-              padding: const EdgeInsets.all(24),
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Text(
-                "No biomarkers found for '$_selectedSeverityFilter' severity filter.",
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Color(0xFFA89B94), fontSize: 13),
-              ),
-            )
-          else
-            ...filteredBiomarkers.map((b) => _buildBiomarkerCard(b)).toList(),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSeverityChip(String label, int count, Color color, {IconData? icon}) {
-    final isSelected = _selectedSeverityFilter == label;
-    return Padding(
-      padding: const EdgeInsets.only(right: 8.0),
-      child: FilterChip(
-        avatar: icon != null
-            ? Icon(icon, size: 14, color: isSelected ? Colors.white : color)
-            : null,
-        label: Text("$label ($count)"),
-        selected: isSelected,
-        selectedColor: color,
-        backgroundColor: color.withValues(alpha: 0.1),
-        labelStyle: TextStyle(
-          color: isSelected ? Colors.white : color,
-          fontWeight: FontWeight.bold,
-          fontSize: 12,
-        ),
-        onSelected: (_) => setState(() => _selectedSeverityFilter = label),
-      ),
-    );
-  }
-
-  Widget _buildBiomarkerCard(LabBiomarker b) {
-    Color statusColor;
-    String statusLabel;
-    IconData statusIcon;
-
-    switch (b.status) {
-      case BiomarkerStatus.critical:
-        statusColor = const Color(0xFFB71C1C);
-        statusLabel = "CRITICAL / EXTREME";
-        statusIcon = Icons.warning_amber_rounded;
-        break;
-      case BiomarkerStatus.normal:
-        statusColor = Colors.teal;
-        statusLabel = "Normal";
-        statusIcon = Icons.check_circle_rounded;
-        break;
-      case BiomarkerStatus.high:
-        statusColor = Colors.redAccent;
-        statusLabel = "High";
-        statusIcon = Icons.arrow_circle_up_rounded;
-        break;
-      case BiomarkerStatus.low:
-        statusColor = Colors.orange.shade800;
-        statusLabel = "Low";
-        statusIcon = Icons.arrow_circle_down_rounded;
-        break;
-      case BiomarkerStatus.borderline:
-        statusColor = Colors.purple;
-        statusLabel = "Borderline";
-        statusIcon = Icons.info_outline;
-        break;
-    }
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: b.status == BiomarkerStatus.critical
-              ? const Color(0xFFB71C1C).withValues(alpha: 0.5)
-              : Colors.black.withValues(alpha: 0.05),
-          width: b.status == BiomarkerStatus.critical ? 1.5 : 1,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  b.name,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF2D1B14),
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    Icon(statusIcon, size: 13, color: statusColor),
-                    const SizedBox(width: 4),
-                    Text(
-                      statusLabel,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: statusColor,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Text(
-                "${b.valueDisplay} ${b.unit}",
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: statusColor,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                "Ref: ${b.referenceRange}",
-                style: const TextStyle(fontSize: 12, color: Color(0xFFA89B94)),
-              ),
-            ],
-          ),
-          if (b.clinicalInsight.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF9F7F5),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text(
-                b.clinicalInsight,
-                style: const TextStyle(fontSize: 12, height: 1.3, color: Color(0xFF554841)),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  // --- TAB 3: REPORT INSIGHTS & IMPROVEMENT ---
-  Widget _buildImprovementPlanTab() {
-    if (_currentReport == null) {
-      return _buildNoReportSelectedView();
-    }
-
-    final report = _currentReport!;
-
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Banner Title
-          Text(
-            "Report Insights & Action Plan",
-            style: GoogleFonts.roboto(
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-              color: BloomColors.primary,
-            ),
-          ),
-          Text(
-            "Personalized recommendations based on ${report.title}",
-            style: const TextStyle(fontSize: 12, color: Color(0xFFA89B94)),
-          ),
-          const SizedBox(height: 20),
-
-          // Key Findings
-          _buildPlanSection(
-            "🔍 Key Clinical Findings",
-            report.keyFindings,
-            const Color(0xFFFFF0F3),
-            BloomColors.primary,
-          ),
-          const SizedBox(height: 16),
-
-          // Diet Recommendations
-          _buildPlanSection(
-            "🥗 Personalized Nutrition Protocol",
-            report.dietRecommendations,
-            const Color(0xFFE8F5E9),
-            Colors.teal.shade800,
-          ),
-          const SizedBox(height: 16),
-
-          // Supplement Recommendations
-          _buildPlanSection(
-            "💊 Supplement Guidance",
-            report.supplementRecommendations,
-            const Color(0xFFFFF8E1),
-            Colors.orange.shade900,
-          ),
-          const SizedBox(height: 16),
-
-          // Doctor Consultation Checklist
-          _buildPlanSection(
-            "🩺 Questions to Discuss with Your Doctor",
-            report.questionsForDoctor,
-            const Color(0xFFF3E5F5),
-            Colors.purple.shade900,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPlanSection(
-      String title, List<String> items, Color bgColor, Color textColor) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
-              color: textColor,
-            ),
-          ),
-          const SizedBox(height: 12),
-          ...items
-              .map((item) => Padding(
-                    padding: const EdgeInsets.only(bottom: 8.0),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text("• ",
-                            style: TextStyle(
-                                color: textColor, fontWeight: FontWeight.bold)),
-                        Expanded(
-                          child: Text(
-                            item,
-                            style: const TextStyle(
-                                fontSize: 13, height: 1.4, color: Color(0xFF332A24)),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ))
-              .toList(),
-        ],
-      ),
-    );
-  }
-
-  // --- TAB 4: REPORT HISTORY ---
-  Widget _buildHistoryTab() {
-    final history = context.read<BloomState>().labReports;
-
-    if (history.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.history, size: 48, color: Color(0xFFA89B94)),
-              const SizedBox(height: 12),
-              const Text(
-                "No Saved Reports Yet",
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                "Upload your first medical lab PDF to start tracking report history.",
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: Color(0xFFA89B94)),
-              ),
-              const SizedBox(height: 16),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: BloomColors.primary,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-                icon: const Icon(Icons.cloud_upload_rounded, size: 18),
-                label: const Text("Upload Lab Report"),
-                onPressed: () => _tabController.animateTo(0),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return AnimationLimiter(
-      child: ListView.builder(
-        padding: const EdgeInsets.all(20),
-        itemCount: history.length,
-        itemBuilder: (context, index) {
-          final r = history[index];
-          final isSelected = _currentReport?.id == r.id;
-
-          return AnimationConfiguration.staggeredList(
-            position: index,
-            duration: const Duration(milliseconds: 375),
-            child: SlideAnimation(
-              verticalOffset: 45.0,
-              child: FadeInAnimation(
-                child: Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  decoration: BoxDecoration(
-                    color: isSelected ? const Color(0xFFFFF0F3) : Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: isSelected
-                          ? BloomColors.primary
-                          : Colors.black.withValues(alpha: 0.05),
-                      width: isSelected ? 2 : 1,
-                    ),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            CircleAvatar(
-                              backgroundColor: r.overallScore >= 80
-                                  ? Colors.teal
-                                  : r.overallScore >= 65
-                                      ? Colors.orange
-                                      : Colors.redAccent,
-                              child: Text(
-                                "${r.overallScore}",
-                                style: const TextStyle(
-                                    color: Colors.white, fontWeight: FontWeight.bold),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    r.title,
-                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    "${r.fileName} • ${r.biomarkers.length} markers • ${r.reportDate.toString().split(' ')[0]}",
-                                    style: const TextStyle(fontSize: 12, color: Color(0xFFA89B94)),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
-                              onPressed: () {
-                                context.read<BloomState>().deleteLabReport(r.id);
-                                setState(() {
-                                  if (_currentReport?.id == r.id) {
-                                    _currentReport = context.read<BloomState>().labReports.isNotEmpty
-                                        ? context.read<BloomState>().labReports.first
-                                        : null;
-                                  }
-                                });
-                              },
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: OutlinedButton.icon(
-                                style: OutlinedButton.styleFrom(
-                                  side: BorderSide(color: isSelected ? BloomColors.primary : const Color(0xFFD4CBC6)),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                ),
-                                icon: Icon(Icons.analytics_rounded, size: 16, color: isSelected ? BloomColors.primary : const Color(0xFF2D1B14)),
-                                label: Text(
-                                  "View Analysis",
-                                  style: TextStyle(color: isSelected ? BloomColors.primary : const Color(0xFF2D1B14), fontSize: 13),
-                                ),
-                                onPressed: () {
-                                  setState(() {
-                                    _currentReport = r;
-                                  });
-                                  _tabController.animateTo(1);
-                                },
-                              ),
-                            ),
-                            if (r.fileUrl != null) ...[
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: OutlinedButton.icon(
-                                  style: OutlinedButton.styleFrom(
-                                    side: const BorderSide(color: Color(0xFFD4CBC6)),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                  ),
-                                  icon: const Icon(Icons.picture_as_pdf_rounded, size: 16, color: Color(0xFF2D1B14)),
-                                  label: const Text(
-                                    "Open PDF",
-                                    style: TextStyle(color: Color(0xFF2D1B14), fontSize: 13),
-                                  ),
-                                  onPressed: () async {
-                                    final Uri url = Uri.parse(r.fileUrl!);
-                                    if (await canLaunchUrl(url)) {
-                                      await launchUrl(url);
-                                    } else {
-                                      if (mounted) {
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          const SnackBar(content: Text("Could not open PDF")),
-                                        );
-                                      }
-                                    }
-                                  },
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildNoReportSelectedView() {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.assignment_late_outlined,
-                size: 48, color: Color(0xFFA89B94)),
-            const SizedBox(height: 12),
-            const Text(
-              "No Active Lab Report Uploaded",
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: BloomColors.primary,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        padding: const EdgeInsets.all(32),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 32),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: const Color(0xFFF2E4E9)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(
+                width: 44,
+                height: 44,
+                child: CircularProgressIndicator(
+                  color: BloomColors.primary,
+                  strokeWidth: 3,
+                ),
               ),
-              icon: const Icon(Icons.cloud_upload_rounded, size: 18),
-              label: const Text("Upload Medical Report PDF"),
-              onPressed: () => _tabController.animateTo(0),
-            ),
-          ],
+              const SizedBox(height: 20),
+              Text(
+                _processingMessage,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.roboto(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: BloomColors.textDark,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Extracting markers and reference ranges',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.roboto(
+                  fontSize: 13,
+                  color: BloomColors.textMuted,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  // --- DYNAMIC GLOWING HERO SCORE CARD (Matching Reference Image) ---
-  Widget _buildGlowingHeroScoreCard(LabReport report) {
-    final score = report.overallScore;
+  // ── Tab 1: Upload (Upload FIRST, zero fluff) ──────────────────────────────
 
-    Color themeColor;
-    Color darkGlowColor;
-    IconData topIcon;
+  Widget _buildUploadTab(List<LabReport> reports) {
+    const supportedPanels = ['CBC', 'Thyroid', 'Hormones', 'Vitamins'];
 
-    if (score >= 80) {
-      // Optimal / Excellent Emerald Green Glow
-      themeColor = const Color(0xFF00E676);
-      darkGlowColor = const Color(0xFF004D40);
-      topIcon = Icons.health_and_safety_rounded;
-    } else if (score >= 65) {
-      // Moderate / Warm Flame Orange Glow (Matching Screenshot)
-      themeColor = const Color(0xFFFF5722);
-      darkGlowColor = const Color(0xFFBF360C);
-      topIcon = Icons.local_fire_department_rounded;
-    } else {
-      // High Risk / Crimson Flame Red Glow
-      themeColor = const Color(0xFFFF1744);
-      darkGlowColor = const Color(0xFF880E4F);
-      topIcon = Icons.warning_amber_rounded;
-    }
-
-    final normalCount = report.biomarkers.where((b) => b.status == BiomarkerStatus.normal).length;
-    final highCount = report.biomarkers.where((b) => b.status == BiomarkerStatus.high).length;
-    final lowCount = report.biomarkers.where((b) => b.status == BiomarkerStatus.low).length;
-    final extremeCount = report.biomarkers.where((b) => b.status == BiomarkerStatus.critical).length;
-
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: const Color(0xFF0B0D12),
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          BoxShadow(
-            color: themeColor.withValues(alpha: 0.35),
-            blurRadius: 30,
-            spreadRadius: 2,
-            offset: const Offset(0, 10),
-          )
-        ],
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          // Dynamic Radial Center Beam Glow Effect
-          Container(
-            height: 320,
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 32),
+      children: [
+        // 1. Primary Upload Card (FIRST item on the page)
+        GestureDetector(
+          key: const ValueKey('lab_upload_dropzone'),
+          onTap: _pickAndProcessFile,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(28),
-              gradient: RadialGradient(
-                center: Alignment.center,
-                radius: 0.85,
-                colors: [
-                  themeColor.withValues(alpha: 0.5),
-                  darkGlowColor.withValues(alpha: 0.7),
-                  const Color(0xFF0B0D12),
-                ],
-                stops: const [0.0, 0.55, 1.0],
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(26),
+              border: Border.all(
+                color: BloomColors.primary.withValues(alpha: 0.25),
+                width: 1.5,
               ),
+              boxShadow: [
+                BoxShadow(
+                  color: BloomColors.primary.withValues(alpha: 0.06),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
+                ),
+              ],
             ),
-          ),
-
-          // Content Layer
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
             child: Column(
-              mainAxisSize: MainAxisSize.min,
               children: [
-                // Floating Glowing Icon Badge
-                FadeInDown(
-                  duration: const Duration(milliseconds: 600),
-                  child: Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: themeColor.withValues(alpha: 0.2),
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: themeColor.withValues(alpha: 0.6),
-                          blurRadius: 18,
-                          spreadRadius: 2,
-                        )
-                      ],
-                    ),
-                    child: Icon(topIcon, color: Colors.white, size: 28),
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFFFEFF4),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.upload_file_rounded,
+                    color: BloomColors.primary,
+                    size: 30,
                   ),
                 ),
-                const SizedBox(height: 14),
-
-                // Giant Score Typography (With ZoomIn Animation)
-                ZoomIn(
-                  duration: const Duration(milliseconds: 700),
-                  child: Text(
-                    "$score",
-                    style: GoogleFonts.roboto(
-                      fontSize: 88,
-                      fontWeight: FontWeight.w900,
-                      color: Colors.white,
-                      height: 1.0,
-                      letterSpacing: -3,
-                      shadows: [
-                        Shadow(
-                          color: themeColor.withValues(alpha: 0.8),
-                          blurRadius: 22,
-                        )
-                      ],
-                    ),
+                const SizedBox(height: 16),
+                Text(
+                  'Upload Lab Report',
+                  style: GoogleFonts.roboto(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: BloomColors.textDark,
+                    letterSpacing: -0.2,
                   ),
                 ),
                 const SizedBox(height: 4),
-
                 Text(
-                  "OVERALL HEALTH SCORE",
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 2.0,
-                    color: themeColor,
+                  'PDF, PNG, or JPG',
+                  style: GoogleFonts.roboto(
+                    fontSize: 13,
+                    color: BloomColors.textMuted,
                   ),
                 ),
-                const SizedBox(height: 10),
-
-                // Overall Status Pill
-                FadeIn(
-                  delay: const Duration(milliseconds: 300),
-                  duration: const Duration(milliseconds: 500),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                const SizedBox(height: 18),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
-                    ),
-                    child: Text(
-                      report.overallStatus,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                      gradient: const LinearGradient(
+                        colors: [BloomColors.primary, Color(0xFFFF6E9C)],
                       ),
+                      borderRadius: BorderRadius.circular(16),
                     ),
-                  ),
-                ),
-                const SizedBox(height: 24),
-
-                // Frosted Dark Glass Metrics Box
-                FadeInUp(
-                  duration: const Duration(milliseconds: 650),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        _buildHeroMetricItem("Total", "${report.biomarkers.length}", Colors.white),
-                        _buildMetricDivider(),
-                        _buildHeroMetricItem("Normal", "$normalCount", const Color(0xFF00E676)),
-                        _buildMetricDivider(),
-                        _buildHeroMetricItem("High", "$highCount", const Color(0xFFFF5252)),
-                        _buildMetricDivider(),
-                        _buildHeroMetricItem("Low", "$lowCount", const Color(0xFFFFAB40)),
-                        if (extremeCount > 0) ...[
-                          _buildMetricDivider(),
-                          _buildHeroMetricItem("Critical", "$extremeCount", const Color(0xFFFF1744)),
-                        ]
-                      ],
+                    child: ElevatedButton.icon(
+                      onPressed: _pickAndProcessFile,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.transparent,
+                        shadowColor: Colors.transparent,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      icon: const Icon(Icons.add_rounded, size: 20),
+                      label: Text(
+                        'Choose File',
+                        style: GoogleFonts.roboto(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeroMetricItem(String label, String value, Color valColor) {
-    return Column(
-      children: [
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            color: valColor,
-          ),
         ),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 10,
-            color: Colors.white60,
-            fontWeight: FontWeight.w500,
+
+        const SizedBox(height: 16),
+
+        // 2. Compact supported panel pills
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          alignment: WrapAlignment.center,
+          children: supportedPanels
+              .map(
+                (panel) => Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: const Color(0xFFF0E4E8)),
+                  ),
+                  child: Text(
+                    panel,
+                    style: GoogleFonts.roboto(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: BloomColors.textMuted,
+                    ),
+                  ),
+                ),
+              )
+              .toList(),
+        ),
+
+        // 3. Recent Reports quick list
+        if (reports.isNotEmpty) ...[
+          const SizedBox(height: 24),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Recent Reports',
+                style: GoogleFonts.roboto(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: BloomColors.textDark,
+                ),
+              ),
+              GestureDetector(
+                onTap: () => setState(() => _selectedTab = 3),
+                child: Text(
+                  'See all (${reports.length})',
+                  style: GoogleFonts.roboto(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: BloomColors.primary,
+                  ),
+                ),
+              ),
+            ],
           ),
+          const SizedBox(height: 10),
+          ...reports.take(3).map(
+                (r) => _buildCompactReportRow(r),
+              ),
+        ],
+
+        const SizedBox(height: 18),
+
+        // 4. Minimal single-line privacy note
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.lock_outline_rounded,
+              size: 14,
+              color: BloomColors.textMuted,
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                'Personal info is stripped automatically',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.roboto(
+                  fontSize: 12,
+                  color: BloomColors.textMuted,
+                ),
+              ),
+            ),
+          ],
         ),
       ],
     );
   }
 
-  Widget _buildMetricDivider() {
-    return Container(
-      height: 22,
-      width: 1,
-      color: Colors.white12,
+  Widget _buildCompactReportRow(LabReport r) {
+    final scoreColor = _scoreColor(r.overallScore);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: GestureDetector(
+        onTap: () {
+          setState(() {
+            _currentReport = r;
+            _selectedSeverityFilter = 'All';
+            _selectedTab = 1;
+          });
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFF0E6EA)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: scoreColor.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  '${r.overallScore}',
+                  style: GoogleFonts.roboto(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: scoreColor,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      r.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.roboto(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w600,
+                        color: BloomColors.textDark,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${r.biomarkers.length} markers · ${r.reportDate.toString().split(' ').first}',
+                      style: GoogleFonts.roboto(
+                        fontSize: 12,
+                        color: BloomColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: Color(0xFF9C9196),
+                size: 20,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
-}
 
-// --- NEW WIDGET FOR ANIMATED LOADING ---
-class _AnimatedLoadingView extends StatefulWidget {
-  final String message;
-  const _AnimatedLoadingView({Key? key, required this.message}) : super(key: key);
+  // ── Tab 2: Diagnostic Report ──────────────────────────────────────────────
 
-  @override
-  State<_AnimatedLoadingView> createState() => _AnimatedLoadingViewState();
-}
+  Widget _buildReportTab() {
+    if (_currentReport == null) {
+      return _buildEmptyReportPrompt();
+    }
 
-class _AnimatedLoadingViewState extends State<_AnimatedLoadingView> with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _glowAnimation;
-  int _percentage = 0;
-  Timer? _timer;
+    final report = _currentReport!;
+    final criticalCount = report.biomarkers
+        .where((b) => b.status == BiomarkerStatus.critical)
+        .length;
+    final highCount = report.biomarkers
+        .where((b) => b.status == BiomarkerStatus.high)
+        .length;
+    final lowCount = report.biomarkers
+        .where((b) => b.status == BiomarkerStatus.low)
+        .length;
+    final normalCount = report.biomarkers
+        .where((b) => b.status == BiomarkerStatus.normal)
+        .length;
 
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 2),
-    )..repeat(reverse: true);
-
-    _glowAnimation = Tween<double>(begin: 0.8, end: 1.2).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
-
-    // Fake progress to 99%
-    _timer = Timer.periodic(const Duration(milliseconds: 150), (timer) {
-      if (mounted && _percentage < 99) {
-        setState(() {
-          _percentage++;
-        });
+    final filtered = report.biomarkers.where((b) {
+      switch (_selectedSeverityFilter) {
+        case 'Critical':
+          return b.status == BiomarkerStatus.critical;
+        case 'High':
+          return b.status == BiomarkerStatus.high;
+        case 'Low':
+          return b.status == BiomarkerStatus.low;
+        case 'Normal':
+          return b.status == BiomarkerStatus.normal;
+        default:
+          return true;
       }
-    });
+    }).toList();
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 36),
+      children: [
+        _buildScoreSummaryCard(
+          report,
+          normalCount: normalCount,
+          attentionCount: criticalCount + highCount + lowCount,
+        ),
+        const SizedBox(height: 18),
+
+        // Filter row
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              _buildFilterPill('All', report.biomarkers.length, BloomColors.textDark),
+              if (criticalCount > 0)
+                _buildFilterPill('Critical', criticalCount, const Color(0xFFD94F4F)),
+              if (highCount > 0)
+                _buildFilterPill('High', highCount, const Color(0xFFE07A5F)),
+              if (lowCount > 0)
+                _buildFilterPill('Low', lowCount, const Color(0xFFE59A28)),
+              _buildFilterPill('Normal', normalCount, const Color(0xFF429659)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        if (filtered.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFFF0E6EA)),
+            ),
+            child: Text(
+              'No markers in this category.',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.roboto(
+                fontSize: 13.5,
+                color: BloomColors.textMuted,
+              ),
+            ),
+          )
+        else
+          ...filtered.map(_buildBiomarkerCard),
+      ],
+    );
   }
 
-  @override
-  void dispose() {
-    _controller.dispose();
-    _timer?.cancel();
-    super.dispose();
+  Widget _buildScoreSummaryCard(
+    LabReport report, {
+    required int normalCount,
+    required int attentionCount,
+  }) {
+    final score = report.overallScore.clamp(0, 100);
+    final accent = _scoreColor(score);
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFF2E4E9)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF2D1B14).withValues(alpha: 0.04),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              SizedBox(
+                width: 78,
+                height: 78,
+                child: CustomPaint(
+                  painter: _ScoreRingPainter(
+                    progress: score / 100.0,
+                    color: accent,
+                  ),
+                  child: Center(
+                    child: Text(
+                      '$score',
+                      style: GoogleFonts.roboto(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                        color: BloomColors.textDark,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        report.overallStatus,
+                        style: GoogleFonts.roboto(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: accent,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      report.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.roboto(
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w800,
+                        color: BloomColors.textDark,
+                        height: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      report.reportDate.toString().split(' ').first,
+                      style: GoogleFonts.roboto(
+                        fontSize: 12,
+                        color: BloomColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: _SummaryMiniStat(
+                  label: 'Normal',
+                  value: '$normalCount',
+                  color: const Color(0xFF429659),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _SummaryMiniStat(
+                  label: 'Attention',
+                  value: '$attentionCount',
+                  color: const Color(0xFFE07A5F),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _SummaryMiniStat(
+                  label: 'Total',
+                  value: '${report.biomarkers.length}',
+                  color: BloomColors.primary,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
+
+  Widget _buildFilterPill(String label, int count, Color color) {
+    final selected = _selectedSeverityFilter == label;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: GestureDetector(
+        onTap: () => setState(() => _selectedSeverityFilter = label),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+          decoration: BoxDecoration(
+            color: selected ? color : Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: selected ? color : const Color(0xFFF0E4E8),
+            ),
+          ),
+          child: Text(
+            '$label ($count)',
+            style: GoogleFonts.roboto(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: selected ? Colors.white : BloomColors.textDark,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBiomarkerCard(LabBiomarker b) {
+    final Color statusColor;
+    final String statusLabel;
+
+    switch (b.status) {
+      case BiomarkerStatus.critical:
+        statusColor = const Color(0xFFD94F4F);
+        statusLabel = 'Critical';
+        break;
+      case BiomarkerStatus.high:
+        statusColor = const Color(0xFFE07A5F);
+        statusLabel = 'High';
+        break;
+      case BiomarkerStatus.low:
+        statusColor = const Color(0xFFE59A28);
+        statusLabel = 'Low';
+        break;
+      case BiomarkerStatus.borderline:
+        statusColor = const Color(0xFF8C5CF2);
+        statusLabel = 'Borderline';
+        break;
+      case BiomarkerStatus.normal:
+        statusColor = const Color(0xFF429659);
+        statusLabel = 'Normal';
+        break;
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFF0E6EA)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  b.name,
+                  style: GoogleFonts.roboto(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: BloomColors.textDark,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                decoration: BoxDecoration(
+                  color: statusColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  statusLabel,
+                  style: GoogleFonts.roboto(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: statusColor,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Text(
+                '${b.valueDisplay} ${b.unit}',
+                style: GoogleFonts.roboto(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w800,
+                  color: statusColor,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Ref: ${b.referenceRange}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.roboto(
+                    fontSize: 12,
+                    color: BloomColors.textMuted,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (b.clinicalInsight.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              b.clinicalInsight,
+              style: GoogleFonts.roboto(
+                fontSize: 12.5,
+                height: 1.45,
+                color: BloomColors.textMuted,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  // ── Tab 3: Insights ───────────────────────────────────────────────────────
+
+  Widget _buildInsightsTab() {
+    if (_currentReport == null) {
+      return _buildEmptyReportPrompt();
+    }
+
+    final report = _currentReport!;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 36),
+      children: [
+        if (report.keyFindings.isNotEmpty)
+          _buildInsightCard(
+            title: 'Key Findings',
+            icon: Icons.insights_rounded,
+            accent: BloomColors.primary,
+            items: report.keyFindings,
+          ),
+        if (report.dietRecommendations.isNotEmpty)
+          _buildInsightCard(
+            title: 'Nutrition',
+            icon: Icons.restaurant_rounded,
+            accent: const Color(0xFF429659),
+            items: report.dietRecommendations,
+          ),
+        if (report.supplementRecommendations.isNotEmpty)
+          _buildInsightCard(
+            title: 'Supplements',
+            icon: Icons.medication_rounded,
+            accent: const Color(0xFFE59A28),
+            items: report.supplementRecommendations,
+          ),
+        if (report.questionsForDoctor.isNotEmpty)
+          _buildInsightCard(
+            title: 'Questions for Your Doctor',
+            icon: Icons.medical_services_rounded,
+            accent: const Color(0xFF8C5CF2),
+            items: report.questionsForDoctor,
+          ),
+      ],
+    );
+  }
+
+  Widget _buildInsightCard({
+    required String title,
+    required IconData icon,
+    required Color accent,
+    required List<String> items,
+  }) {
+    final bulletRe = RegExp(r'^[\s•◦▪▫‣⁃\-\*–—●]+');
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFF0E6EA)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: accent, size: 18),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                title,
+                style: GoogleFonts.roboto(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w700,
+                  color: BloomColors.textDark,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ...items.asMap().entries.map((entry) {
+            final cleaned = entry.value.replaceFirst(bulletRe, '').trim();
+            final isLast = entry.key == items.length - 1;
+            return Container(
+              width: double.infinity,
+              padding: EdgeInsets.only(bottom: isLast ? 0 : 10, top: entry.key == 0 ? 0 : 10),
+              decoration: BoxDecoration(
+                border: isLast
+                    ? null
+                    : const Border(
+                        bottom: BorderSide(color: Color(0xFFF5ECEF)),
+                      ),
+              ),
+              child: Text(
+                cleaned,
+                style: GoogleFonts.roboto(
+                  fontSize: 13.5,
+                  height: 1.45,
+                  color: BloomColors.textDark,
+                ),
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  // ── Tab 4: History ────────────────────────────────────────────────────────
+
+  Widget _buildHistoryTab(List<LabReport> history) {
+    if (history.isEmpty) {
+      return _buildEmptyReportPrompt(
+        title: 'No saved reports',
+        buttonLabel: 'Upload Report',
+      );
+    }
+
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 36),
+      itemCount: history.length,
+      itemBuilder: (context, index) {
+        final r = history[index];
+        final isSelected = _currentReport?.id == r.id;
+        final scoreColor = _scoreColor(r.overallScore);
+
+        return Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(15),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: isSelected ? BloomColors.primary : const Color(0xFFF0E6EA),
+              width: isSelected ? 1.5 : 1,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: scoreColor.withValues(alpha: 0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      '${r.overallScore}',
+                      style: GoogleFonts.roboto(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: scoreColor,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          r.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.roboto(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: BloomColors.textDark,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${r.biomarkers.length} markers · ${r.reportDate.toString().split(' ').first}',
+                          style: GoogleFonts.roboto(
+                            fontSize: 12,
+                            color: BloomColors.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(
+                      Icons.delete_outline_rounded,
+                      color: Color(0xFFD94F4F),
+                      size: 20,
+                    ),
+                    onPressed: () {
+                      context.read<BloomState>().deleteLabReport(r.id);
+                      setState(() {
+                        if (_currentReport?.id == r.id) {
+                          final remaining = context.read<BloomState>().labReports;
+                          _currentReport =
+                              remaining.isNotEmpty ? remaining.first : null;
+                        }
+                      });
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: BloomColors.primary,
+                        side: BorderSide(
+                          color: BloomColors.primary.withValues(alpha: 0.35),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _currentReport = r;
+                          _selectedSeverityFilter = 'All';
+                          _selectedTab = 1;
+                        });
+                      },
+                      child: const Text('View Report'),
+                    ),
+                  ),
+                  if (r.fileUrl != null) ...[
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: BloomColors.textDark,
+                          side: const BorderSide(color: Color(0xFFE5D8DC)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: () async {
+                          final url = Uri.parse(r.fileUrl!);
+                          if (await canLaunchUrl(url)) {
+                            await launchUrl(url);
+                          } else if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Could not open file'),
+                              ),
+                            );
+                          }
+                        },
+                        child: const Text('Open PDF'),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildEmptyReportPrompt({
+    String title = 'No report selected',
+    String buttonLabel = 'Upload Lab Report',
+  }) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 58,
+              height: 58,
+              decoration: const BoxDecoration(
+                color: Color(0xFFFFEFF4),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.description_outlined,
+                color: BloomColors.primary,
+                size: 28,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              title,
+              style: GoogleFonts.roboto(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: BloomColors.textDark,
+              ),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: BloomColors.primary,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 22,
+                  vertical: 12,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              onPressed: () => setState(() => _selectedTab = 0),
+              child: Text(buttonLabel),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Color _scoreColor(int score) {
+    if (score >= 80) return const Color(0xFF429659);
+    if (score >= 65) return const Color(0xFFE59A28);
+    return const Color(0xFFD94F4F);
+  }
+}
+
+class _SummaryMiniStat extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color color;
+
+  const _SummaryMiniStat({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: AnimatedBuilder(
-        animation: _glowAnimation,
-        builder: (context, child) {
-          return Container(
-            width: 300,
-            height: 300,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: [
-                  const Color(0xFFFC5C82).withValues(alpha: 0.6 * _glowAnimation.value),
-                  const Color(0xFFFC5C82).withValues(alpha: 0.1 * _glowAnimation.value),
-                  Colors.transparent,
-                ],
-                stops: const [0.3, 0.7, 1.0],
-              ),
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: GoogleFonts.roboto(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: color,
             ),
-            child: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    "$_percentage%",
-                    style: GoogleFonts.roboto(
-                      fontSize: 80,
-                      fontWeight: FontWeight.w300,
-                      color: const Color(0xFF2D1B14),
-                      height: 1.0,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    widget.message,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF2D1B14), 
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    "Please wait while we read the PDF",
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Color(0xFFA89B94),
-                    ),
-                  ),
-                ],
-              ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: GoogleFonts.roboto(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: BloomColors.textMuted,
             ),
-          );
-        },
+          ),
+        ],
       ),
     );
   }
 }
 
+class _ScoreRingPainter extends CustomPainter {
+  final double progress;
+  final Color color;
+
+  const _ScoreRingPainter({required this.progress, required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (size.shortestSide - 8) / 2;
+
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..color = const Color(0xFFF3E6EB)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 7,
+    );
+
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      -math.pi / 2,
+      2 * math.pi * progress.clamp(0.03, 1.0),
+      false,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 7
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _ScoreRingPainter oldDelegate) =>
+      oldDelegate.progress != progress || oldDelegate.color != color;
+}

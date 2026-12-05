@@ -63,10 +63,28 @@ class PregnancyWeekDetail {
     this.references = const [],
   });
 
+  static final RegExp _leadingBulletRe = RegExp(r'^[\s•◦▪▫‣⁃\-\*–—]+');
+
+  /// Strips leading bullet characters (•, -, *, –, etc.) from every line.
+  static String? stripLeadingBullets(String? raw) {
+    if (raw == null) return null;
+    final cleaned = raw
+        .split('\n')
+        .map((line) => line.replaceFirst(_leadingBulletRe, '').trim())
+        .where((line) => line.isNotEmpty)
+        .join('\n');
+    return cleaned.isEmpty ? null : cleaned;
+  }
+
   factory PregnancyWeekDetail.fromJson(Map<String, dynamic> json) {
     List<String> _parseStringList(dynamic raw) {
       if (raw == null) return [];
-      if (raw is List) return raw.map((e) => e.toString()).toList();
+      if (raw is List) {
+        return raw
+            .map((e) => e.toString().replaceFirst(_leadingBulletRe, '').trim())
+            .where((e) => e.isNotEmpty)
+            .toList();
+      }
       return [];
     }
 
@@ -90,19 +108,20 @@ class PregnancyWeekDetail {
       fruitEmoji: json['fruit_emoji'] as String?,
       babyLengthCm: (json['baby_length_cm'] as num?)?.toDouble(),
       babyWeightG: (json['baby_weight_g'] as num?)?.toDouble(),
-      overview: json['overview'] as String?,
-      babyDevelopment: json['baby_development'] as String?,
-      mothersBody: json['mothers_body'] as String?,
-      hormones: json['hormones'] as String?,
-      nutrition: json['nutrition'] as String?,
-      exercise: json['exercise'] as String?,
-      sleep: json['sleep'] as String?,
-      mentalHealth: json['mental_health'] as String?,
-      sexAndIntimacy: json['sex_and_intimacy'] as String?,
-      lifestyle: json['lifestyle'] as String?,
-      medicalCare: json['medical_care'] as String?,
-      specialConditions: json['special_conditions'] as String?,
-      partnerTips: json['partner_tips'] as String?,
+      overview: stripLeadingBullets(json['overview'] as String?),
+      babyDevelopment: stripLeadingBullets(json['baby_development'] as String?),
+      mothersBody: stripLeadingBullets(json['mothers_body'] as String?),
+      hormones: stripLeadingBullets(json['hormones'] as String?),
+      nutrition: stripLeadingBullets(json['nutrition'] as String?),
+      exercise: stripLeadingBullets(json['exercise'] as String?),
+      sleep: stripLeadingBullets(json['sleep'] as String?),
+      mentalHealth: stripLeadingBullets(json['mental_health'] as String?),
+      sexAndIntimacy: stripLeadingBullets(json['sex_and_intimacy'] as String?),
+      lifestyle: stripLeadingBullets(json['lifestyle'] as String?),
+      medicalCare: stripLeadingBullets(json['medical_care'] as String?),
+      specialConditions:
+          stripLeadingBullets(json['special_conditions'] as String?),
+      partnerTips: stripLeadingBullets(json['partner_tips'] as String?),
       symptoms: _parseStringList(json['symptoms']),
       checklist: _parseStringList(json['checklist']),
       shopping: _parseStringList(json['shopping']),

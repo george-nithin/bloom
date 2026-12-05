@@ -34,7 +34,7 @@ class _ShoppingSectionState extends State<ShoppingSection> {
     return SectionCard(
       title: widget.title,
       color: widget.color,
-      emoji: '🛍️',
+      icon: Icons.shopping_bag_rounded,
       pattern: PatternType.rings,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -61,13 +61,24 @@ class _ShoppingSectionState extends State<ShoppingSection> {
                   color: widget.color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Text(
-                  '🛒 $cartCount',
-                  style: AppTextStyles.sf(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: widget.color,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.shopping_cart_rounded,
+                      size: 14,
+                      color: widget.color,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '$cartCount',
+                      style: AppTextStyles.sf(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: widget.color,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -90,12 +101,12 @@ class _ShoppingSectionState extends State<ShoppingSection> {
                 final tileColor = palette[i % palette.length];
                 final inCart = widget.cartItems[item] == true;
                 final price = 4.99 + (item.hashCode.abs() % 46);
-                final emoji = EmojiUtils.nutrition(item);
+                final icon = EmojiUtils.nutrition(item);
                 return ProductCard(
                   name: item,
                   price: price,
                   color: tileColor,
-                  emoji: emoji,
+                  icon: icon,
                   inCart: inCart,
                   onTap: () => setState(() => widget.cartItems[item] = !inCart),
                 );

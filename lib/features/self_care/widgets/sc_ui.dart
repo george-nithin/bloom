@@ -3,47 +3,80 @@ import 'package:google_fonts/google_fonts.dart';
 
 /// Self Care design system for Bloom.
 ///
-/// Palette is pulled from the Bloom logo concept: a saturated rose, soft blush
-/// tints and one deep plum for contrast. Cards deliberately use mirrored,
-/// asymmetric corner radii (echoing the notched shape of the app icon) so
-/// neighbouring cards never look cloned.
+/// A calm, multi-toned botanical wellness palette: warm linen neutrals,
+/// eucalyptus sage, ocean aqua, twilight lavender, warm honey apricot, and
+/// Bloom's signature rose used deliberately as a focal accent.
 class ScColors {
   ScColors._();
 
-  /// Primary brand pink (swap for BloomColors.primary if you want one source).
-  static const Color rose = Color(0xFFF0508F);
-  static const Color roseDeep = Color(0xFFE03A82);
+  /// Signature Bloom rose (used intentionally as focal accent).
+  static const Color rose = Color(0xFFF04A88);
+  static const Color roseDeep = Color(0xFFD93578);
   static const Color roseSoft = Color(0xFFFF8DB8);
-  static const Color coral = Color(0xFFFF7A93);
-  static const Color plum = Color(0xFF9B2F6C);
-  static const Color blush = Color(0xFFFFDCE9);
-  static const Color petal = Color(0xFFFFF0F6);
-  static const Color mist = Color(0xFFFFF8FB);
-  static const Color ink = Color(0xFF3A1B2B);
-  static const Color inkSoft = Color(0xFF86616F);
-  static const Color line = Color(0xFFF6D6E3);
+  static const Color coral = Color(0xFFE87A64);
+  static const Color plum = Color(0xFF7B5CE0); // Soft twilight lavender-violet
+  static const Color sage = Color(0xFF4F9D7A); // Botanical eucalyptus sage
+  static const Color ocean = Color(0xFF3998A6); // Serene hydration aqua
+  static const Color amber = Color(0xFFD98B38); // Warm honey apricot
+  static const Color sky = Color(0xFF4A8EC2); // Calm breath sky
+  static const Color blush = Color(0xFFFFE5EE);
+  static const Color petal = Color(0xFFF5F2F3); // Calm warm linen track
+  static const Color mist = Color(0xFFFAF8F7); // Warm ivory canvas
+  static const Color ink = Color(0xFF261E22); // Deep warm charcoal
+  static const Color inkSoft = Color(0xFF72686D); // Calm stone taupe
+  static const Color line = Color(0xFFEBE4E7); // Hairline warm stone border
 }
 
 class ScGradients {
   ScGradients._();
 
   static const LinearGradient rose = LinearGradient(
-    colors: [Color(0xFFFF6BA3), Color(0xFFE23B82)],
+    colors: [Color(0xFFFF689D), Color(0xFFE2387E)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
   static const LinearGradient plum = LinearGradient(
-    colors: [Color(0xFFC63D8A), Color(0xFF8A2A62)],
+    colors: [Color(0xFF9378F0), Color(0xFF6B4ED4)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
   static const LinearGradient coral = LinearGradient(
-    colors: [Color(0xFFFFA3BA), Color(0xFFFF6F93)],
+    colors: [Color(0xFFF49A7E), Color(0xFFE26D5A)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+  static const LinearGradient sage = LinearGradient(
+    colors: [Color(0xFF6BB592), Color(0xFF438C6B)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+  static const LinearGradient ocean = LinearGradient(
+    colors: [Color(0xFF56B8C2), Color(0xFF2E8799)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
   static const LinearGradient blush = LinearGradient(
-    colors: [Color(0xFFFFE3EE), Color(0xFFFFF5F9)],
+    colors: [Color(0xFFFFF4EA), Color(0xFFFFFAF6)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+  static const LinearGradient skySoft = LinearGradient(
+    colors: [Color(0xFFEBF5FC), Color(0xFFF7FBFE)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+  static const LinearGradient amberSoft = LinearGradient(
+    colors: [Color(0xFFFFF3E3), Color(0xFFFFFAF2)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+  static const LinearGradient lavenderSoft = LinearGradient(
+    colors: [Color(0xFFF3EEFF), Color(0xFFFAF8FF)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+  static const LinearGradient sageSoft = LinearGradient(
+    colors: [Color(0xFFECF7F1), Color(0xFFF7FCF9)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
@@ -107,19 +140,21 @@ TextStyle scText(
   );
 }
 
-/// Small tonal pair used for icon chips so lists stay pink but not identical.
+/// Tonal pairs used for icon chips across a balanced botanical wellness palette.
 class ScTone {
   final Color bg;
   final Color fg;
   const ScTone(this.bg, this.fg);
 
-  static const ScTone rose = ScTone(Color(0xFFFFDCE9), ScColors.rose);
-  static const ScTone plum = ScTone(Color(0xFFF5DDEB), ScColors.plum);
-  static const ScTone coral = ScTone(Color(0xFFFFE2E6), Color(0xFFE8506E));
-  static const ScTone berry = ScTone(Color(0xFFFFE8F3), Color(0xFFC2358B));
-  static const ScTone neutral = ScTone(Color(0xFFF3E8ED), ScColors.inkSoft);
+  static const ScTone rose = ScTone(Color(0xFFFFE6F0), ScColors.rose);
+  static const ScTone plum = ScTone(Color(0xFFEEE8FF), ScColors.plum);
+  static const ScTone coral = ScTone(Color(0xFFFFEAE3), ScColors.coral);
+  static const ScTone berry = ScTone(Color(0xFFE6F5EE), ScColors.sage);
+  static const ScTone ocean = ScTone(Color(0xFFE3F5F7), ScColors.ocean);
+  static const ScTone amber = ScTone(Color(0xFFFFF1DE), ScColors.amber);
+  static const ScTone neutral = ScTone(Color(0xFFF1EEF0), ScColors.inkSoft);
 
-  static const List<ScTone> all = [rose, plum, coral, berry];
+  static const List<ScTone> all = [berry, ocean, plum, coral, amber, rose];
   static ScTone at(int i) => all[i % all.length];
 }
 
@@ -174,14 +209,59 @@ class ScSurface {
     mark: Color(0x24FFFFFF),
     glow: ScColors.coral,
   );
-  static const ScSurface blush = ScSurface(
-    gradient: ScGradients.blush,
-    border: Color(0xFFFAC9DC),
+  static const ScSurface sage = ScSurface(
+    gradient: ScGradients.sage,
+    fg: Colors.white,
+    sub: Color(0xEBFFFFFF),
+    chipBg: Color(0x2EFFFFFF),
+    chipFg: Colors.white,
+    mark: Color(0x22FFFFFF),
+    glow: ScColors.sage,
+  );
+  static const ScSurface ocean = ScSurface(
+    gradient: ScGradients.ocean,
+    fg: Colors.white,
+    sub: Color(0xEBFFFFFF),
+    chipBg: Color(0x2EFFFFFF),
+    chipFg: Colors.white,
+    mark: Color(0x22FFFFFF),
+    glow: ScColors.ocean,
+  );
+  static const ScSurface sky = ScSurface(
+    gradient: ScGradients.skySoft,
+    border: Color(0xFFD5E9F6),
     fg: ScColors.ink,
     sub: ScColors.inkSoft,
     chipBg: Colors.white,
-    chipFg: ScColors.rose,
-    mark: Color(0x1FF0508F),
+    chipFg: ScColors.sky,
+    mark: Color(0x1A4A8EC2),
+  );
+  static const ScSurface amber = ScSurface(
+    gradient: ScGradients.amberSoft,
+    border: Color(0xFFF5DFC2),
+    fg: ScColors.ink,
+    sub: ScColors.inkSoft,
+    chipBg: Colors.white,
+    chipFg: ScColors.amber,
+    mark: Color(0x1AD98B38),
+  );
+  static const ScSurface lavender = ScSurface(
+    gradient: ScGradients.lavenderSoft,
+    border: Color(0xFFE2D8FA),
+    fg: ScColors.ink,
+    sub: ScColors.inkSoft,
+    chipBg: Colors.white,
+    chipFg: ScColors.plum,
+    mark: Color(0x1A7B5CE0),
+  );
+  static const ScSurface blush = ScSurface(
+    gradient: ScGradients.blush,
+    border: Color(0xFFF4E1D6),
+    fg: ScColors.ink,
+    sub: ScColors.inkSoft,
+    chipBg: Colors.white,
+    chipFg: ScColors.coral,
+    mark: Color(0x1AE87A64),
   );
   static const ScSurface white = ScSurface(
     color: Colors.white,
@@ -189,11 +269,11 @@ class ScSurface {
     fg: ScColors.ink,
     sub: ScColors.inkSoft,
     chipBg: ScColors.petal,
-    chipFg: ScColors.rose,
-    mark: Color(0x12F0508F),
+    chipFg: ScColors.ink,
+    mark: Color(0x0E261E22),
   );
 
-  static const List<ScSurface> all = [rose, blush, white, plum, coral];
+  static const List<ScSurface> all = [sage, ocean, lavender, amber, coral, white];
   static ScSurface at(int i) => all[i % all.length];
 }
 
@@ -346,15 +426,16 @@ class ScPill extends StatelessWidget {
         color: background,
         borderRadius: BorderRadius.circular(20),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: fontSize + 3, color: foreground),
-            const SizedBox(width: 4),
-          ],
-          Flexible(
-            child: Text(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: fontSize + 3, color: foreground),
+              const SizedBox(width: 4),
+            ],
+            Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -364,8 +445,8 @@ class ScPill extends StatelessWidget {
                 color: foreground,
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

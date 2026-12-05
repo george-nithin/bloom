@@ -2033,7 +2033,9 @@ class _Step0GoalSelection extends StatelessWidget {
               itemBuilder: (context, index) {
                 final opt = _options[index];
                 final isSelected = opt.isPrimaryMode
-                    ? selectedPrimaryGoal == opt.id
+                    ? (selectedPrimaryGoal == opt.id ||
+                        (selectedPrimaryGoal == 'get_pregnant' &&
+                            opt.id == 'track_cycle'))
                     : selectedExtraGoals.contains(opt.id);
 
                 return _GoalSelectionCard(

@@ -1,8 +1,9 @@
-// lib/features/pcos/widgets/body_part_selector.dart
-
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+
 import '../../../theme/bloom_theme.dart';
 import '../models/answer_option.dart';
+import 'answer_card.dart';
 
 class BodyPartSelector extends StatelessWidget {
   final List<AnswerOption> options;
@@ -10,11 +11,11 @@ class BodyPartSelector extends StatelessWidget {
   final ValueChanged<String> onToggle;
 
   const BodyPartSelector({
-    Key? key,
+    super.key,
     required this.options,
     required this.selectedIds,
     required this.onToggle,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -23,35 +24,40 @@ class BodyPartSelector extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Wrap(
-        spacing: 12,
-        runSpacing: 12,
-        alignment: WrapAlignment.center,
+        spacing: 10,
+        runSpacing: 10,
+        alignment: WrapAlignment.start,
         children: options.map((opt) {
           final isSelected = selectedIds.contains(opt.id);
-          
+          final icon = AnswerCard.iconForOption(opt.label);
+
           return GestureDetector(
             onTap: () => onToggle(opt.id),
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
+              duration: const Duration(milliseconds: 180),
               curve: Curves.easeOutCubic,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: const EdgeInsets.fromLTRB(10, 9, 14, 9),
               decoration: BoxDecoration(
                 color: isSelected
-                    ? BloomColors.primary.withOpacity(isDark ? 0.3 : 0.12)
+                    ? (isDark
+                        ? BloomColors.primary.withValues(alpha: 0.28)
+                        : const Color(0xFFFFF0F5))
                     : (isDark ? const Color(0xFF2A2A3E) : Colors.white),
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(22),
                 border: Border.all(
                   color: isSelected
                       ? BloomColors.primary
-                      : (isDark ? const Color(0xFF3A3A5A) : const Color(0xFFEDE8F5)),
-                  width: isSelected ? 2 : 1,
+                      : (isDark
+                          ? const Color(0xFF3A3A5A)
+                          : const Color(0xFFEFE4E8)),
+                  width: isSelected ? 1.8 : 1.0,
                 ),
                 boxShadow: isSelected
                     ? [
                         BoxShadow(
-                          color: BloomColors.primary.withOpacity(0.15),
+                          color: BloomColors.primary.withValues(alpha: 0.14),
                           blurRadius: 8,
-                          offset: const Offset(0, 2),
+                          offset: const Offset(0, 3),
                         ),
                       ]
                     : [],
@@ -59,18 +65,33 @@ class BodyPartSelector extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (opt.emoji != null) ...[
-                    Text(opt.emoji!, style: const TextStyle(fontSize: 16)),
-                    const SizedBox(width: 8),
-                  ],
-                  Text(
-                    opt.label,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                  Container(
+                    width: 26,
+                    height: 26,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
                       color: isSelected
                           ? BloomColors.primary
-                          : (isDark ? Colors.white70 : BloomColors.textDark),
+                          : const Color(0xFFF6EFF2),
+                    ),
+                    child: Icon(
+                      isSelected ? Icons.check_rounded : icon,
+                      size: 14,
+                      color: isSelected ? Colors.white : BloomColors.textMuted,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      opt.label,
+                      style: GoogleFonts.roboto(
+                        fontSize: 13.5,
+                        fontWeight:
+                            isSelected ? FontWeight.w700 : FontWeight.w500,
+                        color: isSelected
+                            ? BloomColors.primary
+                            : (isDark ? Colors.white70 : BloomColors.textDark),
+                      ),
                     ),
                   ),
                 ],

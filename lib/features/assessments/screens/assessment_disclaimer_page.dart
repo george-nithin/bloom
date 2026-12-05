@@ -1,20 +1,18 @@
-// lib/features/assessments/screens/assessment_disclaimer_page.dart
-
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+
 import '../../../theme/bloom_theme.dart';
 import '../models/assessment_config.dart';
 import 'assessment_chat_page.dart';
 
-import '../../../state/bloom_state.dart';
-import 'package:provider/provider.dart';
-
 class AssessmentDisclaimerPage extends StatefulWidget {
   final AssessmentConfig config;
 
-  const AssessmentDisclaimerPage({Key? key, required this.config}) : super(key: key);
+  const AssessmentDisclaimerPage({super.key, required this.config});
 
   @override
-  State<AssessmentDisclaimerPage> createState() => _AssessmentDisclaimerPageState();
+  State<AssessmentDisclaimerPage> createState() =>
+      _AssessmentDisclaimerPageState();
 }
 
 class _AssessmentDisclaimerPageState extends State<AssessmentDisclaimerPage> {
@@ -22,211 +20,372 @@ class _AssessmentDisclaimerPageState extends State<AssessmentDisclaimerPage> {
 
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<BloomState>();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    
+    final clinicalNote = widget.config.disclaimerText?.trim().isNotEmpty == true
+        ? widget.config.disclaimerText!
+        : 'Only a qualified healthcare professional can diagnose conditions through clinical evaluation.';
+
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF1A1A2E) : BloomColors.scaffoldBg,
+      backgroundColor: const Color(0xFFFDF8FA),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded,
-              color: isDark ? Colors.white : BloomColors.textDark),
-          onPressed: () => Navigator.pop(context),
+        scrolledUnderElevation: 0,
+        centerTitle: true,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 8),
+          child: IconButton(
+            icon: Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFF0E4E8)),
+              ),
+              child: const Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: BloomColors.textDark,
+                size: 16,
+              ),
+            ),
+            onPressed: () => Navigator.pop(context),
+          ),
+        ),
+        title: ShaderMask(
+          shaderCallback: (bounds) => const LinearGradient(
+            colors: [BloomColors.primary, Color(0xFFFF7A90)],
+          ).createShader(bounds),
+          child: Text(
+            'Before We Begin',
+            style: GoogleFonts.roboto(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+              letterSpacing: -0.2,
+            ),
+          ),
         ),
       ),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 16),
-              Center(
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: BloomColors.primary.withOpacity(0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.medical_information_rounded,
-                    size: 48,
-                    color: BloomColors.primary,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 32),
-              Text(
-                'Medical Disclaimer',
-                style: TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w700,
-                  color: isDark ? Colors.white : BloomColors.textDark,
-                ),
-              ),
-              const SizedBox(height: 24),
-              
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF2A2A3E) : Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: isDark ? const Color(0xFF3A3A5A) : const Color(0xFFEDE8F5),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.04),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _DisclaimerBullet(
-                      text: 'This assessment is intended for educational purposes only.',
-                      isDark: isDark,
-                    ),
-                    const SizedBox(height: 16),
-                    _DisclaimerBullet(
-                      text: 'It is NOT a medical diagnosis.',
-                      isDark: isDark,
-                      isBold: true,
-                    ),
-                    const SizedBox(height: 16),
-                    _DisclaimerBullet(
-                      text: widget.config.disclaimerText ?? 'Only a qualified healthcare professional can diagnose conditions through clinical evaluation.',
-                      isDark: isDark,
-                    ),
-                    const SizedBox(height: 16),
-                    _DisclaimerBullet(
-                      text: 'If you experience severe pain, heavy bleeding, dizziness, or other emergency symptoms, seek immediate medical care.',
-                      isDark: isDark,
-                      isWarning: true,
-                    ),
-                  ],
-                ),
-              ),
-              
-              const Spacer(),
-              
-              GestureDetector(
-                onTap: () {
-                  setState(() {
-                    _agreed = !_agreed;
-                  });
-                },
-                child: Row(
-                  children: [
+                    // ── Editorial Header Banner ────────────────────────────
                     Container(
-                      width: 24,
-                      height: 24,
+                      padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
                       decoration: BoxDecoration(
-                        color: _agreed ? BloomColors.primary : Colors.transparent,
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFFFEEF4), Color(0xFFFFF6F0)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(26),
                         border: Border.all(
-                          color: _agreed 
-                              ? BloomColors.primary 
-                              : (isDark ? Colors.white54 : Colors.black38),
-                          width: 2,
+                          color: BloomColors.primary.withValues(alpha: 0.14),
                         ),
-                        borderRadius: BorderRadius.circular(6),
                       ),
-                      child: _agreed
-                          ? const Icon(Icons.check, size: 18, color: Colors.white)
-                          : null,
+                      child: Column(
+                        children: [
+                          Container(
+                            width: 60,
+                            height: 60,
+                            padding: const EdgeInsets.all(11),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: BloomColors.primary.withValues(
+                                    alpha: 0.16,
+                                  ),
+                                  blurRadius: 16,
+                                  offset: const Offset(0, 6),
+                                ),
+                              ],
+                            ),
+                            child: Image.asset(
+                              'assets/images/logo.png',
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, __, ___) => const Icon(
+                                Icons.health_and_safety_rounded,
+                                color: BloomColors.primary,
+                                size: 28,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            'Medical Disclaimer',
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.roboto(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              color: BloomColors.textDark,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'A quick note so you get the most out of ${widget.config.title}.',
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.roboto(
+                              fontSize: 13.5,
+                              color: BloomColors.textMuted,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        'I understand this is not a medical diagnosis.',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w500,
-                          color: isDark ? Colors.white : BloomColors.textDark,
-                        ),
-                      ),
+
+                    const SizedBox(height: 16),
+
+                    // ── 4 Crisp Individual Disclaimer Point Cards ──────────
+                    const _DisclaimerItemCard(
+                      icon: Icons.menu_book_rounded,
+                      accent: Color(0xFF8C5CF2),
+                      title: 'Educational Awareness',
+                      body:
+                          'This assessment is designed for personal awareness and education only.',
+                    ),
+                    const _DisclaimerItemCard(
+                      icon: Icons.verified_user_rounded,
+                      accent: BloomColors.primary,
+                      title: 'Not a Medical Diagnosis',
+                      body:
+                          'Your result is a helpful starting point, not a clinical diagnosis.',
+                    ),
+                    _DisclaimerItemCard(
+                      icon: Icons.medical_services_rounded,
+                      accent: const Color(0xFF3DA6A6),
+                      title: 'Consult a Doctor',
+                      body: clinicalNote,
+                    ),
+                    const _DisclaimerItemCard(
+                      icon: Icons.emergency_rounded,
+                      accent: Color(0xFFD94F4F),
+                      title: 'Urgent Symptoms',
+                      body:
+                          'If you experience severe pain, heavy bleeding, or dizziness, seek immediate medical care.',
+                      tintedAlert: true,
                     ),
                   ],
                 ),
               ),
-              
-              const SizedBox(height: 24),
-              
-              Opacity(
-                opacity: _agreed ? 1.0 : 0.5,
-                child: BloomDarkButton(
-                  label: 'Continue',
-                  onPressed: _agreed
-                      ? () {
-                          Navigator.pushReplacement(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => AssessmentChatPage(config: widget.config, ),
-                            ),
-                          );
-                        }
-                      : null,
+            ),
+
+            // ── Bottom Consent + Continue Bar ──────────────────────────────
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                border: const Border(
+                  top: BorderSide(color: Color(0xFFF2E6EA)),
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF2D1B14).withValues(alpha: 0.04),
+                    blurRadius: 14,
+                    offset: const Offset(0, -4),
+                  ),
+                ],
               ),
-              const SizedBox(height: 24),
-            ],
-          ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  GestureDetector(
+                    onTap: () => setState(() => _agreed = !_agreed),
+                    behavior: HitTestBehavior.opaque,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _agreed
+                            ? const Color(0xFFFFF1F6)
+                            : const Color(0xFFF9F5F7),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: _agreed
+                              ? BloomColors.primary.withValues(alpha: 0.45)
+                              : const Color(0xFFEDE2E6),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            width: 24,
+                            height: 24,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color:
+                                  _agreed ? BloomColors.primary : Colors.white,
+                              border: Border.all(
+                                color: _agreed
+                                    ? BloomColors.primary
+                                    : const Color(0xFFCBBBC1),
+                                width: 1.8,
+                              ),
+                            ),
+                            child: _agreed
+                                ? const Icon(
+                                    Icons.check_rounded,
+                                    size: 15,
+                                    color: Colors.white,
+                                  )
+                                : null,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              'I understand this is not a medical diagnosis.',
+                              style: GoogleFonts.roboto(
+                                fontSize: 13.8,
+                                fontWeight: FontWeight.w600,
+                                color: BloomColors.textDark,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: _agreed
+                            ? const LinearGradient(
+                                colors: [
+                                  BloomColors.primary,
+                                  Color(0xFFFF6E9C),
+                                ],
+                              )
+                            : null,
+                        color: _agreed ? null : const Color(0xFFE7DCE0),
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: ElevatedButton(
+                        onPressed: _agreed
+                            ? () {
+                                Navigator.pushReplacement(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        AssessmentChatPage(config: widget.config),
+                                  ),
+                                );
+                              }
+                            : null,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.transparent,
+                          disabledBackgroundColor: Colors.transparent,
+                          shadowColor: Colors.transparent,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                        ),
+                        child: Text(
+                          'Continue to Assessment',
+                          style: GoogleFonts.roboto(
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w700,
+                            color: _agreed
+                                ? Colors.white
+                                : BloomColors.textMuted,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _DisclaimerBullet extends StatelessWidget {
-  final String text;
-  final bool isDark;
-  final bool isBold;
-  final bool isWarning;
+class _DisclaimerItemCard extends StatelessWidget {
+  final IconData icon;
+  final Color accent;
+  final String title;
+  final String body;
+  final bool tintedAlert;
 
-  const _DisclaimerBullet({
-    required this.text,
-    required this.isDark,
-    this.isBold = false,
-    this.isWarning = false});
+  const _DisclaimerItemCard({
+    required this.icon,
+    required this.accent,
+    required this.title,
+    required this.body,
+    this.tintedAlert = false,
+  });
 
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<BloomState>();
-    Color textColor = isDark ? Colors.white70 : BloomColors.textDark;
-    if (isWarning) textColor = const Color(0xFFE57373);
-    if (isBold && !isWarning) textColor = isDark ? Colors.white : Colors.black;
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 6.0),
-          child: Container(
-            width: 6,
-            height: 6,
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: tintedAlert ? const Color(0xFFFFF5F5) : Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: tintedAlert
+              ? accent.withValues(alpha: 0.24)
+              : const Color(0xFFF0E6EA),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
             decoration: BoxDecoration(
-              color: isWarning ? const Color(0xFFE57373) : BloomColors.primary,
+              color: accent.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
+            child: Icon(icon, color: accent, size: 20),
           ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            text,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: isBold ? FontWeight.w700 : FontWeight.w400,
-              color: textColor,
-              height: 1.4,
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: GoogleFonts.roboto(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    color: tintedAlert ? accent : BloomColors.textDark,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  body,
+                  style: GoogleFonts.roboto(
+                    fontSize: 13,
+                    height: 1.45,
+                    color: BloomColors.textMuted,
+                  ),
+                ),
+              ],
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

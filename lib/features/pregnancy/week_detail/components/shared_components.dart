@@ -4,7 +4,6 @@ export 'metric_card.dart';
 export 'pill_tag.dart';
 
 import '../../../../theme/bloom_theme.dart';
-
 import '../theme/week_detail_theme.dart';
 import '../painters/week_detail_painters.dart';
 
@@ -14,49 +13,27 @@ class HeaderBadge extends StatelessWidget {
   final Color color;
   final PatternType pattern;
   const HeaderBadge({
+    super.key,
     required this.icon,
     required this.color,
     required this.pattern,
     this.emoji,
   });
+
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 46,
-      height: 46,
+      width: 42,
+      height: 42,
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          colors: [color, color.withValues(alpha: 0.75)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: color.withValues(alpha: 0.18),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: color.withValues(alpha: 0.35),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
       ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Positioned.fill(
-            child: ClipOval(
-              child: CustomPaint(
-                painter: patternPainter(
-                  pattern,
-                  Colors.white.withValues(alpha: 0.35),
-                ),
-              ),
-            ),
-          ),
-          emoji != null
-              ? Text(emoji!, style: const TextStyle(fontSize: 20))
-              : Icon(icon, color: Colors.white, size: 20),
-        ],
-      ),
+      alignment: Alignment.center,
+      child: Icon(icon, color: color, size: 21),
     );
   }
 }
@@ -64,18 +41,18 @@ class HeaderBadge extends StatelessWidget {
 class PulsingIcon extends StatelessWidget {
   final IconData icon;
   final Color color;
-  const PulsingIcon({required this.icon, required this.color});
+  const PulsingIcon({super.key, required this.icon, required this.color});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 46,
-      height: 46,
+      width: 42,
+      height: 42,
       decoration: BoxDecoration(
-        color: color.withOpacity(0.15),
-        shape: BoxShape.circle,
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(14),
       ),
-      child: Icon(icon, color: color, size: 22),
+      child: Icon(icon, color: color, size: 21),
     );
   }
 }
@@ -91,6 +68,7 @@ class SectionCard extends StatefulWidget {
   final Color? headerGradientStart;
   final Color? headerGradientEnd;
   const SectionCard({
+    super.key,
     required this.title,
     required this.color,
     required this.pattern,
@@ -101,79 +79,95 @@ class SectionCard extends StatefulWidget {
     this.headerGradientStart,
     this.headerGradientEnd,
   });
+
   @override
   State<SectionCard> createState() => _SectionCardState();
 }
 
 class _SectionCardState extends State<SectionCard> {
   bool _expanded = true;
+
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: 14),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: const Color(0xFFF2E4E9),
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 14,
+            color: const Color(0xFF2D1B14).withValues(alpha: 0.04),
+            blurRadius: 16,
             offset: const Offset(0, 6),
           ),
         ],
       ),
       child: Column(
         children: [
-          Container(
-            height: 4,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  widget.headerGradientStart ?? widget.color,
-                  widget.headerGradientEnd ??
-                      widget.color.withValues(alpha: 0.25),
-                ],
-              ),
-            ),
-          ),
           InkWell(
             onTap: () => setState(() => _expanded = !_expanded),
+            borderRadius: BorderRadius.circular(24),
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
               child: Row(
                 children: [
                   widget.headerOverride ??
                       HeaderBadge(
-                        icon: widget.icon ?? Icons.info_outline,
+                        icon: widget.icon ?? Icons.auto_awesome_rounded,
                         emoji: widget.emoji,
                         color: widget.color,
                         pattern: widget.pattern,
                       ),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: 13),
                   Expanded(
                     child: Text(
                       widget.title,
                       style: AppTextStyles.sf(
                         fontSize: 16,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w700,
                         color: BloomColors.textDark,
+                        letterSpacing: -0.2,
                       ),
                     ),
                   ),
-                  Transform.rotate(
-                    angle: _expanded ? 0 : -0.25 * 2 * 3.141592653589793,
-                    child: Icon(Icons.expand_more, color: widget.color),
+                  AnimatedRotation(
+                    turns: _expanded ? 0.0 : -0.25,
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOutCubic,
+                    child: Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8F2F4),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        Icons.expand_more_rounded,
+                        color: BloomColors.textMuted,
+                        size: 20,
+                      ),
+                    ),
                   ),
                 ],
               ),
             ),
           ),
-          if (_expanded)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          AnimatedCrossFade(
+            duration: const Duration(milliseconds: 220),
+            sizeCurve: Curves.easeOutCubic,
+            crossFadeState: _expanded
+                ? CrossFadeState.showFirst
+                : CrossFadeState.showSecond,
+            firstChild: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
               child: widget.child,
             ),
+            secondChild: const SizedBox.shrink(),
+          ),
         ],
       ),
     );

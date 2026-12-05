@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 120" fill="none">
+  <defs>
+    <linearGradient id="pelvicBg" x1="0" y1="0" x2="180" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EFF9F1"/>
+      <stop offset="100%" stop-color="#D9F0DF"/>
+    </linearGradient>
+    <linearGradient id="pelvicFig" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#6AC280"/>
+      <stop offset="100%" stop-color="#449459"/>
+    </linearGradient>
+  </defs>
+  <rect width="180" height="120" rx="18" fill="url(#pelvicBg)"/>
+  <!-- Core balance aura rings -->
+  <circle cx="90" cy="64" r="42" fill="#C6E9CE" opacity="0.55"/>
+  <circle cx="90" cy="64" r="28" fill="#FFFFFF" opacity="0.5"/>
+  <!-- Botanical framing leaves -->
+  <path d="M40 94 C44 76, 52 64, 62 56" stroke="#56A86B" stroke-opacity="0.4" stroke-width="2" stroke-linecap="round"/>
+  <path d="M140 94 C136 76, 128 64, 118 56" stroke="#56A86B" stroke-opacity="0.4" stroke-width="2" stroke-linecap="round"/>
+  <path d="M46 76 C36 72, 34 62, 42 58 C49 62, 50 70, 46 76 Z" fill="#9AD6A9"/>
+  <path d="M134 76 C144 72, 146 62, 138 58 C131 62, 130 70, 134 76 Z" fill="#9AD6A9"/>
+  <!-- Minimalist seated lotus wellness silhouette -->
+  <circle cx="90" cy="34" r="9.5" fill="url(#pelvicFig)"/>
+  <path d="M90 46 C78 46, 72 56, 72 68 L62 84 C58 90, 64 95, 74 95 L106 95 C116 95, 122 90, 118 84 L108 68 C108 56, 102 46, 90 46 Z" fill="url(#pelvicFig)"/>
+  <!-- Glowing core strength rings -->
+  <ellipse cx="90" cy="82" rx="18" ry="6" stroke="#FFFFFF" stroke-opacity="0.8" stroke-width="2"/>
+  <circle cx="90" cy="70" r="5" fill="#FFFFFF" opacity="0.85"/>
+  <circle cx="90" cy="70" r="2.2" fill="#449459"/>
+</svg>

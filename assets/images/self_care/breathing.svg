@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <circle cx="62" cy="60" r="44" fill="#D1E7FA" opacity="0.7"/>
+  <circle cx="62" cy="60" r="28" stroke="#4A89C7" stroke-opacity="0.28" stroke-width="2" stroke-dasharray="5 4"/>
+  <!-- Soft floating clouds & breath waves -->
+  <path d="M22 52 Q42 38, 62 52 T102 52" stroke="#4A89C7" stroke-width="3.5" stroke-linecap="round" opacity="0.8"/>
+  <path d="M18 68 Q44 54, 68 68 T106 64" stroke="#6EB0EE" stroke-width="3" stroke-linecap="round" opacity="0.75"/>
+  <path d="M30 82 Q52 72, 74 82 T100 80" stroke="#92C7F6" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Cloud motif -->
+  <path d="M46 38 C46 32, 51 27, 57 27 C62 27, 67 30, 68 35 C73 35, 77 39, 77 44 C77 49, 73 53, 68 53 L48 53 C43 53, 39 49, 39 44 C39 40, 42 38, 46 38 Z" fill="#FFFFFF" opacity="0.92"/>
+  <circle cx="90" cy="34" r="4" fill="#6EB0EE" opacity="0.7"/>
+</svg>

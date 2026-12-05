@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 120" fill="none">
+  <defs>
+    <linearGradient id="endoBg" x1="0" y1="0" x2="180" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF0F5"/>
+      <stop offset="100%" stop-color="#FFE0EB"/>
+    </linearGradient>
+    <linearGradient id="endoPetal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FF7EA0"/>
+      <stop offset="100%" stop-color="#FC5C82"/>
+    </linearGradient>
+  </defs>
+  <rect width="180" height="120" rx="18" fill="url(#endoBg)"/>
+  <circle cx="90" cy="60" r="46" fill="#FFD1E0" opacity="0.5"/>
+  <circle cx="90" cy="60" r="32" fill="#FFFFFF" opacity="0.55"/>
+  <!-- Gentle cradling fronds -->
+  <path d="M44 82 C54 94, 72 98, 90 96 C108 98, 126 94, 136 82" stroke="#FC5C82" stroke-opacity="0.35" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Layered comforting lotus-heart bloom -->
+  <path d="M90 88 C68 82, 54 64, 58 46 C72 52, 82 66, 90 88 Z" fill="#FFB3C7"/>
+  <path d="M90 88 C112 82, 126 64, 122 46 C108 52, 98 66, 90 88 Z" fill="#FFB3C7"/>
+  <path d="M90 88 C74 78, 68 58, 76 38 C85 48, 88 66, 90 88 Z" fill="#FF85A5"/>
+  <path d="M90 88 C106 78, 112 58, 104 38 C95 48, 92 66, 90 88 Z" fill="#FF85A5"/>
+  <!-- Center glowing heart -->
+  <path d="M90 82 C90 82, 72 68, 72 55 C72 47, 78 42, 84 42 C87.5 42, 90 45, 90 45 C90 45, 92.5 42, 96 42 C102 42, 108 47, 108 55 C108 68, 90 82, 90 82 Z" fill="url(#endoPetal)"/>
+  <circle cx="83" cy="53" r="3.2" fill="#FFFFFF" opacity="0.45"/>
+  <!-- Soft floating warmth dots -->
+  <circle cx="48" cy="36" r="4" fill="#FFA4BD"/>
+  <circle cx="136" cy="40" r="3" fill="#FC5C82" opacity="0.5"/>
+  <circle cx="144" cy="64" r="4.5" fill="#FFC5A1"/>
+</svg>

@@ -70,93 +70,82 @@ class SymptomsSection extends StatelessWidget {
 
     return SectionCard(
       title: 'Common Symptoms',
-      color: const Color(0xFFFF9950), // Header color
-      emoji: '✨',
+      color: BloomColors.primary,
+      icon: Icons.healing_rounded,
       pattern: PatternType.dots,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SizedBox(height: 8),
           Text(
-            "What you might be feeling this week",
+            'What you might notice this week',
             style: AppTextStyles.sf(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: BloomColors.textDark,
+              fontSize: 13.5,
+              fontWeight: FontWeight.w500,
+              color: BloomColors.textMuted,
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 0.8, // Adjust ratio to fit image + text nicely
+              crossAxisCount: 4,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 8,
+              childAspectRatio: 0.72,
             ),
             itemCount: items.length,
             itemBuilder: (context, index) {
-              final item = items[index];
+              final item = items[index]
+                  .replaceFirst(RegExp(r'^[\s•◦▪▫‣⁃\-\*–—●]+'), '')
+                  .trim();
               return Container(
+                padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFFF2E8E4)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.03),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+                  color: const Color(0xFFFDF8FA),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFF2E4E9)),
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    // Placeholder for the symptom PNG/SVG
-                    // If the image doesn't exist yet, this gracefully falls back
                     Expanded(
                       child: Padding(
-                        padding: const EdgeInsets.all(10.0),
-                        child: LayoutBuilder(
-                          builder: (context, constraints) {
-                            return Image.asset(
-                              _getSymptomAssetPath(item),
-                              fit: BoxFit.contain,
-                              errorBuilder: (context, error, stackTrace) {
-                                // Fallback icon when the PNG/SVG is missing
-                                return Container(
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFFFF0E6),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Center(
-                                    child: Icon(
-                                      Icons.healing_rounded,
-                                      color: const Color(0xFFFF9950),
-                                      size: 32,
-                                    ),
-                                  ),
-                                );
-                              },
+                        padding: const EdgeInsets.all(4.0),
+                        child: Image.asset(
+                          _getSymptomAssetPath(item),
+                          fit: BoxFit.contain,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Container(
+                              width: 36,
+                              height: 36,
+                              decoration: const BoxDecoration(
+                                color: Color(0xFFFFEFF4),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Center(
+                                child: Icon(
+                                  Icons.healing_rounded,
+                                  color: BloomColors.primary,
+                                  size: 20,
+                                ),
+                              ),
                             );
-                          }
+                          },
                         ),
                       ),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 8.0),
-                      child: Text(
-                        item,
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.sf(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: BloomColors.textDark,
-                        ),
+                    const SizedBox(height: 4),
+                    Text(
+                      item,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.sf(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: BloomColors.textDark,
+                        height: 1.2,
                       ),
                     ),
                   ],

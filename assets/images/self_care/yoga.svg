@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <circle cx="64" cy="60" r="46" fill="#D4EBDD" opacity="0.7"/>
+  <circle cx="64" cy="60" r="32" fill="#FFFFFF" opacity="0.45"/>
+  <!-- Framing botanical leaves -->
+  <path d="M22 92 C28 74, 36 62, 46 54" stroke="#4D8B68" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round"/>
+  <path d="M28 74 C18 70, 16 60, 24 56 C30 60, 32 68, 28 74 Z" fill="#8CC5A3"/>
+  <path d="M104 88 C98 70, 90 60, 82 52" stroke="#4D8B68" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round"/>
+  <path d="M98 72 C108 68, 110 58, 102 54 C96 58, 94 66, 98 72 Z" fill="#8CC5A3"/>
+  <!-- Minimalist yoga pose -->
+  <circle cx="64" cy="30" r="9" fill="#3D7A58"/>
+  <path d="M64 42 C52 42, 46 52, 46 66 L36 84 C33 90, 39 95, 48 95 L80 95 C89 95, 95 90, 92 84 L82 66 C82 52, 76 42, 64 42 Z" fill="#4E946D"/>
+  <path d="M46 56 C38 50, 34 42, 38 36" stroke="#3D7A58" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M82 56 C90 50, 94 42, 90 36" stroke="#3D7A58" stroke-width="4.5" stroke-linecap="round"/>
+  <circle cx="64" cy="68" r="5" fill="#FFFFFF" opacity="0.8"/>
+</svg>

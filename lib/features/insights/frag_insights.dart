@@ -1,21 +1,26 @@
+import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:animate_do/animate_do.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../state/bloom_state.dart';
 import 'act_insight_view.dart';
 import 'act_insight_search.dart';
-import '../reports/act_lab_report_analyzer.dart';
 import 'package:shimmer/shimmer.dart';
 import 'act_category_grid.dart';
 import 'package:provider/provider.dart';
 
 class InsightsTab extends StatefulWidget {
+  const InsightsTab({super.key});
 
-  const InsightsTab({Key? key}) : super(key: key);
+  /// Resolves a topic-matched photo URL whenever an article or card lacks an
+  /// explicit `featured_image` URL, ensuring every thumbnail has a crisp image.
+  static String resolvePhotoImageUrl(String title, String? featuredImage) =>
+      _InsightsTabState._resolvePhotoImageUrl(title, featuredImage);
 
   @override
   State<InsightsTab> createState() => _InsightsTabState();
@@ -25,12 +30,16 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
   @override
   bool get wantKeepAlive => true;
 
-  // ── Static Cache ────────────────────────────────────────────────
+  // ── Two-Tier Cache (In-Memory + Persistent SharedPreferences) ──────
+  static const String _diskCachePrefix = 'bloom_insights_cache_v1_';
+  static const Duration _cacheTtl = Duration(minutes: 30);
+
   static List<_CommunityInsight>? _cachedCommunityInsights;
   static List<Map<String, dynamic>>? _cachedPhotoCardSections;
   static List<Map<String, dynamic>>? _cachedArticleSections;
   static List<_DoctorQna>? _cachedDoctorQnas;
   static String? _cachedUserPhase;
+  static DateTime? _cachedAt;
 
   // ── Supabase data ────────────────────────────────────────────────
   List<_CommunityInsight> _communityInsights = [];
@@ -52,24 +61,107 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
   void initState() {
     super.initState();
     _userPhase = _getUserPhase();
-    
-    // Use cache if available and phase hasn't changed
-    if (_cachedUserPhase == _userPhase &&
+
+    final hasFreshMemoryCache =
+        _cachedUserPhase == _userPhase &&
         _cachedCommunityInsights != null &&
         _cachedPhotoCardSections != null &&
         _cachedArticleSections != null &&
-        _cachedDoctorQnas != null) {
+        _cachedDoctorQnas != null;
+
+    if (hasFreshMemoryCache) {
       _communityInsights = _cachedCommunityInsights!;
       _photoCardSections = _cachedPhotoCardSections!;
       _articleSections = _cachedArticleSections!;
       _doctorQnas = _cachedDoctorQnas!;
       _loading = false;
+
+      // Background refresh if memory cache is stale
+      if (_cachedAt == null || DateTime.now().difference(_cachedAt!) > _cacheTtl) {
+        _fetchInsightData(silent: true);
+      }
     } else {
-      _fetchInsightData();
+      _loadFromDiskCacheThenRefresh();
     }
   }
 
-  Future<void> _fetchInsightData() async {
+  String get _diskCacheKey => '$_diskCachePrefix$_userPhase';
+
+  Future<void> _loadFromDiskCacheThenRefresh() async {
+    bool hydratedFromDisk = false;
+    bool isStale = true;
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final rawJson = prefs.getString(_diskCacheKey);
+      if (rawJson != null && rawJson.isNotEmpty) {
+        final decoded = jsonDecode(rawJson) as Map<String, dynamic>;
+        final tsMs = decoded['cachedAtMs'] as int? ?? 0;
+        final cachedTime = DateTime.fromMillisecondsSinceEpoch(tsMs);
+        isStale = DateTime.now().difference(cachedTime) > _cacheTtl;
+
+        final categories = ((decoded['categories'] as List?) ?? [])
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
+        final community = ((decoded['community'] as List?) ?? [])
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
+        final photos = ((decoded['photos'] as List?) ?? [])
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
+        final articles = ((decoded['articles'] as List?) ?? [])
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
+        final doctors = ((decoded['doctors'] as List?) ?? [])
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
+
+        if (categories.isNotEmpty || photos.isNotEmpty || articles.isNotEmpty) {
+          _applyRawInsightPayload(
+            categories: categories,
+            communityList: community,
+            photoItems: photos,
+            articleItems: articles,
+            doctorList: doctors,
+            cachedTimestamp: cachedTime,
+          );
+          hydratedFromDisk = true;
+        }
+      }
+    } catch (e) {
+      debugPrint('[Insights] disk cache read error: $e');
+    }
+
+    if (!hydratedFromDisk || isStale) {
+      await _fetchInsightData(silent: hydratedFromDisk);
+    }
+  }
+
+  Future<void> _saveToDiskCache({
+    required List<Map<String, dynamic>> categories,
+    required List<Map<String, dynamic>> community,
+    required List<Map<String, dynamic>> photos,
+    required List<Map<String, dynamic>> articles,
+    required List<Map<String, dynamic>> doctors,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final payload = jsonEncode({
+        'cachedAtMs': DateTime.now().millisecondsSinceEpoch,
+        'phase': _userPhase,
+        'categories': categories,
+        'community': community,
+        'photos': photos,
+        'articles': articles,
+        'doctors': doctors,
+      });
+      await prefs.setString(_diskCacheKey, payload);
+    } catch (e) {
+      debugPrint('[Insights] disk cache write error: $e');
+    }
+  }
+
+  Future<void> _fetchInsightData({bool silent = false}) async {
     try {
       final client = Supabase.instance.client;
 
@@ -82,22 +174,73 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
         client.from('doctor_qna').select('*').order('created_at', ascending: false).limit(10),
       ]);
 
-      final categoriesRes = responses[0];
-      final communityRes = responses[1];
-      final photoRes = responses[2];
-      final articleRes = responses[3];
-      final doctorRes = responses[4];
+      final categories = (responses[0] as List)
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
+      final communityList = (responses[1] as List)
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
+      final photoItems = (responses[2] as List)
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
+      final articleItems = (responses[3] as List)
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
+      final doctorList = (responses[4] as List)
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
 
-      debugPrint('[Insights] categories fetched: ${(categoriesRes as List).length}');
-      final categories = (categoriesRes).cast<Map<String, dynamic>>();
+      debugPrint('[Insights] categories fetched: ${categories.length}');
+      debugPrint('[Insights] community_insight fetched: ${communityList.length}');
+      debugPrint('[Insights] insight_photo_card fetched: ${photoItems.length}');
+      debugPrint('[Insights] insight_article fetched: ${articleItems.length}');
+      debugPrint('[Insights] doctor_qna fetched: ${doctorList.length}');
 
-      debugPrint('[Insights] community_insight fetched: ${(communityRes as List).length}');
-      debugPrint('[Insights] insight_photo_card fetched: ${(photoRes as List).length}');
-      debugPrint('[Insights] insight_article fetched: ${(articleRes as List).length}');
-      debugPrint('[Insights] doctor_qna fetched: ${(doctorRes as List).length}');
+      _applyRawInsightPayload(
+        categories: categories,
+        communityList: communityList,
+        photoItems: photoItems,
+        articleItems: articleItems,
+        doctorList: doctorList,
+        cachedTimestamp: DateTime.now(),
+      );
 
+      // Persist fresh payload to disk cache
+      await _saveToDiskCache(
+        categories: categories,
+        community: communityList,
+        photos: photoItems,
+        articles: articleItems,
+        doctors: doctorList,
+      );
+    } catch (e) {
+      debugPrint('InsightsTab: error fetching data: $e');
+      if (mounted && !silent) {
+        setState(() {
+          if (_photoCardSections.isEmpty) {
+            _photoCardSections = _seedPhotoCardSections();
+          }
+          if (_communityInsights.isEmpty) {
+            _communityInsights = _seedInsights();
+          }
+          if (_doctorQnas.isEmpty) {
+            _doctorQnas = _seedDoctorQna();
+          }
+          _loading = false;
+        });
+      }
+    }
+  }
+
+  void _applyRawInsightPayload({
+    required List<Map<String, dynamic>> categories,
+    required List<Map<String, dynamic>> communityList,
+    required List<Map<String, dynamic>> photoItems,
+    required List<Map<String, dynamic>> articleItems,
+    required List<Map<String, dynamic>> doctorList,
+    required DateTime cachedTimestamp,
+  }) {
       // Parse community insights
-      final communityList = (communityRes as List).cast<Map<String, dynamic>>();
       final parsedCommunity = communityList.map((d) {
         final rawGrad = d['gradient'] as List?;
         List<Color> grad;
@@ -124,7 +267,6 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
       }).toList();
 
       // Group photo cards by category
-      final photoItems = (photoRes as List).cast<Map<String, dynamic>>();
       final Map<String, List<_PhotoCardData>> photoByCategory = {};
       for (final item in photoItems) {
         final rawCatId = item['category_id']?.toString().trim() ?? '';
@@ -156,7 +298,6 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
       }
 
       // Group articles by category
-      final articleItems = (articleRes as List).cast<Map<String, dynamic>>();
       final Map<String, List<_ArticleData>> articleByCategory = {};
       for (final item in articleItems) {
         final rawCatId = item['category_id']?.toString().trim() ?? '';
@@ -198,7 +339,7 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
           final clean = rawPhases.replaceAll(RegExp(r'[\{\}\[\]"]'), '');
           catPhases = clean.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
         }
-        
+
         final bool phaseMatches = rawPhases == null ? true : catPhases.contains(_userPhase);
         if (!phaseMatches) continue;
 
@@ -253,7 +394,6 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
       }
 
       // Parse doctor Q&As
-      final doctorList = (doctorRes as List).cast<Map<String, dynamic>>();
       final parsedDoctors = doctorList
           .map(
             (d) => _DoctorQna(
@@ -276,26 +416,16 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
               ? parsedDoctors
               : _seedDoctorQna();
           _loading = false;
-          
-          // Update static cache
+
+          // Update static memory cache
           _cachedCommunityInsights = _communityInsights;
           _cachedPhotoCardSections = _photoCardSections;
           _cachedArticleSections = _articleSections;
           _cachedDoctorQnas = _doctorQnas;
           _cachedUserPhase = _userPhase;
+          _cachedAt = cachedTimestamp;
         });
       }
-    } catch (e) {
-      debugPrint('InsightsTab: error fetching data: $e');
-      if (mounted) {
-        setState(() {
-          _photoCardSections = _seedPhotoCardSections();
-          _communityInsights = _seedInsights();
-          _doctorQnas = _seedDoctorQna();
-          _loading = false;
-        });
-      }
-    }
   }
 
   static String _resolvePhotoImageUrl(String title, String? featuredImage) {
@@ -475,31 +605,48 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
       return _buildShimmer();
     }
 
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.only(bottom: 40, top: 4),
+    return RefreshIndicator(
+      color: const Color(0xFFFC5C82),
+      onRefresh: () => _fetchInsightData(silent: true),
+      child: SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: BouncingScrollPhysics(),
+      ),
+      padding: const EdgeInsets.only(bottom: 40, top: 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+              // ── Modern Editorial Header ───────────────────────────
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                child: _buildEditorialHeader(),
+              ),
+              const SizedBox(height: 14),
 
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16.0),
                 child: FadeInDown(
-                  duration: const Duration(milliseconds: 500),
+                  duration: const Duration(milliseconds: 420),
                   child: const _AestheticSearchBar(),
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 18),
 
-              // ── Lab & Medical OCR Scanner (Top feature) ──────────
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                child: ZoomIn(
-                  duration: const Duration(milliseconds: 550),
-                  child: _buildLabReportWidget(context),
+              // ── Featured Editorial Story Card ─────────────────────
+              if (_photoCardSections.isNotEmpty &&
+                  (_photoCardSections.first['items'] as List<_PhotoCardData>)
+                      .isNotEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  child: _buildFeaturedHeroCard(
+                    (_photoCardSections.first['items']
+                            as List<_PhotoCardData>)
+                        .first,
+                    _photoCardSections.first['items'] as List<_PhotoCardData>,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 28),
+              ],
 
               // ── Photo Card Sections (real data) ──────────────────
               if (_photoCardSections.isNotEmpty)
@@ -631,125 +778,286 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
               const SizedBox(height: 12),
             ],
           ),
-        );
+        ),
+      );
   }
 
 
-  Widget _buildLabReportWidget(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => LabReportAnalyzerScreen(),
-          ),
-        );
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          color: const Color(0xFFEFF8F6),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFFCDEBE3)),
+  Widget _buildEditorialHeader() {
+    final (String label, IconData icon, Color accent, Color bg) =
+        switch (_userPhase) {
+      'pregnancy' => (
+          'Pregnancy',
+          Icons.pregnant_woman_rounded,
+          const Color(0xFFE07A5F),
+          const Color(0xFFFFF2EC),
         ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF34B7A7), Color(0xFF6FD3C4)],
-                ),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: const Icon(
-                Icons.biotech_rounded,
-                color: Colors.white,
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        "Lab & Medical OCR",
-                        style: GoogleFonts.roboto(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFF1F3D38),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          "AI",
-                          style: GoogleFonts.roboto(
-                            fontSize: 9,
-                            fontWeight: FontWeight.bold,
-                            color: const Color(0xFF34B7A7),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    "Scan blood reports for instant insights",
-                    style: GoogleFonts.roboto(
-                      fontSize: 11,
-                      color: const Color(0xFF5C7C76),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(
-              Icons.arrow_forward_ios_rounded,
-              size: 14,
-              color: Color(0xFF34B7A7),
-            ),
-          ],
+      'postpartum' => (
+          'Postpartum',
+          Icons.child_friendly_rounded,
+          const Color(0xFF3DA6A6),
+          const Color(0xFFEAF7F6),
         ),
-      ),
-    );
-  }
+      _ => (
+          'Cycle Care',
+          Icons.spa_rounded,
+          const Color(0xFFFC5C82),
+          const Color(0xFFFFEEF4),
+        ),
+    };
 
-
-
-
-  Widget _buildDoctorQnaHeader() {
     return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                "Ask the Experts",
+                'Discover',
                 style: GoogleFonts.roboto(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
                   color: const Color(0xFF2D1B14),
+                  letterSpacing: -0.5,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 2),
               Text(
-                "Real questions, answered by real doctors",
+                'Evidence-based reads for your body',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.roboto(
                   fontSize: 13,
-                  color: const Color(0xFFA89B94),
+                  color: const Color(0xFF8C7E77),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 10),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: accent.withValues(alpha: 0.22)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 14, color: accent),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: GoogleFonts.roboto(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: accent,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFeaturedHeroCard(
+    _PhotoCardData item,
+    List<_PhotoCardData> sectionItems,
+  ) {
+    final imageUrl = _resolvePhotoImageUrl(item.title, item.featuredImage);
+    return GestureDetector(
+      key: const ValueKey('insights_featured_hero'),
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => InsightViewScreen(
+              allInsights: sectionItems.map((e) => e.rawData).toList(),
+              initialIndex: 0,
+            ),
+          ),
+        );
+      },
+      child: Container(
+        height: 208,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(26),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF2D1B14).withValues(alpha: 0.10),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(26),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: item.gradient,
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                ),
+                child: CachedNetworkImage(
+                  imageUrl: imageUrl,
+                  fit: BoxFit.cover,
+                  placeholder: (_, __) => const SizedBox.shrink(),
+                  errorWidget: (_, __, ___) => const SizedBox.shrink(),
+                ),
+              ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      Colors.black.withValues(alpha: 0.08),
+                      Colors.black.withValues(alpha: 0.35),
+                      Colors.black.withValues(alpha: 0.80),
+                    ],
+                    stops: const [0.0, 0.45, 1.0],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.22),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.auto_awesome_rounded,
+                            size: 12,
+                            color: Colors.white,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            'FEATURED READ',
+                            style: GoogleFonts.roboto(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                              letterSpacing: 1.0,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      item.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.roboto(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                        height: 1.22,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Read now',
+                                style: GoogleFonts.roboto(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: const Color(0xFFFC5C82),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              const Icon(
+                                Icons.arrow_forward_rounded,
+                                size: 14,
+                                color: Color(0xFFFC5C82),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDoctorQnaHeader() {
+    return Row(
+      children: [
+        Container(
+          width: 4,
+          height: 24,
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFFFC5C82), Color(0xFFFF8DA9)],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ),
+            borderRadius: BorderRadius.circular(4),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Ask the Experts',
+                style: GoogleFonts.roboto(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
+                  color: const Color(0xFF2D1B14),
+                  letterSpacing: -0.3,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Real questions, answered by real doctors',
+                style: GoogleFonts.roboto(
+                  fontSize: 12.5,
+                  color: const Color(0xFF8C7E77),
                 ),
               ),
             ],
@@ -818,9 +1126,9 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         SizedBox(
-          height: 195,
+          height: 214,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
@@ -855,15 +1163,23 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
       },
       child: Container(
         width: 168,
-        margin: const EdgeInsets.only(right: 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                height: 132,
-                width: double.infinity,
+        margin: const EdgeInsets.only(right: 12),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF2D1B14).withValues(alpha: 0.08),
+              blurRadius: 14,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(22),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Container(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: item.gradient,
@@ -874,35 +1190,52 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
                 child: CachedNetworkImage(
                   imageUrl: imageUrl,
                   fit: BoxFit.cover,
-                  placeholder: (context, url) => Center(
-                    child: CircularProgressIndicator(
-                      color: Colors.white.withValues(alpha: 0.7),
-                    ),
-                  ),
+                  placeholder: (_, __) => const SizedBox.shrink(),
                   errorWidget: (_, __, ___) => Center(
                     child: Icon(
                       item.icon,
-                      size: 44,
-                      color: Colors.white.withValues(alpha: 0.9),
+                      size: 40,
+                      color: Colors.white.withValues(alpha: 0.85),
                     ),
                   ),
                 ),
               ),
-            ),
-
-            const SizedBox(height: 8),
-            Text(
-              item.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.roboto(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: const Color(0xFF2D1B14),
-                height: 1.25,
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      Colors.transparent,
+                      Colors.black.withValues(alpha: 0.20),
+                      Colors.black.withValues(alpha: 0.78),
+                    ],
+                    stops: const [0.35, 0.62, 1.0],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                  ),
+                ),
               ),
-            ),
-          ],
+              Padding(
+                padding: const EdgeInsets.all(13),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Text(
+                      item.title,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.roboto(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                        height: 1.25,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -987,9 +1320,9 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
         SizedBox(
-          height: 200,
+          height: 228,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
@@ -1000,7 +1333,12 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
               if (index == 10) {
                 return _buildViewAllCard(title, articles, isGrid: false);
               }
-              return _buildArticleCard(articles[index], index: index, allItems: articles);
+              return _buildArticleCard(
+                articles[index],
+                index: index,
+                allItems: articles,
+                isMainFeature: index == 0,
+              );
             },
           ),
         ),
@@ -1062,65 +1400,250 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
     );
   }
 
-  Widget _buildArticleCard(_ArticleData article, {int index = 0, List<_ArticleData>? allItems}) {
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => InsightViewScreen(
-              allInsights: allItems?.map((e) => e.rawData).toList() ?? [article.rawData],
-              initialIndex: index,
+  Widget _buildArticleCard(
+    _ArticleData article, {
+    int index = 0,
+    List<_ArticleData>? allItems,
+    bool isMainFeature = false,
+  }) {
+    final rawFeatured = article.rawData['featured_image']?.toString();
+    final imageUrl = _resolvePhotoImageUrl(article.title, rawFeatured);
+
+    List<Map<String, dynamic>> resolvedInsights() {
+      final list = allItems ?? [article];
+      return list.map((e) {
+        final copy = Map<String, dynamic>.from(e.rawData);
+        final img = copy['featured_image']?.toString();
+        if (img == null || img.trim().isEmpty) {
+          copy['featured_image'] = _resolvePhotoImageUrl(e.title, null);
+        }
+        return copy;
+      }).toList();
+    }
+
+    void openArticle() {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => InsightViewScreen(
+            allInsights: resolvedInsights(),
+            initialIndex: index,
+          ),
+        ),
+      );
+    }
+
+    // Main lead article of each section stands out as a full-bleed editorial photo card
+    if (isMainFeature) {
+      return GestureDetector(
+        onTap: openArticle,
+        child: Container(
+          width: 248,
+          margin: const EdgeInsets.only(right: 14, bottom: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF2D1B14).withValues(alpha: 0.10),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(24),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Container(
+                  color: article.color.withValues(alpha: 0.18),
+                  child: CachedNetworkImage(
+                    imageUrl: imageUrl,
+                    fit: BoxFit.cover,
+                    placeholder: (_, __) => const SizedBox.shrink(),
+                    errorWidget: (_, __, ___) => Center(
+                      child: Icon(
+                        article.icon,
+                        color: Colors.white.withValues(alpha: 0.8),
+                        size: 40,
+                      ),
+                    ),
+                  ),
+                ),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        Colors.black.withValues(alpha: 0.08),
+                        Colors.black.withValues(alpha: 0.30),
+                        Colors.black.withValues(alpha: 0.84),
+                      ],
+                      stops: const [0.0, 0.45, 1.0],
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.24),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Text(
+                          'MAIN READ',
+                          style: GoogleFonts.roboto(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        article.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.roboto(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                          height: 1.24,
+                          letterSpacing: -0.2,
+                        ),
+                      ),
+                      if (article.subtitle.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          article.subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.roboto(
+                            fontSize: 12,
+                            color: Colors.white.withValues(alpha: 0.82),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
-        );
-      },
+        ),
+      );
+    }
+
+    // Standard photo-thumbnail article card (every article has a photo thumbnail)
+    return GestureDetector(
+      onTap: openArticle,
       child: Container(
-        width: 240,
-        margin: const EdgeInsets.only(right: 16, bottom: 8),
-        padding: const EdgeInsets.all(20),
+        width: 196,
+        margin: const EdgeInsets.only(right: 12, bottom: 6),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: const Color(0xFFF2E7EB)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
+              color: const Color(0xFF2D1B14).withValues(alpha: 0.04),
+              blurRadius: 12,
+              offset: const Offset(0, 5),
             ),
           ],
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: article.color.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(22),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Top photo thumbnail
+              SizedBox(
+                height: 112,
+                width: double.infinity,
+                child: Container(
+                  color: article.color.withValues(alpha: 0.14),
+                  child: CachedNetworkImage(
+                    imageUrl: imageUrl,
+                    fit: BoxFit.cover,
+                    placeholder: (_, __) => const SizedBox.shrink(),
+                    errorWidget: (_, __, ___) => Center(
+                      child: Icon(
+                        article.icon,
+                        color: article.color,
+                        size: 28,
+                      ),
+                    ),
+                  ),
+                ),
               ),
-              child: Icon(article.icon, color: article.color, size: 28),
-            ),
-            const Spacer(),
-            Text(
-              article.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF2D1B14),
-                height: 1.2,
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        article.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.roboto(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                          color: const Color(0xFF2D1B14),
+                          height: 1.24,
+                          letterSpacing: -0.1,
+                        ),
+                      ),
+                      if (article.subtitle.isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          article.subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.roboto(
+                            fontSize: 11.5,
+                            color: const Color(0xFF8C7E77),
+                          ),
+                        ),
+                      ],
+                      const Spacer(),
+                      Row(
+                        children: [
+                          Text(
+                            'Read',
+                            style: GoogleFonts.roboto(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: article.color,
+                            ),
+                          ),
+                          const SizedBox(width: 3),
+                          Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 12,
+                            color: article.color,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              article.subtitle,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12, color: Color(0xFFA89B94)),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1191,28 +1714,24 @@ class _AestheticSearchBar extends StatelessWidget {
   Widget build(BuildContext context) {
       final state = context.watch<BloomState>();
     return Container(
-      height: 52,
+      height: 50,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(26),
-        gradient: const LinearGradient(
-          colors: [Colors.white, Color(0xFFFFF6F8)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        border: Border.all(color: const Color(0xFFFFE1E9), width: 1),
+        borderRadius: BorderRadius.circular(20),
+        color: Colors.white,
+        border: Border.all(color: const Color(0xFFF0E4E8), width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFFC5C82).withValues(alpha: 0.10),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
+            color: const Color(0xFF2D1B14).withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(26),
+        borderRadius: BorderRadius.circular(20),
         child: InkWell(
-          borderRadius: BorderRadius.circular(26),
+          borderRadius: BorderRadius.circular(20),
           onTap: () {
             Navigator.push(
               context,
@@ -1225,36 +1744,40 @@ class _AestheticSearchBar extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14.0),
             child: Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [Color(0xFFFC5C82), Color(0xFFFF8DA9)],
-                    ),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.search_rounded,
-                    size: 16,
-                    color: Colors.white,
-                  ),
+                const Icon(
+                  Icons.search_rounded,
+                  size: 20,
+                  color: Color(0xFFFC5C82),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    "Search symptoms, articles, topics...",
+                    'Search symptoms, articles, topics...',
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.roboto(
                       fontSize: 13.5,
-                      color: const Color(0xFFA89B94),
+                      color: const Color(0xFF9A8C86),
                       fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
-                Icon(
-                  Icons.tune_rounded,
-                  size: 20,
-                  color: const Color(0xFFFC5C82).withValues(alpha: 0.6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF0F5),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    'Browse',
+                    style: GoogleFonts.roboto(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFFFC5C82),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -2026,11 +2549,11 @@ class _DoctorQnaCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFF2E9E6)),
+        border: Border.all(color: const Color(0xFFF2E7EB)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
+            color: const Color(0xFF2D1B14).withValues(alpha: 0.035),
+            blurRadius: 12,
             offset: const Offset(0, 4),
           ),
         ],
@@ -2038,63 +2561,97 @@ class _DoctorQnaCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            data.question,
-            style: GoogleFonts.roboto(
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
-              color: const Color(0xFF2D1B14),
-              height: 1.3,
-            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 26,
+                height: 26,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFEEF4),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  'Q',
+                  style: GoogleFonts.roboto(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: const Color(0xFFFC5C82),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  data.question,
+                  style: GoogleFonts.roboto(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF2D1B14),
+                    height: 1.32,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Text(
             data.snippet,
             style: GoogleFonts.roboto(
-              fontSize: 13,
-              color: const Color(0xFF7A6F6A),
-              height: 1.4,
+              fontSize: 13.2,
+              color: const Color(0xFF6B5E59),
+              height: 1.48,
             ),
           ),
           const SizedBox(height: 14),
+          const Divider(height: 1, color: Color(0xFFF4EAEF)),
+          const SizedBox(height: 12),
           Row(
             children: [
-              CircleAvatar(
-                radius: 14,
-                backgroundColor: const Color(
-                  0xFF6B9BFA,
-                ).withValues(alpha: 0.15),
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEAF7F6),
+                  shape: BoxShape.circle,
+                ),
                 child: const Icon(
                   Icons.medical_services_rounded,
-                  size: 14,
-                  color: Color(0xFF6B9BFA),
+                  size: 15,
+                  color: Color(0xFF3DA6A6),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       data.doctorName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.roboto(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
                         color: const Color(0xFF2D1B14),
                       ),
                     ),
                     Text(
                       data.specialty,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.roboto(
-                        fontSize: 10.5,
-                        color: const Color(0xFFA89B94),
+                        fontSize: 11,
+                        color: const Color(0xFF9A8C86),
                       ),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
                   color: const Color(0xFFEAF6F1),
                   borderRadius: BorderRadius.circular(10),
@@ -2107,12 +2664,12 @@ class _DoctorQnaCard extends StatelessWidget {
                       size: 12,
                       color: Color(0xFF34B7A7),
                     ),
-                    const SizedBox(width: 3),
+                    const SizedBox(width: 4),
                     Text(
-                      "Answered",
+                      'Verified',
                       style: GoogleFonts.roboto(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.bold,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
                         color: const Color(0xFF34B7A7),
                       ),
                     ),

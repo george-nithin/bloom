@@ -1,484 +1,591 @@
-import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../state/bloom_state.dart';
-import '../assessments/screens/assessment_intro_page.dart';
-import '../assessments/repository/pcos_assessment.dart';
-import '../assessments/repository/pcod_assessment.dart';
+import '../../theme/bloom_theme.dart';
+import '../assessments/models/assessment_config.dart';
 import '../assessments/repository/endometriosis_assessment.dart';
+import '../assessments/repository/pcod_assessment.dart';
+import '../assessments/repository/pcos_assessment.dart';
+import '../assessments/repository/pelvic_floor_assessment.dart';
 import '../assessments/repository/pmdd_assessment.dart';
 import '../assessments/repository/thyroid_assessment.dart';
-import '../assessments/repository/pelvic_floor_assessment.dart';
+import '../assessments/screens/assessment_intro_page.dart';
 
-class AssessmentData {
+class _AssessmentOption {
+  final String id;
   final String title;
   final String subtitle;
-  final String emoji;
+  final String duration;
+  final String illustrationAsset;
   final IconData icon;
   final Color accent;
-  final void Function(BuildContext) onTap;
-  final String? lastResult;
-  final DateTime? lastTaken;
+  final Color softTint;
+  final AssessmentConfig config;
 
-  AssessmentData({
+  const _AssessmentOption({
+    required this.id,
     required this.title,
     required this.subtitle,
-    required this.emoji,
+    required this.duration,
+    required this.illustrationAsset,
     required this.icon,
     required this.accent,
-    required this.onTap,
-    this.lastResult,
-    this.lastTaken,
+    required this.softTint,
+    required this.config,
   });
 }
 
 class ActSelfAssessment extends StatelessWidget {
   const ActSelfAssessment({super.key});
 
+  List<_AssessmentOption> _allOptions() => [
+        _AssessmentOption(
+          id: 'pcos_risk_assessment',
+          title: 'PCOS',
+          subtitle: 'Cycle irregularity, hormones & skin',
+          duration: pcosAssessmentConfig.estimatedTime,
+          illustrationAsset: 'assets/images/assessments/pcos.svg',
+          icon: Icons.bubble_chart_rounded,
+          accent: const Color(0xFF8C5CF2),
+          softTint: const Color(0xFFF3EEFF),
+          config: pcosAssessmentConfig,
+        ),
+        _AssessmentOption(
+          id: 'pcod_assessment',
+          title: 'PCOD',
+          subtitle: 'Ovarian wellness & cycle patterns',
+          duration: pcodAssessmentConfig.estimatedTime,
+          illustrationAsset: 'assets/images/assessments/pcod.svg',
+          icon: Icons.nights_stay_rounded,
+          accent: const Color(0xFF4A90D9),
+          softTint: const Color(0xFFEDF5FC),
+          config: pcodAssessmentConfig,
+        ),
+        _AssessmentOption(
+          id: 'endometriosis_risk_assessment',
+          title: 'Endometriosis',
+          subtitle: 'Pelvic pain & period symptom check',
+          duration: endometriosisAssessmentConfig.estimatedTime,
+          illustrationAsset: 'assets/images/assessments/endometriosis.svg',
+          icon: Icons.favorite_rounded,
+          accent: BloomColors.primary,
+          softTint: const Color(0xFFFFEEF4),
+          config: endometriosisAssessmentConfig,
+        ),
+        _AssessmentOption(
+          id: 'pmdd_risk_assessment',
+          title: 'PMDD',
+          subtitle: 'Premenstrual mood & energy shifts',
+          duration: pmddAssessmentConfig.estimatedTime,
+          illustrationAsset: 'assets/images/assessments/pmdd.svg',
+          icon: Icons.waves_rounded,
+          accent: const Color(0xFFE58A48),
+          softTint: const Color(0xFFFFF3E8),
+          config: pmddAssessmentConfig,
+        ),
+        _AssessmentOption(
+          id: 'thyroid_risk_assessment',
+          title: 'Thyroid Risk',
+          subtitle: 'Energy, cycle & metabolic balance',
+          duration: thyroidAssessmentConfig.estimatedTime,
+          illustrationAsset: 'assets/images/assessments/thyroid.svg',
+          icon: Icons.monitor_heart_rounded,
+          accent: const Color(0xFF3DA6A6),
+          softTint: const Color(0xFFE8F6F6),
+          config: thyroidAssessmentConfig,
+        ),
+        _AssessmentOption(
+          id: 'pelvic_floor_assessment',
+          title: 'Pelvic Floor',
+          subtitle: 'Core strength, comfort & support',
+          duration: pelvicFloorAssessmentConfig.estimatedTime,
+          illustrationAsset: 'assets/images/assessments/pelvic_floor.svg',
+          icon: Icons.self_improvement_rounded,
+          accent: const Color(0xFF56A86B),
+          softTint: const Color(0xFFEDF8F0),
+          config: pelvicFloorAssessmentConfig,
+        ),
+      ];
+
   @override
   Widget build(BuildContext context) {
-    final state = context.read<BloomState>();
+    final state = context.watch<BloomState>();
+    final options = _allOptions();
 
-    String? lastResult(String id) {
-      final hist = state.assessmentHistory[id];
-      if (hist == null || hist.isEmpty) return null;
-      return hist.last.summary;
+    int completedCount = 0;
+    for (final opt in options) {
+      final hist = state.assessmentHistory[opt.id];
+      if (hist != null && hist.isNotEmpty) completedCount++;
     }
-
-    DateTime? lastTaken(String id) {
-      final hist = state.assessmentHistory[id];
-      if (hist == null || hist.isEmpty) return null;
-      return hist.last.completedAt;
-    }
-
-    final featuredTests = [
-      AssessmentData(
-        title: "PCOD",
-        subtitle: "Polycystic Ovarian Disease",
-        emoji: "🌙",
-        icon: Icons.shield_moon_rounded,
-        accent: const Color(0xFF64B5F6),
-        lastResult: lastResult('pcod_assessment'),
-        lastTaken: lastTaken('pcod_assessment'),
-        onTap: (ctx) => Navigator.push(ctx, MaterialPageRoute(
-            builder: (_) => AssessmentIntroPage(config: pcodAssessmentConfig))),
-      ),
-      AssessmentData(
-        title: "PCOS",
-        subtitle: "Polycystic Ovary Syndrome",
-        emoji: "⭕",
-        icon: Icons.shield_moon_rounded,
-        accent: const Color(0xFF9575CD),
-        lastResult: lastResult('pcos_risk_assessment'),
-        lastTaken: lastTaken('pcos_risk_assessment'),
-        onTap: (ctx) => Navigator.push(ctx, MaterialPageRoute(
-            builder: (_) => AssessmentIntroPage(config: pcosAssessmentConfig))),
-      ),
-      AssessmentData(
-        title: "Endometriosis",
-        subtitle: "Endometrial tissue growth",
-        emoji: "🔴",
-        icon: Icons.shield_rounded,
-        accent: const Color(0xFFFC5C82),
-        lastResult: lastResult('endometriosis_risk_assessment'),
-        lastTaken: lastTaken('endometriosis_risk_assessment'),
-        onTap: (ctx) => Navigator.push(ctx, MaterialPageRoute(
-            builder: (_) => AssessmentIntroPage(config: endometriosisAssessmentConfig))),
-      ),
-      AssessmentData(
-        title: "PMDD",
-        subtitle: "Premenstrual Dysphoric Disorder",
-        emoji: "🌊",
-        icon: Icons.shield_outlined,
-        accent: const Color(0xFFFFA751),
-        lastResult: lastResult('pmdd_risk_assessment'),
-        lastTaken: lastTaken('pmdd_risk_assessment'),
-        onTap: (ctx) => Navigator.push(ctx, MaterialPageRoute(
-            builder: (_) => AssessmentIntroPage(config: pmddAssessmentConfig))),
-      ),
-    ];
-
-    final additionalTests = [
-      AssessmentData(
-        title: "Thyroid Risk",
-        subtitle: "Assess potential thyroid imbalances that can affect your cycle, energy, and weight",
-        emoji: "🦋",
-        icon: Icons.monitor_weight_outlined,
-        accent: const Color(0xFF4DBDB5),
-        lastResult: lastResult('thyroid_risk_assessment'),
-        lastTaken: lastTaken('thyroid_risk_assessment'),
-        onTap: (ctx) => Navigator.push(ctx, MaterialPageRoute(
-            builder: (_) => AssessmentIntroPage(config: thyroidAssessmentConfig))),
-      ),
-      AssessmentData(
-        title: "Pelvic Floor Health",
-        subtitle: "Evaluate your pelvic floor strength and identify weakness or tension patterns",
-        emoji: "💪",
-        icon: Icons.accessibility_new_rounded,
-        accent: const Color(0xFFE57373),
-        lastResult: lastResult('pelvic_floor_assessment'),
-        lastTaken: lastTaken('pelvic_floor_assessment'),
-        onTap: (ctx) => Navigator.push(ctx, MaterialPageRoute(
-            builder: (_) => AssessmentIntroPage(config: pelvicFloorAssessmentConfig))),
-      ),
-    ];
-
-    final bool hasTakenAny =
-        featuredTests.any((t) => t.lastTaken != null) ||
-        additionalTests.any((t) => t.lastTaken != null);
+    final progress = completedCount / options.length;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF8F5),
+      backgroundColor: const Color(0xFFFDF8FA),
       appBar: AppBar(
-        backgroundColor: const Color(0xFFFAF8F5),
+        backgroundColor: Colors.white,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Color(0xFF2D1B14)),
-        title: Text(
-          "Self Assessments",
-          style: GoogleFonts.roboto(
-            color: const Color(0xFF2D1B14),
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+        scrolledUnderElevation: 0,
         centerTitle: true,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 8),
+          child: IconButton(
+            icon: Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF0F5),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: BloomColors.textDark,
+                size: 16,
+              ),
+            ),
+            onPressed: () => Navigator.pop(context),
+          ),
+        ),
+        title: ShaderMask(
+          shaderCallback: (bounds) => const LinearGradient(
+            colors: [BloomColors.primary, Color(0xFFFF7A90)],
+          ).createShader(bounds),
+          child: Text(
+            'Self-Assessments',
+            style: GoogleFonts.roboto(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+              letterSpacing: -0.2,
+            ),
+          ),
+        ),
       ),
-      body: SingleChildScrollView(
+      body: ListView(
         physics: const BouncingScrollPhysics(),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 16),
-
-            // Radar chart
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(24),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Column(children: [
-                  Text(
-                    "Health Insights Radar",
-                    style: GoogleFonts.roboto(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF2D1B14),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    "Complete assessments to see your profile",
-                    style: GoogleFonts.roboto(fontSize: 12, color: const Color(0xFFA89B94)),
-                  ),
-                  const SizedBox(height: 24),
-                  if (hasTakenAny)
-                    SizedBox(
-                      height: 240,
-                      child: RadarChart(RadarChartData(
-                        dataSets: [
-                          RadarDataSet(
-                            fillColor: const Color(0xFF6B8AFF).withValues(alpha: 0.4),
-                            borderColor: const Color(0xFF6B8AFF),
-                            entryRadius: 4,
-                            dataEntries: const [
-                              RadarEntry(value: 50),
-                              RadarEntry(value: 60),
-                              RadarEntry(value: 85),
-                              RadarEntry(value: 55),
-                              RadarEntry(value: 65),
-                            ],
-                          ),
-                        ],
-                        radarBackgroundColor: Colors.transparent,
-                        borderData: FlBorderData(show: false),
-                        radarBorderData: const BorderSide(color: Colors.transparent),
-                        tickBorderData: BorderSide(color: Colors.grey.withValues(alpha: 0.2)),
-                        gridBorderData: BorderSide(color: Colors.grey.withValues(alpha: 0.3), width: 1),
-                        tickCount: 3,
-                        ticksTextStyle: const TextStyle(color: Colors.transparent),
-                        getTitle: (index, angle) {
-                          const titles = ["Cycles", "Pain", "Hormones", "Mood", "Weight"];
-                          return RadarChartTitle(text: titles[index], angle: angle);
-                        },
-                      )),
-                    )
-                  else
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 36.0),
-                      child: Column(children: [
-                        const Text("🧬", style: TextStyle(fontSize: 40)),
-                        const SizedBox(height: 12),
-                        Text(
-                          "Take an assessment below\nto unlock your health radar",
-                          textAlign: TextAlign.center,
-                          style: GoogleFonts.roboto(
-                            fontSize: 14,
-                            color: const Color(0xFFA89B94),
-                            height: 1.5,
-                          ),
-                        ),
-                      ]),
-                    ),
-                ]),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 36),
+        children: [
+          // ── Compact Progress Header Card ──────────────────────────────────
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFFFFEEF4), Color(0xFFFFF7F2)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: BloomColors.primary.withValues(alpha: 0.14),
               ),
             ),
-
-            const SizedBox(height: 32),
-
-            // CHECK YOURSELF
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0),
-              child: Text(
-                "CHECK YOURSELF",
-                style: GoogleFonts.roboto(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.4,
-                  color: const Color(0xFFA89B94),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            SizedBox(
-              height: 130,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                clipBehavior: Clip.none,
-                itemCount: featuredTests.length,
-                itemBuilder: (ctx, i) => _CheckCard(data: featuredTests[i]),
-              ),
-            ),
-
-            const SizedBox(height: 32),
-
-            // ADDITIONAL ASSESSMENTS
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0),
-              child: Text(
-                "ADDITIONAL ASSESSMENTS",
-                style: GoogleFonts.roboto(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.4,
-                  color: const Color(0xFFA89B94),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            ...additionalTests.map((t) => Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: _AssessmentListTile(data: t),
-            )),
-
-            const SizedBox(height: 40),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CheckCard extends StatelessWidget {
-  final AssessmentData data;
-  const _CheckCard({required this.data});
-
-  @override
-  Widget build(BuildContext context) {
-    final taken = data.lastTaken != null;
-    return GestureDetector(
-      onTap: () => data.onTap(context),
-      child: Container(
-        width: 112,
-        margin: const EdgeInsets.only(right: 12),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          gradient: LinearGradient(
-            colors: [data.accent, data.accent.withValues(alpha: 0.7)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: data.accent.withValues(alpha: 0.35),
-              blurRadius: 14,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Stack(children: [
-          Positioned(
-            right: -8,
-            bottom: -8,
-            child: Text(data.emoji, style: TextStyle(fontSize: 52, color: Colors.white.withValues(alpha: 0.18))),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(14.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(7),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.22),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(data.emoji, style: const TextStyle(fontSize: 18)),
-                ),
-                const Spacer(),
-                Text(
-                  data.title,
-                  style: GoogleFonts.roboto(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                    height: 1.2,
-                  ),
-                ),
-                if (taken) ...[
-                  const SizedBox(height: 4),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.25),
-                      borderRadius: BorderRadius.circular(6),
+                Row(
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: BloomColors.primary.withValues(alpha: 0.16),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: Image.asset(
+                        'assets/images/logo.png',
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => const Icon(
+                          Icons.health_and_safety_rounded,
+                          color: BloomColors.primary,
+                          size: 20,
+                        ),
+                      ),
                     ),
-                    child: Text(
-                      data.lastResult ?? '',
-                      style: GoogleFonts.roboto(fontSize: 9, color: Colors.white, fontWeight: FontWeight.w600),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Check Yourself',
+                            style: GoogleFonts.roboto(
+                              fontSize: 17.5,
+                              fontWeight: FontWeight.w800,
+                              color: BloomColors.textDark,
+                              letterSpacing: -0.2,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            completedCount == 0
+                                ? 'Quick, private symptom check-ins'
+                                : '$completedCount of ${options.length} assessments completed',
+                            style: GoogleFonts.roboto(
+                              fontSize: 12.5,
+                              color: BloomColors.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Text(
+                        '$completedCount/${options.length}',
+                        style: GoogleFonts.roboto(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: BloomColors.primary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    value: progress.clamp(0.06, 1.0),
+                    minHeight: 6,
+                    backgroundColor: Colors.white.withValues(alpha: 0.85),
+                    valueColor: const AlwaysStoppedAnimation<Color>(
+                      BloomColors.primary,
                     ),
                   ),
-                ],
+                ),
               ],
             ),
           ),
-        ]),
+
+          const SizedBox(height: 20),
+
+          // ── All 6 Self-Assessment Options (Clean 2-Column Bento Grid) ────
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              mainAxisExtent: 248,
+            ),
+            itemCount: options.length,
+            itemBuilder: (context, index) {
+              final opt = options[index];
+              final hist = state.assessmentHistory[opt.id];
+              final latest =
+                  (hist != null && hist.isNotEmpty) ? hist.first : null;
+
+              return _AssessmentGridCard(
+                option: opt,
+                lastScore: latest?.normalizedScore,
+                lastDate: latest?.completedAt,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => AssessmentIntroPage(config: opt.config),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+
+          // ── Health Radar Card (shown once user completes >= 1 assessment) ─
+          if (completedCount > 0) ...[
+            const SizedBox(height: 22),
+            _buildRadarCard(state, options),
+          ],
+
+          const SizedBox(height: 20),
+
+          // ── Minimal Medical Awareness Footer ──────────────────────────────
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.info_outline_rounded,
+                size: 14,
+                color: BloomColors.textMuted,
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  'For awareness only — always consult a doctor for a diagnosis.',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.roboto(
+                    fontSize: 11.5,
+                    color: BloomColors.textMuted,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRadarCard(BloomState state, List<_AssessmentOption> options) {
+    double scoreFor(String id) {
+      final hist = state.assessmentHistory[id];
+      if (hist == null || hist.isEmpty) return 20.0;
+      return hist.first.normalizedScore.toDouble().clamp(15.0, 100.0);
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFF0E6EA)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Your Wellness Radar',
+            style: GoogleFonts.roboto(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: BloomColors.textDark,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            'Based on your completed self-assessments',
+            style: GoogleFonts.roboto(
+              fontSize: 12,
+              color: BloomColors.textMuted,
+            ),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 210,
+            child: RadarChart(
+              RadarChartData(
+                dataSets: [
+                  RadarDataSet(
+                    fillColor: BloomColors.primary.withValues(alpha: 0.22),
+                    borderColor: BloomColors.primary,
+                    borderWidth: 2,
+                    entryRadius: 3.5,
+                    dataEntries: [
+                      RadarEntry(value: scoreFor('pcos_risk_assessment')),
+                      RadarEntry(value: scoreFor('endometriosis_risk_assessment')),
+                      RadarEntry(value: scoreFor('pmdd_risk_assessment')),
+                      RadarEntry(value: scoreFor('thyroid_risk_assessment')),
+                      RadarEntry(value: scoreFor('pelvic_floor_assessment')),
+                    ],
+                  ),
+                ],
+                radarBackgroundColor: Colors.transparent,
+                borderData: FlBorderData(show: false),
+                radarBorderData: const BorderSide(color: Colors.transparent),
+                tickBorderData: BorderSide(
+                  color: const Color(0xFFE5D8DC).withValues(alpha: 0.6),
+                ),
+                gridBorderData: const BorderSide(
+                  color: Color(0xFFEDE2E6),
+                  width: 1,
+                ),
+                tickCount: 3,
+                ticksTextStyle: const TextStyle(color: Colors.transparent),
+                titleTextStyle: GoogleFonts.roboto(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: BloomColors.textMuted,
+                ),
+                getTitle: (index, angle) {
+                  const labels = ['PCOS', 'Endo', 'PMDD', 'Thyroid', 'Pelvic'];
+                  return RadarChartTitle(text: labels[index], angle: angle);
+                },
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _AssessmentListTile extends StatelessWidget {
-  final AssessmentData data;
-  const _AssessmentListTile({required this.data});
+class _AssessmentGridCard extends StatelessWidget {
+  final _AssessmentOption option;
+  final int? lastScore;
+  final DateTime? lastDate;
+  final VoidCallback onTap;
 
-  String _formatDate(DateTime d) => "${d.day}/${d.month}/${d.year}";
+  const _AssessmentGridCard({
+    required this.option,
+    required this.lastScore,
+    required this.lastDate,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final taken = data.lastResult != null;
+    final completed = lastDate != null;
+
     return GestureDetector(
-      onTap: () => data.onTap(context),
+      onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(11),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFFF2E9E6)),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+            color: completed
+                ? option.accent.withValues(alpha: 0.35)
+                : const Color(0xFFF0E6EA),
+            width: completed ? 1.4 : 1.0,
+          ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
-              blurRadius: 8,
+              color: const Color(0xFF2D1B14).withValues(alpha: 0.03),
+              blurRadius: 12,
               offset: const Offset(0, 4),
             ),
           ],
         ),
-        child: Row(
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [data.accent.withValues(alpha: 0.15), data.accent.withValues(alpha: 0.05)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
+            // Bespoke vector illustration banner + floating duration pill
+            SizedBox(
+              height: 92,
+              width: double.infinity,
+              child: ClipRRect(
                 borderRadius: BorderRadius.circular(16),
-              ),
-              child: Center(child: Text(data.emoji, style: const TextStyle(fontSize: 26))),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    data.title,
-                    style: GoogleFonts.roboto(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF2D1B14),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Container(color: option.softTint),
+                    SvgPicture.asset(
+                      option.illustrationAsset,
+                      fit: BoxFit.cover,
+                      placeholderBuilder: (_) => Center(
+                        child: Icon(option.icon, color: option.accent, size: 28),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    data.subtitle,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.roboto(fontSize: 12, color: const Color(0xFFA89B94), height: 1.4),
-                  ),
-                  if (taken) ...[
-                    const SizedBox(height: 6),
-                    Row(children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    Positioned(
+                      top: 7,
+                      right: 7,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
-                          color: data.accent.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(8),
+                          color: Colors.white.withValues(alpha: 0.90),
+                          borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
-                          data.lastResult ?? '',
+                          option.duration
+                              .replaceAll(' minutes', 'm')
+                              .replaceAll(' mins', 'm'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.roboto(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: data.accent,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: BloomColors.textDark,
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Text(
-                        _formatDate(data.lastTaken!),
-                        style: GoogleFonts.roboto(fontSize: 11, color: const Color(0xFFC4B8B3)),
-                      ),
-                    ]),
+                    ),
                   ],
-                ],
+                ),
               ),
             ),
-            const SizedBox(width: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(
-                color: taken ? Colors.white : data.accent,
-                borderRadius: BorderRadius.circular(12),
-                border: taken ? Border.all(color: data.accent.withValues(alpha: 0.4)) : null,
-                boxShadow: taken
-                    ? null
-                    : [BoxShadow(color: data.accent.withValues(alpha: 0.3), blurRadius: 8, offset: const Offset(0, 3))],
-              ),
+            const SizedBox(height: 10),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
               child: Text(
-                taken ? "Retake" : "Start",
+                option.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.roboto(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.bold,
-                  color: taken ? data.accent : Colors.white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: BloomColors.textDark,
+                  letterSpacing: -0.2,
                 ),
+              ),
+            ),
+            const SizedBox(height: 3),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              child: Text(
+                option.subtitle,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.roboto(
+                  fontSize: 11.5,
+                  color: BloomColors.textMuted,
+                  height: 1.32,
+                ),
+              ),
+            ),
+            const Spacer(),
+            const SizedBox(height: 6),
+            // Footer status / action pill
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: completed
+                            ? option.accent.withValues(alpha: 0.12)
+                            : option.softTint,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        completed
+                            ? DateFormat('MMM d').format(lastDate!)
+                            : 'Start check',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.roboto(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: option.accent,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 16,
+                    color: option.accent,
+                  ),
+                ],
               ),
             ),
           ],
