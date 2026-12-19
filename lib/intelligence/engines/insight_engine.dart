@@ -1,6 +1,6 @@
+import '../../domain/reproductive/reproductive.dart';
 import '../models/health_data_snapshot.dart';
 import '../models/prediction.dart';
-import 'cycle_prediction_engine.dart';
 import 'learning_engine.dart';
 import 'stability_engine.dart';
 import 'lifestyle_engine.dart';
@@ -13,7 +13,6 @@ import 'risk_pattern_engine.dart';
 /// cycle summaries.
 class InsightEngine {
   final HealthDataSnapshot snapshot;
-  final CyclePredictionEngine predictionEngine;
   final LearningEngine learningEngine;
   final StabilityEngine stabilityEngine;
   final LifestyleEngine lifestyleEngine;
@@ -21,7 +20,6 @@ class InsightEngine {
 
   InsightEngine({
     required this.snapshot,
-    required this.predictionEngine,
     required this.learningEngine,
     required this.stabilityEngine,
     required this.lifestyleEngine,
@@ -52,15 +50,23 @@ class InsightEngine {
 
   // ── Cycle Prediction Insights ─────────────────────────────────────────────
   void _addCycleInsights(List<InsightItem> out, DateTime now) {
-    final prediction = predictionEngine.predict();
-    if (prediction == null) return;
-
-    final daysUntil = prediction.predictedStartDate.difference(now).inDays;
-    final pct = (prediction.confidence * 100).round();
-
+    if (snapshot.isPregnant) return;
+    final ssotPredRes = snapshot.ssotPeriodPrediction;
+    if (ssotPredRes == null) return;
+    final pred = ssotPredRes.value;
+    if (pred == null) return; // Suppressed (postpartum or empty history)
+    final daysUntil = pred.daysUntilPredictedStart;
+    final confVal = switch (ssotPredRes.confidence) {
+      ConfidenceLevel.high => 85,
+      ConfidenceLevel.moderate => 65,
+      ConfidenceLevel.low => 40,
+      ConfidenceLevel.insufficientData || null => 25,
+    };
     if (daysUntil <= 0) {
       out.add(InsightItem(
-        text: 'Your period may have started or is overdue. Log your period to keep predictions accurate.',
+        text: pred.isDueToday
+            ? 'Your period is expected today. Log your period when it starts.'
+            : 'Your period may have started or is overdue. Log your period to keep predictions accurate.',
         category: InsightCategory.cycle,
         priority: InsightPriority.high,
         icon: '🩸',
@@ -68,7 +74,7 @@ class InsightEngine {
       ));
     } else if (daysUntil <= 3) {
       out.add(InsightItem(
-        text: 'Period expected in $daysUntil day${daysUntil == 1 ? '' : 's'} ($pct% confidence).',
+        text: 'Period expected in $daysUntil day${daysUntil == 1 ? '' : 's'} ($confVal% confidence).',
         category: InsightCategory.cycle,
         priority: InsightPriority.high,
         icon: '📅',
@@ -80,25 +86,6 @@ class InsightEngine {
         category: InsightCategory.cycle,
         priority: InsightPriority.medium,
         icon: '📅',
-        timestamp: now,
-      ));
-    }
-
-    // Expected delay insight
-    if (prediction.expectedDelayDays > 2) {
-      out.add(InsightItem(
-        text: 'Your recent cycles have been running ${prediction.expectedDelayDays} days longer than average.',
-        category: InsightCategory.cycle,
-        priority: InsightPriority.medium,
-        icon: '⏱️',
-        timestamp: now,
-      ));
-    } else if (prediction.expectedDelayDays < -2) {
-      out.add(InsightItem(
-        text: 'Your recent cycles have been ${(-prediction.expectedDelayDays)} days shorter than usual.',
-        category: InsightCategory.cycle,
-        priority: InsightPriority.medium,
-        icon: '⏱️',
         timestamp: now,
       ));
     }

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../state/bloom_state.dart';
 import '../../state/cycle_state.dart';
-import '../../state/partner_state.dart';
 import '../../theme/bloom_theme.dart';
 import '../../models/daily_log.dart';
 import '../../widgets/global_gradient_background.dart';
@@ -199,13 +198,7 @@ class _DailyHealthLogScreenState extends State<DailyHealthLogScreen> {
   }
 
   void _saveLog() {
-    context.read<CycleState>().addOrUpdateDailyLog(
-      _log,
-      context.read<BloomState>().currentUser?.id,
-    );
-    try {
-      context.read<PartnerState>().broadcastHealthDataUpdated();
-    } catch (_) {}
+    context.read<BloomState>().saveDailyLog(_log);
   }
 
   Widget _buildDateStrip(BuildContext context) {

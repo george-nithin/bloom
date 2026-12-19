@@ -9,6 +9,14 @@ enum PartnerStatus {
 
 // ── Privacy settings ─────────────────────────────────────────────────────────
 
+/// Explicit load state for partner privacy settings so unresolved or failed
+/// fetches are never mistaken for consent to share restricted data.
+enum PartnerPrivacyLoadState {
+  notLoaded,
+  loaded,
+  unavailable,
+}
+
 class PartnerPrivacySettings {
   final bool showCyclePhase;
   final bool showPregnancyChance;
@@ -40,6 +48,24 @@ class PartnerPrivacySettings {
     this.showSavedProducts = true,
   });
 
+  /// Fail-closed privacy settings with every permission disabled.
+  /// Used whenever remote privacy settings are not yet loaded, missing, or
+  /// unavailable due to a network or RLS error.
+  const PartnerPrivacySettings.failClosed()
+    : showCyclePhase = false,
+      showPregnancyChance = false,
+      showMoment = false,
+      showSexDrive = false,
+      showSymptoms = false,
+      showWaterIntake = false,
+      showMedications = false,
+      showJournal = false,
+      showCravings = false,
+      showPregnancy = false,
+      showAppointments = false,
+      showNotifications = false,
+      showSavedProducts = false;
+
   PartnerPrivacySettings copyWith({
     bool? showCyclePhase,
     bool? showPregnancyChance,
@@ -70,6 +96,7 @@ class PartnerPrivacySettings {
     showSavedProducts: showSavedProducts ?? this.showSavedProducts,
   );
 
+  /// Local SharedPreferences serialization (camelCase, backward-compatible).
   Map<String, dynamic> toJson() => {
     'showCyclePhase': showCyclePhase,
     'showPregnancyChance': showPregnancyChance,
@@ -86,21 +113,91 @@ class PartnerPrivacySettings {
     'showSavedProducts': showSavedProducts,
   };
 
+  /// Canonical Supabase `partner_privacy_settings` representation (snake_case).
+  Map<String, dynamic> toSupabaseJson() => {
+    'show_cycle_phase': showCyclePhase,
+    'show_pregnancy_chance': showPregnancyChance,
+    'show_moment': showMoment,
+    'show_sex_drive': showSexDrive,
+    'show_symptoms': showSymptoms,
+    'show_water_intake': showWaterIntake,
+    'show_medications': showMedications,
+    'show_journal': showJournal,
+    'show_cravings': showCravings,
+    'show_pregnancy': showPregnancy,
+    'show_appointments': showAppointments,
+    'show_notifications': showNotifications,
+    'show_saved_products': showSavedProducts,
+  };
+
+  static const Set<String> _recognizedKeys = {
+    'show_cycle_phase', 'showCyclePhase',
+    'show_pregnancy_chance', 'showPregnancyChance',
+    'show_moment', 'showMoment',
+    'show_sex_drive', 'showSexDrive',
+    'show_symptoms', 'showSymptoms',
+    'show_water_intake', 'showWaterIntake',
+    'show_medications', 'showMedications',
+    'show_journal', 'showJournal',
+    'show_cravings', 'showCravings',
+    'show_pregnancy', 'showPregnancy',
+    'show_appointments', 'showAppointments',
+    'show_notifications', 'showNotifications',
+    'show_saved_products', 'showSavedProducts',
+  };
+
+  /// Whether [j] contains at least one recognized privacy column.
+  static bool hasRecognizedKeys(Map<String, dynamic> j) =>
+      j.keys.any(_recognizedKeys.contains);
+
+  static bool _readBool(
+    Map<String, dynamic> j,
+    String snakeKey,
+    String camelKey, {
+    required bool defaultValue,
+  }) {
+    final raw = j.containsKey(snakeKey)
+        ? j[snakeKey]
+        : (j.containsKey(camelKey) ? j[camelKey] : null);
+    if (raw is bool) return raw;
+    return defaultValue;
+  }
+
+  /// Parses a Supabase `partner_privacy_settings` row using snake_case first
+  /// (with camelCase fallback for legacy rows). Any missing or non-boolean
+  /// column fails closed (`false`) so absent columns never grant consent.
+  factory PartnerPrivacySettings.fromSupabaseJson(Map<String, dynamic> j) =>
+      PartnerPrivacySettings(
+        showCyclePhase: _readBool(j, 'show_cycle_phase', 'showCyclePhase', defaultValue: false),
+        showPregnancyChance: _readBool(j, 'show_pregnancy_chance', 'showPregnancyChance', defaultValue: false),
+        showMoment: _readBool(j, 'show_moment', 'showMoment', defaultValue: false),
+        showSexDrive: _readBool(j, 'show_sex_drive', 'showSexDrive', defaultValue: false),
+        showSymptoms: _readBool(j, 'show_symptoms', 'showSymptoms', defaultValue: false),
+        showWaterIntake: _readBool(j, 'show_water_intake', 'showWaterIntake', defaultValue: false),
+        showMedications: _readBool(j, 'show_medications', 'showMedications', defaultValue: false),
+        showJournal: _readBool(j, 'show_journal', 'showJournal', defaultValue: false),
+        showCravings: _readBool(j, 'show_cravings', 'showCravings', defaultValue: false),
+        showPregnancy: _readBool(j, 'show_pregnancy', 'showPregnancy', defaultValue: false),
+        showAppointments: _readBool(j, 'show_appointments', 'showAppointments', defaultValue: false),
+        showNotifications: _readBool(j, 'show_notifications', 'showNotifications', defaultValue: false),
+        showSavedProducts: _readBool(j, 'show_saved_products', 'showSavedProducts', defaultValue: false),
+      );
+
   factory PartnerPrivacySettings.fromJson(Map<String, dynamic> j) =>
       PartnerPrivacySettings(
-        showCyclePhase: j['showCyclePhase'] ?? j['show_cycle_phase'] ?? true,
-        showPregnancyChance: j['showPregnancyChance'] ?? j['show_pregnancy_chance'] ?? true,
-        showMoment: j['showMoment'] ?? j['show_moment'] ?? true,
-        showSexDrive: j['showSexDrive'] ?? j['show_sex_drive'] ?? true,
-        showSymptoms: j['showSymptoms'] ?? j['show_symptoms'] ?? true,
-        showWaterIntake: j['showWaterIntake'] ?? j['show_water_intake'] ?? true,
-        showMedications: j['showMedications'] ?? j['show_medications'] ?? true,
-        showJournal: j['showJournal'] ?? j['show_journal'] ?? true,
-        showCravings: j['showCravings'] ?? j['show_cravings'] ?? true,
-        showPregnancy: j['showPregnancy'] ?? j['show_pregnancy'] ?? true,
-        showAppointments: j['showAppointments'] ?? j['show_appointments'] ?? true,
-        showNotifications: j['showNotifications'] ?? j['show_notifications'] ?? true,
-        showSavedProducts: j['showSavedProducts'] ?? j['show_saved_products'] ?? true,
+        showCyclePhase: _readBool(j, 'show_cycle_phase', 'showCyclePhase', defaultValue: true),
+        showPregnancyChance: _readBool(j, 'show_pregnancy_chance', 'showPregnancyChance', defaultValue: true),
+        showMoment: _readBool(j, 'show_moment', 'showMoment', defaultValue: true),
+        showSexDrive: _readBool(j, 'show_sex_drive', 'showSexDrive', defaultValue: true),
+        showSymptoms: _readBool(j, 'show_symptoms', 'showSymptoms', defaultValue: true),
+        showWaterIntake: _readBool(j, 'show_water_intake', 'showWaterIntake', defaultValue: true),
+        showMedications: _readBool(j, 'show_medications', 'showMedications', defaultValue: true),
+        showJournal: _readBool(j, 'show_journal', 'showJournal', defaultValue: true),
+        showCravings: _readBool(j, 'show_cravings', 'showCravings', defaultValue: true),
+        showPregnancy: _readBool(j, 'show_pregnancy', 'showPregnancy', defaultValue: true),
+        showAppointments: _readBool(j, 'show_appointments', 'showAppointments', defaultValue: true),
+        showNotifications: _readBool(j, 'show_notifications', 'showNotifications', defaultValue: true),
+        showSavedProducts: _readBool(j, 'show_saved_products', 'showSavedProducts', defaultValue: true),
       );
 }
 

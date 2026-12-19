@@ -12,14 +12,17 @@ import 'reproductive_models.dart';
 ///   combined with an exponential recency-weighted average (`weight = 1.5^i`)
 ///   and rounded to the nearest whole day for [CycleStatistics.effectiveCycleLength].
 /// - Arithmetic mean, median, sample standard deviation, shortest, longest, and
-///   spread (`longest - shortest`) are also exposed so analytics and predictions
-///   never recompute them independently.
+///   spread (`longest - shortest`) are exposed for analytics and predictions.
 /// - Period length average is derived strictly from cycles with observed end
-///   dates (or explicit recorded period lengths), never from assumed open-ended
-///   fallback defaults.
+///   dates within the 15-day calculation boundary (never from assumed open-ended
+///   fallback defaults or prolonged bleeding episodes).
+/// - When fewer than 2 valid cycles exist, the user-provided/onboarding baseline
+///   is classified as [EvidenceType.observed] from [EvidenceSource.onboardingBaseline]
+///   (with `confidence: null` and explicit [MissingDataReason] flags), keeping
+///   user-reported baselines strictly distinct from statistical predictions.
 final class CycleStatisticsCalculator {
   static const String methodId = 'weighted_ema_15_90d_v1';
-  static const String version = '1.0.0';
+  static const String version = '1.1.0';
   static const double recencyDecayBase = 1.5;
 
   final Clock clock;
@@ -31,6 +34,9 @@ final class CycleStatisticsCalculator {
     final lengths = intervals.map((e) => e.lengthDays).toList(growable: false);
     final missing = <MissingDataReason>[];
     final limitations = <String>[];
+    final reviewFlags = <String>[
+      'Exponential recency weighting (1.5^i) and 15–90 day interval filter require clinical review for irregular/PCOS populations.',
+    ];
 
     if (history.statisticalCyclesAsc.isEmpty) {
       missing.add(MissingDataReason.noCyclesLogged);
@@ -45,6 +51,12 @@ final class CycleStatisticsCalculator {
     }
     if (history.hasOverlaps) {
       missing.add(MissingDataReason.overlappingCycleFlagged);
+    }
+    if (history.hasProlongedBleeding) {
+      missing.add(MissingDataReason.prolongedBleedingFlagged);
+      reviewFlags.add(
+        'Prolonged observed bleeding (> ${CycleHistoryNormalizer.calculationPeriodBoundaryDays} days) uses an application-level review boundary and is excluded from normal period-length averages.',
+      );
     }
     if (history.issues
         .any((i) => i.type == CycleDataIssueType.longUntrackedGapExcluded)) {
@@ -77,7 +89,7 @@ final class CycleStatisticsCalculator {
       longest = null;
       spread = null;
       limitations.add(
-        'Fewer than two valid cycle starts recorded; using baseline cycle length (${history.fallbackCycleLength} days).',
+        'Fewer than two valid cycle starts recorded; using user/onboarding baseline cycle length (${history.fallbackCycleLength} days).',
       );
     } else {
       double weightedSum = 0;
@@ -110,7 +122,7 @@ final class CycleStatisticsCalculator {
       }
     }
 
-    // Period length from observed/explicitly recorded periods only.
+    // Period length from observed/explicitly recorded periods within normal bounds.
     final observedPeriods = history.statisticalCyclesAsc
         .map((c) => c.observedPeriodLength)
         .whereType<int>()
@@ -128,14 +140,13 @@ final class CycleStatisticsCalculator {
           observedPeriods.reduce((a, b) => a + b) / observedPeriods.length;
       effectivePeriodLen = observedMeanPeriod
           .round()
-          .clamp(1, CycleHistoryNormalizer.maxPeriodLengthDays);
+          .clamp(1, CycleHistoryNormalizer.calculationPeriodBoundaryDays);
     }
 
     final stats = CycleStatistics(
-      effectiveCycleLength: weightedAvg
-          .round()
-          .clamp(CycleHistoryNormalizer.minValidCycleDays,
-              CycleHistoryNormalizer.maxValidCycleDays),
+      effectiveCycleLength: weightedAvg.round().clamp(
+          CycleHistoryNormalizer.minValidCycleDays,
+          CycleHistoryNormalizer.maxValidCycleDays),
       weightedAverageCycleLength: weightedAvg,
       arithmeticMeanCycleLength: arithmeticMean,
       medianCycleLength: median,
@@ -158,20 +169,18 @@ final class CycleStatisticsCalculator {
     return HealthResult<CycleStatistics>(
       value: stats,
       evidenceType:
-          usedFallbackCycle ? EvidenceType.predicted : EvidenceType.calculated,
+          usedFallbackCycle ? EvidenceType.observed : EvidenceType.calculated,
       source: usedFallbackCycle
           ? EvidenceSource.onboardingBaseline
           : EvidenceSource.cycleStatistics,
       inputRecordIds: recordIds,
       calculationMethod: methodId,
       calculationVersion: version,
-      confidence: usedFallbackCycle ? ConfidenceLevel.insufficientData : null,
+      confidence: null, // Observed baseline or deterministic calculation
       calculatedAt: clock.nowUtc(),
       missingData: List.unmodifiable(missing),
       limitations: List.unmodifiable(limitations),
-      clinicalReviewFlags: const [
-        'Exponential recency weighting (1.5^i) and 15–90 day interval filter should be reviewed by clinical advisors for irregular/PCOS populations.',
-      ],
+      clinicalReviewFlags: List.unmodifiable(reviewFlags),
     );
   }
 }

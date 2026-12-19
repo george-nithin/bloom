@@ -2,13 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../state/bloom_state.dart';
-import '../../../state/cycle_state.dart';
 import '../../../theme/cycle_colors.dart';
 import 'cycle_repository.dart';
-import 'cycle_engine.dart';
+import 'calendar_day_state.dart';
 import 'act_period_symptom_log.dart';
 import 'act_day_details.dart';
 import 'package:provider/provider.dart';
+
+enum _CalendarBand {
+  none,
+  loggedPeriod,
+  fertile,
+  predictedPeriod,
+  pms,
+  pregnancy,
+}
 
 class CalendarWidget extends StatefulWidget {
   final CycleRepository repository;
@@ -26,11 +34,13 @@ class CalendarWidget extends StatefulWidget {
 }
 
 class _CalendarWidgetState extends State<CalendarWidget> {
-  DateTime _currentMonth = DateTime.now();
+  late DateTime _currentMonth;
 
   @override
   void initState() {
     super.initState();
+    final today = widget.repository.state.currentReproductiveDate;
+    _currentMonth = DateTime(today.year, today.month, today.day);
     widget.repository.addListener(_onRepoChange);
   }
 
@@ -56,9 +66,8 @@ class _CalendarWidgetState extends State<CalendarWidget> {
   @override
   Widget build(BuildContext context) {
     final bloomState = context.watch<BloomState>();
-    final pregnancyStartDate = bloomState.pregnancyStartDate;
     final dailyLogsMap = bloomState.dailyLogs;
-    final now = DateTime.now();
+    final todayCal = bloomState.currentReproductiveDate;
     final int daysInMonth = DateUtils.getDaysInMonth(
       _currentMonth.year,
       _currentMonth.month,
@@ -67,8 +76,19 @@ class _CalendarWidgetState extends State<CalendarWidget> {
     final int firstOffset = firstDay.weekday % 7;
 
     final isCurrentMonthNow =
-        _currentMonth.year == now.year &&
-        _currentMonth.month == now.month;
+        _currentMonth.year == todayCal.year &&
+        _currentMonth.month == todayCal.month;
+
+    // Precompute authoritative day states once for the visible month so
+    // adjacent days can seamlessly merge into continuous pill bands.
+    final List<CalendarDayState> monthStates = List.generate(
+      daysInMonth,
+      (i) => widget.repository.getDayState(
+        DateTime(_currentMonth.year, _currentMonth.month, i + 1),
+      ),
+    );
+    final int totalCells = daysInMonth + firstOffset;
+    final int weekCount = (totalCells / 7).ceil();
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -115,8 +135,13 @@ class _CalendarWidgetState extends State<CalendarWidget> {
                 children: [
                   if (!isCurrentMonthNow)
                     GestureDetector(
-                      onTap: () =>
-                          setState(() => _currentMonth = DateTime.now()),
+                      onTap: () => setState(
+                        () => _currentMonth = DateTime(
+                          todayCal.year,
+                          todayCal.month,
+                          todayCal.day,
+                        ),
+                      ),
                       child: Container(
                         margin: const EdgeInsets.only(right: 8),
                         padding: const EdgeInsets.symmetric(
@@ -216,27 +241,46 @@ class _CalendarWidgetState extends State<CalendarWidget> {
           ),
           const SizedBox(height: 8),
 
-          // Month grid isolated in RepaintBoundary for smooth scrolling
+          // Month grid isolated in RepaintBoundary for smooth scrolling.
+          // Rendered as 7-column week rows so consecutive same-category dates
+          // merge into seamless horizontal capsule backgrounds.
           RepaintBoundary(
-            child: GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: daysInMonth + firstOffset,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 7,
-                mainAxisSpacing: 4,
-                crossAxisSpacing: 2,
-                childAspectRatio: 0.78,
-              ),
-              itemBuilder: (context, index) {
-                if (index < firstOffset) return const SizedBox.shrink();
-                final day = index - firstOffset + 1;
-                return _buildDayCell(
-                  day,
-                  pregnancyStartDate: pregnancyStartDate,
-                  dailyLogsMap: dailyLogsMap,
+            child: Column(
+              children: List.generate(weekCount, (weekIdx) {
+                return Padding(
+                  padding: EdgeInsets.only(bottom: weekIdx < weekCount - 1 ? 6 : 0),
+                  child: Row(
+                    children: List.generate(7, (col) {
+                      final cellIdx = weekIdx * 7 + col;
+                      if (cellIdx < firstOffset || cellIdx >= totalCells) {
+                        return const Expanded(child: SizedBox(height: 48));
+                      }
+                      final day = cellIdx - firstOffset + 1;
+                      final dayState = monthStates[day - 1];
+                      final myBand = _bandCategory(dayState);
+                      final bool connectLeft = myBand != _CalendarBand.none &&
+                          col > 0 &&
+                          day > 1 &&
+                          _bandCategory(monthStates[day - 2]) == myBand;
+                      final bool connectRight = myBand != _CalendarBand.none &&
+                          col < 6 &&
+                          day < daysInMonth &&
+                          _bandCategory(monthStates[day]) == myBand;
+
+                      return Expanded(
+                        child: _buildDayCell(
+                          day,
+                          dayState: dayState,
+                          band: myBand,
+                          connectLeft: connectLeft,
+                          connectRight: connectRight,
+                          dailyLogsMap: dailyLogsMap,
+                        ),
+                      );
+                    }),
+                  ),
                 );
-              },
+              }),
             ),
           ),
 
@@ -251,86 +295,68 @@ class _CalendarWidgetState extends State<CalendarWidget> {
     );
   }
 
+  _CalendarBand _bandCategory(CalendarDayState dayState) {
+    if (widget.isPregnancyMode) {
+      return dayState.isPregnancy ? _CalendarBand.pregnancy : _CalendarBand.none;
+    }
+    if (dayState.isOvulation || dayState.isFertile) {
+      return _CalendarBand.fertile;
+    }
+    if (dayState.isLoggedPeriod) return _CalendarBand.loggedPeriod;
+    if (dayState.isPredictedPeriod) return _CalendarBand.predictedPeriod;
+    if (dayState.isPMS) return _CalendarBand.pms;
+    return _CalendarBand.none;
+  }
+
   Widget _buildDayCell(
     int day, {
-    required DateTime? pregnancyStartDate,
+    required CalendarDayState dayState,
+    required _CalendarBand band,
+    required bool connectLeft,
+    required bool connectRight,
     required Map<String, dynamic> dailyLogsMap,
   }) {
     final date = DateTime(_currentMonth.year, _currentMonth.month, day);
     final dateStr =
         "${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}";
 
-    // Retrieve state from our CycleEngine lookup
-    final CalendarDayState dayState = widget.repository.getDayState(date);
-
-    Color bgColor = Colors.transparent;
-    Gradient? bgGradient;
+    // Seamless horizontal pill background for consecutive same-category dates
+    Color bandColor = Colors.transparent;
+    Gradient? bandGradient;
     Color textColor = CycleColors.textDark;
-    BoxBorder? border;
-    List<BoxShadow>? shadows;
     String statusIcon = '';
 
-    bool isPregnancyWeekStart = false;
-    if (widget.isPregnancyMode && pregnancyStartDate != null) {
-      final dUtc = DateTime.utc(date.year, date.month, date.day);
-      final pUtc = DateTime.utc(
-        pregnancyStartDate.year,
-        pregnancyStartDate.month,
-        pregnancyStartDate.day,
-      );
-      final elapsed = dUtc.difference(pUtc).inDays;
-      isPregnancyWeekStart = elapsed >= 0 && elapsed % 7 == 0;
-    }
+    final bool isPregnancyWeekStart =
+        widget.isPregnancyMode && dayState.isPregnancyWeekStart;
 
-    if (!widget.isPregnancyMode) {
-      if (dayState.isOvulation) {
-        bgGradient = CycleColors.ovulationGradient;
-        textColor = Colors.white;
-        shadows = [
-          BoxShadow(
-            color: CycleColors.purple.withValues(alpha: 0.35),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ];
-      } else if (dayState.isFertile) {
-        bgColor = CycleColors.veryLightPink;
-        textColor = CycleColors.primary;
-        border = Border.all(color: CycleColors.borderPink, width: 1);
-      } else if (dayState.isLoggedPeriod) {
-        bgGradient = CycleColors.painGradient;
-        textColor = Colors.white;
-        shadows = [
-          BoxShadow(
-            color: CycleColors.primary.withValues(alpha: 0.3),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ];
-      } else if (dayState.isPredictedPeriod) {
-        bgColor = CycleColors.bgPurple;
-        border = Border.all(
-          color: CycleColors.lightPurple.withValues(alpha: 0.8),
-          width: 1.5,
+    switch (band) {
+      case _CalendarBand.loggedPeriod:
+        // Vertical gradient ensures zero horizontal seam across adjacent days
+        bandGradient = const LinearGradient(
+          colors: [CycleColors.coral, CycleColors.primary],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
         );
+        textColor = Colors.white;
+        break;
+      case _CalendarBand.fertile:
+        bandColor = CycleColors.veryLightPink;
+        textColor = dayState.isOvulation ? Colors.white : CycleColors.primary;
+        break;
+      case _CalendarBand.predictedPeriod:
+        bandColor = CycleColors.bgPurple;
         textColor = CycleColors.darkPurple;
-      } else if (dayState.isPMS) {
-        bgColor = CycleColors.lightOrange;
+        break;
+      case _CalendarBand.pms:
+        bandColor = CycleColors.lightOrange;
         textColor = CycleColors.darkOrange;
-      }
-    } else if (dayState.isPregnancy) {
-      bgColor = isPregnancyWeekStart
-          ? CycleColors.lightPurple
-          : CycleColors.bgPurple;
-      if (isPregnancyWeekStart) textColor = Colors.white;
-    }
-
-    if (dayState.isToday) {
-      if (dayState.isLoggedPeriod || dayState.isOvulation) {
-        border = Border.all(color: Colors.white, width: 2.2);
-      } else {
-        border = Border.all(color: CycleColors.primary, width: 2.0);
-      }
+        break;
+      case _CalendarBand.pregnancy:
+        bandColor = CycleColors.bgPurple;
+        textColor = isPregnancyWeekStart ? Colors.white : CycleColors.textDark;
+        break;
+      case _CalendarBand.none:
+        break;
     }
 
     if (!widget.isPregnancyMode) {
@@ -358,7 +384,30 @@ class _CalendarWidgetState extends State<CalendarWidget> {
         dailyLog.symptoms.isNotEmpty ||
         dailyLog.notes.isNotEmpty);
 
+    final bool hasBand = band != _CalendarBand.none;
+    final bool hasSpecialHighlightCircle =
+        (!widget.isPregnancyMode && dayState.isOvulation) ||
+        isPregnancyWeekStart;
+
+    final BorderRadius bandRadius = BorderRadius.horizontal(
+      left: connectLeft ? Radius.zero : const Radius.circular(18),
+      right: connectRight ? Radius.zero : const Radius.circular(18),
+    );
+    final EdgeInsets bandMargin = EdgeInsets.only(
+      left: connectLeft ? 0 : 4,
+      right: connectRight ? 0 : 4,
+    );
+
+    final Color? todayRingColor = dayState.isToday
+        ? ((dayState.isLoggedPeriod ||
+                dayState.isOvulation ||
+                isPregnancyWeekStart)
+            ? Colors.white
+            : CycleColors.primary)
+        : null;
+
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: () {
         if (!widget.isPregnancyMode && dayState.isLoggedPeriod) {
           Navigator.push(
@@ -378,57 +427,109 @@ class _CalendarWidgetState extends State<CalendarWidget> {
           ).then((_) => widget.onStateChanged());
         }
       },
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Stack(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: double.infinity,
+            height: 36,
+            child: Stack(
               alignment: Alignment.center,
               children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: bgGradient == null ? bgColor : null,
-                    gradient: bgGradient,
-                    borderRadius: BorderRadius.circular(10),
-                    border: border,
-                    boxShadow: shadows,
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    '$day',
-                    style: GoogleFonts.roboto(
-                      fontSize: 12,
-                      fontWeight:
-                          (bgColor != Colors.transparent ||
-                              bgGradient != null ||
-                              dayState.isToday)
-                          ? FontWeight.bold
-                          : FontWeight.w500,
-                      color: textColor,
+                // Continuous pill background for consecutive same-category dates
+                if (hasBand)
+                  Positioned.fill(
+                    child: Container(
+                      margin: bandMargin,
+                      decoration: BoxDecoration(
+                        color: bandGradient == null ? bandColor : null,
+                        gradient: bandGradient,
+                        borderRadius: bandRadius,
+                      ),
+                    ),
+                  )
+                else if (hasLog || dayState.hasEvent)
+                  // Subtle circular tint for single event/log days (like ref)
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: CycleColors.bgCream,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: CycleColors.borderLightGray,
+                        width: 1,
+                      ),
                     ),
                   ),
+
+                // Special single-day highlight circle (Ovulation / Pregnancy week start)
+                if (hasSpecialHighlightCircle)
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: !widget.isPregnancyMode && dayState.isOvulation
+                          ? CycleColors.ovulationGradient
+                          : null,
+                      color: isPregnancyWeekStart
+                          ? CycleColors.lightPurple
+                          : null,
+                      boxShadow: [
+                        BoxShadow(
+                          color: CycleColors.purple.withValues(alpha: 0.30),
+                          blurRadius: 4,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                // Today ring
+                if (todayRingColor != null)
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: todayRingColor, width: 2.0),
+                    ),
+                  ),
+
+                // Day number
+                Text(
+                  '$day',
+                  style: GoogleFonts.roboto(
+                    fontSize: 12.5,
+                    fontWeight: (hasBand || dayState.isToday)
+                        ? FontWeight.bold
+                        : FontWeight.w500,
+                    color: textColor,
+                  ),
                 ),
+
                 if (hasLog)
                   Positioned(
-                    top: 2,
-                    right: 2,
+                    top: 3,
+                    right: connectRight ? 4 : 7,
                     child: Container(
                       width: 5,
                       height: 5,
-                      decoration: const BoxDecoration(
-                        color: CycleColors.primary,
+                      decoration: BoxDecoration(
+                        color: (band == _CalendarBand.loggedPeriod ||
+                                dayState.isOvulation)
+                            ? Colors.white
+                            : CycleColors.primary,
                         shape: BoxShape.circle,
                       ),
                     ),
                   ),
                 if (dayState.hasEvent)
                   Positioned(
-                    top: 2,
-                    left: 2,
+                    top: 3,
+                    left: connectLeft ? 4 : 7,
                     child: Container(
                       width: 5,
                       height: 5,
@@ -441,7 +542,7 @@ class _CalendarWidgetState extends State<CalendarWidget> {
                 if (dayState.isIrregular && dayState.isLoggedPeriod)
                   Positioned(
                     bottom: 1,
-                    left: 1,
+                    left: connectLeft ? 3 : 6,
                     child: Text(
                       '⚠️',
                       style: GoogleFonts.roboto(fontSize: 7),
@@ -449,17 +550,20 @@ class _CalendarWidgetState extends State<CalendarWidget> {
                   ),
               ],
             ),
-            if (statusIcon.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 1),
-                child: Text(
-                  statusIcon,
-                  style: GoogleFonts.roboto(fontSize: 8),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-          ],
-        ),
+          ),
+          SizedBox(
+            height: 12,
+            child: statusIcon.isNotEmpty
+                ? Center(
+                    child: Text(
+                      statusIcon,
+                      style: GoogleFonts.roboto(fontSize: 8),
+                      textAlign: TextAlign.center,
+                    ),
+                  )
+                : null,
+          ),
+        ],
       ),
     );
   }

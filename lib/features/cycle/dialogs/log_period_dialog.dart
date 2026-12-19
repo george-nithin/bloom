@@ -5,11 +5,14 @@ import 'package:uuid/uuid.dart';
 import '../../../models/cycle.dart';
 import '../../../state/bloom_state.dart';
 import '../../../theme/cycle_colors.dart';
+import '../../../utils/cycle_validator.dart';
 
 void showLogPeriodDialog(BuildContext context, BloomState state, VoidCallback onUpdate) {
   DateTime? selectedStart;
   DateTime? selectedEnd;
   DateTime dialogMonth = DateTime.now();
+  String? validationMessage;
+  bool isOverlapWarning = false;
 
   showDialog(
     context: context,
@@ -266,6 +269,8 @@ void showLogPeriodDialog(BuildContext context, BloomState state, VoidCallback on
                         return GestureDetector(
                           onTap: () {
                             setDialogState(() {
+                              validationMessage = null;
+                              isOverlapWarning = false;
                               if (selectedStart == null) {
                                 selectedStart = date;
                               } else if (selectedEnd == null) {
@@ -312,7 +317,40 @@ void showLogPeriodDialog(BuildContext context, BloomState state, VoidCallback on
                         );
                       },
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 12),
+                    if (validationMessage != null) ...[
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isOverlapWarning
+                              ? const Color(0xFFFFF8E1)
+                              : const Color(0xFFFFEBEE),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isOverlapWarning
+                                ? const Color(0xFFFFB300)
+                                : const Color(0xFFE53935),
+                          ),
+                        ),
+                        child: Text(
+                          validationMessage!,
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.roboto(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: isOverlapWarning
+                                ? const Color(0xFF795548)
+                                : const Color(0xFFC62828),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ] else
+                      const SizedBox(height: 6),
                     // Buttons
                     Row(
                       children: [
@@ -360,26 +398,57 @@ void showLogPeriodDialog(BuildContext context, BloomState state, VoidCallback on
                                   (selectedStart != null)
                                   ? () {
                                       final bool hasExplicitEnd = selectedEnd != null;
-                                      final int periodLen = hasExplicitEnd
-                                          ? selectedEnd!.difference(selectedStart!).inDays + 1
+                                      final startUtc = DateTime.utc(
+                                        selectedStart!.year,
+                                        selectedStart!.month,
+                                        selectedStart!.day,
+                                      );
+                                      final endUtc = hasExplicitEnd
+                                          ? DateTime.utc(
+                                              selectedEnd!.year,
+                                              selectedEnd!.month,
+                                              selectedEnd!.day,
+                                            )
+                                          : null;
+                                      final int periodLen = endUtc != null
+                                          ? endUtc.difference(startUtc).inDays + 1
                                           : (state.pLen > 0 ? state.pLen : 5);
-                                      state.addOrUpdateCycle(
+                                      final result = state.addOrUpdateCycle(
                                         Cycle(
                                           id: const Uuid().v4(),
-                                          startDate: selectedStart!.toIso8601String().split('T')[0],
-                                          endDate: hasExplicitEnd
-                                              ? selectedEnd!.toIso8601String().split('T')[0]
+                                          startDate: CycleValidator.formatUtcDateOnly(startUtc),
+                                          endDate: endUtc != null
+                                              ? CycleValidator.formatUtcDateOnly(endUtc)
                                               : null,
                                           periodLength: periodLen,
                                           createdAt: DateTime.now().toIso8601String(),
                                         ),
+                                        allowOverlap: isOverlapWarning,
                                       );
+                                      if (!result.saved) {
+                                        setDialogState(() {
+                                          if (result.validation.isValid &&
+                                              result.validation.hasOverlap) {
+                                            isOverlapWarning = true;
+                                            validationMessage =
+                                                '${result.validation.firstMessage} Tap "Save Anyway" to keep both records.';
+                                          } else {
+                                            isOverlapWarning = false;
+                                            validationMessage =
+                                                result.validation.firstMessage ??
+                                                'Unable to save this period.';
+                                          }
+                                        });
+                                        return;
+                                      }
                                       Navigator.pop(ctx);
                                       onUpdate();
                                       ScaffoldMessenger.of(context).showSnackBar(
                                         SnackBar(
                                           content: Text(
-                                            'Period logged! 🩸',
+                                            result.resolvedDuplicateByStartDate
+                                                ? 'Period updated! 🩸'
+                                                : 'Period logged! 🩸',
                                             style: GoogleFonts.roboto(
                                               color: Colors.white,
                                               fontWeight: FontWeight.bold,
@@ -406,7 +475,7 @@ void showLogPeriodDialog(BuildContext context, BloomState state, VoidCallback on
                                 elevation: 0,
                               ),
                               child: Text(
-                                'Save',
+                                isOverlapWarning ? 'Save Anyway' : 'Save',
                                 style: GoogleFonts.roboto(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w600,

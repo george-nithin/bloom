@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../domain/reproductive/reproductive.dart';
 import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
 
@@ -44,11 +45,14 @@ class PhaseWelcomeContent {
 
   static PhaseWelcomeContent fromState(BloomState state) {
     if (state.isPregnant) {
-      final start = state.pregnancyStartDate;
-      final week = start != null
-          ? ((DateTime.now().difference(start).inDays ~/ 7) + 1).clamp(1, 40)
-          : 1;
-      final trimester = week <= 13 ? 1 : (week <= 26 ? 2 : 3);
+      final ga = state.currentGestationalAge;
+      final week = (ga?.displayWeek ?? 1).clamp(1, 40);
+      final trimester = switch (ga?.trimester) {
+        Trimester.first => 1,
+        Trimester.second => 2,
+        Trimester.third => 3,
+        null => 1,
+      };
       return PhaseWelcomeContent(
         phase: BloomWelcomePhase.pregnancy,
         phaseKey: 'pregnancy_t$trimester',

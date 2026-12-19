@@ -7,6 +7,8 @@ import '../../models/reminder.dart';
 import '../../models/self_care_log.dart';
 import '../../models/wellness_profile.dart';
 import '../../widgets/generic_modals.dart';
+import '../../widgets/bloom_paper_schedule_card.dart';
+import '../subscription/premium_gate.dart';
 import '../../widgets/self_care_dialog.dart';
 import '../hydration/screens/hydration_dashboard_screen.dart';
 import '../yoga/act_yoga_home.dart';
@@ -350,14 +352,7 @@ class _SelfCareTabState extends State<SelfCareTab> {
   // ─── Wellness hub ──────────────────────────────────────────────────────────
 
   Widget _buildSelfCareHubView(BloomState state) {
-    final hydration = state.hydrationState;
-    final intakeMl = hydration?.today.actualConsumedMl ?? 0;
-    final goalMl = hydration?.today.personalGoalMl ?? 2000;
-    final hydrationPct = (hydration?.today.completionPercentage ?? 0.0)
-        .clamp(0.0, 1.0)
-        .toDouble();
     final journalCount = state.journal.length;
-    final moodCount = state.moods.length;
     final recommended = WellnessInsightEngine.recommendedTools(
       state.wellnessProfile,
       isPregnant: state.isPregnant,
@@ -371,16 +366,6 @@ class _SelfCareTabState extends State<SelfCareTab> {
           state: state,
           onOpenTool: (target) => _openToolkitTarget(state, target),
         ),
-
-        _buildHydrationCard(
-          intakeMl: intakeMl,
-          goalMl: goalMl,
-          pct: hydrationPct,
-          recommended: recommended.contains(SelfCareToolkitTarget.hydration),
-          onTap: () =>
-              _openToolkitTarget(state, SelfCareToolkitTarget.hydration),
-        ),
-        const SizedBox(height: 22),
 
         const ScSectionHeader(
           icon: Icons.grid_view_rounded,
@@ -473,45 +458,6 @@ class _SelfCareTabState extends State<SelfCareTab> {
 
         const SizedBox(height: 14),
 
-        // ── Symmetrical Equal-Height Row: Yoga & Flow + Mood Check-in
-        Row(
-          children: [
-            Expanded(
-              child: _toolTile(
-                height: 204,
-                icon: Icons.self_improvement_rounded,
-                illustrationAsset: 'assets/images/self_care/yoga.svg',
-                title: 'Yoga & flow',
-                subtitle: 'Phase-synced stretches',
-                surface: ScSurface.sage,
-                radius: ScRadius.leaf,
-                recommended: recommended.contains(SelfCareToolkitTarget.yoga),
-                onTap: () =>
-                    _openToolkitTarget(state, SelfCareToolkitTarget.yoga),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _toolTile(
-                height: 204,
-                icon: Icons.mood_rounded,
-                illustrationAsset: 'assets/images/self_care/mood.svg',
-                title: 'Mood check-in',
-                subtitle: moodCount == 0
-                    ? 'Log how you feel'
-                    : '$moodCount check-ins logged',
-                surface: ScSurface.amber,
-                radius: ScRadius.leafAlt,
-                recommended: recommended.contains(SelfCareToolkitTarget.mood),
-                onTap: () =>
-                    _openToolkitTarget(state, SelfCareToolkitTarget.mood),
-              ),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 12),
-
         // ── Full-Width Symmetrical Diary Card
         ScCard(
           surface: ScSurface.lavender,
@@ -592,143 +538,6 @@ class _SelfCareTabState extends State<SelfCareTab> {
         const SizedBox(height: 24),
         const HealthAssessmentsSection(),
       ],
-    );
-  }
-
-  Widget _buildHydrationCard({
-    required int intakeMl,
-    required int goalMl,
-    required double pct,
-    required bool recommended,
-    required VoidCallback onTap,
-  }) {
-    const drops = 8;
-    final filled = (pct * drops).floor();
-
-    return ScCard(
-      surface: ScSurface.ocean,
-      radius: ScRadius.leaf,
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
-      watermark: Icons.water_drop_rounded,
-      watermarkAlignment: Alignment.bottomRight,
-      watermarkShift: const Offset(30, 34),
-      watermarkSize: 150,
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const ScPill(
-                label: 'Hydration',
-                icon: Icons.water_drop_rounded,
-                background: Color(0x2EFFFFFF),
-                foreground: Colors.white,
-              ),
-              if (recommended) ...[
-                const SizedBox(width: 8),
-                const ScPill(
-                  label: 'For you',
-                  icon: Icons.auto_awesome_rounded,
-                  background: Colors.white,
-                  foreground: ScColors.ocean,
-                  fontSize: 10,
-                ),
-              ],
-              const Spacer(),
-              const Icon(Icons.chevron_right_rounded, color: Colors.white),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: '$intakeMl',
-                            style: scText(
-                              38,
-                              weight: FontWeight.w800,
-                              color: Colors.white,
-                              height: 1.05,
-                            ),
-                          ),
-                          TextSpan(
-                            text: '  of $goalMl ml',
-                            style: scText(
-                              13,
-                              weight: FontWeight.w600,
-                              color: const Color(0xE6FFFFFF),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'consumed today',
-                      style: scText(
-                        12,
-                        weight: FontWeight.w500,
-                        color: const Color(0xD9FFFFFF),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(
-                width: 72,
-                height: 72,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    SizedBox(
-                      width: 72,
-                      height: 72,
-                      child: CircularProgressIndicator(
-                        value: pct,
-                        strokeWidth: 7,
-                        backgroundColor: const Color(0x38FFFFFF),
-                        valueColor: const AlwaysStoppedAnimation<Color>(
-                          Colors.white,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      '${(pct * 100).round()}%',
-                      style: scText(
-                        15,
-                        weight: FontWeight.w800,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: List.generate(drops, (i) {
-              final on = i < filled;
-              return Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: Icon(
-                  on ? Icons.water_drop_rounded : Icons.water_drop_outlined,
-                  size: 18,
-                  color: on ? Colors.white : const Color(0x8CFFFFFF),
-                ),
-              );
-            }),
-          ),
-        ],
-      ),
     );
   }
 
@@ -1326,6 +1135,16 @@ class _SelfCareTabState extends State<SelfCareTab> {
               ),
               GestureDetector(
                 onTap: () {
+                  if (list.length >= PremiumGate.freeReminderLimit &&
+                      !PremiumGate.requirePremium(
+                        context,
+                        featureName: 'Unlimited Reminders',
+                        description:
+                            'Free accounts include up to ${PremiumGate.freeReminderLimit} reminders. Upgrade to Bloom Premium for unlimited cycle, hydration & medicine alerts.',
+                        icon: Icons.notifications_active_rounded,
+                      )) {
+                    return;
+                  }
                   showModalBottomSheet(
                     context: context,
                     isScrollControlled: true,
@@ -1376,19 +1195,25 @@ class _SelfCareTabState extends State<SelfCareTab> {
         const SizedBox(height: 16),
 
         if (list.isEmpty)
-          const ScEmptyState(
-            icon: Icons.checklist_rounded,
-            title: 'All reminders cleared',
-            message:
-                'Schedule a reminder to sync tasks with your cycle phases.',
+          BloomNotebookGridShell(
+            padding: const EdgeInsets.fromLTRB(14, 30, 14, 24),
+            child: const BloomFloatingReminderBanner(
+              icon: Icons.event_available_rounded,
+              title: 'All reminders cleared',
+              subtitle:
+                  'Schedule a reminder to sync tasks with your cycle phases.',
+              accentColor: ScColors.rose,
+            ),
           )
         else
-          ListView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: list.length,
-            itemBuilder: (context, idx) =>
-                _buildReminderTile(state, list[idx], idx),
+          BloomNotebookGridShell(
+            child: ListView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: list.length,
+              itemBuilder: (context, idx) =>
+                  _buildReminderTile(state, list[idx], idx),
+            ),
           ),
         const SizedBox(height: 24),
       ],
@@ -1399,123 +1224,29 @@ class _SelfCareTabState extends State<SelfCareTab> {
     final tone = _reminderTone(r.category);
     final done = r.completed;
     final hasDescription = r.description != null && r.description!.isNotEmpty;
+    final timeStr = r.scheduled_time.length >= 5
+        ? r.scheduled_time.substring(0, 5)
+        : r.scheduled_time;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: idx.isEven ? ScRadius.tileA : ScRadius.tileB,
-        border: Border.all(color: ScColors.line),
-      ),
-      child: ClipRRect(
-        borderRadius: idx.isEven ? ScRadius.tileA : ScRadius.tileB,
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Time block
-              Container(
-                width: 70,
-                color: done ? ScTone.neutral.bg : tone.bg,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      _mapReminderIcon(r.category),
-                      size: 20,
-                      color: done ? ScTone.neutral.fg : tone.fg,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      r.scheduled_time.substring(0, 5),
-                      style: scText(
-                        14,
-                        weight: FontWeight.w800,
-                        color: done ? ScTone.neutral.fg : tone.fg,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        r.title,
-                        style:
-                            scText(
-                              14,
-                              weight: FontWeight.w800,
-                              color: done ? ScColors.inkSoft : ScColors.ink,
-                            ).copyWith(
-                              decoration: done
-                                  ? TextDecoration.lineThrough
-                                  : null,
-                            ),
-                      ),
-                      if (hasDescription) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          r.description!,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: scText(
-                            11.5,
-                            weight: FontWeight.w500,
-                            color: ScColors.inkSoft,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
-                        children: [
-                          ScPill(
-                            label: _reminderLabel(r.category),
-                            background: tone.bg,
-                            foreground: tone.fg,
-                            fontSize: 10,
-                          ),
-                          ScPill(
-                            label: _cap(r.repeat_interval),
-                            icon: Icons.repeat_rounded,
-                            background: ScColors.petal,
-                            foreground: ScColors.inkSoft,
-                            fontSize: 10,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  ScCheckDot(
-                    done: done,
-                    onTap: () => state.toggleReminder(r.id),
-                  ),
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(
-                      Icons.delete_outline_rounded,
-                      color: ScColors.inkSoft,
-                      size: 20,
-                    ),
-                    onPressed: () => state.deleteReminder(r.id),
-                  ),
-                ],
-              ),
-            ],
-          ),
+    return BloomPaperScheduleCard(
+      headerLeft: _reminderLabel(r.category),
+      headerRight: '${_cap(r.repeat_interval)} • $timeStr',
+      title: r.title,
+      subtitle: hasDescription ? r.description : 'Scheduled at $timeStr',
+      accentColor: done ? ScTone.neutral.fg : tone.fg,
+      tintColor: done ? ScTone.neutral.bg : tone.bg,
+      strikethrough: done,
+      headerTrailing: GestureDetector(
+        onTap: () => state.deleteReminder(r.id),
+        child: const Icon(
+          Icons.delete_outline_rounded,
+          color: ScColors.inkSoft,
+          size: 18,
         ),
+      ),
+      trailingBadge: ScCheckDot(
+        done: done,
+        onTap: () => state.toggleReminder(r.id),
       ),
     );
   }

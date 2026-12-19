@@ -19,9 +19,10 @@ import 'reproductive_models.dart';
 ///   - Third trimester: `28w 0d+` (`completedWeeks >= 28`)
 final class GestationalAgeCalculator {
   static const String methodId = 'utc_acog_gestational_dating_v1';
-  static const String version = '1.0.0';
+  static const String version = '1.1.0';
   static const int standardGestationDays = 280;
   static const int standardCycleDays = 28;
+  static const int stalePregnancyThresholdWeeks = 43;
 
   final Clock clock;
 
@@ -39,6 +40,10 @@ final class GestationalAgeCalculator {
         final rawDays = today.daysSince(input.postpartumStartDate!);
         final ppDays = rawDays < 0 ? 0 : rawDays;
         final ppWeeks = ppDays ~/ 7;
+        final limitations = <String>[
+          if (rawDays < 0)
+            'Reference date precedes postpartum start date; postpartum duration clamped to 0 days.',
+        ];
         return HealthResult<PregnancyStatus>(
           value: PregnancyStatus(
             isPregnant: false,
@@ -56,6 +61,7 @@ final class GestationalAgeCalculator {
           calculationVersion: version,
           calculatedAt: clock.nowUtc(),
           applicableRange: DateRange(start: today, end: today),
+          limitations: List.unmodifiable(limitations),
         );
       }
 
@@ -108,7 +114,7 @@ final class GestationalAgeCalculator {
     final EddPrecedenceSource eddSource;
     final EvidenceType eddEvidence;
     final EvidenceSource eddOrigin;
-    final List<String> eddRecordIds = [];
+    final eddRecordIds = <String>[];
 
     if (input.clinicianConfirmedEdd != null) {
       edd = input.clinicianConfirmedEdd!;
@@ -162,6 +168,15 @@ final class GestationalAgeCalculator {
     final trimester = _trimesterForCompletedWeeks(completedWeeks);
     final daysUntilDue = edd.daysSince(today);
 
+    if (completedWeeks >= stalePregnancyThresholdWeeks) {
+      limitations.add(
+        'Calculated gestational age ($completedWeeks weeks) exceeds typical pregnancy duration; verify whether pregnancy status should be updated.',
+      );
+      reviewFlags.add(
+        'Gestational age >= $stalePregnancyThresholdWeeks weeks detected; confirm active pregnancy status.',
+      );
+    }
+
     final eddResult = HealthResult<CalendarDate>(
       value: edd,
       evidenceType: eddEvidence,
@@ -169,7 +184,7 @@ final class GestationalAgeCalculator {
       inputRecordIds: List.unmodifiable(eddRecordIds),
       calculationMethod: methodId,
       calculationVersion: version,
-      confidence: null, // confirmed or deterministic calculation
+      confidence: null, // Confirmed clinician record or deterministic calculation
       calculatedAt: clock.nowUtc(),
       applicableRange: DateRange(start: edd, end: edd),
       missingData: List.unmodifiable(missing),
@@ -196,13 +211,17 @@ final class GestationalAgeCalculator {
       gestationalAge: age,
     );
 
+    // Preserve provenance of both clinician EDD and original LMP record IDs.
+    final statusRecordIds = <String>{
+      ...eddRecordIds,
+      if (input.lmpRecordId != null) input.lmpRecordId!,
+    }.toList(growable: false);
+
     return HealthResult<PregnancyStatus>(
       value: status,
-      evidenceType: eddEvidence == EvidenceType.confirmed
-          ? EvidenceType.calculated
-          : EvidenceType.calculated,
+      evidenceType: EvidenceType.calculated,
       source: EvidenceSource.gestationalDatingModel,
-      inputRecordIds: List.unmodifiable(eddRecordIds),
+      inputRecordIds: List.unmodifiable(statusRecordIds),
       calculationMethod: methodId,
       calculationVersion: version,
       calculatedAt: clock.nowUtc(),

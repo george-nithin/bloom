@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../../state/bloom_state.dart';
 import '../../../theme/bloom_theme.dart';
+import '../../subscription/premium_gate.dart';
 import '../models/assessment_config.dart';
 import 'act_assessment_history.dart';
 import 'assessment_disclaimer_page.dart';
@@ -17,6 +18,19 @@ class AssessmentIntroPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<BloomState>();
+    if (!state.isPremium) {
+      return PremiumLockedScaffold(
+        featureName: config.title,
+        description:
+            'Unlock guided clinical symptom assessments for PCOS, PMDD, Endometriosis, Thyroid & Pelvic Floor health.',
+        icon: Icons.health_and_safety_rounded,
+        highlights: const [
+          'Structured clinical screening questionnaires',
+          'Personalized risk & symptom breakdowns',
+          'Saved assessment history over time',
+        ],
+      );
+    }
     final history = state.assessmentHistory[config.id] ?? [];
     final hasHistory = history.isNotEmpty;
 

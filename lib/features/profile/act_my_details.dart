@@ -76,12 +76,12 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
                       ),
                     ),
                     onPressed: () {
-                      context.read<BloomState>().updateCyclePreferences(selected);
+                      context.read<BloomState>().updateCyclePreferences(
+                        selected,
+                      );
                       Navigator.pop(context);
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Period length updated!'),
-                        ),
+                        const SnackBar(content: Text('Period length updated!')),
                       );
                     },
                     child: const Text(
@@ -152,9 +152,7 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
                       context.read<CycleState>().updateCycleLength(selected);
                       Navigator.pop(context);
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Cycle length updated!'),
-                        ),
+                        const SnackBar(content: Text('Cycle length updated!')),
                       );
                     },
                     child: const Text(
@@ -221,7 +219,9 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
                     BubbleRulerCard(
                       label: 'HEIGHT',
                       displayValue: '${selected.toStringAsFixed(0)} cm',
-                      bgColor: const Color(0xFF6BCB9B), // Solid vibrant green matching onboarding
+                      bgColor: const Color(
+                        0xFF6BCB9B,
+                      ), // Solid vibrant green matching onboarding
                       scrollController: scrollCtrl,
                       itemCount: 121,
                       itemExtent: 44.0,
@@ -245,12 +245,13 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
                       ),
                       onPressed: () {
                         isDialogActive = false;
-                        context.read<BloomState>().updateHeightWeight(selected, null);
+                        context.read<BloomState>().updateHeightWeight(
+                          selected,
+                          null,
+                        );
                         Navigator.pop(context);
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Height updated!'),
-                          ),
+                          const SnackBar(content: Text('Height updated!')),
                         );
                       },
                       child: const Text(
@@ -318,7 +319,9 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
                     BubbleRulerCard(
                       label: 'WEIGHT',
                       displayValue: '${selected.toStringAsFixed(1)} kg',
-                      bgColor: const Color(0xFFB07FD4), // Solid vibrant purple matching onboarding
+                      bgColor: const Color(
+                        0xFFB07FD4,
+                      ), // Solid vibrant purple matching onboarding
                       scrollController: scrollCtrl,
                       itemCount: 341,
                       itemExtent: 44.0,
@@ -342,12 +345,13 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
                       ),
                       onPressed: () {
                         isDialogActive = false;
-                        context.read<BloomState>().updateHeightWeight(null, selected);
+                        context.read<BloomState>().updateHeightWeight(
+                          null,
+                          selected,
+                        );
                         Navigator.pop(context);
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Weight updated!'),
-                          ),
+                          const SnackBar(content: Text('Weight updated!')),
                         );
                       },
                       child: const Text(
@@ -419,9 +423,14 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 200),
                             margin: const EdgeInsets.symmetric(vertical: 6),
-                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 12,
+                            ),
                             decoration: BoxDecoration(
-                              color: isSel ? Colors.white : const Color(0xFFF9F7F5),
+                              color: isSel
+                                  ? Colors.white
+                                  : const Color(0xFFF9F7F5),
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
                                 color: isSel ? color : Colors.transparent,
@@ -439,13 +448,18 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
                             ),
                             child: Row(
                               children: [
-                                Text(m['emoji'] as String, style: const TextStyle(fontSize: 26)),
+                                Text(
+                                  m['emoji'] as String,
+                                  style: const TextStyle(fontSize: 26),
+                                ),
                                 const SizedBox(width: 16),
                                 Text(
                                   m['label'] as String,
                                   style: GoogleFonts.roboto(
                                     fontSize: 16,
-                                    fontWeight: isSel ? FontWeight.bold : FontWeight.w500,
+                                    fontWeight: isSel
+                                        ? FontWeight.bold
+                                        : FontWeight.w500,
                                     color: const Color(0xFF191822),
                                   ),
                                 ),
@@ -457,12 +471,18 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
                                     shape: BoxShape.circle,
                                     color: isSel ? color : Colors.transparent,
                                     border: Border.all(
-                                      color: isSel ? color : const Color(0xFFD0C0C0),
+                                      color: isSel
+                                          ? color
+                                          : const Color(0xFFD0C0C0),
                                       width: 2,
                                     ),
                                   ),
                                   child: isSel
-                                      ? const Icon(Icons.check, size: 14, color: Colors.white)
+                                      ? const Icon(
+                                          Icons.check,
+                                          size: 14,
+                                          color: Colors.white,
+                                        )
                                       : null,
                                 ),
                               ],
@@ -509,7 +529,9 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
   }
 
   void _showDobEdit() async {
-    DateTime initialDate = DateTime.now().subtract(const Duration(days: 365 * 25));
+    DateTime initialDate = DateTime.now().subtract(
+      const Duration(days: 365 * 25),
+    );
     if (context.read<BloomState>().dob != null) {
       try {
         initialDate = DateTime.parse(context.read<BloomState>().dob!);
@@ -536,12 +558,13 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
     );
 
     if (picked != null) {
-      context.read<BloomState>().updateDob(picked.toIso8601String().split('T')[0]);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Date of birth updated!'),
-        ),
+      if (!mounted) return;
+      context.read<BloomState>().updateDob(
+        picked.toIso8601String().split('T')[0],
       );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Date of birth updated!')));
     }
   }
 
@@ -550,7 +573,8 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
     required String title,
     required String subtitle,
     required VoidCallback onTap,
-    Color iconColor = BloomColors.primary}) {
+    Color iconColor = BloomColors.primary,
+  }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(

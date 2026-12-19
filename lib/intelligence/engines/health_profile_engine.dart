@@ -1,8 +1,7 @@
+import '../../domain/reproductive/reproductive.dart';
 import '../models/health_data_snapshot.dart';
 import '../models/prediction.dart';
-import 'cycle_prediction_engine.dart';
 import 'learning_engine.dart';
-import 'ovulation_engine.dart';
 import 'stability_engine.dart';
 
 /// Personal health profile engine.
@@ -11,25 +10,37 @@ import 'stability_engine.dart';
 /// [HealthProfile] that summarises a user's menstrual health patterns.
 class HealthProfileEngine {
   final HealthDataSnapshot snapshot;
-  final CyclePredictionEngine predictionEngine;
   final LearningEngine learningEngine;
-  final OvulationEngine ovulationEngine;
   final StabilityEngine stabilityEngine;
 
   HealthProfileEngine({
     required this.snapshot,
-    required this.predictionEngine,
     required this.learningEngine,
-    required this.ovulationEngine,
     required this.stabilityEngine,
   });
 
+  double _confToDouble(ConfidenceLevel? level) {
+    return switch (level) {
+      ConfidenceLevel.high => 0.85,
+      ConfidenceLevel.moderate => 0.65,
+      ConfidenceLevel.low => 0.40,
+      ConfidenceLevel.insufficientData || null => 0.25,
+    };
+  }
+
   HealthProfile compute() {
     final stability = stabilityEngine.compute();
+    final ssotStats = snapshot.ssotStatistics?.value;
+    final ssotOvRes = snapshot.ssotOvulation;
+    final ssotPredRes = snapshot.ssotPeriodPrediction;
 
     return HealthProfile(
-      averageCycleLength: learningEngine.mean,
-      averagePeriodLength: _avgPeriodLength(),
+      averageCycleLength: ssotStats != null
+          ? ssotStats.effectiveCycleLength.toDouble()
+          : learningEngine.mean,
+      averagePeriodLength: ssotStats != null
+          ? ssotStats.effectivePeriodLength.toDouble()
+          : _avgPeriodLength(),
       cycleStabilityScore: stability.score,
       painSeverityTrend: learningEngine.painTrend,
       flowTrend: learningEngine.flowTrend,
@@ -37,8 +48,12 @@ class HealthProfileEngine {
       sleepTrend: learningEngine.sleepTrend,
       stressTrend: learningEngine.stressTrend,
       predictionAccuracy: _estimatePredictionAccuracy(),
-      ovulationConfidence: ovulationEngine.predict()?.confidence ?? 0.3,
-      fertilityConfidence: predictionEngine.confidence,
+      ovulationConfidence: ssotOvRes?.value != null
+          ? _confToDouble(ssotOvRes!.confidence)
+          : 0.0,
+      fertilityConfidence: ssotPredRes?.value != null
+          ? _confToDouble(ssotPredRes!.confidence)
+          : 0.0,
       totalCyclesTracked: snapshot.cycles.length,
     );
   }

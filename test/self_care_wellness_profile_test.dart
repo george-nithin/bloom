@@ -60,9 +60,7 @@ void main() {
         ChangeNotifierProvider<JournalState>.value(value: journalState),
         ChangeNotifierProvider<AssessmentState>.value(value: assessmentState),
       ],
-      child: const MaterialApp(
-        home: Scaffold(body: SelfCareTab()),
-      ),
+      child: const MaterialApp(home: Scaffold(body: SelfCareTab())),
     );
   }
 
@@ -113,10 +111,7 @@ void main() {
         isPregnant: false,
         tryingToConceive: true,
       );
-      expect(
-        ttcTopics.any((t) => t.id == WellnessTopicId.ttcDuration),
-        isTrue,
-      );
+      expect(ttcTopics.any((t) => t.id == WellnessTopicId.ttcDuration), isTrue);
       expect(
         ttcTopics.any((t) => t.id == WellnessTopicId.idealConceiveMonth),
         isTrue,
@@ -151,30 +146,31 @@ void main() {
       expect(shownInsights.length, 2);
     });
 
-    test('BloomState persists WellnessProfile in SharedPreferences and clears on signOut', () async {
-      SharedPreferences.setMockInitialValues({});
-      final state1 = createBoundState();
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+    test(
+      'BloomState persists WellnessProfile in SharedPreferences and clears on signOut',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final state1 = createBoundState();
+        await Future<void>.delayed(const Duration(milliseconds: 50));
 
-      await state1.saveWellnessTopicAnswer(
-        WellnessTopicId.breastExams,
-        ['Breast self-examination'],
-      );
-      await state1.saveWellnessTopicAnswer(
-        WellnessTopicId.medications,
-        ['Antihistamines'],
-      );
+        await state1.saveWellnessTopicAnswer(WellnessTopicId.breastExams, [
+          'Breast self-examination',
+        ]);
+        await state1.saveWellnessTopicAnswer(WellnessTopicId.medications, [
+          'Antihistamines',
+        ]);
 
-      // Reload fresh BloomState from persisted SharedPreferences
-      final state2 = createBoundState();
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+        // Reload fresh BloomState from persisted SharedPreferences
+        final state2 = createBoundState();
+        await Future<void>.delayed(const Duration(milliseconds: 100));
 
-      expect(state2.wellnessProfile.breastExams, ['Breast self-examination']);
-      expect(state2.wellnessProfile.medications, ['Antihistamines']);
+        expect(state2.wellnessProfile.breastExams, ['Breast self-examination']);
+        expect(state2.wellnessProfile.medications, ['Antihistamines']);
 
-      await state2.signOut();
-      expect(state2.wellnessProfile.isEmpty, isTrue);
-    });
+        await state2.signOut();
+        expect(state2.wellnessProfile.isEmpty, isTrue);
+      },
+    );
   });
 
   group('SelfCareTab Progressive Check-In UI', () {
@@ -198,7 +194,7 @@ void main() {
         );
 
         // Tap Answer to open the single-question sheet
-        await tester.tap(find.text('Answer (10 sec)'));
+        await tester.tap(find.text('Answer in 10 sec'));
         await tester.pumpAndSettle();
 
         // Select options in the sheet
@@ -208,12 +204,15 @@ void main() {
         await tester.pump();
 
         // Save & Personalize
-        await tester.tap(find.text('Save & Personalize'));
+        await tester.tap(find.text('Save & personalize'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 200));
 
-        // Full-screen Bloom Optimizing screen is displayed before revealing insights
-        expect(find.byKey(const ValueKey('bloom_optimizing_screen')), findsOneWidget);
+        // Embedded analyzing card is displayed before revealing insights
+        expect(
+          find.byKey(const ValueKey('wellness_analyzing_card')),
+          findsOneWidget,
+        );
         expect(
           find.text('Personalizing insights for predictions...'),
           findsOneWidget,
@@ -225,12 +224,13 @@ void main() {
         await tester.pump(const Duration(milliseconds: 400));
 
         // Personalized insight + Saved profile strip now appear inside Self Care
-        expect(find.text('Personalized For You'), findsOneWidget);
-        expect(find.text('Your Saved Wellness Profile'), findsOneWidget);
+        expect(find.text('Personalized for you'), findsOneWidget);
+        expect(find.text('Your wellness profile'), findsOneWidget);
         expect(
-          find.text('Self Care tuned to your priorities'),
-          findsOneWidget,
+          find.byKey(const ValueKey('wellness_analyzing_card')),
+          findsNothing,
         );
+        expect(find.text('Self Care tuned to your priorities'), findsOneWidget);
 
         // Next single progressive topic is surfaced cleanly
         expect(

@@ -7,9 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../state/bloom_state.dart';
-import '../../state/cycle_state.dart';
 import '../../theme/bloom_theme.dart';
-import '../../utils/fertility_utils.dart';
 import 'act_fertility_chances.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -139,18 +137,21 @@ class _ConceptionPrepScreenState extends State<ConceptionPrepScreen>
   @override
   Widget build(BuildContext context) {
     final bloomState = context.watch<BloomState>();
-    final cycleState = context.watch<CycleState>();
 
-    final today = DateTime.now();
-    final prediction = FertilityUtils.predictForDate(
-      date: DateTime(today.year, today.month, today.day),
-      state: bloomState,
-    );
+    final resolved = bloomState.resolveOvulationAndFertility();
+    final ssotStats = resolved.statistics.value!;
+    final ssotOv = resolved.ovulation.value;
+    final ssotFertile = resolved.fertileWindow.value;
+    final dayState = resolved.dayState;
 
-    final cyLen = (cycleState.cyLen > 0 ? cycleState.cyLen : 28).clamp(21, 45);
-    final pLen = (cycleState.pLen > 0 ? cycleState.pLen : 5).clamp(2, 9);
-    final ovulationDay = (cyLen - 14).clamp(pLen + 2, cyLen - 6);
-    final fertileStart = (ovulationDay - 5).clamp(1, ovulationDay);
+    final cyLen = ssotStats.effectiveCycleLength.clamp(21, 45);
+    final pLen = ssotStats.effectivePeriodLength.clamp(2, 9);
+    final ovulationDay =
+        ssotOv?.estimatedCycleDay ?? (cyLen - 14).clamp(pLen + 2, cyLen - 10);
+    final fertileStart = ssotFertile != null && ssotOv != null
+        ? (ovulationDay - ssotOv.estimatedOvulationDate.daysSince(ssotFertile.start))
+            .clamp(1, ovulationDay)
+        : (ovulationDay - 5).clamp(1, ovulationDay);
 
     final doneCount = _checklist.where((item) => item.checked).length;
     final readinessPct = doneCount / _checklist.length;
@@ -170,7 +171,7 @@ class _ConceptionPrepScreenState extends State<ConceptionPrepScreen>
               cyLen: cyLen,
               fertileStart: fertileStart,
               ovulationDay: ovulationDay,
-              cycleDay: prediction.cycleDay,
+              cycleDay: dayState.cycleDay.value,
               onBack: () => Navigator.of(context).pop(),
             ),
           ),
@@ -191,7 +192,12 @@ class _ConceptionPrepScreenState extends State<ConceptionPrepScreen>
                       _open(context, const _ConceptionConditionsDetail()),
                   onWhenFertile: () => _open(
                     context,
-                    _FertileWindowDetail(cyLen: cyLen, pLen: pLen),
+                    _FertileWindowDetail(
+                      cyLen: cyLen,
+                      pLen: pLen,
+                      ovDay: ovulationDay,
+                      fertileStart: fertileStart,
+                    ),
                   ),
                   onEarlySigns: () =>
                       _open(context, const _EarlyPregnancySigns()),
@@ -1512,18 +1518,22 @@ class _ConceptionConditionsDetail extends StatelessWidget {
 class _FertileWindowDetail extends StatelessWidget {
   final int cyLen;
   final int pLen;
+  final int ovDay;
+  final int fertileStart;
 
   const _FertileWindowDetail({
     this.cyLen = 28,
     this.pLen = 5,
+    this.ovDay = 14,
+    this.fertileStart = 9,
   });
 
   @override
   Widget build(BuildContext context) {
     final safeCyLen = cyLen.clamp(21, 45);
     final safePLen = pLen.clamp(2, 9);
-    final ovDay = (safeCyLen - 14).clamp(safePLen + 2, safeCyLen - 6);
-    final fertileStart = (ovDay - 5).clamp(1, ovDay);
+    final safeOvDay = ovDay.clamp(1, safeCyLen);
+    final safeFertileStart = fertileStart.clamp(1, safeOvDay);
 
     return _ConceptionTopicScaffold(
       eyebrow: 'FERTILE WINDOW',
@@ -1537,8 +1547,8 @@ class _FertileWindowDetail extends StatelessWidget {
       visualHighlight: _CyclePhaseBreakdownCard(
         cyLen: safeCyLen,
         pLen: safePLen,
-        fertileStart: fertileStart,
-        ovDay: ovDay,
+        fertileStart: safeFertileStart,
+        ovDay: safeOvDay,
       ),
       sections: const [
         _TopicNote(

@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:bloom/domain/reproductive/reproductive.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -12,8 +13,7 @@ import 'package:animate_do/animate_do.dart';
 import '../../state/bloom_state.dart'; // Keep your existing import
 
 class PregnancyOnboardingScreen extends StatefulWidget {
-  const PregnancyOnboardingScreen({Key? key})
-    : super(key: key);
+  const PregnancyOnboardingScreen({Key? key}) : super(key: key);
 
   @override
   State<PregnancyOnboardingScreen> createState() =>
@@ -68,18 +68,15 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
           CurvedAnimation(parent: _stepController, curve: Curves.easeOutCubic),
         );
 
-    if (context.read<BloomState>() is BloomState) {
-      final state = context.read<BloomState>() as BloomState;
-      if (state.cycles.isNotEmpty) {
-        final sorted = [...state.cycles]
-          ..sort((a, b) => b.startDate.compareTo(a.startDate));
-        _lmpDate = DateTime.tryParse(sorted.first.startDate);
-      }
-    } else {
-      _lmpDate = DateTime.now().subtract(const Duration(days: 42));
+    final state = context.read<BloomState>();
+    if (state.cycles.isNotEmpty) {
+      final sorted = [...state.cycles]
+        ..sort((a, b) => b.startDate.compareTo(a.startDate));
+      _lmpDate = DateTime.tryParse(sorted.first.startDate);
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       _stepController.forward();
     });
   }
@@ -88,6 +85,18 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
   void dispose() {
     _stepController.dispose();
     super.dispose();
+  }
+
+  /// Computes the onboarding preview EDD via the authoritative SSOT
+  /// [GestationalAgeCalculator] without duplicating the 280-day formula in UI.
+  DateTime _computeSsotEstimatedDueDate(DateTime lmp) {
+    final lmpCal = CalendarDate.fromDateTime(lmp);
+    final res = const GestationalAgeCalculator().resolve(
+      PregnancyInput(isPregnant: true, lmpDate: lmpCal),
+      asOf: lmpCal,
+    );
+    final edd = res.value?.estimatedDueDate?.value ?? lmpCal.addDays(280);
+    return DateTime(edd.year, edd.month, edd.day);
   }
 
   void _nextStep() async {
@@ -141,12 +150,13 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
     }
 
     if (_currentStep == 3) {
-      // Removed manual EDD input. We simply automatically calculate it here.
-      _estimatedDueDate = _lmpDate!.add(const Duration(days: 280));
+      // Calculate preview EDD through the authoritative SSOT GestationalAgeCalculator.
+      _estimatedDueDate = _computeSsotEstimatedDueDate(_lmpDate!);
     }
 
     // Animate transition
     await _stepController.reverse();
+    if (!mounted) return;
 
     if (_currentStep < 4) {
       setState(() {
@@ -161,21 +171,13 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
 
   void _submit() async {
     // FIXED: Handle BloomState properly
-    if (context.read<BloomState>() is BloomState) {
-      final state = context.read<BloomState>() as BloomState;
-      await state.startPregnancy(
-        startDate: _lmpDate!,
-        confirmationDate: _confirmationDate!,
-        estimatedDueDate: _estimatedDueDate,
-        confirmationMethod: _confirmationMethod,
-      );
-    } else {
-      print('Starting pregnancy with:');
-      print('LMP: $_lmpDate');
-      print('Confirmation: $_confirmationDate');
-      print('EDD: $_estimatedDueDate');
-      print('Method: $_confirmationMethod');
-    }
+    final state = context.read<BloomState>();
+    await state.startPregnancy(
+      startDate: _lmpDate!,
+      confirmationDate: _confirmationDate!,
+      estimatedDueDate: _estimatedDueDate,
+      confirmationMethod: _confirmationMethod,
+    );
 
     if (!mounted) return;
 
@@ -805,7 +807,7 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
                     _lmpDate != null
                         ? DateFormat(
                             'MMMM d, yyyy',
-                          ).format(_lmpDate!.add(const Duration(days: 280)))
+                          ).format(_computeSsotEstimatedDueDate(_lmpDate!))
                         : "Please go back and select LMP",
                     style: GoogleFonts.roboto(
                       fontSize: 18,
@@ -883,11 +885,13 @@ class _PregnancyOnboardingScreenState extends State<PregnancyOnboardingScreen>
 
   // ===== STEP 5: SUCCESS (ILLUSTRATION ADDED) =====
   Widget _buildSuccessStep() {
-    final weeks = _lmpDate != null
-        ? DateTime.now().difference(_lmpDate!).inDays ~/ 7
-        : 0;
-    final dueDate =
-        _estimatedDueDate ?? _lmpDate?.add(const Duration(days: 280));
+    final bloom = context.watch<BloomState>();
+    final ssotStatus = bloom.currentPregnancyStatus;
+    final weeks = ssotStatus?.gestationalAge?.displayWeek ?? 1;
+    final ssotEdd = ssotStatus?.estimatedDueDate?.value;
+    final dueDate = ssotEdd != null
+        ? DateTime(ssotEdd.year, ssotEdd.month, ssotEdd.day)
+        : _estimatedDueDate;
 
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,

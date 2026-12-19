@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import '../../../domain/reproductive/reproductive.dart';
 import '../../../state/bloom_state.dart';
 import '../../pregnancy/widgets/baby_growth_background.dart';
 import '../../pregnancy/act_week_detail.dart';
@@ -24,36 +25,29 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
   @override
   void initState() {
     super.initState();
+    final today = context.read<BloomState>().currentReproductiveDate;
+    _selectedDate = DateTime(today.year, today.month, today.day);
     _displayedMonth = DateTime(_selectedDate.year, _selectedDate.month);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<BloomState>().fetchPregnancyDataFromSupabase();
     });
   }
 
-  int _calculatePregnancyWeek() {
-    if (context.read<BloomState>().pregnancyStartDate == null) return 0;
-    final diff = _selectedDate
-        .difference(context.read<BloomState>().pregnancyStartDate!)
-        .inDays;
-    return diff >= 0 ? (diff ~/ 7) : 0;
-  }
-
-  int _calculatePregnancyDay() {
-    if (context.read<BloomState>().pregnancyStartDate == null) return 0;
-    final diff = _selectedDate
-        .difference(context.read<BloomState>().pregnancyStartDate!)
-        .inDays;
-    return diff >= 0 ? (diff % 7) : 0;
+  GestationalAge? _resolveGestationalAge(BloomState state) {
+    final asOf = CalendarDate.fromDateTime(_selectedDate);
+    return state.resolvePregnancyStatus(asOf: asOf).value?.gestationalAge;
   }
 
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<BloomState>();
-    bool isPregnant = context.read<BloomState>().isPregnant;
+    final state = context.watch<BloomState>();
+    final bool isPregnant = state.isPregnant;
     if (!isPregnant) return const SizedBox.shrink();
-    
-    int week = _calculatePregnancyWeek();
-    int day = _calculatePregnancyDay();
+
+    final ga = _resolveGestationalAge(state);
+    final int completedWeeks = ga?.completedWeeks ?? 0;
+    final int day = ga?.daysIntoWeek ?? 0;
+    final int displayWeek = (ga?.displayWeek ?? 1).clamp(1, 40);
 
     return Container(
       decoration: const BoxDecoration(
@@ -70,18 +64,20 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
       ),
       child: Stack(
         children: [
-          const Positioned.fill(
-            child: _FloatingParticles(),
-          ),
+          const Positioned.fill(child: _FloatingParticles()),
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 24),
             child: Column(
               children: [
-                _buildArcCalendar(isPregnant, week, day),
+                _buildArcCalendar(isPregnant, completedWeeks, day),
                 const SizedBox(height: 12),
-                _buildBabyGrowthInfo(week, day),
+                _buildBabyGrowthInfo(
+                  completedWeeks,
+                  day,
+                  displayWeek: displayWeek,
+                ),
                 const SizedBox(height: 20),
-                _buildInsightsRow(context, week),
+                _buildInsightsRow(context, displayWeek),
               ],
             ),
           ),
@@ -171,7 +167,8 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
                               ],
                             ),
                           );
-                          if (confirm != true) return;
+                          if (confirm != true || !mounted || !context.mounted)
+                            return;
                           if (val) {
                             final DateTime? pickedDate = await showDatePicker(
                               context: context,
@@ -183,10 +180,11 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
                               helpText: 'Select First Day of Last Period',
                             );
                             if (pickedDate != null) {
-                              await context.read<BloomState>().updatePregnancyState(
-                                true,
-                                pickedDate,
-                              );
+                              if (!mounted || !context.mounted) return;
+                              await context
+                                  .read<BloomState>()
+                                  .updatePregnancyState(true, pickedDate);
+                              if (!mounted) return;
                               setState(() {
                                 _selectedDate = DateTime.now();
                                 _displayedMonth = DateTime(
@@ -196,10 +194,10 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
                               });
                             }
                           } else {
-                            await context.read<BloomState>().updatePregnancyState(
-                              false,
-                              null,
-                            );
+                            await context
+                                .read<BloomState>()
+                                .updatePregnancyState(false, null);
+                            if (!mounted) return;
                             setState(() {});
                           }
                         },
@@ -216,7 +214,9 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
                             boxShadow: isPregnant
                                 ? [
                                     BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.1),
+                                      color: Colors.black.withValues(
+                                        alpha: 0.1,
+                                      ),
                                       blurRadius: 4,
                                       offset: const Offset(0, 2),
                                     ),
@@ -240,7 +240,9 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
                                         : Colors.white,
                                     boxShadow: [
                                       BoxShadow(
-                                        color: Colors.black.withValues(alpha: 0.15),
+                                        color: Colors.black.withValues(
+                                          alpha: 0.15,
+                                        ),
                                         blurRadius: 2,
                                         offset: const Offset(0, 1),
                                       ),
@@ -271,7 +273,9 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
                             children: [
                               Flexible(
                                 child: Text(
-                                  DateFormat('MMMM yyyy').format(_displayedMonth),
+                                  DateFormat(
+                                    'MMMM yyyy',
+                                  ).format(_displayedMonth),
                                   style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 22,
@@ -537,9 +541,10 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
     return (label: 'Full Term Baby', scale: 1.0, icon: Icons.child_friendly);
   }
 
-  Widget _buildBabyGrowthInfo(int week, int day) {
-    final stage = _fallbackStage(week);
-    final assetPath = _babyGrowthAsset(week);
+  Widget _buildBabyGrowthInfo(int week, int day, {int? displayWeek}) {
+    final targetDisplayWeek = displayWeek ?? (week + 1).clamp(1, 40);
+    final stage = _fallbackStage(targetDisplayWeek);
+    final assetPath = _babyGrowthAsset(targetDisplayWeek);
 
     return Column(
       children: [
@@ -584,7 +589,7 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
           ),
         ),
         const SizedBox(height: 16),
-        _buildDetailsButton(week, day),
+        _buildDetailsButton(targetDisplayWeek, day),
       ],
     );
   }
@@ -598,9 +603,7 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
         );
         Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (_) => WeekDetailScreen(week: week),
-          ),
+          MaterialPageRoute(builder: (_) => WeekDetailScreen(week: week)),
         );
       },
       child: Container(
@@ -643,8 +646,10 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
         isAction: true,
         onTap: () {
           AnalyticsService.logEvent(eventType: 'open_symptom_log');
-          Navigator.push(context,
-            MaterialPageRoute(builder: (_) => DailyHealthLogScreen()));
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => DailyHealthLogScreen()),
+          );
         },
       ),
       _InsightCardData(
@@ -653,8 +658,10 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
         bgColor: const Color(0xFFF0F7FF), // Very pale blue
         accentColor: const Color(0xFF6A9BCF),
         isAction: false,
-        onTap: () => Navigator.push(context,
-          MaterialPageRoute(builder: (_) => DoctorListScreen())),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => DoctorListScreen()),
+        ),
       ),
       _InsightCardData(
         title: 'Your baby\nat $week weeks',
@@ -662,8 +669,12 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
         bgColor: const Color(0xFFFFF7ED), // Very pale orange
         accentColor: const Color(0xFFD69A55),
         isAction: false,
-        onTap: () => Navigator.push(context,
-          MaterialPageRoute(builder: (_) => WeekDetailScreen(week: week, initialTab: 0))),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => WeekDetailScreen(week: week, initialTab: 0),
+          ),
+        ),
       ),
       _InsightCardData(
         title: 'Your body\nat $week weeks',
@@ -671,8 +682,12 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
         bgColor: const Color(0xFFFFF0F3), // Very pale pink
         accentColor: const Color(0xFFD86475),
         isAction: false,
-        onTap: () => Navigator.push(context,
-          MaterialPageRoute(builder: (_) => WeekDetailScreen(week: week, initialTab: 1))),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => WeekDetailScreen(week: week, initialTab: 1),
+          ),
+        ),
       ),
       _InsightCardData(
         title: 'Nutrition\nthis week',
@@ -680,8 +695,12 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
         bgColor: const Color(0xFFF4F9F1), // Very pale green
         accentColor: const Color(0xFF75A977),
         isAction: false,
-        onTap: () => Navigator.push(context,
-          MaterialPageRoute(builder: (_) => WeekDetailScreen(week: week, initialTab: 2))),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => WeekDetailScreen(week: week, initialTab: 2),
+          ),
+        ),
       ),
       _InsightCardData(
         title: 'Symptoms\nto watch',
@@ -689,8 +708,12 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
         bgColor: const Color(0xFFFFF0F3), // Very pale pink
         accentColor: const Color(0xFFD86475),
         isAction: false,
-        onTap: () => Navigator.push(context,
-          MaterialPageRoute(builder: (_) => WeekDetailScreen(week: week, initialTab: 1))),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => WeekDetailScreen(week: week, initialTab: 1),
+          ),
+        ),
       ),
       _InsightCardData(
         title: 'Baby\nmovements',
@@ -698,8 +721,12 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
         bgColor: const Color(0xFFFFF7ED), // Very pale orange
         accentColor: const Color(0xFFD69A55),
         isAction: false,
-        onTap: () => Navigator.push(context,
-          MaterialPageRoute(builder: (_) => WeekDetailScreen(week: week, initialTab: 0))),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => WeekDetailScreen(week: week, initialTab: 0),
+          ),
+        ),
       ),
       _InsightCardData(
         title: 'Self care\nfor mom',
@@ -707,8 +734,12 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
         bgColor: const Color(0xFFF8F0FA), // Very pale purple
         accentColor: const Color(0xFFA579B0),
         isAction: false,
-        onTap: () => Navigator.push(context,
-          MaterialPageRoute(builder: (_) => WeekDetailScreen(week: week, initialTab: 2))),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => WeekDetailScreen(week: week, initialTab: 2),
+          ),
+        ),
       ),
       _InsightCardData(
         title: 'Partner\ntips',
@@ -716,8 +747,12 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
         bgColor: const Color(0xFFF0FAFB), // Very pale cyan
         accentColor: const Color(0xFF5AB6C3),
         isAction: false,
-        onTap: () => Navigator.push(context,
-          MaterialPageRoute(builder: (_) => WeekDetailScreen(week: week, initialTab: 1))),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => WeekDetailScreen(week: week, initialTab: 1),
+          ),
+        ),
       ),
     ];
 
@@ -781,7 +816,8 @@ class _InsightCardData {
     required this.bgColor,
     required this.accentColor,
     required this.isAction,
-    required this.onTap});
+    required this.onTap,
+  });
 }
 
 // ─── Insight Card Widget ──────────────────────────────────────────────────────
@@ -814,9 +850,7 @@ class _InsightCard extends StatelessWidget {
             ),
           ],
         ),
-        child: data.isAction
-            ? _buildActionContent()
-            : _buildInsightContent(),
+        child: data.isAction ? _buildActionContent() : _buildInsightContent(),
       ),
     );
   }
@@ -846,7 +880,8 @@ class _InsightCard extends StatelessWidget {
                 data.imagePath,
                 width: 40,
                 height: 40,
-                errorBuilder: (context, error, stackTrace) => const SizedBox(width: 40, height: 40),
+                errorBuilder: (context, error, stackTrace) =>
+                    const SizedBox(width: 40, height: 40),
               ),
               Container(
                 width: 28,
@@ -882,16 +917,15 @@ class _InsightCard extends StatelessWidget {
           Container(
             height: 70,
             width: double.infinity,
-            decoration: BoxDecoration(
-              color: data.bgColor,
-            ),
+            decoration: BoxDecoration(color: data.bgColor),
             child: Center(
               child: Image.asset(
                 data.imagePath,
                 width: 54,
                 height: 54,
                 fit: BoxFit.contain,
-                errorBuilder: (context, error, stackTrace) => const SizedBox(width: 54, height: 54),
+                errorBuilder: (context, error, stackTrace) =>
+                    const SizedBox(width: 54, height: 54),
               ),
             ),
           ),
@@ -977,13 +1011,11 @@ class _FloatingParticlesState extends State<_FloatingParticles>
 
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<BloomState>();
+    final state = context.watch<BloomState>();
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
-        return CustomPaint(
-          painter: _ParticlePainter(_controller.value),
-        );
+        return CustomPaint(painter: _ParticlePainter(_controller.value));
       },
     );
   }
@@ -1000,19 +1032,19 @@ class _ParticlePainter extends CustomPainter {
       ..style = PaintingStyle.fill;
 
     // Use a fixed random seed to keep particle starting positions consistent
-    final random = math.Random(42); 
+    final random = math.Random(42);
 
     for (int i = 0; i < 40; i++) {
       // Starting positions (0 to 1)
       final startX = random.nextDouble();
       final startY = random.nextDouble();
-      
+
       // Speed multipliers
       final speedY = 0.5 + random.nextDouble() * 0.5;
-      
+
       // Calculate current position (particles float upwards)
       double currentY = startY - (progress * speedY);
-      
+
       // Wrap around
       currentY = currentY % 1.0;
       if (currentY < 0) currentY += 1.0;
@@ -1020,13 +1052,13 @@ class _ParticlePainter extends CustomPainter {
       // Small horizontal drift based on sine wave
       final drift = math.sin((progress * math.pi * 2) + i) * 0.05;
       double currentX = startX + drift;
-      
+
       final radius = 1.0 + random.nextDouble() * 2.5; // 1 to 3.5 px radius
-      
+
       canvas.drawCircle(
-        Offset(currentX * size.width, currentY * size.height), 
-        radius, 
-        paint
+        Offset(currentX * size.width, currentY * size.height),
+        radius,
+        paint,
       );
     }
   }

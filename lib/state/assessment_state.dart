@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'bloom_state.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'dart:convert';
 import '../features/assessments/models/assessment_result.dart';
 import 'safe_change_notifier.dart';
 
@@ -29,7 +28,7 @@ class AssessmentState extends ChangeNotifier with SafeChangeNotifier {
     }
     _assessmentHistory[result.assessmentId]!.removeWhere((r) => r.id == result.id);
     _assessmentHistory[result.assessmentId]!.insert(0, result);
-    _bloomState?.persistLocalState();
+    await _bloomState?.updateAssessmentHistoryFromController(_assessmentHistory);
     notifyListeners();
 
     try {

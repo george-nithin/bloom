@@ -14,6 +14,10 @@ class PregnancyState extends ChangeNotifier with SafeChangeNotifier {
 
   bool _isPregnant = false;
   DateTime? _pregnancyStartDate;
+  DateTime? _estimatedDueDate;
+  bool _isDueDateConfirmed = false;
+  DateTime? _pregnancyConfirmationDate;
+  String? _pregnancyConfirmationMethod;
   bool _isPostpartum = false;
   DateTime? _postpartumStartDate;
   List<PregnancySymptom> _pregnancySymptoms = [];
@@ -29,6 +33,10 @@ class PregnancyState extends ChangeNotifier with SafeChangeNotifier {
   // ── Getters ──────────────────────────────────────────────────────────────
   bool get isPregnant => _isPregnant;
   DateTime? get pregnancyStartDate => _pregnancyStartDate;
+  DateTime? get estimatedDueDate => _estimatedDueDate;
+  bool get isDueDateConfirmed => _isDueDateConfirmed;
+  DateTime? get pregnancyConfirmationDate => _pregnancyConfirmationDate;
+  String? get pregnancyConfirmationMethod => _pregnancyConfirmationMethod;
   bool get isPostpartum => _isPostpartum;
   DateTime? get postpartumStartDate => _postpartumStartDate;
   List<PregnancySymptom> get pregnancySymptoms => _pregnancySymptoms;
@@ -89,6 +97,10 @@ class PregnancyState extends ChangeNotifier with SafeChangeNotifier {
   Map<String, dynamic> toJson() => {
     'isPregnant': _isPregnant,
     'pregnancyStartDate': _pregnancyStartDate?.toIso8601String(),
+    'estimatedDueDate': _estimatedDueDate?.toIso8601String(),
+    'isDueDateConfirmed': _isDueDateConfirmed,
+    'pregnancyConfirmationDate': _pregnancyConfirmationDate?.toIso8601String(),
+    'pregnancyConfirmationMethod': _pregnancyConfirmationMethod,
     'isPostpartum': _isPostpartum,
     'postpartumStartDate': _postpartumStartDate?.toIso8601String(),
     'pregnancySymptoms': _pregnancySymptoms.map((s) => s.toJson()).toList(),
@@ -101,6 +113,12 @@ class PregnancyState extends ChangeNotifier with SafeChangeNotifier {
     _isPregnant = json['isPregnant'] as bool? ?? false;
     final psDate = json['pregnancyStartDate'];
     _pregnancyStartDate = psDate != null ? DateTime.tryParse(psDate) : null;
+    final edd = json['estimatedDueDate'];
+    _estimatedDueDate = edd != null ? DateTime.tryParse(edd) : null;
+    _isDueDateConfirmed = json['isDueDateConfirmed'] as bool? ?? false;
+    final confDate = json['pregnancyConfirmationDate'];
+    _pregnancyConfirmationDate = confDate != null ? DateTime.tryParse(confDate) : null;
+    _pregnancyConfirmationMethod = json['pregnancyConfirmationMethod'] as String?;
     _isPostpartum = json['isPostpartum'] as bool? ?? false;
     final ppDate = json['postpartumStartDate'];
     _postpartumStartDate = ppDate != null ? DateTime.tryParse(ppDate) : null;
@@ -122,8 +140,13 @@ class PregnancyState extends ChangeNotifier with SafeChangeNotifier {
   void clear() {
     _isPregnant = false;
     _pregnancyStartDate = null;
+    _estimatedDueDate = null;
+    _isDueDateConfirmed = false;
+    _pregnancyConfirmationDate = null;
+    _pregnancyConfirmationMethod = null;
     _isPostpartum = false;
     _postpartumStartDate = null;
+    _pregnancyOutcomes.clear();
     _pregnancySymptoms.clear();
     _feedingLogs.clear();
     _diaperLogs.clear();
@@ -152,6 +175,11 @@ class PregnancyState extends ChangeNotifier with SafeChangeNotifier {
   void syncFromBloomState({
     bool? isPregnant,
     DateTime? pregnancyStartDate,
+    DateTime? estimatedDueDate,
+    bool? isDueDateConfirmed,
+    DateTime? pregnancyConfirmationDate,
+    String? pregnancyConfirmationMethod,
+    bool clearMetadataWhenNotPregnant = true,
     bool? isPostpartum,
     DateTime? postpartumStartDate,
     List<PregnancySymptom>? symptoms,
@@ -164,6 +192,20 @@ class PregnancyState extends ChangeNotifier with SafeChangeNotifier {
     if (isPregnant != null) _isPregnant = isPregnant;
     if (pregnancyStartDate != null || isPregnant == false) {
       _pregnancyStartDate = pregnancyStartDate;
+    }
+    if (estimatedDueDate != null || (isPregnant == false && clearMetadataWhenNotPregnant)) {
+      _estimatedDueDate = estimatedDueDate;
+    }
+    if (isDueDateConfirmed != null) {
+      _isDueDateConfirmed = isDueDateConfirmed;
+    } else if (isPregnant == false && clearMetadataWhenNotPregnant) {
+      _isDueDateConfirmed = false;
+    }
+    if (pregnancyConfirmationDate != null || (isPregnant == false && clearMetadataWhenNotPregnant)) {
+      _pregnancyConfirmationDate = pregnancyConfirmationDate;
+    }
+    if (pregnancyConfirmationMethod != null || (isPregnant == false && clearMetadataWhenNotPregnant)) {
+      _pregnancyConfirmationMethod = pregnancyConfirmationMethod;
     }
     if (isPostpartum != null) _isPostpartum = isPostpartum;
     if (postpartumStartDate != null || isPostpartum == false) {

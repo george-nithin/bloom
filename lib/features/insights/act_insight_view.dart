@@ -466,74 +466,7 @@ class _InsightViewScreenState extends State<InsightViewScreen> {
                         ),
                       ],
 
-                      const SizedBox(height: 18),
-
-                      // Medically Reviewed Strip
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: const Color(0xFFF0E4E8)),
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 34,
-                              height: 34,
-                              padding: const EdgeInsets.all(6),
-                              decoration: const BoxDecoration(
-                                color: Color(0xFFFFEEF4),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Image.asset(
-                                'assets/images/logo.png',
-                                fit: BoxFit.contain,
-                                errorBuilder: (_, __, ___) => const Icon(
-                                  Icons.verified_rounded,
-                                  size: 18,
-                                  color: BloomColors.primary,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Medically Reviewed',
-                                    style: GoogleFonts.roboto(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w800,
-                                      color: BloomColors.textDark,
-                                    ),
-                                  ),
-                                  Text(
-                                    'Bloom Clinical Editorial Board',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: GoogleFonts.roboto(
-                                      fontSize: 11.5,
-                                      color: BloomColors.textMuted,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const Icon(
-                              Icons.verified_rounded,
-                              size: 18,
-                              color: Color(0xFF34B7A7),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      const SizedBox(height: 26),
+                      const SizedBox(height: 22),
 
                       // Content Blocks
                       ...contentBlocks.map((block) {

@@ -5,27 +5,28 @@ import 'reproductive_models.dart';
 /// Authoritative clinical 6-day fertile window calculator (`O-5` through `O`).
 ///
 /// Methodology:
-/// - Biologically grounded in sperm survival (up to ~5 days in fertile mucus)
-///   and egg viability (~12–24 hours post-ovulation): the fertile window spans
-///   the 5 days preceding estimated ovulation through estimated ovulation day
-///   (6 days total), never overlapping observed bleeding days.
+/// - Preserves the full biological 6-day fertile window (`O-5..O`) without
+///   silently trimming days that overlap observed or assumed bleeding.
+/// - Any overlap with bleeding is surfaced explicitly via
+///   [FertilityWindow.overlapsBleeding], [FertilityWindow.bleedingOverlapRange],
+///   and [FertilityWindow.overlappingBleedingIsAssumed].
 /// - Outputs qualitative [FertilityBand] classifications (`peak`, `high`,
 ///   `moderate`, `low`) rather than invented conception percentages.
-/// - Works consistently for historical, current, and future projected cycles.
 final class FertilityWindowCalculator {
   static const String methodId = 'six_day_fertile_window_v1';
-  static const String version = '1.0.0';
+  static const String version = '1.1.0';
   static const int spermSurvivalLeadDays = 5;
 
   final Clock clock;
 
   const FertilityWindowCalculator({this.clock = const SystemClock()});
 
-  /// Computes the 6-day fertile window for a single cycle anchored at
-  /// [ovulationEstimate] and bounded strictly after [bleedingEndDate].
+  /// Computes the full 6-day fertile window for a single cycle anchored at
+  /// [ovulationResult], recording any overlap with [bleedingEndDate].
   HealthResult<FertilityWindow> computeWindow({
     required HealthResult<OvulationEstimate> ovulationResult,
     required CalendarDate bleedingEndDate,
+    bool isBleedingEndAssumed = false,
   }) {
     final estimate = ovulationResult.value;
     if (estimate == null) {
@@ -42,24 +43,43 @@ final class FertilityWindowCalculator {
         limitations: const [
           'Cannot estimate fertile window without an ovulation estimate.',
         ],
+        clinicalReviewFlags: ovulationResult.clinicalReviewFlags,
       );
     }
 
     final ovDate = estimate.estimatedOvulationDate;
-    final rawStart = ovDate.subtractDays(spermSurvivalLeadDays);
-    final earliestAfterBleed = bleedingEndDate.addDays(1);
-    final trimmed = rawStart.isBefore(earliestAfterBleed);
-    final effectiveStart = trimmed
-        ? (earliestAfterBleed.isAfter(ovDate) ? ovDate : earliestAfterBleed)
-        : rawStart;
+    final windowStart = ovDate.subtractDays(spermSurvivalLeadDays);
+    final overlapsBleeding = windowStart.isOnOrBefore(bleedingEndDate);
+
+    DateRange? overlapRange;
+    if (overlapsBleeding) {
+      final overlapEnd =
+          bleedingEndDate.isBefore(ovDate) ? bleedingEndDate : ovDate;
+      overlapRange = DateRange(start: windowStart, end: overlapEnd);
+    }
 
     final window = FertilityWindow(
       cycleStart: estimate.cycleStart,
-      start: effectiveStart,
+      start: windowStart,
       end: ovDate,
       estimatedOvulationDate: ovDate,
-      wasTrimmedAfterBleeding: trimmed,
+      overlapsBleeding: overlapsBleeding,
+      bleedingOverlapRange: overlapRange,
+      overlappingBleedingIsAssumed: overlapsBleeding && isBleedingEndAssumed,
     );
+
+    final limitations = <String>[
+      'Fertile window is an estimate based on calendar ovulation and is not suitable for contraception.',
+      if (overlapsBleeding)
+        isBleedingEndAssumed
+            ? 'The start of the estimated fertile window overlaps an assumed bleeding window; log your period end date to refine bleeding overlap.'
+            : 'The start of the estimated fertile window overlaps recorded bleeding; early ovulation can still overlap late menstrual bleeding in shorter cycles.',
+    ];
+
+    final reviewFlags = <String>{
+      ...ovulationResult.clinicalReviewFlags,
+      '6-day fertile window (O-5 through O) and qualitative band boundaries (O-1..O Peak, O-3..O-2 High, O-5..O-4 Moderate, O+1 Low) require clinical review.',
+    }.toList(growable: false);
 
     return HealthResult<FertilityWindow>(
       value: window,
@@ -72,39 +92,23 @@ final class FertilityWindowCalculator {
       calculatedAt: clock.nowUtc(),
       applicableRange: window.range,
       missingData: ovulationResult.missingData,
-      limitations: const [
-        'Fertile window is an estimate based on calendar ovulation and is not suitable for contraception.',
-      ],
-      clinicalReviewFlags: const [
-        '6-day fertile window (O-5 through O) and qualitative band boundaries (O-1..O Peak, O-3..O-2 High, O-5..O-4 Moderate, O+1 Low) should be confirmed against clinical guidelines.',
-      ],
+      limitations: List.unmodifiable(limitations),
+      clinicalReviewFlags: List.unmodifiable(reviewFlags),
     );
   }
 
   /// Classifies qualitative [FertilityBand] for [date] given its cycle's
   /// [windowResult] and whether [date] is an observed/assumed bleeding day.
+  ///
+  /// Preserves the estimated fertile band even when [date] overlaps bleeding
+  /// (surfacing an explicit limitation instead of silently hiding potentially
+  /// fertile days).
   HealthResult<FertilityBand> bandForDate({
     required CalendarDate date,
     required HealthResult<FertilityWindow> windowResult,
     required bool isBleedingDay,
+    bool isBleedingAssumed = false,
   }) {
-    if (isBleedingDay) {
-      return HealthResult<FertilityBand>(
-        value: FertilityBand.low,
-        evidenceType: EvidenceType.predicted,
-        source: EvidenceSource.fertilityWindowModel,
-        inputRecordIds: windowResult.inputRecordIds,
-        calculationMethod: methodId,
-        calculationVersion: version,
-        confidence: windowResult.confidence ?? ConfidenceLevel.low,
-        calculatedAt: clock.nowUtc(),
-        applicableRange: DateRange(start: date, end: date),
-        limitations: const [
-          'Fertility is typically low during menstrual bleeding, though early ovulation can occasionally occur in short cycles.',
-        ],
-      );
-    }
-
     final window = windowResult.value;
     if (window == null) {
       return HealthResult<FertilityBand>(
@@ -121,21 +125,32 @@ final class FertilityWindowCalculator {
         limitations: const [
           'Log a period start date to estimate daily fertility.',
         ],
+        clinicalReviewFlags: windowResult.clinicalReviewFlags,
       );
     }
 
     final offsetFromOv = date.daysSince(window.estimatedOvulationDate);
+    final inWindow = window.contains(date);
+
     final FertilityBand band;
-    if (!window.contains(date)) {
+    if (!inWindow) {
       band = FertilityBand.low;
     } else if (offsetFromOv == 0 || offsetFromOv == -1) {
       band = FertilityBand.peak;
     } else if (offsetFromOv == -2 || offsetFromOv == -3) {
       band = FertilityBand.high;
     } else {
-      // O-5 or O-4 inside the 6-day window
+      // O-5 or O-4 inside the full 6-day window
       band = FertilityBand.moderate;
     }
+
+    final limitations = <String>[
+      'Relative fertility band indicates timing within the estimated fertile window, not an individual pregnancy probability.',
+      if (isBleedingDay && inWindow)
+        isBleedingAssumed
+            ? 'This estimated fertile-window day overlaps an assumed bleeding day; fertility may still be present.'
+            : 'This estimated fertile-window day overlaps recorded bleeding; sperm can survive up to 5 days in shorter cycles.',
+    ];
 
     return HealthResult<FertilityBand>(
       value: band,
@@ -148,9 +163,8 @@ final class FertilityWindowCalculator {
       calculatedAt: clock.nowUtc(),
       applicableRange: DateRange(start: date, end: date),
       missingData: windowResult.missingData,
-      limitations: const [
-        'Relative fertility band indicates timing within the estimated fertile window, not an individual pregnancy probability.',
-      ],
+      limitations: List.unmodifiable(limitations),
+      clinicalReviewFlags: windowResult.clinicalReviewFlags,
     );
   }
 }

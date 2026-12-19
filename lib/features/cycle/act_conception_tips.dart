@@ -7,10 +7,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:provider/provider.dart';
 
+import '../../domain/reproductive/reproductive.dart';
 import '../../state/bloom_state.dart';
-import '../../state/cycle_state.dart';
 import '../../theme/bloom_theme.dart';
-import '../../utils/fertility_utils.dart';
 import '../pregnancy/week_detail/widgets/bloom_guidance_chat_screen.dart';
 import 'act_fertility_chances.dart';
 
@@ -188,23 +187,33 @@ class _ConceptionTipsScreenState extends State<ConceptionTipsScreen>
   @override
   Widget build(BuildContext context) {
     final bloomState = context.watch<BloomState>();
-    final cycleState = context.watch<CycleState>();
 
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final prediction = FertilityUtils.predictForDate(
-      date: today,
-      state: bloomState,
-    );
+    final todayCal = bloomState.currentReproductiveDate;
+    final today = DateTime(todayCal.year, todayCal.month, todayCal.day);
+    final resolved = bloomState.resolveOvulationAndFertility();
+    final ssotStats = resolved.statistics.value!;
+    final ssotOv = resolved.ovulation.value;
+    final ssotFertile = resolved.fertileWindow.value;
+    final dayState = resolved.dayState;
 
-    final cyLen = (cycleState.cyLen > 0 ? cycleState.cyLen : 28).clamp(21, 45);
-    final pLen = (cycleState.pLen > 0 ? cycleState.pLen : 5).clamp(2, 9);
-    final ovulationDay = (cyLen - 14).clamp(pLen + 2, cyLen - 6);
-    final fertileStartDay = (ovulationDay - 5).clamp(1, ovulationDay);
-    final currentDay = prediction.cycleDay?.clamp(1, cyLen);
+    final cyLen = ssotStats.effectiveCycleLength.clamp(21, 45);
+    final pLen = ssotStats.effectivePeriodLength.clamp(2, 9);
+    final ovulationDay =
+        ssotOv?.estimatedCycleDay ?? (cyLen - 14).clamp(pLen + 2, cyLen - 10);
+    final fertileStartDay = ssotFertile != null && ssotOv != null
+        ? (ovulationDay - ssotOv.estimatedOvulationDate.daysSince(ssotFertile.start))
+            .clamp(1, ovulationDay)
+        : (ovulationDay - 5).clamp(1, ovulationDay);
+    final currentDay = dayState.cycleDay.value?.clamp(1, cyLen);
 
-    final expectedOvulation = prediction.expectedOvulation;
-    final hasCycleData = bloomState.cycles.isNotEmpty;
+    final expectedOvulation = ssotOv != null
+        ? DateTime(
+            ssotOv.estimatedOvulationDate.year,
+            ssotOv.estimatedOvulationDate.month,
+            ssotOv.estimatedOvulationDate.day,
+          )
+        : null;
+    final hasCycleData = !resolved.history.isEmpty && ssotOv != null;
 
     return Scaffold(
       backgroundColor: const Color(0xFFFFF9F6),
@@ -219,7 +228,8 @@ class _ConceptionTipsScreenState extends State<ConceptionTipsScreen>
               fertileStartDay: fertileStartDay,
               ovulationDay: ovulationDay,
               currentDay: currentDay,
-              prediction: prediction,
+              dayState: dayState,
+              today: today,
               hasCycleData: hasCycleData,
               onBack: () => Navigator.of(context).pop(),
             ),
@@ -316,7 +326,8 @@ class _AtmosphericHeroSection extends StatelessWidget {
   final int fertileStartDay;
   final int ovulationDay;
   final int? currentDay;
-  final FertilityPrediction prediction;
+  final DayReproductiveState dayState;
+  final DateTime today;
   final bool hasCycleData;
   final VoidCallback onBack;
 
@@ -327,23 +338,32 @@ class _AtmosphericHeroSection extends StatelessWidget {
     required this.fertileStartDay,
     required this.ovulationDay,
     required this.currentDay,
-    required this.prediction,
+    required this.dayState,
+    required this.today,
     required this.hasCycleData,
     required this.onBack,
   });
 
   String _insightMessage() {
+    final phase = dayState.phase.value;
+    if (phase == CyclePhase.pregnant) {
+      return 'Ovulation estimates are paused during active pregnancy';
+    }
+    if (phase == CyclePhase.postpartum) {
+      return 'Ovulation estimates are paused during postpartum recovery';
+    }
     if (!hasCycleData || currentDay == null) {
       return 'Log your last period to personalize your 6-day fertile window';
     }
-    if (prediction.status == FertilityStatus.ovulation) {
-      return 'Estimated peak ovulation day — highest chance of conception';
+    if (dayState.isOvulationDay || dayState.fertilityBand.value == FertilityBand.peak) {
+      return 'Estimated peak ovulation day — highest fertility timing in your cycle';
     }
-    if (prediction.status == FertilityStatus.high ||
-        prediction.status == FertilityStatus.medium) {
+    if (dayState.isFertileWindowDay ||
+        dayState.fertilityBand.value == FertilityBand.high ||
+        dayState.fertilityBand.value == FertilityBand.moderate) {
       final daysToOv = ovulationDay - currentDay!;
       if (daysToOv > 0) {
-        return 'Inside your fertile window · ovulation in $daysToOv ${daysToOv == 1 ? 'day' : 'days'}';
+        return 'Inside your fertile window · estimated ovulation in $daysToOv ${daysToOv == 1 ? 'day' : 'days'}';
       }
       return 'Inside your 6-day fertile window today';
     }
@@ -358,7 +378,7 @@ class _AtmosphericHeroSection extends StatelessWidget {
     if (!hasCycleData || currentDay == null) {
       return '$cyLen-day cycle baseline';
     }
-    final todayStr = DateFormat('EEEE, d MMM').format(DateTime.now());
+    final todayStr = DateFormat('EEEE, d MMM').format(today);
     return '$todayStr · Day $currentDay of $cyLen';
   }
 

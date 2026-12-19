@@ -12,10 +12,16 @@ final class CalendarDate implements Comparable<CalendarDate> {
 
   /// Creates a [CalendarDate] from the calendar components of [dateTime].
   ///
-  /// Uses the year/month/day fields directly without timezone conversion so a
-  /// local date such as `2026-03-08 23:30` remains `2026-03-08`.
+  /// Preserves the wall-clock year/month/day fields of [dateTime] without
+  /// timezone conversion (e.g., local `2026-03-08 23:30` -> `2026-03-08`).
   factory CalendarDate.fromDateTime(DateTime dateTime) =>
       CalendarDate(dateTime.year, dateTime.month, dateTime.day);
+
+  /// Creates a [CalendarDate] from the UTC calendar components of [instant].
+  factory CalendarDate.fromUtcInstant(DateTime instant) {
+    final utc = instant.toUtc();
+    return CalendarDate(utc.year, utc.month, utc.day);
+  }
 
   /// Parses an ISO-8601 date or timestamp string (`YYYY-MM-DD` or
   /// `YYYY-MM-DDTHH:mm:ss...`). Returns `null` if invalid.
@@ -84,18 +90,37 @@ final class CalendarDate implements Comparable<CalendarDate> {
   String toString() => toIsoDateString();
 }
 
-/// Deterministic time provider abstraction for reproductive calculations.
-abstract interface class Clock {
-  /// Returns the current instant in UTC.
-  DateTime nowUtc();
+/// Declares how a [Clock] derives its current calendar date ([Clock.today]).
+enum CalendarDaySemantics {
+  /// Uses the user's local device calendar date (standard for daily tracking).
+  localDevice,
 
-  /// Returns today's [CalendarDate] in UTC.
-  CalendarDate today() => CalendarDate.fromDateTime(nowUtc());
+  /// Uses the UTC calendar date (standard for server/UTC-anchored replays).
+  utc,
 }
 
-/// Production [Clock] backed by the system UTC clock.
+/// Deterministic time provider abstraction for reproductive calculations.
+///
+/// Every implementation MUST explicitly declare [daySemantics] and implement
+/// [today] rather than inheriting an implicit UTC default.
+abstract interface class Clock {
+  /// Explicitly declares whether [today] reflects local device date or UTC date.
+  CalendarDaySemantics get daySemantics;
+
+  /// Returns the current instant in UTC (used for `calculatedAt` timestamps).
+  DateTime nowUtc();
+
+  /// Returns today's [CalendarDate] according to [daySemantics].
+  CalendarDate today();
+}
+
+/// Production [Clock] using local device calendar date for [today] and UTC for
+/// [nowUtc] timestamps.
 final class SystemClock implements Clock {
   const SystemClock();
+
+  @override
+  CalendarDaySemantics get daySemantics => CalendarDaySemantics.localDevice;
 
   @override
   DateTime nowUtc() => DateTime.now().toUtc();
@@ -107,23 +132,69 @@ final class SystemClock implements Clock {
   }
 }
 
+/// Production [Clock] using UTC calendar date for both [today] and [nowUtc].
+final class SystemUtcClock implements Clock {
+  const SystemUtcClock();
+
+  @override
+  CalendarDaySemantics get daySemantics => CalendarDaySemantics.utc;
+
+  @override
+  DateTime nowUtc() => DateTime.now().toUtc();
+
+  @override
+  CalendarDate today() => CalendarDate.fromUtcInstant(nowUtc());
+}
+
 /// Deterministic [Clock] for unit tests and reproducible replays.
 final class FixedClock implements Clock {
   final DateTime _fixedUtc;
-  final CalendarDate? _fixedToday;
+  final CalendarDate _fixedToday;
 
-  FixedClock(DateTime fixedInstant, {CalendarDate? todayOverride})
-      : _fixedUtc = fixedInstant.toUtc(),
-        _fixedToday = todayOverride;
+  @override
+  final CalendarDaySemantics daySemantics;
 
-  factory FixedClock.onDate(int year, int month, int day) => FixedClock(
+  FixedClock(
+    DateTime fixedInstant, {
+    CalendarDate? todayOverride,
+    CalendarDaySemantics? daySemantics,
+  })  : _fixedUtc = fixedInstant.toUtc(),
+        _fixedToday = todayOverride ?? CalendarDate.fromUtcInstant(fixedInstant),
+        daySemantics = daySemantics ??
+            (todayOverride != null
+                ? CalendarDaySemantics.localDevice
+                : CalendarDaySemantics.utc);
+
+  factory FixedClock.onDate(
+    int year,
+    int month,
+    int day, {
+    CalendarDaySemantics daySemantics = CalendarDaySemantics.utc,
+  }) =>
+      FixedClock(
         DateTime.utc(year, month, day, 12),
         todayOverride: CalendarDate(year, month, day),
+        daySemantics: daySemantics,
       );
+
+  /// Simulates a device whose local calendar date differs from the UTC date at
+  /// [utcInstant] (e.g., `2026-03-08T21:00:00Z` in UTC+5:30 is local `2026-03-09`).
+  factory FixedClock.atTimezoneOffset({
+    required DateTime utcInstant,
+    required Duration localOffset,
+  }) {
+    final utc = utcInstant.toUtc();
+    final localWall = utc.add(localOffset);
+    return FixedClock(
+      utc,
+      todayOverride: CalendarDate(localWall.year, localWall.month, localWall.day),
+      daySemantics: CalendarDaySemantics.localDevice,
+    );
+  }
 
   @override
   DateTime nowUtc() => _fixedUtc;
 
   @override
-  CalendarDate today() => _fixedToday ?? CalendarDate.fromDateTime(_fixedUtc);
+  CalendarDate today() => _fixedToday;
 }

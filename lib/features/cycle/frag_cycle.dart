@@ -5,7 +5,6 @@ import 'package:animate_do/animate_do.dart';
 import '../../models/cycle.dart';
 import '../../state/bloom_state.dart';
 import '../../state/cycle_state.dart';
-import '../../utils/fertility_utils.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'act_day_details.dart';
@@ -93,60 +92,42 @@ class _CycleTabState extends State<CycleTab> {
   bool get _isPregnancyMode => context.read<BloomState>().isPregnant;
 
   int? get _daysUntilPeriod {
-    final next = context.read<BloomState>().getNextPredictedPeriodDate();
-    if (next == null) return null;
-    return next.difference(DateTime.now()).inDays;
+    final pred = context.read<BloomState>().nextPeriodPrediction;
+    return pred?.daysUntilPredictedStart;
   }
 
   bool get _shouldShowPeriodConfirmation {
     if (_periodConfirmationDismissed) return false;
     if (_isPregnancyMode) return false;
-    final next = context.read<BloomState>().getNextPredictedPeriodDate();
-    if (next == null) return false;
-    final diff = next.difference(DateTime.now()).inDays;
+    final pred = context.read<BloomState>().nextPeriodPrediction;
+    if (pred == null) return false;
+    final diff = pred.daysUntilPredictedStart;
     return diff >= 0 && diff <= 2;
   }
 
-  /// Returns the active period cycle that contains today, or null.
+  /// Returns the active period cycle that contains today via SSOT, or null.
   Cycle? get _activePeriodCycle {
-    final today = DateTime.now();
-    final todayNorm = DateTime(today.year, today.month, today.day);
-    for (final c in context.read<BloomState>().cycles) {
-      if (c.startDate.isEmpty) continue;
-      final start = DateTime.tryParse(c.startDate);
-      if (start == null) continue;
-      final startN = DateTime(start.year, start.month, start.day);
-      final DateTime endN;
-      if (c.endDate != null && c.endDate!.isNotEmpty) {
-        final e = DateTime.tryParse(c.endDate!);
-        endN = e != null
-            ? DateTime(e.year, e.month, e.day)
-            : startN.add(
-                Duration(
-                  days: context.read<BloomState>().pLen > 0 ? context.read<BloomState>().pLen - 1 : 4,
-                ),
-              );
-      } else {
-        endN = startN.add(
-          Duration(days: context.read<BloomState>().pLen > 0 ? context.read<BloomState>().pLen - 1 : 4),
-        );
-      }
-      if (!todayNorm.isBefore(startN) && !todayNorm.isAfter(endN)) {
-        return c;
-      }
+    final state = context.read<BloomState>();
+    final dayState = state.currentDayReproductiveState;
+    if (!dayState.isObservedPeriodDay && !dayState.isAssumedPeriodDay) {
+      return null;
     }
-    return null;
+    final latest = state.normalizedCycleHistory.latestCycle;
+    if (latest == null) return null;
+    for (final c in state.cycles) {
+      if (c.id == latest.id) return c;
+    }
+    return state.cycles.isNotEmpty ? state.cycles.first : null;
   }
 
-  /// Returns which day of the current period today is (1-indexed), or null.
+  /// Returns which day of the current period today is (1-indexed), or null,
+  /// delegating to the central SSOT [DayReproductiveState].
   int? get _currentPeriodDay {
-    final cycle = _activePeriodCycle;
-    if (cycle == null) return null;
-    final start = DateTime.parse(cycle.startDate);
-    final today = DateTime.now();
-    final startN = DateTime(start.year, start.month, start.day);
-    final todayN = DateTime(today.year, today.month, today.day);
-    return todayN.difference(startN).inDays + 1;
+    final dayState = context.read<BloomState>().currentDayReproductiveState;
+    if (dayState.isObservedPeriodDay || dayState.isAssumedPeriodDay) {
+      return dayState.cycleDay.value;
+    }
+    return null;
   }
 
   /// The rotating prompt shown during an active period.
@@ -326,14 +307,10 @@ class _CycleTabState extends State<CycleTab> {
     if (periodDay != null) {
       badgeText = 'Period Day $periodDay';
     } else {
-      final cycles = context.watch<BloomState>().cycles;
-      if (cycles.isNotEmpty) {
-        final sorted = List.from(cycles)..sort((a, b) => b.startDate.compareTo(a.startDate));
-        final lastStart = DateTime.tryParse(sorted.first.startDate);
-        if (lastStart != null) {
-          final diff = DateTime.now().difference(lastStart).inDays;
-          badgeText = 'Cycle Day ${diff + 1}';
-        }
+      final cycleDay =
+          context.watch<BloomState>().currentDayReproductiveState.cycleDay.value;
+      if (cycleDay != null && cycleDay > 0) {
+        badgeText = 'Cycle Day $cycleDay';
       }
     }
 
@@ -1092,12 +1069,11 @@ class _CycleTabState extends State<CycleTab> {
   }
 
   String _getDaysSinceLastPeriod() {
-    if (context.read<BloomState>().cycles.isEmpty) return 'Unknown';
-    final sorted = List.from(context.read<BloomState>().cycles)
-      ..sort((a, b) => b.startDate.compareTo(a.startDate));
-    final lastStart = DateTime.tryParse(sorted.first.startDate);
-    if (lastStart == null) return 'Unknown';
-    return '${DateTime.now().difference(lastStart).inDays} days';
+    final state = context.read<BloomState>();
+    final latest = state.normalizedCycleHistory.latestCycle;
+    if (latest == null) return 'Unknown';
+    final diff = state.currentReproductiveDate.daysSince(latest.startDate);
+    return '${diff < 0 ? 0 : diff} days';
   }
 
   // ─── Recent Log History Preview ───────────────────────────────────────────

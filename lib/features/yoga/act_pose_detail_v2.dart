@@ -1,20 +1,21 @@
 import 'package:flutter/material.dart';
 import '../../models/yoga_models.dart';
+import '../../theme/bloom_theme.dart';
 
 // ─────────────────────────────────────────────────────────────
-// Design tokens: neutral surfaces, one accent
+// Design tokens: Bloom warm ivory/rose/charcoal editorial palette
 // ─────────────────────────────────────────────────────────────
 class _C {
   static const page = Colors.white;
-  static const hero = Color(0xFFF5F2FA);
-  static const tint = Color(0xFFF5F2FA);
+  static const hero = Color(0xFFF6EEF4);
+  static const tint = Color(0xFFFAF3F7);
 
-  static const ink = Color(0xFF1B1726);
-  static const inkSoft = Color(0xFF5E5A6C);
-  static const inkFaint = Color(0xFF9A96A8);
-  static const hairline = Color(0xFFEAE7F0);
+  static const ink = BloomColors.textDark;
+  static const inkSoft = Color(0xFF6B5E68);
+  static const inkFaint = BloomColors.textMuted;
+  static const hairline = Color(0xFFF0E4EA);
 
-  static const accent = Color(0xFF7C4DDB);
+  static const accent = BloomColors.primary;
 }
 
 /// Pose detail: hero, key facts, safety info and a three-part guide
@@ -90,6 +91,26 @@ class _PoseDetailV2ScreenState extends State<PoseDetailV2Screen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (pose.sanskrit.isNotEmpty)
+                    Text(
+                      pose.sanskrit,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontStyle: FontStyle.italic,
+                        color: _C.inkFaint,
+                      ),
+                    ),
+                  Text(
+                    pose.name,
+                    style: const TextStyle(
+                      fontSize: 26,
+                      height: 1.18,
+                      fontWeight: FontWeight.w800,
+                      color: _C.ink,
+                      letterSpacing: -0.4,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
                   _buildFacts(pose),
                   if (pose.isPeriodSafe || pose.isPregnancySafe) ...[
                     const SizedBox(height: 16),
@@ -143,15 +164,14 @@ class _PoseDetailV2ScreenState extends State<PoseDetailV2Screen> {
   // ───────────────────────── Hero ─────────────────────────
 
   Widget _buildHero(YogaPose pose) {
-    final top = MediaQuery.of(context).padding.top + kToolbarHeight;
     final hasImage = pose.imageUrl != null && pose.imageUrl!.isNotEmpty;
 
     return SliverAppBar(
-      expandedHeight: 340,
+      expandedHeight: 390,
       pinned: true,
       elevation: 0,
       scrolledUnderElevation: 0,
-      backgroundColor: _C.hero,
+      backgroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
       automaticallyImplyLeading: false,
       leading: Padding(
@@ -160,9 +180,15 @@ class _PoseDetailV2ScreenState extends State<PoseDetailV2Screen> {
           onTap: () => Navigator.pop(context),
           child: Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: Colors.white.withValues(alpha: 0.90),
               shape: BoxShape.circle,
-              border: Border.all(color: _C.hairline),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.08),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
             ),
             child: const Icon(
               Icons.arrow_back_rounded,
@@ -172,6 +198,40 @@ class _PoseDetailV2ScreenState extends State<PoseDetailV2Screen> {
           ),
         ),
       ),
+      actions: [
+        Padding(
+          padding: const EdgeInsets.only(right: 14, top: 8, bottom: 8),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.92),
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.08),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.schedule_rounded, size: 14, color: _C.accent),
+                const SizedBox(width: 5),
+                Text(
+                  _duration(pose.durationSeconds),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: _C.ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
       title: AnimatedOpacity(
         duration: const Duration(milliseconds: 200),
         opacity: _collapsed ? 1 : 0,
@@ -186,64 +246,106 @@ class _PoseDetailV2ScreenState extends State<PoseDetailV2Screen> {
       ),
       flexibleSpace: FlexibleSpaceBar(
         collapseMode: CollapseMode.parallax,
-        background: Container(
-          color: _C.hero,
-          padding: EdgeInsets.fromLTRB(24, top + 4, 24, 0),
-          child: Column(
-            children: [
-              Container(
-                width: 116,
-                height: 116,
+        background: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Full-bleed editorial pose photo (matches reference)
+            if (hasImage)
+              Image.network(
+                pose.imageUrl!,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => _heroFallback(),
+              )
+            else
+              _heroFallback(),
+
+            // Subtle gradient scrim
+            Positioned.fill(
+              child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(30),
-                  border: Border.all(color: _C.hairline),
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(29),
-                  child: hasImage
-                      ? Image.network(
-                          pose.imageUrl!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => _heroFallback(),
-                        )
-                      : _heroFallback(),
-                ),
-              ),
-              const SizedBox(height: 18),
-              if (pose.sanskrit.isNotEmpty)
-                Text(
-                  pose.sanskrit,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontStyle: FontStyle.italic,
-                    color: _C.inkFaint,
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withValues(alpha: 0.14),
+                      Colors.transparent,
+                      Colors.black.withValues(alpha: 0.25),
+                    ],
+                    stops: const [0.0, 0.50, 1.0],
                   ),
                 ),
-              const SizedBox(height: 4),
-              Text(
-                pose.name,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 28,
-                  height: 1.15,
-                  fontWeight: FontWeight.w800,
-                  color: _C.ink,
-                  letterSpacing: -0.5,
+              ),
+            ),
+
+            // Floating frosted-glass breath cue pill (matches reference)
+            Positioned(
+              left: 16,
+              bottom: 42,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(6, 6, 14, 6),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.30),
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.28),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 28,
+                      height: 28,
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.air_rounded,
+                        size: 15,
+                        color: _C.ink,
+                      ),
+                    ),
+                    const SizedBox(width: 9),
+                    const Text(
+                      'Pay attention to your breath',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
+            ),
+
+            // Rounded white sheet cap overlapping the bottom of the hero photo
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Container(
+                height: 28,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(
+                    top: Radius.circular(30),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _heroFallback() => const Center(
-    child: Icon(Icons.self_improvement_rounded, size: 52, color: _C.accent),
+  Widget _heroFallback() => Container(
+    decoration: const BoxDecoration(gradient: BloomColors.softScreenGradient),
+    child: const Center(
+      child: Icon(Icons.self_improvement_rounded, size: 72, color: _C.accent),
+    ),
   );
 
   // ───────────────────────── Key facts ─────────────────────────

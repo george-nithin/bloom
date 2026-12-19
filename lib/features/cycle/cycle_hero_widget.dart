@@ -5,8 +5,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'dart:ui' as ui;
 
+import '../../domain/reproductive/reproductive.dart';
 import '../../state/bloom_state.dart';
-import '../../utils/fertility_utils.dart';
 import '../../theme/bloom_theme.dart';
 
 class CycleHeroWidget extends StatefulWidget {
@@ -34,14 +34,35 @@ class _CycleHeroWidgetState extends State<CycleHeroWidget> with SingleTickerProv
     super.dispose();
   }
 
+  String _fertilityBandLabel(FertilityBand? band) {
+    return switch (band) {
+      FertilityBand.peak => 'Peak',
+      FertilityBand.high => 'High',
+      FertilityBand.moderate => 'Moderate',
+      FertilityBand.low => 'Low',
+      null => '--',
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = context.watch<BloomState>();
     final cycInfo = state.cycInfo();
-    
-    // Fetch advanced prediction
-    final prediction = FertilityUtils.predictForDate(date: DateTime.now(), state: state);
-    
+    final resolved = state.resolveOvulationAndFertility();
+    final dayState = resolved.dayState;
+    final ssotPred = resolved.periodPrediction.value;
+    final ssotOv = resolved.ovulation.value;
+    final expectedOvulation = ssotOv != null
+        ? DateTime(
+            ssotOv.estimatedOvulationDate.year,
+            ssotOv.estimatedOvulationDate.month,
+            ssotOv.estimatedOvulationDate.day,
+          )
+        : null;
+    final daysUntilNextPeriod = ssotPred?.daysUntilPredictedStart;
+    final cycleDay = dayState.cycleDay.value;
+    final pregnancyWeek =
+        dayState.pregnancyStatus?.value?.gestationalAge?.displayWeek;
     final isPregnancyMode = state.isPregnant;
 
     return Padding(
@@ -172,15 +193,17 @@ class _CycleHeroWidgetState extends State<CycleHeroWidget> with SingleTickerProv
                                   child: _buildMetricCard(
                                     title: "Next Period",
                                     value: _formatDatePrediction(state.getNextPredictedPeriodDate()),
-                                    sub: "in ${prediction.daysUntilNextPeriod >= 0 ? prediction.daysUntilNextPeriod : '--'} days",
+                                    sub: daysUntilNextPeriod != null && daysUntilNextPeriod >= 0
+                                        ? "in $daysUntilNextPeriod days"
+                                        : "in -- days",
                                   ),
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: _buildMetricCard(
                                     title: "Ovulation",
-                                    value: _formatDatePrediction(prediction.expectedOvulation),
-                                    sub: prediction.expectedOvulation != null ? "Predicted peak" : "Waiting for data",
+                                    value: _formatDatePrediction(expectedOvulation),
+                                    sub: expectedOvulation != null ? "Estimated peak" : "Waiting for data",
                                   ),
                                 ),
                               ],
@@ -192,7 +215,7 @@ class _CycleHeroWidgetState extends State<CycleHeroWidget> with SingleTickerProv
                                 Expanded(
                                   child: _buildMetricCard(
                                     title: "Cycle Day",
-                                    value: "${prediction.cycleDay != null && prediction.cycleDay! > 0 ? prediction.cycleDay : '--'}",
+                                    value: "${cycleDay != null && cycleDay > 0 ? cycleDay : '--'}",
                                     sub: "out of ${state.cyLen}",
                                   ),
                                 ),
@@ -200,7 +223,7 @@ class _CycleHeroWidgetState extends State<CycleHeroWidget> with SingleTickerProv
                                 Expanded(
                                   child: _buildMetricCard(
                                     title: "Pregnancy Chance",
-                                    value: prediction.pregnancyChance,
+                                    value: _fertilityBandLabel(dayState.fertilityBand.value),
                                     sub: "Based on phase",
                                     icon: Icons.favorite_border,
                                   ),
@@ -211,7 +234,7 @@ class _CycleHeroWidgetState extends State<CycleHeroWidget> with SingleTickerProv
                           if (isPregnancyMode)
                             _buildMetricCard(
                               title: "Pregnancy Progress",
-                              value: "Week ${prediction.pregnancyWeek ?? '--'}",
+                              value: "Week ${pregnancyWeek ?? '--'}",
                               sub: "Keep taking care of yourself",
                               fullWidth: true,
                             ),

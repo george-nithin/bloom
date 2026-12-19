@@ -13,6 +13,7 @@ import '../../models/lab_report.dart';
 import '../../services/lab_ocr_service.dart';
 import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
+import '../subscription/premium_gate.dart';
 
 class LabReportAnalyzerScreen extends StatefulWidget {
   final LabReport? initialReport;
@@ -106,9 +107,6 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen> {
             await Supabase.instance.client.storage
                 .from('lab-report-pdf')
                 .upload(storagePath, File(file.path!));
-            final signedUrl = await Supabase.instance.client.storage
-                .from('lab-report-pdf')
-                .createSignedUrl(storagePath, 3600);
 
             report = LabReport(
               id: report.id,
@@ -124,7 +122,8 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen> {
               lifestyleRecommendations: report.lifestyleRecommendations,
               questionsForDoctor: report.questionsForDoctor,
               rawExtractedText: report.rawExtractedText,
-              fileUrl: signedUrl,
+              fileUrl: storagePath,
+              storagePath: storagePath,
               createdAt: report.createdAt,
             );
           } catch (e) {
@@ -243,6 +242,19 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<BloomState>();
+    if (!state.isPremium) {
+      return const PremiumLockedScaffold(
+        featureName: 'AI Lab Report Analyzer',
+        description:
+            'Upload bloodwork, hormone panels, or lab PDFs for instant structured insights and trend tracking.',
+        icon: Icons.biotech_rounded,
+        highlights: [
+          'Automatic biomarker extraction & reference ranges',
+          'Secure encrypted cloud report storage',
+          'Cycle-aware hormone & thyroid context',
+        ],
+      );
+    }
 
     return Scaffold(
       backgroundColor: const Color(0xFFFDF8FA),
@@ -1262,7 +1274,7 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen> {
                       child: const Text('View Report'),
                     ),
                   ),
-                  if (r.fileUrl != null) ...[
+                  if (r.resolvedStoragePath != null || r.fileUrl != null) ...[
                     const SizedBox(width: 10),
                     Expanded(
                       child: OutlinedButton(
@@ -1274,15 +1286,38 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen> {
                           ),
                         ),
                         onPressed: () async {
-                          final url = Uri.parse(r.fileUrl!);
-                          if (await canLaunchUrl(url)) {
-                            await launchUrl(url);
-                          } else if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Could not open file'),
-                              ),
-                            );
+                          try {
+                            String? targetUrl;
+                            final objectPath = r.resolvedStoragePath;
+                            if (objectPath != null && objectPath.isNotEmpty) {
+                              targetUrl = await Supabase.instance.client.storage
+                                  .from('lab-report-pdf')
+                                  .createSignedUrl(objectPath, 600);
+                            } else {
+                              targetUrl = r.fileUrl;
+                            }
+                            if (targetUrl == null || targetUrl.isEmpty) {
+                              throw Exception('No file reference available');
+                            }
+                            final url = Uri.parse(targetUrl);
+                            if (await canLaunchUrl(url)) {
+                              await launchUrl(url);
+                            } else if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Could not open file'),
+                                ),
+                              );
+                            }
+                          } catch (e) {
+                            debugPrint('Failed to open lab report PDF: $e');
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Could not open file'),
+                                ),
+                              );
+                            }
                           }
                         },
                         child: const Text('Open PDF'),

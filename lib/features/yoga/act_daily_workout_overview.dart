@@ -45,15 +45,15 @@ class _DailyWorkoutOverviewScreenState
   }
 
   String get _contextLabel {
-    if (context.read<BloomState>().isPregnant) {
-      final start = context.read<BloomState>().pregnancyStartDate;
-      if (start != null) {
-        final weeks = DateTime.now().difference(start).inDays ~/ 7;
-        return 'Week $weeks of Pregnancy';
+    final bloom = context.read<BloomState>();
+    if (bloom.isPregnant) {
+      final week = bloom.currentGestationalAge?.displayWeek;
+      if (week != null) {
+        return 'Week $week of Pregnancy';
       }
       return 'Pregnancy Mode';
     }
-    if (context.read<BloomState>().isPostpartum) return 'Postpartum Recovery';
+    if (bloom.isPostpartum) return 'Postpartum Recovery';
     return 'Cycle-Synced';
   }
 

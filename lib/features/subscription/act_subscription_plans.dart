@@ -153,7 +153,8 @@ const List<PremiumFeatureInfo> kBloomPremiumFeatures = [
 const List<Map<String, String>> kBloomFreeFeatures = [
   {
     'title': 'Period tracking and calendar',
-    'subtitle': 'Log start dates, end dates, and flow on a visual monthly calendar',
+    'subtitle':
+        'Log start dates, end dates, and flow on a visual monthly calendar',
   },
   {
     'title': 'Basic cycle predictions',
@@ -208,10 +209,8 @@ Future<void> showManageSubscriptionBottomSheet(BuildContext context) {
 class SubscriptionPlansScreen extends StatefulWidget {
   final bool isUpgrade;
 
-  const SubscriptionPlansScreen({
-    Key? key,
-    this.isUpgrade = false,
-  }) : super(key: key);
+  const SubscriptionPlansScreen({Key? key, this.isUpgrade = false})
+    : super(key: key);
 
   @override
   State<SubscriptionPlansScreen> createState() =>
@@ -271,10 +270,10 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
       ),
     );
 
-    if (confirmed == true && mounted) {
+    if (confirmed == true && mounted && context.mounted) {
       final state = context.read<BloomState>();
       await state.cancelSubscription();
-      if (!mounted) return;
+      if (!mounted || !context.mounted) return;
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         const SnackBar(
           content: Text('Your subscription has been cancelled.'),
@@ -332,7 +331,9 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                     // Header Tag
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 5),
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
                       decoration: BoxDecoration(
                         color: kBloomPinkSoft,
                         borderRadius: BorderRadius.circular(12),
@@ -404,8 +405,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
             ),
 
             // Sticky Bottom CTA Bar (only if user is not subscribed)
-            if (!isPremium)
-              _buildBottomCtaBar(context, premiumPlan),
+            if (!isPremium) _buildBottomCtaBar(context, premiumPlan),
           ],
         ),
       ),
@@ -588,7 +588,9 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                             ? Icons.check_circle_rounded
                             : Icons.radio_button_unchecked_rounded,
                         size: 18,
-                        color: !_isYearly ? kBloomPink : const Color(0xFFD1D5DB),
+                        color: !_isYearly
+                            ? kBloomPink
+                            : const Color(0xFFD1D5DB),
                       ),
                     ],
                   ),
@@ -697,7 +699,9 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                     right: -6,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3),
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: kBloomPink,
                         borderRadius: BorderRadius.circular(10),
@@ -744,10 +748,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
             decoration: const BoxDecoration(
               gradient: LinearGradient(
-                colors: [
-                  Color(0xFFF9388F),
-                  Color(0xFFFF65A3),
-                ],
+                colors: [Color(0xFFF9388F), Color(0xFFFF65A3)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -789,7 +790,9 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                           const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 2),
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
                             decoration: BoxDecoration(
                               color: Colors.white.withValues(alpha: 0.25),
                               borderRadius: BorderRadius.circular(10),
@@ -965,7 +968,9 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
               children: kBloomFreeFeatures.map((feat) {
                 return Padding(
                   padding: const EdgeInsets.symmetric(
-                      vertical: 6, horizontal: 6),
+                    vertical: 6,
+                    horizontal: 6,
+                  ),
                   child: Row(
                     children: [
                       const Icon(
@@ -1028,7 +1033,9 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    _isYearly ? '₹$yearlyPerMonth/month' : '₹$monthlyPrice/month',
+                    _isYearly
+                        ? '₹$yearlyPerMonth/month'
+                        : '₹$monthlyPrice/month',
                     style: GoogleFonts.roboto(
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
@@ -1060,8 +1067,10 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 22,
+                    vertical: 14,
+                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1092,10 +1101,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
 class PremiumFeatureBottomSheet extends StatefulWidget {
   final PremiumFeatureInfo? feature;
 
-  const PremiumFeatureBottomSheet({
-    Key? key,
-    this.feature,
-  }) : super(key: key);
+  const PremiumFeatureBottomSheet({Key? key, this.feature}) : super(key: key);
 
   @override
   State<PremiumFeatureBottomSheet> createState() =>
@@ -1208,7 +1214,9 @@ class _PremiumFeatureBottomSheetState extends State<PremiumFeatureBottomSheet> {
                             children: [
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 3),
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
                                 decoration: BoxDecoration(
                                   color: kBloomPinkSoft,
                                   borderRadius: BorderRadius.circular(8),
@@ -1405,12 +1413,14 @@ class _PremiumFeatureBottomSheetState extends State<PremiumFeatureBottomSheet> {
                     width: double.infinity,
                     height: 54,
                     child: ElevatedButton(
-                      onPressed:
-                          _isPurchasing ? null : () => _handleUpgrade(context),
+                      onPressed: _isPurchasing
+                          ? null
+                          : () => _handleUpgrade(context),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: kBloomPink,
-                        disabledBackgroundColor:
-                            kBloomPink.withValues(alpha: 0.5),
+                        disabledBackgroundColor: kBloomPink.withValues(
+                          alpha: 0.5,
+                        ),
                         foregroundColor: Colors.white,
                         elevation: 3,
                         shadowColor: kBloomPink.withValues(alpha: 0.4),
@@ -1555,8 +1565,10 @@ class _PremiumFeatureBottomSheetState extends State<PremiumFeatureBottomSheet> {
                 top: -22,
                 right: -6,
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: kBloomPink,
                     borderRadius: BorderRadius.circular(10),
@@ -1650,14 +1662,15 @@ class _ManageSubscriptionBottomSheetState
       ),
     );
 
-    if (confirmed == true && mounted) {
+    if (confirmed == true && mounted && context.mounted) {
       setState(() => _isCancelling = true);
       final state = context.read<BloomState>();
       await state.cancelSubscription();
-      if (!mounted) return;
+      if (!mounted || !context.mounted) return;
       setState(() => _isCancelling = false);
+      final messenger = ScaffoldMessenger.maybeOf(context);
       Navigator.pop(context); // Close bottom sheet
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      messenger?.showSnackBar(
         const SnackBar(
           content: Text('Your subscription has been cancelled.'),
           backgroundColor: BloomColors.textDark,
@@ -1767,7 +1780,9 @@ class _ManageSubscriptionBottomSheetState
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 2),
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
                         color: const Color(0xFFE8F5E9),
                         borderRadius: BorderRadius.circular(8),
@@ -1833,8 +1848,7 @@ class _ManageSubscriptionBottomSheetState
             width: double.infinity,
             height: 50,
             child: OutlinedButton(
-              onPressed:
-                  _isCancelling ? null : () => _handleCancel(context),
+              onPressed: _isCancelling ? null : () => _handleCancel(context),
               style: OutlinedButton.styleFrom(
                 foregroundColor: const Color(0xFFD32F2F),
                 side: const BorderSide(color: Color(0xFFFFCDD2)),

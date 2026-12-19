@@ -5,8 +5,8 @@ import 'package:provider/provider.dart';
 import '../../state/bloom_state.dart';
 import '../../state/yoga_state.dart';
 import '../../models/yoga_models.dart';
+import '../../domain/reproductive/reproductive.dart';
 import '../../models/exercise_model.dart';
-import '../../utils/fertility_utils.dart';
 import '../../services/analytics_service.dart';
 
 import 'act_exercise_detail.dart';
@@ -123,27 +123,24 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
 
   String _currentPhaseLabel(BloomState state) {
     if (state.isPregnant) {
-      final start = state.pregnancyStartDate;
-      if (start != null) {
-        final weeks = DateTime.now().difference(start).inDays ~/ 7;
-        if (weeks < 13) return 'First Trimester';
-        if (weeks < 27) return 'Second Trimester';
-        return 'Third Trimester';
-      }
-      return 'Pregnancy';
+      final trimester = state.currentGestationalAge?.trimester;
+      return switch (trimester) {
+        Trimester.first => 'First Trimester',
+        Trimester.second => 'Second Trimester',
+        Trimester.third => 'Third Trimester',
+        null => 'Pregnancy',
+      };
     }
-    final ci = FertilityUtils.predictForDate(
-      date: DateTime.now(),
-      state: state,
-    );
-    if (ci.status == FertilityStatus.loggedPeriod ||
-        ci.status == FertilityStatus.predictedPeriod)
-      return 'Menstrual';
-    if (ci.status == FertilityStatus.high ||
-        ci.status == FertilityStatus.ovulation) {
-      return 'Ovulation';
-    }
-    return ci.daysSinceLastPeriod < 14 ? 'Follicular' : 'Luteal';
+    final ssotPhase = state.currentDayReproductiveState.phase.value;
+    return switch (ssotPhase) {
+      CyclePhase.menstrual => 'Menstrual',
+      CyclePhase.ovulation || CyclePhase.fertileWindow => 'Ovulation',
+      CyclePhase.follicular => 'Follicular',
+      CyclePhase.luteal || CyclePhase.latePeriod => 'Luteal',
+      CyclePhase.postpartum => 'Postpartum',
+      CyclePhase.pregnant => 'Pregnancy',
+      CyclePhase.unknown || null => 'Follicular',
+    };
   }
 
   Color _phaseColor(String phase) {

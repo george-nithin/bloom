@@ -18,6 +18,12 @@ class CycleState extends ChangeNotifier with SafeChangeNotifier {
   List<Cycle> get cycles => _cycles;
   Map<String, DailyLog> get dailyLogs => _dailyLogs;
   List<MoodLog> get moodLogs => _moodLogs;
+
+  /// Raw user-configured fallback cycle length preference (without cycle-history averaging).
+  int get preferredCycleLength => _cyLen;
+
+  /// Raw user-configured fallback period length preference (without cycle-history averaging).
+  int get preferredPeriodLength => _pLen;
   int get cyLen {
     if (_cycles.length >= 2) {
       final sortedCycles = List<Cycle>.from(_cycles)
@@ -30,8 +36,11 @@ class CycleState extends ChangeNotifier with SafeChangeNotifier {
         if (d1 != null && d2 != null) {
           final u1 = DateTime.utc(d1.year, d1.month, d1.day);
           final u2 = DateTime.utc(d2.year, d2.month, d2.day);
-          totalDays += u2.difference(u1).inDays.abs();
-          validPairs++;
+          final diff = u2.difference(u1).inDays.abs();
+          if (diff > 0) {
+            totalDays += diff;
+            validPairs++;
+          }
         }
       }
       if (validPairs > 0) return totalDays ~/ validPairs;
@@ -97,12 +106,16 @@ class CycleState extends ChangeNotifier with SafeChangeNotifier {
               .from('daily_logs')
               .upsert(payload, onConflict: 'user_id, date');
         } catch (_) {
-          // Fallback to primary key or core columns if extended migration hasn't run yet
+          // Tier 2 fallback: core + migrated columns (libido, lh_test_result,
+          // pregnancy_test_result, sex_activities) so supported fields are
+          // never discarded if unmigrated lifestyle columns are absent.
           try {
+            final migratedPayload = log.toMigratedSupabaseJson(actualUserId);
             await Supabase.instance.client
                 .from('daily_logs')
-                .upsert(payload);
+                .upsert(migratedPayload, onConflict: 'user_id, date');
           } catch (_) {
+            // Tier 3 fallback: core columns for oldest schemas.
             final corePayload = log.toCoreSupabaseJson(actualUserId);
             await Supabase.instance.client
                 .from('daily_logs')

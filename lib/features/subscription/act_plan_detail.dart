@@ -13,7 +13,8 @@ class PlanDetailScreen extends StatefulWidget {
   State<PlanDetailScreen> createState() => _PlanDetailScreenState();
 }
 
-class _PlanDetailScreenState extends State<PlanDetailScreen> with SingleTickerProviderStateMixin {
+class _PlanDetailScreenState extends State<PlanDetailScreen>
+    with SingleTickerProviderStateMixin {
   bool _isYearly = false;
   bool _isLoading = false;
   late AnimationController _checkAnim;
@@ -21,7 +22,10 @@ class _PlanDetailScreenState extends State<PlanDetailScreen> with SingleTickerPr
   @override
   void initState() {
     super.initState();
-    _checkAnim = AnimationController(vsync: this, duration: const Duration(milliseconds: 600))..forward();
+    _checkAnim = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 600),
+    )..forward();
   }
 
   @override
@@ -36,20 +40,28 @@ class _PlanDetailScreenState extends State<PlanDetailScreen> with SingleTickerPr
 
   Future<void> _onSubscribe() async {
     setState(() => _isLoading = true);
-    await Future.delayed(const Duration(milliseconds: 1200)); // Simulate payment
-    await context.read<BloomState>().purchasePlan(widget.plan.tier, isYearly: _isYearly);
+    await Future.delayed(
+      const Duration(milliseconds: 1200),
+    ); // Simulate payment
+    if (!mounted) return;
+    await context.read<BloomState>().purchasePlan(
+      widget.plan.tier,
+      isYearly: _isYearly,
+    );
     if (!mounted) return;
     setState(() => _isLoading = false);
     Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(builder: (_) => MySubscriptionScreen(showCelebration: true)),
+      MaterialPageRoute(
+        builder: (_) => MySubscriptionScreen(showCelebration: true),
+      ),
       (route) => route.isFirst,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<BloomState>();
+    final state = context.watch<BloomState>();
     final plan = widget.plan;
     final isCurrent = context.read<BloomState>().currentTier == plan.tier;
 
@@ -62,11 +74,20 @@ class _PlanDetailScreenState extends State<PlanDetailScreen> with SingleTickerPr
             elevation: 0,
             pinned: true,
             leading: IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF2D1B14)),
+              icon: const Icon(
+                Icons.arrow_back_ios_new,
+                color: Color(0xFF2D1B14),
+              ),
               onPressed: () => Navigator.pop(context),
             ),
-            title: Text(plan.name,
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: const Color(0xFF2D1B14))),
+            title: Text(
+              plan.name,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: const Color(0xFF2D1B14),
+              ),
+            ),
           ),
 
           SliverToBoxAdapter(
@@ -87,13 +108,22 @@ class _PlanDetailScreenState extends State<PlanDetailScreen> with SingleTickerPr
                       children: [
                         Text(plan.emoji, style: const TextStyle(fontSize: 48)),
                         const SizedBox(height: 12),
-                        Text(plan.name,
-                            style: TextStyle(
-                                fontSize: 26, fontWeight: FontWeight.w900, color: Colors.white)),
+                        Text(
+                          plan.name,
+                          style: TextStyle(
+                            fontSize: 26,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white,
+                          ),
+                        ),
                         const SizedBox(height: 6),
-                        Text(plan.tagline,
-                            style: TextStyle(
-                                fontSize: 14, color: Colors.white.withOpacity(0.85))),
+                        Text(
+                          plan.tagline,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.white.withOpacity(0.85),
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -107,7 +137,11 @@ class _PlanDetailScreenState extends State<PlanDetailScreen> with SingleTickerPr
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: [
-                        BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 8, offset: const Offset(0, 4))
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.05),
+                          blurRadius: 8,
+                          offset: const Offset(0, 4),
+                        ),
                       ],
                     ),
                     child: Row(
@@ -124,7 +158,8 @@ class _PlanDetailScreenState extends State<PlanDetailScreen> with SingleTickerPr
                           sublabel: '₹${(plan.yearlyPriceINR / 12).round()}/mo',
                           isSelected: _isYearly,
                           plan: plan,
-                          badge: 'Save ${((1 - plan.yearlyPriceINR / (plan.monthlyPriceINR * 12)) * 100).round()}%',
+                          badge:
+                              'Save ${((1 - plan.yearlyPriceINR / (plan.monthlyPriceINR * 12)) * 100).round()}%',
                           onTap: () => setState(() => _isYearly = true),
                         ),
                       ],
@@ -137,16 +172,25 @@ class _PlanDetailScreenState extends State<PlanDetailScreen> with SingleTickerPr
                       _isYearly
                           ? 'Billed as ₹${plan.yearlyPriceINR} once a year'
                           : 'Billed monthly. Cancel anytime.',
-                      style: TextStyle(fontSize: 12, color: const Color(0xFFA89B94)),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: const Color(0xFFA89B94),
+                      ),
                     ),
                   ),
 
                   const SizedBox(height: 24),
 
                   // — Features —
-                  Text('INCLUDED IN ${plan.name.toUpperCase()}',
-                      style: TextStyle(
-                          fontSize: 11, fontWeight: FontWeight.bold, color: const Color(0xFFA89B94), letterSpacing: 1.4)),
+                  Text(
+                    'INCLUDED IN ${plan.name.toUpperCase()}',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFFA89B94),
+                      letterSpacing: 1.4,
+                    ),
+                  ),
                   const SizedBox(height: 12),
 
                   Container(
@@ -154,7 +198,11 @@ class _PlanDetailScreenState extends State<PlanDetailScreen> with SingleTickerPr
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: [
-                        BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 8, offset: const Offset(0, 4))
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.05),
+                          blurRadius: 8,
+                          offset: const Offset(0, 4),
+                        ),
                       ],
                     ),
                     child: Column(
@@ -165,7 +213,9 @@ class _PlanDetailScreenState extends State<PlanDetailScreen> with SingleTickerPr
                           animation: _checkAnim,
                           builder: (_, __) {
                             final delay = (i * 0.04).clamp(0.0, 0.8);
-                            final progress = ((_checkAnim.value - delay) / (1 - delay)).clamp(0.0, 1.0);
+                            final progress =
+                                ((_checkAnim.value - delay) / (1 - delay))
+                                    .clamp(0.0, 1.0);
                             return Opacity(
                               opacity: progress,
                               child: Transform.translate(
@@ -173,25 +223,40 @@ class _PlanDetailScreenState extends State<PlanDetailScreen> with SingleTickerPr
                                 child: Column(
                                   children: [
                                     Padding(
-                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                        vertical: 12,
+                                      ),
                                       child: Row(
                                         children: [
                                           ShaderMask(
-                                            shaderCallback: (r) => plan.gradient.createShader(r),
-                                            child: const Icon(Icons.check_circle_rounded,
-                                                size: 20, color: Colors.white),
+                                            shaderCallback: (r) =>
+                                                plan.gradient.createShader(r),
+                                            child: const Icon(
+                                              Icons.check_circle_rounded,
+                                              size: 20,
+                                              color: Colors.white,
+                                            ),
                                           ),
                                           const SizedBox(width: 12),
                                           Expanded(
-                                            child: Text(feature,
-                                                style: TextStyle(
-                                                    fontSize: 14, color: const Color(0xFF2D1B14))),
+                                            child: Text(
+                                              feature,
+                                              style: TextStyle(
+                                                fontSize: 14,
+                                                color: const Color(0xFF2D1B14),
+                                              ),
+                                            ),
                                           ),
                                         ],
                                       ),
                                     ),
                                     if (i < plan.features.length - 1)
-                                      const Divider(height: 1, indent: 48, endIndent: 16),
+                                      const Divider(
+                                        height: 1,
+                                        indent: 48,
+                                        endIndent: 16,
+                                      ),
                                   ],
                                 ),
                               ),
@@ -207,7 +272,11 @@ class _PlanDetailScreenState extends State<PlanDetailScreen> with SingleTickerPr
                   // Terms
                   Text(
                     'By subscribing you agree to our Terms of Service and Privacy Policy. Subscriptions auto-renew unless cancelled at least 24 hours before the renewal date.',
-                    style: TextStyle(fontSize: 11, color: const Color(0xFFA89B94), height: 1.5),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: const Color(0xFFA89B94),
+                      height: 1.5,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                 ],
@@ -222,7 +291,13 @@ class _PlanDetailScreenState extends State<PlanDetailScreen> with SingleTickerPr
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         decoration: BoxDecoration(
           color: Colors.white,
-          boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 16, offset: const Offset(0, -4))],
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.08),
+              blurRadius: 16,
+              offset: const Offset(0, -4),
+            ),
+          ],
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -244,19 +319,38 @@ class _PlanDetailScreenState extends State<PlanDetailScreen> with SingleTickerPr
                 height: 52,
                 decoration: BoxDecoration(
                   gradient: isCurrent
-                      ? const LinearGradient(colors: [Color(0xFF6BCB9B), Color(0xFF3B82F6)])
+                      ? const LinearGradient(
+                          colors: [Color(0xFF6BCB9B), Color(0xFF3B82F6)],
+                        )
                       : plan.gradient,
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
-                    BoxShadow(color: plan.primaryColor.withOpacity(0.3), blurRadius: 12, offset: const Offset(0, 6))
+                    BoxShadow(
+                      color: plan.primaryColor.withOpacity(0.3),
+                      blurRadius: 12,
+                      offset: const Offset(0, 6),
+                    ),
                   ],
                 ),
                 alignment: Alignment.center,
                 child: _isLoading
-                    ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+                    ? const SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: Colors.white,
+                        ),
+                      )
                     : Text(
-                        isCurrent ? '✓  Current Plan' : 'Subscribe — $_priceLabel',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+                        isCurrent
+                            ? '✓  Current Plan'
+                            : 'Subscribe — $_priceLabel',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
                       ),
               ),
             ),
@@ -281,11 +375,12 @@ class _BillingOption extends StatelessWidget {
     required this.isSelected,
     required this.plan,
     this.badge,
-    required this.onTap});
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<BloomState>();
+    final state = context.watch<BloomState>();
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
@@ -302,32 +397,51 @@ class _BillingOption extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(label,
-                      style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          color: isSelected ? Colors.white : const Color(0xFF2D1B14))),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      color: isSelected
+                          ? Colors.white
+                          : const Color(0xFF2D1B14),
+                    ),
+                  ),
                   if (badge != null) ...[
                     const SizedBox(width: 6),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
-                          color: isSelected ? Colors.white.withOpacity(0.25) : plan.primaryColor.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(8)),
-                      child: Text(badge!,
-                          style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: isSelected ? Colors.white : plan.primaryColor)),
+                        color: isSelected
+                            ? Colors.white.withOpacity(0.25)
+                            : plan.primaryColor.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        badge!,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: isSelected ? Colors.white : plan.primaryColor,
+                        ),
+                      ),
                     ),
                   ],
                 ],
               ),
               const SizedBox(height: 2),
-              Text(sublabel,
-                  style: TextStyle(
-                      fontSize: 12,
-                      color: isSelected ? Colors.white.withOpacity(0.8) : const Color(0xFFA89B94))),
+              Text(
+                sublabel,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: isSelected
+                      ? Colors.white.withOpacity(0.8)
+                      : const Color(0xFFA89B94),
+                ),
+              ),
             ],
           ),
         ),

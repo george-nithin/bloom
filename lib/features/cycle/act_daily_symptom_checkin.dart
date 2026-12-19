@@ -6,8 +6,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../state/bloom_state.dart';
-import '../../state/cycle_state.dart';
-import '../../state/partner_state.dart';
 import '../../theme/bloom_theme.dart';
 
 class _SymptomOption {
@@ -164,20 +162,13 @@ class _DailySymptomCheckinScreenState extends State<DailySymptomCheckinScreen> {
 
     if (chosenSymptoms.isNotEmpty) {
       final bloomState = context.read<BloomState>();
-      final cycleState = context.read<CycleState>();
       final existing = bloomState.getDailyLog(todayKey);
       final merged = <String>{...existing.symptoms, ...chosenSymptoms}.toList();
       final updatedLog = existing.copyWith(
         symptoms: merged,
         updatedAt: DateTime.now().toIso8601String(),
       );
-      cycleState.addOrUpdateDailyLog(
-        updatedLog,
-        bloomState.currentUser?.id,
-      );
-      try {
-        context.read<PartnerState>().broadcastHealthDataUpdated();
-      } catch (_) {}
+      await bloomState.saveDailyLog(updatedLog);
     }
 
     await DailySymptomCheckinScreen.markShownToday(now: today);

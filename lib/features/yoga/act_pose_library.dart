@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:provider/provider.dart';
+import '../../models/exercise_model.dart';
 import '../../models/yoga_models.dart';
+import '../../state/yoga_state.dart';
 import 'act_pose_detail_v2.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -101,15 +103,11 @@ class _PoseLibraryScreenState extends State<PoseLibraryScreen> {
   // ── Pagination config ────────────────────────────────────────────────────
   static const int _pageSize = 20;
 
-  /// Schema assumptions for the server-side phase filter. If `best_phase` is a
-  /// text[] column keep `true`; if it's plain text set it to `false`.
-  static const bool _bestPhaseIsList = true;
-  static const String _bestPhaseColumn = 'best_phase';
-
   final ScrollController _scroll = ScrollController();
   final TextEditingController _searchCtrl = TextEditingController();
   Timer? _debounce;
 
+  List<YogaPose> _allExercisePoses = [];
   List<YogaPose> _poses = [];
   List<String> _categories = ['All'];
   bool _loading = true; // first page
@@ -137,10 +135,7 @@ class _PoseLibraryScreenState extends State<PoseLibraryScreen> {
   void initState() {
     super.initState();
     _scroll.addListener(_onScroll);
-    Future.microtask(() {
-      _load(reset: true);
-      _loadCategories();
-    });
+    Future.microtask(() => _load(reset: true));
   }
 
   @override
@@ -159,48 +154,154 @@ class _PoseLibraryScreenState extends State<PoseLibraryScreen> {
     if (show != _showTop) setState(() => _showTop = show);
   }
 
-  // ── Data ─────────────────────────────────────────────────────────────────
-  Future<void> _loadCategories() async {
-    try {
-      final res = await Supabase.instance.client
-          .from('yoga_poses')
-          .select('category')
-          .eq('is_active', true);
-      final cats =
-          (res as List)
-              .map((r) => (r['category'] ?? '').toString())
-              .where((c) => c.isNotEmpty)
-              .toSet()
-              .toList()
-            ..sort();
-      if (mounted) setState(() => _categories = ['All', ...cats]);
-    } catch (_) {
-      // Category chips are optional; the list works without them.
-    }
+  // ── Data (Single Source of Truth: YogaState.exercises / public.exercises) ──
+  static List<String> _splitLines(String raw) {
+    if (raw.trim().isEmpty) return const [];
+    return raw
+        .split(RegExp(r'[\n•]+'))
+        .map((s) => s.replaceFirst(RegExp(r'^\s*\d+[\.\)]\s*'), '').trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
   }
 
-  Future<List<dynamic>> _fetchPage(int from) async {
-    var q = Supabase.instance.client
-        .from('yoga_poses')
-        .select('*')
-        .eq('is_active', true);
+  static bool _isAllowedStatus(WellnessModification? mod) {
+    if (mod == null) return false;
+    final s = mod.status.toLowerCase().trim();
+    if (s.isEmpty) return true;
+    return !s.contains('avoid') &&
+        !s.contains('contraindic') &&
+        !s.contains('not_recommend') &&
+        !s.contains('not recommend') &&
+        s != 'no' &&
+        s != 'false';
+  }
 
-    if (_difficulty != 'All') q = q.eq('difficulty', _difficulty);
-    if (_category != 'All') q = q.eq('category', _category);
-    if (_phase != 'All') {
-      q = _bestPhaseIsList
-          ? q.contains(_bestPhaseColumn, [_phase])
-          : q.ilike(_bestPhaseColumn, '%$_phase%');
+  static List<String> _extractBestPhases(Exercise ex) {
+    final phases = <String>[];
+    for (final entry in ex.menstrualCycle.entries) {
+      if (!_isAllowedStatus(entry.value)) continue;
+      final k = entry.key.toLowerCase();
+      if (k.contains('menstr') || k.contains('period')) {
+        if (!phases.contains('Period')) phases.add('Period');
+      } else if (k.contains('follic')) {
+        if (!phases.contains('Follicular')) phases.add('Follicular');
+      } else if (k.contains('ovul')) {
+        if (!phases.contains('Ovulation')) phases.add('Ovulation');
+      } else if (k.contains('luteal') || k.contains('pms')) {
+        if (!phases.contains('Luteal')) phases.add('Luteal');
+      }
     }
-    final term = _query.trim().replaceAll(RegExp(r'[,()%*]'), ' ').trim();
-    if (term.isNotEmpty) {
-      q = q.or(
-        'name.ilike.%$term%,sanskrit.ilike.%$term%,category.ilike.%$term%',
-      );
+    // If an exercise has no cycle metadata yet, allow all phases so filters never blank out.
+    if (phases.isEmpty && ex.menstrualCycle.isEmpty) {
+      return const ['Period', 'Follicular', 'Ovulation', 'Luteal'];
     }
+    return phases;
+  }
 
-    final res = await q.order('name').range(from, from + _pageSize - 1);
-    return res as List<dynamic>;
+  static bool _matchesDifficulty(String poseDiff, String selectedDiff) {
+    final p = poseDiff.toLowerCase().trim();
+    final s = selectedDiff.toLowerCase().trim();
+    if (s == 'all' || p.contains('all')) return true;
+    if (p == s || p.contains(s)) return true;
+    if (s == 'beginner' && (p.contains('easy') || p.contains('gentle') || p.contains('low'))) {
+      return true;
+    }
+    if (s == 'intermediate' && (p.contains('moderate') || p.contains('medium'))) {
+      return true;
+    }
+    if (s == 'advanced' && (p.contains('hard') || p.contains('high') || p.contains('intense'))) {
+      return true;
+    }
+    return false;
+  }
+
+  static YogaPose _exerciseToPose(Exercise ex) {
+    final parts = ex.name.split(' — ');
+    final displayName = parts.first.trim();
+    final sanskrit = parts.length > 1 ? parts.sublist(1).join(' — ').trim() : '';
+    final img = ex.imageUrl.isNotEmpty ? ex.imageUrl : ex.thumbnailUrl;
+    final duration = ex.durationOptionsSeconds.isNotEmpty
+        ? ex.durationOptionsSeconds.first
+        : 60;
+    final bestPhase = _extractBestPhases(ex);
+    final isPeriodSafe =
+        _isAllowedStatus(ex.menstrualCycle['menstrual']) ||
+        _isAllowedStatus(ex.menstrualCycle['period']) ||
+        bestPhase.contains('Period');
+    final isPregnancySafe = ex.pregnancy.values.any(_isAllowedStatus);
+
+    final avoidList = <String>[
+      ..._splitLines(ex.contraindications),
+      ..._splitLines(ex.precautions),
+    ];
+
+    return YogaPose(
+      id: ex.id,
+      name: displayName,
+      sanskrit: sanskrit,
+      emoji: '🧘',
+      imageUrl: img.isNotEmpty ? img : null,
+      difficulty: ex.difficulty.isNotEmpty ? ex.difficulty : 'Beginner',
+      durationSeconds: duration,
+      category: ex.category.isNotEmpty ? ex.category : 'Yoga',
+      bodyFocus: ex.bodyArea.isNotEmpty ? ex.bodyArea : ex.muscleGroups,
+      bestPhase: bestPhase,
+      benefits: _splitLines(ex.benefits),
+      avoidIf: avoidList,
+      steps: _splitLines(ex.instructions),
+      breathing: 'Inhale deeply to lengthen, exhale gently into the movement.',
+      tips: ex.cyclePersonalizationNote.isNotEmpty
+          ? ex.cyclePersonalizationNote
+          : ex.precautions,
+      modification: ex.pregnancySafetyNote.isNotEmpty
+          ? ex.pregnancySafetyNote
+          : ex.postpartumSafetyNote,
+      isPregnancySafe: isPregnancySafe,
+      isPeriodSafe: isPeriodSafe,
+    );
+  }
+
+  Future<void> _ensureExercisesLoaded() async {
+    final yogaState = context.read<YogaState>();
+    if (yogaState.exercises.isEmpty) {
+      await yogaState.init(null);
+    }
+    if (!mounted) return;
+    final list = yogaState.exercises.map(_exerciseToPose).toList()
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    final cats = list
+        .map((p) => p.category)
+        .where((c) => c.isNotEmpty)
+        .toSet()
+        .toList()
+      ..sort();
+    _allExercisePoses = list;
+    _categories = ['All', ...cats];
+  }
+
+  List<YogaPose> _filteredPoses() {
+    final term = _query.trim().toLowerCase();
+    return _allExercisePoses.where((p) {
+      if (_difficulty != 'All' &&
+          !_matchesDifficulty(p.difficulty, _difficulty)) {
+        return false;
+      }
+      if (_category != 'All' &&
+          p.category.toLowerCase() != _category.toLowerCase()) {
+        return false;
+      }
+      if (_phase != 'All' &&
+          !p.bestPhase.any((ph) => ph.toLowerCase() == _phase.toLowerCase())) {
+        return false;
+      }
+      if (term.isNotEmpty) {
+        final hay =
+            '${p.name} ${p.sanskrit} ${p.category} ${p.bodyFocus.join(' ')}'
+                .toLowerCase();
+        if (!hay.contains(term)) return false;
+      }
+      return true;
+    }).toList();
   }
 
   Future<void> _load({bool reset = false}) async {
@@ -224,12 +325,20 @@ class _PoseLibraryScreenState extends State<PoseLibraryScreen> {
     final from = reset ? 0 : _poses.length;
 
     try {
-      final rows = await _fetchPage(from);
+      final yogaState = context.read<YogaState>();
+      if (_allExercisePoses.isEmpty ||
+          yogaState.exercises.length != _allExercisePoses.length) {
+        await _ensureExercisesLoaded();
+      }
       if (!mounted || id != _requestId) return;
-      final batch = rows.map((j) => YogaPose.fromJson(j)).toList();
+      final filtered = _filteredPoses();
+      final end = math.min(from + _pageSize, filtered.length);
+      final batch = from < filtered.length
+          ? filtered.sublist(from, end)
+          : <YogaPose>[];
       setState(() {
         _poses = reset ? batch : [..._poses, ...batch];
-        _hasMore = batch.length == _pageSize;
+        _hasMore = end < filtered.length;
         _loading = false;
         _loadingMore = false;
       });

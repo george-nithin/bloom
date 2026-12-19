@@ -76,6 +76,7 @@ class LabReport {
   final List<String> questionsForDoctor;
   final String rawExtractedText;
   final String? fileUrl;
+  final String? storagePath;
   final DateTime createdAt;
 
   const LabReport({
@@ -93,8 +94,32 @@ class LabReport {
     required this.questionsForDoctor,
     required this.rawExtractedText,
     this.fileUrl,
+    this.storagePath,
     required this.createdAt,
   });
+
+  /// Resolves the canonical `lab-report-pdf` object path (e.g. `<userId>/<ts>.pdf`)
+  /// from either [storagePath] or a legacy signed/public Supabase Storage URL in [fileUrl].
+  String? get resolvedStoragePath =>
+      extractStoragePath(storagePath) ?? extractStoragePath(fileUrl);
+
+  static String? extractStoragePath(String? value) {
+    if (value == null) return null;
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) return null;
+
+    if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) {
+      return trimmed.startsWith('/') ? trimmed.substring(1) : trimmed;
+    }
+
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null) return null;
+    const marker = '/lab-report-pdf/';
+    final idx = uri.path.indexOf(marker);
+    if (idx == -1) return null;
+    final extracted = Uri.decodeComponent(uri.path.substring(idx + marker.length));
+    return extracted.isEmpty ? null : extracted;
+  }
 
   Map<String, dynamic> toJson() {
     return {
@@ -111,12 +136,15 @@ class LabReport {
       'lifestyleRecommendations': lifestyleRecommendations,
       'questionsForDoctor': questionsForDoctor,
       'rawExtractedText': rawExtractedText,
-      'file_url': fileUrl,
+      'file_url': storagePath ?? fileUrl,
+      'storage_path': resolvedStoragePath,
       'createdAt': createdAt.toIso8601String(),
     };
   }
 
   factory LabReport.fromJson(Map<String, dynamic> json) {
+    final rawFileUrl = json['file_url'] as String?;
+    final rawStoragePath = json['storage_path'] as String?;
     return LabReport(
       id: json['id'] as String? ?? '',
       fileName: (json['fileName'] ?? json['file_name']) as String? ?? 'Medical Report.pdf',
@@ -137,7 +165,8 @@ class LabReport {
           List<String>.from(json['lifestyleRecommendations'] ?? json['lifestyle_recommendations'] ?? []),
       questionsForDoctor: List<String>.from(json['questionsForDoctor'] ?? json['questions_for_doctor'] ?? []),
       rawExtractedText: (json['rawExtractedText'] ?? json['raw_extracted_text']) as String? ?? '',
-      fileUrl: json['file_url'] as String?,
+      fileUrl: rawFileUrl,
+      storagePath: rawStoragePath ?? extractStoragePath(rawFileUrl),
       createdAt: (json['createdAt'] ?? json['created_at']) != null
           ? DateTime.parse(json['createdAt'] ?? json['created_at'])
           : DateTime.now(),

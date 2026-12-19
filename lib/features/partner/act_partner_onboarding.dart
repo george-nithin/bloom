@@ -44,16 +44,31 @@ class _PartnerOnboardingScreenState extends State<PartnerOnboardingScreen> {
     if (_code.length != 6) { setState(() => _error ='Please enter the full 6-digit code.'); return; }
     setState(() { _loading = true; _error = null; });
     try {
-      final ok = await context.read<PartnerState>().completePartnerOnboarding(_code, _myNameCtrl.text.trim(), _herNameCtrl.text.trim());
+      final partnerState = context.read<PartnerState>();
+      final ok = await partnerState.completePartnerOnboarding(
+        _code,
+        _myNameCtrl.text.trim(),
+        _herNameCtrl.text.trim(),
+      );
       if (!mounted) return;
-      if (!ok) { setState(() { _loading = false; _error ='Invalid code. Please check and try again.'; }); return; }
+      if (!ok) {
+        setState(() {
+          _loading = false;
+          _error = partnerState.lastPairingError ??
+              'Invalid or expired code. Please check and try again.';
+        });
+        return;
+      }
     } catch (e) {
       if (!mounted) return;
-      setState(() { _loading = false; _error = e.toString().replaceAll('Exception:',''); });
+      setState(() {
+        _loading = false;
+        _error = e.toString().replaceFirst('Exception:', '').trim();
+      });
       return;
     }
-    
-    // Direct seamless transition to PartnerShellScreen
+
+    // Only transition to PartnerShellScreen after confirmed pairing
     if (mounted) {
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => const PartnerShellScreen()),
@@ -78,14 +93,22 @@ class _PartnerOnboardingScreenState extends State<PartnerOnboardingScreen> {
                     onTap: () {
                       if (_step > 0) {
                         _page.previousPage(duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
-                      } else {
+                      } else if (Navigator.canPop(context)) {
                         Navigator.pop(context);
+                      } else {
+                        context.read<BloomState>().signOut();
                       }
                     },
                     child: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(color: BloomColors.surface, shape: BoxShape.circle),
-                      child: const Icon(Icons.arrow_back_ios_new_rounded, size: 16, color: BloomColors.textDark),
+                      child: Icon(
+                        _step == 0 && !Navigator.canPop(context)
+                            ? Icons.logout_rounded
+                            : Icons.arrow_back_ios_new_rounded,
+                        size: 16,
+                        color: BloomColors.textDark,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),

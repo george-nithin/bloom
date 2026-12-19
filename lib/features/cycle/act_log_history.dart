@@ -8,11 +8,55 @@ import '../../state/cycle_state.dart';
 import '../../theme/bloom_theme.dart';
 import 'act_daily_health_log.dart';
 
-/// Day-first Log History screen:
-/// 1. Shows the chronological list of days that have recorded logs.
-/// 2. Tapping any day opens a detailed sheet showing every log recorded on that day.
-class LogHistoryScreen extends StatelessWidget {
+/// Grouped Log History screen:
+/// 1. Groups logged days into compact date-range sections (from first logged
+///    date to last logged date per month) so long histories stay clean.
+/// 2. Tapping a section expands all logged days in that range.
+/// 3. Tapping any day opens a detailed sheet showing every log recorded on that day.
+class LogHistoryScreen extends StatefulWidget {
   const LogHistoryScreen({super.key});
+
+  @override
+  State<LogHistoryScreen> createState() => _LogHistoryScreenState();
+}
+
+typedef _DayEntry = ({DailyLog log, DateTime date, int itemCount});
+
+class _LogHistorySection {
+  final String key;
+  final DateTime fromDate;
+  final DateTime toDate;
+  final List<_DayEntry> entries;
+  final int totalLogs;
+  final int periodDays;
+
+  const _LogHistorySection({
+    required this.key,
+    required this.fromDate,
+    required this.toDate,
+    required this.entries,
+    required this.totalLogs,
+    required this.periodDays,
+  });
+
+  String get rangeLabel {
+    if (fromDate.year == toDate.year &&
+        fromDate.month == toDate.month &&
+        fromDate.day == toDate.day) {
+      return DateFormat('MMM d, yyyy').format(fromDate);
+    }
+    if (fromDate.year == toDate.year && fromDate.month == toDate.month) {
+      return '${DateFormat('MMM d').format(fromDate)} – ${DateFormat('d, yyyy').format(toDate)}';
+    }
+    if (fromDate.year == toDate.year) {
+      return '${DateFormat('MMM d').format(fromDate)} – ${DateFormat('MMM d, yyyy').format(toDate)}';
+    }
+    return '${DateFormat('MMM d, yyyy').format(fromDate)} – ${DateFormat('MMM d, yyyy').format(toDate)}';
+  }
+}
+
+class _LogHistoryScreenState extends State<LogHistoryScreen> {
+  final Set<String> _expandedSections = <String>{};
 
   static DateTime? _parseDate(String raw) {
     final parsed = DateTime.tryParse(raw);
@@ -72,6 +116,50 @@ class LogHistoryScreen extends StatelessWidget {
     return DateFormat('EEEE, MMM d, yyyy').format(date);
   }
 
+  static List<_LogHistorySection> _buildSections(List<_DayEntry> sortedEntries) {
+    // Entries are sorted newest-first; group by calendar month (yyyy-MM)
+    // and display each section by its exact fromDate -> toDate range.
+    final Map<String, List<_DayEntry>> grouped = {};
+    for (final e in sortedEntries) {
+      final k = '${e.date.year}-${e.date.month.toString().padLeft(2, '0')}';
+      grouped.putIfAbsent(k, () => []).add(e);
+    }
+    final sections = <_LogHistorySection>[];
+    for (final entry in grouped.entries) {
+      final list = entry.value;
+      final toDate = list.first.date; // newest in month
+      final fromDate = list.last.date; // oldest in month
+      int totalLogs = 0;
+      int periodDays = 0;
+      for (final item in list) {
+        totalLogs += item.itemCount;
+        if (item.log.isPeriodDay) periodDays++;
+      }
+      sections.add(
+        _LogHistorySection(
+          key: entry.key,
+          fromDate: fromDate,
+          toDate: toDate,
+          entries: list,
+          totalLogs: totalLogs,
+          periodDays: periodDays,
+        ),
+      );
+    }
+    return sections;
+  }
+
+  void _toggleSection(String key) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      if (_expandedSections.contains(key)) {
+        _expandedSections.remove(key);
+      } else {
+        _expandedSections.add(key);
+      }
+    });
+  }
+
   void _openDayLogsSheet(BuildContext context, DailyLog log, DateTime date) {
     HapticFeedback.lightImpact();
     showModalBottomSheet<void>(
@@ -87,7 +175,7 @@ class LogHistoryScreen extends StatelessWidget {
     final state = context.watch<CycleState>();
 
     // Collect days with at least one recorded log, sorted newest-first
-    final entries = <({DailyLog log, DateTime date, int itemCount})>[];
+    final entries = <_DayEntry>[];
     for (final log in state.dailyLogs.values) {
       final date = _parseDate(log.date);
       final count = _countLoggedItems(log);
@@ -96,6 +184,7 @@ class LogHistoryScreen extends StatelessWidget {
       }
     }
     entries.sort((a, b) => b.date.compareTo(a.date));
+    final sections = _buildSections(entries);
 
     return Scaffold(
       backgroundColor: const Color(0xFFFDF8FA),
@@ -146,7 +235,7 @@ class LogHistoryScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Days with symptoms, moods, or health logs will appear here. Tap any day to view its logs.',
+                      'Days with symptoms, moods, or health logs will appear here. Tap any date range to view its days.',
                       textAlign: TextAlign.center,
                       style: GoogleFonts.roboto(
                         fontSize: 13.5,
@@ -164,7 +253,7 @@ class LogHistoryScreen extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(18, 4, 18, 12),
                   child: Text(
-                    '${entries.length} ${entries.length == 1 ? 'day' : 'days'} logged • Tap a day to view details',
+                    '${sections.length} ${sections.length == 1 ? 'period range' : 'date ranges'} • ${entries.length} ${entries.length == 1 ? 'day' : 'days'} logged • Tap a range to expand',
                     style: GoogleFonts.roboto(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
@@ -176,16 +265,17 @@ class LogHistoryScreen extends StatelessWidget {
                   child: ListView.separated(
                     physics: const BouncingScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                    itemCount: entries.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 10),
+                    itemCount: sections.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
-                      final entry = entries[index];
-                      return _DayHistoryTile(
-                        date: entry.date,
-                        title: _dayTitle(entry.date),
-                        itemCount: entry.itemCount,
-                        isPeriodDay: entry.log.isPeriodDay,
-                        onTap: () =>
+                      final section = sections[index];
+                      final isExpanded = _expandedSections.contains(section.key);
+                      return _LogRangeSectionCard(
+                        section: section,
+                        isExpanded: isExpanded,
+                        onToggle: () => _toggleSection(section.key),
+                        dayTitleBuilder: _dayTitle,
+                        onDayTap: (entry) =>
                             _openDayLogsSheet(context, entry.log, entry.date),
                       );
                     },
@@ -193,6 +283,171 @@ class LogHistoryScreen extends StatelessWidget {
                 ),
               ],
             ),
+    );
+  }
+}
+
+class _LogRangeSectionCard extends StatelessWidget {
+  final _LogHistorySection section;
+  final bool isExpanded;
+  final VoidCallback onToggle;
+  final String Function(DateTime date) dayTitleBuilder;
+  final ValueChanged<_DayEntry> onDayTap;
+
+  const _LogRangeSectionCard({
+    required this.section,
+    required this.isExpanded,
+    required this.onToggle,
+    required this.dayTitleBuilder,
+    required this.onDayTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final daysCount = section.entries.length;
+    final subtitle =
+        '$daysCount ${daysCount == 1 ? 'day' : 'days'} • ${section.totalLogs} ${section.totalLogs == 1 ? 'log' : 'logs'}';
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: isExpanded
+              ? BloomColors.primary.withValues(alpha: 0.30)
+              : const Color(0xFFF3E4EA),
+          width: isExpanded ? 1.5 : 1.0,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isExpanded ? 0.05 : 0.03),
+            blurRadius: isExpanded ? 14 : 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          InkWell(
+            key: ValueKey('log_history_section_${section.key}'),
+            borderRadius: BorderRadius.circular(22),
+            onTap: onToggle,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: isExpanded
+                          ? BloomColors.primary.withValues(alpha: 0.14)
+                          : const Color(0xFFFFEEF5),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Icon(
+                      Icons.date_range_rounded,
+                      color: BloomColors.primary,
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          section.rangeLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.roboto(
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w800,
+                            color: BloomColors.textDark,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          subtitle,
+                          style: GoogleFonts.roboto(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
+                            color: const Color(0xFF7B6B68),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (section.periodDays > 0) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFEBF3),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        '${section.periodDays}d Period',
+                        style: GoogleFonts.roboto(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: BloomColors.primary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  AnimatedRotation(
+                    turns: isExpanded ? 0.5 : 0.0,
+                    duration: const Duration(milliseconds: 220),
+                    child: const Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      color: Color(0xFF8C7B78),
+                      size: 24,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          AnimatedCrossFade(
+            firstChild: const SizedBox.shrink(),
+            secondChild: Column(
+              children: [
+                const Divider(height: 1, color: Color(0xFFF3E8EC)),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                  child: Column(
+                    children: List.generate(section.entries.length, (i) {
+                      final entry = section.entries[i];
+                      return Padding(
+                        padding: EdgeInsets.only(
+                          bottom: i < section.entries.length - 1 ? 8 : 0,
+                        ),
+                        child: _DayHistoryTile(
+                          date: entry.date,
+                          title: dayTitleBuilder(entry.date),
+                          itemCount: entry.itemCount,
+                          isPeriodDay: entry.log.isPeriodDay,
+                          onTap: () => onDayTap(entry),
+                        ),
+                      );
+                    }),
+                  ),
+                ),
+              ],
+            ),
+            crossFadeState: isExpanded
+                ? CrossFadeState.showSecond
+                : CrossFadeState.showFirst,
+            duration: const Duration(milliseconds: 220),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../theme/bloom_theme.dart';
 import 'package:audioplayers/audioplayers.dart';
 import '../../models/yoga_models.dart';
 import '../../widgets/bloom_dialog.dart';
@@ -275,39 +276,478 @@ class _WorkoutSessionPlayerScreenState extends State<WorkoutSessionPlayerScreen>
     final nextEx = _currentIndex < _exercises.length - 1
         ? _exercises[_currentIndex + 1]
         : null;
+    final isUrl = ex.illustration.startsWith('http');
+    final bottomInset = MediaQuery.of(context).padding.bottom;
+    final cueText = ex.instructions.trim().isNotEmpty
+        ? ex.instructions.trim()
+        : 'Pay attention to your breath';
 
     return Scaffold(
-      backgroundColor: _C.bgBottom,
+      backgroundColor: const Color(0xFFF6F1EE),
       body: Stack(
         children: [
-          Positioned.fill(
-            child: Container(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [_C.bgTop, _C.bgMid, _C.bgBottom],
-                  stops: [0.0, 0.5, 1.0],
+          Column(
+            children: [
+              // ── Upper Full-Bleed Editorial Photo Stage ─────────────────
+              Expanded(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (isUrl)
+                      Image.network(
+                        ex.illustration,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => _editorialFallbackStage(ex),
+                      )
+                    else
+                      _editorialFallbackStage(ex),
+
+                    // Subtle top & bottom gradient scrims for crisp legibility
+                    Positioned.fill(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.black.withValues(alpha: 0.16),
+                              Colors.transparent,
+                              Colors.black.withValues(alpha: 0.22),
+                            ],
+                            stops: const [0.0, 0.45, 1.0],
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    // Top Floating Controls (Back + Next Pose Pill)
+                    SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                        child: Column(
+                          children: [
+                            Row(
+                              children: [
+                                GestureDetector(
+                                  onTap: _confirmLeave,
+                                  child: Container(
+                                    width: 42,
+                                    height: 42,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.88),
+                                      shape: BoxShape.circle,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(alpha: 0.08),
+                                          blurRadius: 10,
+                                          offset: const Offset(0, 3),
+                                        ),
+                                      ],
+                                    ),
+                                    child: const Icon(
+                                      Icons.arrow_back_rounded,
+                                      size: 20,
+                                      color: BloomColors.textDark,
+                                    ),
+                                  ),
+                                ),
+                                const Spacer(),
+                                if (nextEx != null)
+                                  GestureDetector(
+                                    onTap: () => _nextExercise(),
+                                    child: Container(
+                                      padding: const EdgeInsets.fromLTRB(6, 6, 14, 6),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withValues(alpha: 0.94),
+                                        borderRadius: BorderRadius.circular(28),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.black.withValues(alpha: 0.08),
+                                            blurRadius: 12,
+                                            offset: const Offset(0, 4),
+                                          ),
+                                        ],
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          ClipOval(
+                                            child: Container(
+                                              width: 34,
+                                              height: 34,
+                                              color: const Color(0xFFF6ECF2),
+                                              child: nextEx.illustration.startsWith('http')
+                                                  ? Image.network(
+                                                      nextEx.illustration,
+                                                      fit: BoxFit.cover,
+                                                      errorBuilder: (_, __, ___) =>
+                                                          const Icon(
+                                                        Icons.self_improvement_rounded,
+                                                        size: 18,
+                                                        color: BloomColors.primary,
+                                                      ),
+                                                    )
+                                                  : Center(
+                                                      child: Text(
+                                                        nextEx.illustration,
+                                                        style: const TextStyle(fontSize: 16),
+                                                      ),
+                                                    ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 9),
+                                          ConstrainedBox(
+                                            constraints: const BoxConstraints(maxWidth: 115),
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                const Text(
+                                                  'Next',
+                                                  style: TextStyle(
+                                                    fontSize: 10.5,
+                                                    fontWeight: FontWeight.w500,
+                                                    color: BloomColors.textMuted,
+                                                  ),
+                                                ),
+                                                Text(
+                                                  nextEx.title,
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    fontSize: 13,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: BloomColors.textDark,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  )
+                                else
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 8,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.92),
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Text(
+                                      'Final Pose',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: BloomColors.primary,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            _buildStepSegments(),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    // Floating Frosted-Glass Breathing Cue Pill (matches reference)
+                    Positioned(
+                      left: 16,
+                      right: 70,
+                      bottom: 20,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Container(
+                          padding: const EdgeInsets.fromLTRB(6, 6, 14, 6),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.30),
+                            borderRadius: BorderRadius.circular(28),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.28),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 32,
+                                height: 32,
+                                decoration: const BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.air_rounded,
+                                  size: 16,
+                                  color: BloomColors.textDark,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Flexible(
+                                child: Text(
+                                  cueText,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                    height: 1.3,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    // Compact Info / Notes button on bottom-right of hero
+                    Positioned(
+                      right: 16,
+                      bottom: 22,
+                      child: GestureDetector(
+                        onTap: _openNotes,
+                        child: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.90),
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.10),
+                                blurRadius: 8,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: const Icon(
+                            Icons.info_outline_rounded,
+                            size: 20,
+                            color: BloomColors.textDark,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-          ),
-          _glowBlob(top: -90, right: -70, size: 280, color: _C.violet, o: 0.28),
-          _glowBlob(top: 220, left: -110, size: 260, color: _C.rose, o: 0.12),
-          SafeArea(
-            bottom: false,
-            child: Column(
-              children: [
-                _buildTopBar(ex),
-                const SizedBox(height: 10),
-                _buildStepSegments(),
-                Expanded(child: _buildMainContent(ex, exProgress)),
-                _buildBottomSheet(ex, nextEx),
-              ],
-            ),
+
+              // ── Crisp White Editorial Bottom Control Sheet ─────────────
+              Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(32),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.08),
+                      blurRadius: 24,
+                      offset: const Offset(0, -6),
+                    ),
+                  ],
+                ),
+                padding: EdgeInsets.fromLTRB(24, 16, 24, 18 + bottomInset),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Subtle progress bar for current exercise
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: exProgress.clamp(0.0, 1.0),
+                        minHeight: 4,
+                        backgroundColor: const Color(0xFFF3ECEF),
+                        valueColor: const AlwaysStoppedAnimation<Color>(
+                          BloomColors.primary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      ex.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w700,
+                        color: BloomColors.textDark,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    // Large minimal tabular timer (matches reference "00:34")
+                    Text(
+                      _fmt(_timeRemaining),
+                      style: const TextStyle(
+                        fontSize: 44,
+                        fontWeight: FontWeight.w400,
+                        color: BloomColors.textDark,
+                        letterSpacing: 1.0,
+                        height: 1.05,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${_currentIndex + 1} of ${_exercises.length}  •  ${_fmt(_remainingTotal)} left  •  $_kcalBurned kcal',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: BloomColors.textMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    // Centered dark circular Play/Pause + subtle flanking controls
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        _minimalCircleBtn(
+                          icon: Icons.skip_previous_rounded,
+                          onTap: _currentIndex > 0 ? _prevExercise : null,
+                        ),
+                        GestureDetector(
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            setState(() => _timeRemaining += 10);
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF5F1F3),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: const Text(
+                              '+10s',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: BloomColors.textDark,
+                              ),
+                            ),
+                          ),
+                        ),
+                        // Signature Dark Circular Play/Pause with inner ring
+                        GestureDetector(
+                          onTap: _isPlaying ? _pauseSession : _startSession,
+                          child: Container(
+                            width: 72,
+                            height: 72,
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: BloomColors.buttonDark,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: BloomColors.buttonDark
+                                      .withValues(alpha: 0.26),
+                                  blurRadius: 16,
+                                  offset: const Offset(0, 6),
+                                ),
+                              ],
+                            ),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.35),
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: Icon(
+                                _isPlaying
+                                    ? Icons.pause_rounded
+                                    : Icons.play_arrow_rounded,
+                                color: Colors.white,
+                                size: 32,
+                              ),
+                            ),
+                          ),
+                        ),
+                        _minimalCircleBtn(
+                          icon: _musicEnabled
+                              ? Icons.music_note_rounded
+                              : Icons.music_off_rounded,
+                          onTap: () {
+                            setState(() {
+                              _musicEnabled = !_musicEnabled;
+                              if (_isPlaying) {
+                                if (_musicEnabled) {
+                                  _audioPlayer.resume();
+                                } else {
+                                  _audioPlayer.pause();
+                                }
+                              }
+                            });
+                          },
+                        ),
+                        _minimalCircleBtn(
+                          icon: Icons.skip_next_rounded,
+                          onTap: () => _nextExercise(),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
           if (_showNotes) _buildNotesOverlay(ex),
         ],
+      ),
+    );
+  }
+
+  Widget _editorialFallbackStage(YogaExercise ex) {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: BloomColors.softScreenGradient,
+      ),
+      child: Center(
+        child: Text(
+          ex.illustration.isNotEmpty && !ex.illustration.startsWith('http')
+              ? ex.illustration
+              : '🧘‍♀️',
+          style: const TextStyle(fontSize: 96),
+        ),
+      ),
+    );
+  }
+
+  Widget _minimalCircleBtn({
+    required IconData icon,
+    required VoidCallback? onTap,
+  }) {
+    final enabled = onTap != null;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 42,
+        height: 42,
+        decoration: BoxDecoration(
+          color: const Color(0xFFF5F1F3),
+          shape: BoxShape.circle,
+        ),
+        child: Icon(
+          icon,
+          size: 20,
+          color: enabled
+              ? BloomColors.textDark
+              : BloomColors.textMuted.withValues(alpha: 0.45),
+        ),
       ),
     );
   }

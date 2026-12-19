@@ -34,8 +34,9 @@ enum EvidenceSource {
 /// Qualitative uncertainty classification for [EvidenceType.predicted] results.
 ///
 /// Kept intentionally qualitative (never arbitrary invented percentages) and
-/// separated from [EvidenceType]. For [EvidenceType.observed] or
-/// [EvidenceType.confirmed] values, `confidence` on [HealthResult] is `null`.
+/// separated from [EvidenceType]. For [EvidenceType.observed],
+/// [EvidenceType.calculated], or [EvidenceType.confirmed] values, `confidence`
+/// on [HealthResult] is `null`.
 enum ConfidenceLevel {
   insufficientData,
   low,
@@ -56,6 +57,8 @@ enum MissingDataReason {
   pregnancyGapExcluded,
   duplicateCycleStartFlagged,
   overlappingCycleFlagged,
+  prolongedBleedingFlagged,
+  latePeriodFutureUncertain,
   missingLmpDate,
   missingClinicianEdd,
 }
@@ -94,7 +97,8 @@ final class HealthResult<T> {
   final String calculationVersion;
 
   /// Model uncertainty for [EvidenceType.predicted] outputs.
-  /// Should be `null` for [EvidenceType.observed] and [EvidenceType.confirmed].
+  /// Must be `null` for [EvidenceType.observed], [EvidenceType.calculated],
+  /// and [EvidenceType.confirmed].
   final ConfidenceLevel? confidence;
 
   final DateTime calculatedAt;

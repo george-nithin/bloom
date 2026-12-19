@@ -13,7 +13,8 @@ class DoctorDetailsScreen extends StatefulWidget {
   const DoctorDetailsScreen({
     Key? key,
     required this.doctorName,
-    required this.hospitalName}) : super(key: key);
+    required this.hospitalName,
+  }) : super(key: key);
 
   @override
   State<DoctorDetailsScreen> createState() => _DoctorDetailsScreenState();
@@ -22,8 +23,10 @@ class DoctorDetailsScreen extends StatefulWidget {
 class _DoctorDetailsScreenState extends State<DoctorDetailsScreen> {
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<BloomState>();
-    final appts = context.read<BloomState>().doctorAppointments
+    final state = context.watch<BloomState>();
+    final appts = context
+        .read<BloomState>()
+        .doctorAppointments
         .where((a) => (a.doctorName ?? "Unknown Doctor") == widget.doctorName)
         .toList();
     appts.sort((a, b) => b.date.compareTo(a.date)); // Newest first
@@ -61,12 +64,22 @@ class _DoctorDetailsScreenState extends State<DoctorDetailsScreen> {
                 CircleAvatar(
                   radius: 40,
                   backgroundColor: const Color(0xFF6BCB9B).withOpacity(0.2),
-                  child: const Icon(Icons.person, size: 40, color: Color(0xFF6BCB9B)),
+                  child: const Icon(
+                    Icons.person,
+                    size: 40,
+                    color: Color(0xFF6BCB9B),
+                  ),
                 ),
                 const SizedBox(height: 16),
-                Text(widget.doctorName, style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+                Text(
+                  widget.doctorName,
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                ),
                 const SizedBox(height: 4),
-                Text(widget.hospitalName, style: TextStyle(fontSize: 16, color: Colors.grey[700])),
+                Text(
+                  widget.hospitalName,
+                  style: TextStyle(fontSize: 16, color: Colors.grey[700]),
+                ),
               ],
             ),
           ),
@@ -74,7 +87,12 @@ class _DoctorDetailsScreenState extends State<DoctorDetailsScreen> {
           // History List
           Expanded(
             child: appts.isEmpty
-                ? Center(child: Text("No history found.", style: TextStyle(color: Colors.grey)))
+                ? Center(
+                    child: Text(
+                      "No history found.",
+                      style: TextStyle(color: Colors.grey),
+                    ),
+                  )
                 : ListView.builder(
                     padding: const EdgeInsets.all(12),
                     itemCount: appts.length,
@@ -90,17 +108,21 @@ class _DoctorDetailsScreenState extends State<DoctorDetailsScreen> {
         onPressed: () => _showAddAppointmentDialog(context),
         backgroundColor: const Color(0xFF6BCB9B),
         icon: const Icon(Icons.add, color: Colors.white),
-        label: Text("Add Visit", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        label: Text(
+          "Add Visit",
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
       ),
     );
   }
 
   void _syncToGoogleCalendar(DoctorAppointment appt) async {
     final title = "Doctor Appointment: ${appt.title}";
-    final description = "Doctor: ${appt.doctorName ?? widget.doctorName}\nHospital: ${appt.hospitalName ?? widget.hospitalName}\nNotes: ${appt.notes ?? ''}";
+    final description =
+        "Doctor: ${appt.doctorName ?? widget.doctorName}\nHospital: ${appt.hospitalName ?? widget.hospitalName}\nNotes: ${appt.notes ?? ''}";
     final location = appt.hospitalName ?? widget.hospitalName;
     final dateTime = appt.date;
-    
+
     await CalendarUtils.syncEvent(
       title: title,
       description: description,
@@ -128,7 +150,11 @@ class _DoctorDetailsScreenState extends State<DoctorDetailsScreen> {
               children: [
                 Text(
                   DateFormat('MMM d, yyyy').format(appt.date),
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: const Color(0xFF6BCB9B)),
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                    color: const Color(0xFF6BCB9B),
+                  ),
                 ),
                 Text(
                   DateFormat('h:mm a').format(appt.date),
@@ -143,20 +169,34 @@ class _DoctorDetailsScreenState extends State<DoctorDetailsScreen> {
                 Expanded(
                   child: Text(
                     appt.title,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 18,
+                    ),
                   ),
                 ),
                 TextButton.icon(
                   onPressed: () => _syncToGoogleCalendar(appt),
                   style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  icon: const Icon(Icons.calendar_month, size: 16, color: Color(0xFF6BCB9B)),
+                  icon: const Icon(
+                    Icons.calendar_month,
+                    size: 16,
+                    color: Color(0xFF6BCB9B),
+                  ),
                   label: const Text(
                     "Add to Calendar",
-                    style: TextStyle(color: Color(0xFF6BCB9B), fontSize: 11, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      color: Color(0xFF6BCB9B),
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
@@ -167,7 +207,7 @@ class _DoctorDetailsScreenState extends State<DoctorDetailsScreen> {
                 appt.notes!,
                 style: TextStyle(color: Colors.grey[800], height: 1.4),
               ),
-            ]
+            ],
           ],
         ),
       ),
@@ -194,12 +234,16 @@ class _DoctorDetailsScreenState extends State<DoctorDetailsScreen> {
                 children: [
                   TextField(
                     controller: _titleController,
-                    decoration: const InputDecoration(hintText: "Reason/Title (e.g. Checkup)"),
+                    decoration: const InputDecoration(
+                      hintText: "Reason/Title (e.g. Checkup)",
+                    ),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: _notesController,
-                    decoration: const InputDecoration(hintText: "Remarks / Notes"),
+                    decoration: const InputDecoration(
+                      hintText: "Remarks / Notes",
+                    ),
                     maxLines: 2,
                   ),
                   const SizedBox(height: 16),
@@ -212,19 +256,36 @@ class _DoctorDetailsScreenState extends State<DoctorDetailsScreen> {
                         borderRadius: BorderRadius.circular(20),
                       ),
                     ),
-                    label: Text(_apptDate == null ? "Select Date & Time" : DateFormat('MMM d, h:mm a').format(_apptDate!)),
+                    label: Text(
+                      _apptDate == null
+                          ? "Select Date & Time"
+                          : DateFormat('MMM d, h:mm a').format(_apptDate!),
+                    ),
                     onPressed: () async {
                       final date = await showDatePicker(
                         context: context,
                         initialDate: DateTime.now(),
-                        firstDate: DateTime.now().subtract(const Duration(days: 365)),
+                        firstDate: DateTime.now().subtract(
+                          const Duration(days: 365),
+                        ),
                         lastDate: DateTime.now().add(const Duration(days: 365)),
                       );
                       if (date != null) {
-                        final time = await showTimePicker(context: context, initialTime: TimeOfDay.now());
+                        if (!mounted || !context.mounted) return;
+                        final time = await showTimePicker(
+                          context: context,
+                          initialTime: TimeOfDay.now(),
+                        );
                         if (time != null) {
+                          if (!mounted || !context.mounted) return;
                           setState(() {
-                            _apptDate = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+                            _apptDate = DateTime(
+                              date.year,
+                              date.month,
+                              date.day,
+                              time.hour,
+                              time.minute,
+                            );
                           });
                         }
                       }
@@ -239,31 +300,38 @@ class _DoctorDetailsScreenState extends State<DoctorDetailsScreen> {
                 if (_titleController.text.isNotEmpty && _apptDate != null) {
                   final title = _titleController.text;
                   final notes = _notesController.text;
-                  await context.read<BloomState>().addDoctorAppointment(
-                    _apptDate!,
+                  final bloomState = context.read<BloomState>();
+                  final appointmentUserId =
+                      bloomState.currentUser?.id ?? "unknown";
+                  final appointmentDate = _apptDate!;
+                  await bloomState.addDoctorAppointment(
+                    appointmentDate,
                     title,
                     widget.doctorName,
                     widget.hospitalName,
                     notes,
                   );
+                  if (!mounted || !context.mounted) return;
+                  this.setState(() {});
                   Navigator.pop(context);
-                  setState(() {}); // refresh list
-                  
-                  _syncToGoogleCalendar(DoctorAppointment(
-                    id: DateTime.now().millisecondsSinceEpoch.toString(),
-                    userId: context.read<BloomState>().currentUser?.id ?? "unknown",
-                    date: _apptDate!,
-                    title: title,
-                    doctorName: widget.doctorName,
-                    hospitalName: widget.hospitalName,
-                    notes: notes,
-                  ));
+
+                  _syncToGoogleCalendar(
+                    DoctorAppointment(
+                      id: DateTime.now().millisecondsSinceEpoch.toString(),
+                      userId: appointmentUserId,
+                      date: appointmentDate,
+                      title: title,
+                      doctorName: widget.doctorName,
+                      hospitalName: widget.hospitalName,
+                      notes: notes,
+                    ),
+                  );
                 }
               },
             );
-          }
+          },
         );
-      }
+      },
     );
   }
 }

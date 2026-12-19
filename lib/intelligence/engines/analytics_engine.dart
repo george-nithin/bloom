@@ -2,7 +2,6 @@ import '../models/health_data_snapshot.dart';
 
 import 'learning_engine.dart';
 import 'stability_engine.dart';
-import 'cycle_prediction_engine.dart';
 
 /// Analytics Engine 2.0
 ///
@@ -12,13 +11,11 @@ class AnalyticsEngine {
   final HealthDataSnapshot snapshot;
   final LearningEngine learningEngine;
   final StabilityEngine stabilityEngine;
-  final CyclePredictionEngine predictionEngine;
 
   AnalyticsEngine({
     required this.snapshot,
     required this.learningEngine,
     required this.stabilityEngine,
-    required this.predictionEngine,
   });
 
   // ── Cycle Length Trend Line ──────────────────────────────────────────────

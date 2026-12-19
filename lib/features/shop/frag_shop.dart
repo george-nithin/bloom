@@ -330,7 +330,39 @@ class _ShopTabState extends State<ShopTab> {
         const SizedBox(height: 16),
 
         // ── Products Grid ──
-        if (filteredProducts.isEmpty)
+        if (state.productsLoadError != null && state.productsDb.isEmpty)
+          Expanded(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 56, horizontal: 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 72, height: 72,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFFFE4EC),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.cloud_off_rounded, size: 32, color: Color(0xFFFC5C82)),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      state.productsLoadError!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF2D1B14)),
+                    ),
+                    const SizedBox(height: 12),
+                    TextButton(
+                      onPressed: () => state.fetchProductsFromSupabase(),
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          )
+        else if (filteredProducts.isEmpty)
           Expanded(
             child: Center(
               child: Padding(

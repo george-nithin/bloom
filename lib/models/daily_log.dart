@@ -22,6 +22,9 @@ class DailyLog {
   final String date; // YYYY-MM-DD
   final String? cycleId;
   final bool isPeriodDay;
+  /// True when [isPeriodDay] was inferred from an open-ended cycle (`endDate == null`)
+  /// rather than explicitly observed by the user. Local metadata only.
+  final bool isPeriodDayAssumed;
   final int? periodDayNumber;
   final String? flow;
   final String? clots;
@@ -66,6 +69,7 @@ class DailyLog {
     required this.date,
     this.cycleId,
     this.isPeriodDay = false,
+    this.isPeriodDayAssumed = false,
     this.periodDayNumber,
     this.flow,
     this.clots,
@@ -94,6 +98,7 @@ class DailyLog {
         'date': date,
         'cycleId': cycleId,
         'isPeriodDay': isPeriodDay,
+        'isPeriodDayAssumed': isPeriodDayAssumed,
         'periodDayNumber': periodDayNumber,
         'flow': flow,
         'clots': clots,
@@ -145,9 +150,11 @@ class DailyLog {
     };
   }
 
-  /// Serializes to snake_case columns matching the Supabase `daily_logs` table,
-  /// including extended test and intimacy columns.
-  Map<String, dynamic> toSupabaseJson(String userId) {
+  /// Migrated Supabase `daily_logs` columns (core + columns added in
+  /// `20261203000002_add_daily_log_test_and_sex_columns.sql`).
+  /// Used as an intermediate fallback before [toCoreSupabaseJson] so supported
+  /// migrated columns are never discarded if unmigrated lifestyle columns fail.
+  Map<String, dynamic> toMigratedSupabaseJson(String userId) {
     return {
       ...toCoreSupabaseJson(userId),
       'libido': libido,
@@ -157,10 +164,22 @@ class DailyLog {
     };
   }
 
+  /// Serializes to snake_case columns matching the Supabase `daily_logs` table,
+  /// including extended biomarker, test, and lifestyle columns.
+  Map<String, dynamic> toSupabaseJson(String userId) {
+    return {
+      ...toMigratedSupabaseJson(userId),
+      'cervical_mucus': cervicalMucus,
+      'travel_status': travelStatus,
+      'illness_status': illnessStatus,
+    };
+  }
+
   factory DailyLog.fromJson(Map<String, dynamic> json) => DailyLog(
         date: json['date'] ?? '',
         cycleId: json['cycleId'] ?? json['cycle_id'],
         isPeriodDay: json['isPeriodDay'] ?? json['is_period_day'] ?? false,
+        isPeriodDayAssumed: json['isPeriodDayAssumed'] as bool? ?? false,
         periodDayNumber: json['periodDayNumber'] ?? json['period_day_number'],
         flow: json['flow'],
         clots: json['clots'],
@@ -177,8 +196,8 @@ class DailyLog {
                 ?.map((n) => NoteEntry.fromJson(Map<String, dynamic>.from(n as Map)))
                 .toList() ??
             [],
-        createdAt: json['createdAt'] ?? json['created_at'] ?? DateTime.now().toIso8601String(),
-        updatedAt: json['updatedAt'] ?? json['updated_at'] ?? DateTime.now().toIso8601String(),
+        createdAt: (json['createdAt'] ?? json['created_at'] ?? '').toString(),
+        updatedAt: (json['updatedAt'] ?? json['updated_at'] ?? '').toString(),
         cervicalMucus: json['cervicalMucus'] ?? json['cervical_mucus'],
         libido: json['libido'],
         lhTestResult: json['lhTestResult'] ?? json['lh_test_result'],
@@ -195,6 +214,7 @@ class DailyLog {
     String? date,
     String? cycleId,
     bool? isPeriodDay,
+    bool? isPeriodDayAssumed,
     int? periodDayNumber,
     String? flow,
     String? clots,
@@ -220,12 +240,17 @@ class DailyLog {
     bool clearLhTestResult = false,
     bool clearPregnancyTestResult = false,
     bool clearLibido = false,
+    bool clearPeriodDayNumber = false,
+    bool clearCycleId = false,
   }) {
     return DailyLog(
       date: date ?? this.date,
-      cycleId: cycleId ?? this.cycleId,
+      cycleId: clearCycleId ? null : (cycleId ?? this.cycleId),
       isPeriodDay: isPeriodDay ?? this.isPeriodDay,
-      periodDayNumber: periodDayNumber ?? this.periodDayNumber,
+      isPeriodDayAssumed: isPeriodDayAssumed ?? this.isPeriodDayAssumed,
+      periodDayNumber: clearPeriodDayNumber
+          ? null
+          : (periodDayNumber ?? this.periodDayNumber),
       flow: flow ?? this.flow,
       clots: clots ?? this.clots,
       painLevel: painLevel ?? this.painLevel,

@@ -1,3 +1,4 @@
+import '../../domain/reproductive/reproductive.dart';
 import '../../models/cycle.dart';
 import '../../models/daily_log.dart';
 import '../../models/mood_log.dart';
@@ -53,10 +54,24 @@ class HealthDataSnapshot {
   final DateTime? postpartumStartDate;
   final bool tryingToConceive;
 
-  // ── Snapshot Metadata ─────────────────────────────────────────────────────
+  // ── Snapshot Metadata & Authoritative SSOT Context ───────────────────────
 
   /// When this snapshot was taken.
   final DateTime createdAt;
+
+  /// BloomState reproductive revision at snapshot capture (prevents mixed-revision reads).
+  final int? reproductiveRevision;
+
+  /// Date-only calendar reference date from BloomState's central clock.
+  final CalendarDate? referenceDate;
+
+  /// Authoritative SSOT outputs captured atomically with this snapshot.
+  final HealthResult<CycleStatistics>? ssotStatistics;
+  final HealthResult<PeriodPrediction>? ssotPeriodPrediction;
+  final HealthResult<OvulationEstimate>? ssotOvulation;
+  final HealthResult<FertilityWindow>? ssotFertileWindow;
+  final HealthResult<PregnancyStatus>? ssotPregnancy;
+  final DayReproductiveState? ssotDayState;
 
   const HealthDataSnapshot({
     required this.cycles,
@@ -76,14 +91,32 @@ class HealthDataSnapshot {
     this.postpartumStartDate,
     this.tryingToConceive = false,
     required this.createdAt,
+    this.reproductiveRevision,
+    this.referenceDate,
+    this.ssotStatistics,
+    this.ssotPeriodPrediction,
+    this.ssotOvulation,
+    this.ssotFertileWindow,
+    this.ssotPregnancy,
+    this.ssotDayState,
   });
 
-  /// Factory to construct a snapshot from the current BloomState.
-  factory HealthDataSnapshot.fromBloomState(BloomState state) {
+  /// Factory to construct a revision-consistent snapshot from [BloomState],
+  /// capturing all authoritative SSOT reproductive results from the central
+  /// date-aware cache in a single pass.
+  factory HealthDataSnapshot.fromBloomState(
+    BloomState state, {
+    CalendarDate? asOfOverride,
+  }) {
+    final asOf = asOfOverride ?? state.currentReproductiveDate;
+    final resolved = state.resolveOvulationAndFertility(asOf: asOf);
+    final pregRes = state.resolvePregnancyStatus(asOf: asOf);
+    final stats = resolved.statistics.value;
+
     return HealthDataSnapshot(
       cycles: state.cycles,
-      averageCycleLength: state.cyLen > 0 ? state.cyLen : 28,
-      averagePeriodLength: state.pLen > 0 ? state.pLen : 5,
+      averageCycleLength: stats?.effectiveCycleLength ?? (state.cyLen > 0 ? state.cyLen : 28),
+      averagePeriodLength: stats?.effectivePeriodLength ?? (state.pLen > 0 ? state.pLen : 5),
       dailyLogs: state.dailyLogs,
       moodLogs: state.moods,
       events: state.events,
@@ -97,7 +130,15 @@ class HealthDataSnapshot {
       isPostpartum: state.isPostpartum,
       postpartumStartDate: state.postpartumStartDate,
       tryingToConceive: state.tryingToConceive,
-      createdAt: DateTime.now(),
+      createdAt: DateTime(asOf.year, asOf.month, asOf.day),
+      reproductiveRevision: state.reproductiveDataRevision,
+      referenceDate: asOf,
+      ssotStatistics: resolved.statistics,
+      ssotPeriodPrediction: resolved.periodPrediction,
+      ssotOvulation: resolved.ovulation,
+      ssotFertileWindow: resolved.fertileWindow,
+      ssotPregnancy: pregRes,
+      ssotDayState: resolved.dayState,
     );
   }
 

@@ -8,24 +8,117 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../domain/reproductive/reproductive.dart';
 import '../../models/daily_log.dart';
 import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
-import '../../utils/fertility_utils.dart';
 import 'act_cycle_insights.dart';
 import 'act_daily_health_log.dart';
 import 'act_fertility_chances.dart';
+import '../subscription/premium_gate.dart';
 
-class DayDetailsScreen extends StatelessWidget {
+class DayDetailsScreen extends StatefulWidget {
   final String dateStr;
 
   const DayDetailsScreen({super.key, required this.dateStr});
 
+  @override
+  State<DayDetailsScreen> createState() => _DayDetailsScreenState();
+}
+
+class _DayDetailsScreenState extends State<DayDetailsScreen> {
+  late CalendarDate _selectedDate;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedDate = CalendarDate.tryParse(widget.dateStr) ??
+        CalendarDate.fromDateTime(DateTime.now());
+  }
+
+  void _shiftDay(int delta) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      final dt = DateTime(
+        _selectedDate.year,
+        _selectedDate.month,
+        _selectedDate.day + delta,
+      );
+      _selectedDate = CalendarDate.fromDateTime(dt);
+    });
+  }
+
+  void _selectCalendarDate(CalendarDate d) {
+    HapticFeedback.selectionClick();
+    setState(() => _selectedDate = d);
+  }
+
+  bool _hasAnyLog(DailyLog? log) {
+    if (log == null) return false;
+    return log.isPeriodDay ||
+        (log.mood != null && log.mood!.isNotEmpty) ||
+        log.symptoms.isNotEmpty ||
+        log.medicines.isNotEmpty ||
+        (log.waterIntake != null && log.waterIntake! > 0) ||
+        (log.sleep != null && log.sleep! > 0) ||
+        log.notes.any((n) => n.text.trim().isNotEmpty);
+  }
+
+  double _fertilityRangePosition(DayReproductiveState dayState) {
+    final band = dayState.fertilityBand.value;
+    switch (band) {
+      case FertilityBand.peak:
+        return 0.90;
+      case FertilityBand.high:
+        return 0.72;
+      case FertilityBand.moderate:
+        return 0.50;
+      case FertilityBand.low:
+        return 0.24;
+      case null:
+        return 0.35;
+    }
+  }
+
+  int _computeDayWellnessScore(DailyLog? log, DayReproductiveState dayState) {
+    int score = 55;
+    if (log != null) {
+      if (log.waterIntake != null && log.waterIntake! > 0) score += 12;
+      if (log.sleep != null && log.sleep! >= 7) {
+        score += 12;
+      } else if (log.sleep != null && log.sleep! > 0) {
+        score += 6;
+      }
+      if (log.mood != null && log.mood!.isNotEmpty) score += 8;
+      if (log.activity != null && log.activity!.isNotEmpty) score += 8;
+      if (log.symptoms.isEmpty) score += 5;
+    }
+    if (dayState.cycleDay.value != null) score = score.clamp(40, 100);
+    return score.clamp(20, 100);
+  }
+
+  String _pregnancyChanceLabel(DayReproductiveState dayState) {
+    final band = dayState.fertilityBand.value;
+    switch (band) {
+      case FertilityBand.peak:
+        return 'Peak';
+      case FertilityBand.high:
+        return 'High';
+      case FertilityBand.moderate:
+        return 'Moderate';
+      case FertilityBand.low:
+        return 'Low';
+      case null:
+        return '—';
+    }
+  }
+
   ({String phase, String asset, Color accent, Color softTint}) _phaseVisual(
-    FertilityPrediction prediction,
+    DayReproductiveState dayState,
     BloomState state,
   ) {
-    if (state.isPregnant) {
+    final phase = dayState.phase.value ?? CyclePhase.unknown;
+    if (phase == CyclePhase.pregnant) {
       return (
         phase: 'Pregnancy Journey',
         asset: 'assets/images/assessments/pelvic_floor.svg',
@@ -33,20 +126,37 @@ class DayDetailsScreen extends StatelessWidget {
         softTint: const Color(0xFFF3EEFF),
       );
     }
-    if (prediction.status == FertilityStatus.loggedPeriod ||
-        prediction.status == FertilityStatus.predictedPeriod ||
-        prediction.status == FertilityStatus.irregularPeriod) {
+    if (phase == CyclePhase.postpartum) {
+      return (
+        phase: 'Postpartum Recovery',
+        asset: 'assets/images/assessments/pelvic_floor.svg',
+        accent: const Color(0xFF8C5CF2),
+        softTint: const Color(0xFFF3EEFF),
+      );
+    }
+    if (phase == CyclePhase.menstrual) {
       return (
         phase: state.tryingToConceive
             ? 'Low Fertility Window'
-            : 'Menstrual Phase',
+            : (dayState.isPredictedPeriodDay &&
+                    !dayState.isObservedPeriodDay &&
+                    !dayState.isAssumedPeriodDay
+                ? 'Predicted Period'
+                : 'Menstrual Phase'),
         asset: 'assets/images/assessments/endometriosis.svg',
         accent: BloomColors.primary,
         softTint: const Color(0xFFFFEEF4),
       );
     }
-    if (prediction.status == FertilityStatus.ovulation ||
-        prediction.status == FertilityStatus.high) {
+    if (phase == CyclePhase.latePeriod) {
+      return (
+        phase: 'Late Period',
+        asset: 'assets/images/assessments/endometriosis.svg',
+        accent: BloomColors.primary,
+        softTint: const Color(0xFFFFEEF4),
+      );
+    }
+    if (phase == CyclePhase.ovulation || phase == CyclePhase.fertileWindow) {
       return (
         phase: 'Ovulation Window',
         asset: 'assets/images/assessments/thyroid.svg',
@@ -54,7 +164,7 @@ class DayDetailsScreen extends StatelessWidget {
         softTint: const Color(0xFFE8F7F6),
       );
     }
-    if (prediction.cycleDay != null && prediction.cycleDay! < 14) {
+    if (phase == CyclePhase.follicular) {
       return (
         phase: state.tryingToConceive
             ? 'Pre-Ovulation Window'
@@ -64,7 +174,7 @@ class DayDetailsScreen extends StatelessWidget {
         softTint: const Color(0xFFEDF5FC),
       );
     }
-    if (prediction.cycleDay != null && prediction.cycleDay! > 14) {
+    if (phase == CyclePhase.luteal) {
       return (
         phase: state.tryingToConceive
             ? 'Post-Ovulation Window'
@@ -85,111 +195,149 @@ class DayDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<BloomState>();
-    final date = DateTime.tryParse(dateStr) ?? DateTime.now();
-    final log = state.getDailyLog(dateStr);
-    final prediction = FertilityUtils.predictForDate(date: date, state: state);
-    final visual = _phaseVisual(prediction, state);
+    final targetDate = _selectedDate;
+    final date = DateTime(targetDate.year, targetDate.month, targetDate.day);
+    final todayCal = state.currentReproductiveDate;
+    final isToday = targetDate == todayCal;
+    final log = state.getDailyLog(targetDate.toIsoDateString());
+    final resolved = state.resolveCalendarDate(targetDate);
+    final dayState = resolved.dayState;
+    final periodPrediction = resolved.periodPrediction.value;
+    final visual = _phaseVisual(dayState, state);
+    final isPregOrPostpartum =
+        dayState.phase.value == CyclePhase.pregnant ||
+        dayState.phase.value == CyclePhase.postpartum;
+    final int dayScore = _computeDayWellnessScore(log, dayState);
+    final double rangePos = _fertilityRangePosition(dayState);
+
+    // Build 7-day Monday–Sunday week strip around _selectedDate
+    final int weekdayOffset = date.weekday - 1; // Mon = 0 .. Sun = 6
+    final DateTime weekStart =
+        DateTime(date.year, date.month, date.day - weekdayOffset);
+    final List<DateTime> weekDates = List.generate(
+      7,
+      (i) => DateTime(weekStart.year, weekStart.month, weekStart.day + i),
+    );
+    const weekLabels = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
     return Scaffold(
       backgroundColor: const Color(0xFFFDF8FA),
       body: Column(
         children: [
-          // ── Atmospheric Bloom Rose-to-Ivory Top Header ────────────────────
-          Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  Color(0xFFFCE2EC),
-                  Color(0xFFFFF4EE),
-                  Color(0xFFFDF8FA),
+          // ── Clean Top Bar with < [Today / Date] > Switcher ──────────────
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+              child: Row(
+                children: [
+                  GestureDetector(
+                    onTap: () => Navigator.pop(context),
+                    child: Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: const Color(0xFFF0E4E8)),
+                      ),
+                      child: const Icon(
+                        Icons.arrow_back_ios_new_rounded,
+                        size: 16,
+                        color: BloomColors.textDark,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => _shiftDay(-1),
+                          icon: const Icon(
+                            Icons.chevron_left_rounded,
+                            color: BloomColors.textDark,
+                            size: 22,
+                          ),
+                        ),
+                        GestureDetector(
+                          onTap: isToday
+                              ? null
+                              : () => _selectCalendarDate(todayCal),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: const Color(0xFFEBE0E4),
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.04),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Text(
+                              isToday
+                                  ? 'Today'
+                                  : DateFormat('MMM d').format(date),
+                              style: GoogleFonts.roboto(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                color: BloomColors.textDark,
+                              ),
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => _shiftDay(1),
+                          icon: const Icon(
+                            Icons.chevron_right_rounded,
+                            color: BloomColors.textDark,
+                            size: 22,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              DailyHealthLogScreen(initialDate: date),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      width: 38,
+                      height: 38,
+                      decoration: const BoxDecoration(
+                        color: BloomColors.primary,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.edit_rounded,
+                        size: 17,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
                 ],
-                stops: [0.0, 0.62, 1.0],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              ),
-            ),
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: Row(
-                  children: [
-                    GestureDetector(
-                      onTap: () => Navigator.pop(context),
-                      child: Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.90),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: const Color(0xFFF0E4E8)),
-                        ),
-                        child: const Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          size: 16,
-                          color: BloomColors.textDark,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: Column(
-                        children: [
-                          Text(
-                            DateFormat('EEEE, MMM d').format(date),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.roboto(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                              color: BloomColors.textDark,
-                              letterSpacing: -0.3,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            prediction.cycleDay != null
-                                ? 'Cycle Day ${prediction.cycleDay}'
-                                : DateFormat('yyyy').format(date),
-                            style: GoogleFonts.roboto(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: BloomColors.textMuted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                DailyHealthLogScreen(initialDate: date),
-                          ),
-                        );
-                      },
-                      child: Container(
-                        width: 38,
-                        height: 38,
-                        decoration: const BoxDecoration(
-                          color: BloomColors.primary,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.edit_rounded,
-                          size: 17,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
               ),
             ),
           ),
 
-          // ── Main Scrollable Bento Content ─────────────────────────────────
+          // ── Main Scrollable Content ──────────────────────────────────────
           Expanded(
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
@@ -197,21 +345,146 @@ class DayDetailsScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 1. Illustrated Phase & Day Hero Card
-                  _buildIllustratedHeroCard(context, prediction, state, visual),
+                  // 1. 7-Day Vertical Pill Week Strip (matches reference)
+                  Row(
+                    children: List.generate(7, (i) {
+                      final d = weekDates[i];
+                      final cal = CalendarDate.fromDateTime(d);
+                      final isSel = cal == targetDate;
+                      final dLog = state.getDailyLog(cal.toIsoDateString());
+                      final logged = _hasAnyLog(dLog);
+
+                      return Expanded(
+                        child: GestureDetector(
+                          onTap: () => _selectCalendarDate(cal),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            margin: EdgeInsets.symmetric(horizontal: i == 0 || i == 6 ? 2 : 3),
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            decoration: BoxDecoration(
+                              color: isSel
+                                  ? Colors.white
+                                  : Colors.white.withValues(alpha: 0.62),
+                              borderRadius: BorderRadius.circular(24),
+                              border: Border.all(
+                                color: isSel
+                                    ? BloomColors.primary.withValues(alpha: 0.45)
+                                    : const Color(0xFFF0E6EA),
+                              ),
+                              boxShadow: isSel
+                                  ? [
+                                      BoxShadow(
+                                        color: BloomColors.primary
+                                            .withValues(alpha: 0.14),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ]
+                                  : null,
+                            ),
+                            child: Column(
+                              children: [
+                                Text(
+                                  weekLabels[i],
+                                  style: GoogleFonts.roboto(
+                                    fontSize: 11.5,
+                                    fontWeight: isSel
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                    color: isSel
+                                        ? BloomColors.textDark
+                                        : BloomColors.textMuted,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Container(
+                                  width: 28,
+                                  height: 28,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: isSel
+                                        ? BloomColors.primary
+                                        : logged
+                                            ? BloomColors.buttonDark
+                                            : Colors.white,
+                                    border: isSel || logged
+                                        ? null
+                                        : Border.all(
+                                            color: const Color(0xFFE5DCE0),
+                                            width: 1.4,
+                                          ),
+                                  ),
+                                  child: Center(
+                                    child: isSel
+                                        ? Container(
+                                            width: 9,
+                                            height: 9,
+                                            decoration: const BoxDecoration(
+                                              color: Colors.white,
+                                              shape: BoxShape.circle,
+                                            ),
+                                          )
+                                        : logged
+                                            ? const Icon(
+                                                Icons.check_rounded,
+                                                size: 15,
+                                                color: Colors.white,
+                                              )
+                                            : null,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+
                   const SizedBox(height: 16),
 
-                  // 2. Tap for AI Insights Action Card (with multi-stage loader)
+                  // 2. Hero Score & Phase Banner Card (matches reference)
+                  _buildScoreBannerCard(
+                    context,
+                    dayState,
+                    periodPrediction,
+                    targetDate,
+                    visual,
+                    dayScore,
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  // 3. Compact Range / Fertility Pill Strip (matches reference)
+                  _buildRangeStatusStrip(
+                    context,
+                    dayState,
+                    visual,
+                    rangePos,
+                    isPregOrPostpartum,
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  // 4. Equalizer-Tick Performance / Wellness Meter Card (matches reference)
+                  _buildEqualizerMeterCard(
+                    dayState: dayState,
+                    dayScore: dayScore,
+                    isPregOrPostpartum: isPregOrPostpartum,
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  // 5. 4 Square Metric Tiles Row (Water, Mood, Symptoms, Sleep)
+                  _buildFourMetricRow(log, dayState),
+
+                  const SizedBox(height: 16),
+
+                  // 6. Tap for AI Insights Action Card (with multi-stage loader)
                   _buildInsightsChip(context),
                   const SizedBox(height: 18),
 
-                  // 3. 2×2 Quick Snapshot Bento Boxes
-                  if (!state.isPregnant) ...[
-                    _buildQuickBentoGrid(prediction, log),
-                    const SizedBox(height: 20),
-                  ],
-
-                  // 4. Illustrated Daily Log Boxes
+                  // 7. Daily Log Summary Boxes
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: Text(
@@ -266,36 +539,501 @@ class DayDetailsScreen extends StatelessWidget {
     );
   }
 
+  Widget _buildScoreBannerCard(
+    BuildContext context,
+    DayReproductiveState dayState,
+    PeriodPrediction? periodPrediction,
+    CalendarDate targetDate,
+    ({String phase, String asset, Color accent, Color softTint}) visual,
+    int dayScore,
+  ) {
+    final cycleDay = dayState.cycleDay.value;
+    final phase = dayState.phase.value ?? CyclePhase.unknown;
+    final isPregnantDay = phase == CyclePhase.pregnant;
+    final isPostpartumDay = phase == CyclePhase.postpartum;
+
+    final String subtitleLine = isPregnantDay
+        ? 'Your baby is growing steadily today.'
+        : isPostpartumDay
+            ? 'Gentle postpartum recovery mode active.'
+            : (cycleDay != null
+                ? 'Cycle Day $cycleDay • Fertility: ${_pregnancyChanceLabel(dayState)}'
+                : 'Fertility: ${_pregnancyChanceLabel(dayState)}');
+
+    final String helperLine = dayState.isOvulationDay
+        ? 'Estimated peak ovulation day — stay hydrated & rested.'
+        : (periodPrediction != null && periodPrediction.isDueToday)
+            ? 'Period expected today based on your cycle history.'
+            : 'Keep logging daily to sharpen your cycle insights.';
+
+    return GestureDetector(
+      onTap: () {
+        if (cycleDay != null && !isPregnantDay && !isPostpartumDay) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => CycleInsightsScreen(
+                dayNumber: cycleDay,
+                phase: visual.phase,
+              ),
+            ),
+          );
+        }
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [
+              Color(0xFFF6ECF8),
+              Color(0xFFFDEEF3),
+              Color(0xFFFFF4EE),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: BloomColors.primaryLight.withValues(alpha: 0.40),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: BloomColors.gradientMid.withValues(alpha: 0.10),
+              blurRadius: 18,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            // Circular Score Ring (matches reference)
+            TweenAnimationBuilder<double>(
+              tween: Tween<double>(begin: 0, end: dayScore / 100.0),
+              duration: const Duration(milliseconds: 700),
+              curve: Curves.easeOutCubic,
+              builder: (_, val, __) {
+                return SizedBox(
+                  width: 72,
+                  height: 72,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      SizedBox(
+                        width: 68,
+                        height: 68,
+                        child: CircularProgressIndicator(
+                          value: val,
+                          strokeWidth: 5.5,
+                          strokeCap: StrokeCap.round,
+                          backgroundColor: Colors.white.withValues(alpha: 0.7),
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                            BloomColors.primary,
+                          ),
+                        ),
+                      ),
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '${(val * 100).round()}',
+                            style: GoogleFonts.roboto(
+                              fontSize: 19,
+                              fontWeight: FontWeight.w800,
+                              color: BloomColors.textDark,
+                              height: 1.05,
+                            ),
+                          ),
+                          Text(
+                            'Score',
+                            style: GoogleFonts.roboto(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: BloomColors.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    visual.phase,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.roboto(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: BloomColors.textDark,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    subtitleLine,
+                    style: GoogleFonts.roboto(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: BloomColors.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    helperLine,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.roboto(
+                      fontSize: 11.5,
+                      color: BloomColors.textDark.withValues(alpha: 0.62),
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRangeStatusStrip(
+    BuildContext context,
+    DayReproductiveState dayState,
+    ({String phase, String asset, Color accent, Color softTint}) visual,
+    double rangePos,
+    bool isPregOrPostpartum,
+  ) {
+    final String msg = isPregOrPostpartum
+        ? 'Cycle hormone range is paused.'
+        : 'Fertility level is ${_pregnancyChanceLabel(dayState).toLowerCase()} today.';
+
+    return GestureDetector(
+      onTap: isPregOrPostpartum
+          ? null
+          : () => Navigator.push(context, FertilityChancesScreen.route()),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: const Color(0xFFF0E4E8)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.03),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            // Mini gradient range capsule with frosted slider thumb
+            SizedBox(
+              width: 82,
+              height: 26,
+              child: Stack(
+                alignment: Alignment.centerLeft,
+                children: [
+                  Container(
+                    height: 18,
+                    width: 82,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(9),
+                      gradient: const LinearGradient(
+                        colors: [
+                          BloomColors.gradientTop,
+                          BloomColors.gradientMid,
+                          BloomColors.primary,
+                          BloomColors.gradientBottom,
+                        ],
+                      ),
+                    ),
+                  ),
+                  AnimatedPositioned(
+                    duration: const Duration(milliseconds: 350),
+                    curve: Curves.easeOutCubic,
+                    left: (rangePos.clamp(0.10, 0.88) * 66),
+                    child: Container(
+                      width: 14,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.88),
+                        borderRadius: BorderRadius.circular(7),
+                        border: Border.all(
+                          color: BloomColors.primary.withValues(alpha: 0.45),
+                          width: 1.5,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.12),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                msg,
+                style: GoogleFonts.roboto(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: BloomColors.textDark,
+                ),
+              ),
+            ),
+            if (!isPregOrPostpartum)
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 18,
+                color: BloomColors.textMuted,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEqualizerMeterCard({
+    required DayReproductiveState dayState,
+    required int dayScore,
+    required bool isPregOrPostpartum,
+  }) {
+    final double scoreTen = (dayScore / 10.0).clamp(1.0, 10.0);
+    final double norm = (dayScore / 100.0).clamp(0.10, 0.96);
+    final String badgeText = isPregOrPostpartum
+        ? 'Active'
+        : _pregnancyChanceLabel(dayState);
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFF0E4E8)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Daily Wellness',
+                style: GoogleFonts.roboto(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w700,
+                  color: BloomColors.textDark,
+                ),
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.arrow_drop_up_rounded,
+                    size: 18,
+                    color: BloomColors.primary,
+                  ),
+                  Text(
+                    badgeText,
+                    style: GoogleFonts.roboto(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: BloomColors.primary,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          TweenAnimationBuilder<double>(
+            tween: Tween<double>(end: norm),
+            duration: const Duration(milliseconds: 550),
+            curve: Curves.easeOutCubic,
+            builder: (_, animNorm, __) {
+              return SizedBox(
+                height: 62,
+                width: double.infinity,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final activeX = constraints.maxWidth * animNorm;
+                    return Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 2,
+                          height: 30,
+                          child: CustomPaint(
+                            painter: _EqualizerTicksPainter(
+                              activePosition: animNorm,
+                              accent: BloomColors.primary,
+                            ),
+                          ),
+                        ),
+                        // Floating dark pill callout above active tick
+                        Positioned(
+                          top: 0,
+                          left: (activeX - 24).clamp(0.0, constraints.maxWidth - 48),
+                          child: Container(
+                            width: 48,
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            decoration: BoxDecoration(
+                              color: BloomColors.buttonDark,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              scoreTen.toStringAsFixed(1),
+                              style: GoogleFonts.roboto(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: ['Very Low', 'Low', 'Medium', 'High']
+                .map(
+                  (lbl) => Text(
+                    lbl,
+                    style: GoogleFonts.roboto(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: BloomColors.textMuted,
+                    ),
+                  ),
+                )
+                .toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFourMetricRow(DailyLog? log, DayReproductiveState dayState) {
+    final waterL = (log?.waterIntake != null && log!.waterIntake! > 0)
+        ? '${(log.waterIntake! / 1000).toStringAsFixed(1)}L'
+        : '0.0L';
+    final moodVal =
+        (log?.mood != null && log!.mood!.isNotEmpty) ? log.mood! : '—';
+    final symptomVal = '${log?.symptoms.length ?? 0}';
+    final sleepVal = (log?.sleep != null && log!.sleep! > 0)
+        ? '${log.sleep!.toStringAsFixed(1)}h'
+        : '—';
+
+    return Row(
+      children: [
+        Expanded(
+          child: _MetricSquareTile(
+            icon: Icons.water_drop_rounded,
+            iconColor: const Color(0xFF4BA3E3),
+            value: waterL,
+            label: 'Water',
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _MetricSquareTile(
+            icon: Icons.local_fire_department_rounded,
+            iconColor: BloomColors.primary,
+            value: moodVal,
+            label: 'Mood',
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _MetricSquareTile(
+            icon: Icons.auto_awesome_rounded,
+            iconColor: BloomColors.gradientMid,
+            value: symptomVal,
+            label: 'Symptoms',
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _MetricSquareTile(
+            icon: Icons.bedtime_rounded,
+            iconColor: const Color(0xFF9B72CF),
+            value: sleepVal,
+            label: 'Sleep',
+          ),
+        ),
+      ],
+    );
+  }
+
   // ── 1. Illustrated Hero Card ──────────────────────────────────────────────
 
   Widget _buildIllustratedHeroCard(
     BuildContext context,
-    FertilityPrediction prediction,
-    BloomState state,
+    DayReproductiveState dayState,
+    PeriodPrediction? periodPrediction,
+    CalendarDate targetDate,
     ({String phase, String asset, Color accent, Color softTint}) visual,
   ) {
-    final String headline = state.isPregnant
-        ? (prediction.pregnancyWeek != null
-            ? 'Week ${prediction.pregnancyWeek}'
-            : 'Pregnancy Journey')
-        : (prediction.cycleDay != null
-            ? 'Cycle Day ${prediction.cycleDay}'
-            : visual.phase);
+    final phase = dayState.phase.value ?? CyclePhase.unknown;
+    final cycleDay = dayState.cycleDay.value;
+    final ga = dayState.pregnancyStatus?.value?.gestationalAge;
+    final ppWeeks = dayState.pregnancyStatus?.value?.postpartumWeeks;
+    final isPregnantDay = phase == CyclePhase.pregnant;
+    final isPostpartumDay = phase == CyclePhase.postpartum;
 
-    String subtext = 'Pregnancy chance: ${prediction.pregnancyChance}';
-    if (state.isPregnant) {
+    final String headline = isPregnantDay
+        ? (ga != null ? 'Week ${ga.displayWeek}' : 'Pregnancy Journey')
+        : isPostpartumDay
+            ? (ppWeeks != null && ppWeeks > 0
+                ? 'Week $ppWeeks Postpartum'
+                : 'Postpartum Recovery')
+            : (cycleDay != null ? 'Cycle Day $cycleDay' : visual.phase);
+
+    String subtext = 'Pregnancy chance: ${_pregnancyChanceLabel(dayState)}';
+    if (isPregnantDay) {
       subtext = 'Your baby is growing steadily today.';
-    } else if (prediction.expectedOvulation != null &&
-        prediction.status != FertilityStatus.loggedPeriod &&
-        prediction.status != FertilityStatus.predictedPeriod) {
-      final d = prediction.expectedOvulation!
-          .difference(DateTime.tryParse(dateStr) ?? DateTime.now())
-          .inDays;
-      if (d > 0) {
-        subtext = 'Estimated ovulation in $d ${d == 1 ? 'day' : 'days'}';
-      } else if (d == 0) {
-        subtext = 'Estimated peak ovulation day';
-      }
+    } else if (isPostpartumDay) {
+      subtext = 'Cycle predictions paused during postpartum recovery.';
+    } else if (dayState.isOvulationDay) {
+      subtext = 'Estimated peak ovulation day';
+    } else if (periodPrediction != null &&
+        periodPrediction.isDueToday &&
+        targetDate == periodPrediction.predictedStartDate &&
+        !dayState.isObservedPeriodDay &&
+        !dayState.isAssumedPeriodDay) {
+      subtext = 'Period expected today based on your cycle history.';
+    } else if (phase == CyclePhase.latePeriod && periodPrediction != null) {
+      final late = periodPrediction.lateStatus.daysLate;
+      subtext = '$late ${late == 1 ? 'day' : 'days'} past expected start date';
     }
 
     return Container(
@@ -320,12 +1058,12 @@ class DayDetailsScreen extends StatelessWidget {
               children: [
                 GestureDetector(
                   onTap: () {
-                    if (prediction.cycleDay != null && !state.isPregnant) {
+                    if (cycleDay != null && !isPregnantDay && !isPostpartumDay) {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
                           builder: (_) => CycleInsightsScreen(
-                            dayNumber: prediction.cycleDay!,
+                            dayNumber: cycleDay,
                             phase: visual.phase,
                           ),
                         ),
@@ -356,7 +1094,9 @@ class DayDetailsScreen extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (prediction.cycleDay != null && !state.isPregnant)
+                        if (cycleDay != null &&
+                            !isPregnantDay &&
+                            !isPostpartumDay)
                           Icon(
                             Icons.chevron_right_rounded,
                             size: 15,
@@ -425,6 +1165,15 @@ class DayDetailsScreen extends StatelessWidget {
       key: const ValueKey('tap_for_ai_insights_btn'),
       behavior: HitTestBehavior.opaque,
       onTap: () {
+        if (!PremiumGate.requirePremium(
+          context,
+          featureName: 'AI Cycle Insights',
+          description:
+              'Get personalized AI-powered daily cycle, hormone, and symptom insights tailored to your logs.',
+          icon: Icons.auto_awesome_rounded,
+        )) {
+          return;
+        }
         HapticFeedback.mediumImpact();
         Navigator.push(
           context,
@@ -505,10 +1254,25 @@ class DayDetailsScreen extends StatelessWidget {
 
   // ── 3. 2×2 Modern Bento Boxes ─────────────────────────────────────────────
 
-  Widget _buildQuickBentoGrid(FertilityPrediction prediction, DailyLog log) {
-    final nextPeriodVal = prediction.daysUntilNextPeriod > 0
-        ? 'In ${prediction.daysUntilNextPeriod}d'
-        : '—';
+  Widget _buildQuickBentoGrid(
+    DayReproductiveState dayState,
+    PeriodPrediction? periodPrediction,
+    CalendarDate targetDate,
+    DailyLog log,
+  ) {
+    final String nextPeriodVal;
+    if (periodPrediction == null) {
+      nextPeriodVal = '—';
+    } else {
+      final delta = periodPrediction.predictedStartDate.daysSince(targetDate);
+      if (delta > 0) {
+        nextPeriodVal = 'In ${delta}d';
+      } else if (delta == 0) {
+        nextPeriodVal = 'Today';
+      } else {
+        nextPeriodVal = '${delta.abs()}d late';
+      }
+    }
     final waterVal =
         (log.waterIntake != null && log.waterIntake! > 0)
             ? '${log.waterIntake} ml'
@@ -527,7 +1291,7 @@ class DayDetailsScreen extends StatelessWidget {
                 accent: BloomColors.primary,
                 softTint: const Color(0xFFFFEEF4),
                 label: 'Pregnancy Chance',
-                value: prediction.pregnancyChance,
+                value: _pregnancyChanceLabel(dayState),
               ),
             ),
             const SizedBox(width: 12),
@@ -1180,4 +1944,109 @@ class _OrbitalHaloPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _EqualizerTicksPainter extends CustomPainter {
+  final double activePosition; // 0.0 – 1.0
+  final Color accent;
+
+  const _EqualizerTicksPainter({
+    required this.activePosition,
+    required this.accent,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const tickCount = 30;
+    final activeIdx = (activePosition * (tickCount - 1)).round();
+    final step = size.width / (tickCount - 1);
+
+    for (var i = 0; i < tickCount; i++) {
+      final x = i * step;
+      final dist = (i - activeIdx).abs();
+      final isActive = i == activeIdx;
+      // Gentle height swell around the active tick (matches reference)
+      final swell = math.exp(-math.pow(dist / 6.0, 2));
+      final tickH = isActive ? size.height : (10.0 + 11.0 * swell);
+      final top = size.height - tickH;
+
+      canvas.drawLine(
+        Offset(x, top),
+        Offset(x, size.height),
+        Paint()
+          ..color = isActive
+              ? accent
+              : BloomColors.textDark.withValues(alpha: 0.10 + 0.08 * swell)
+          ..strokeWidth = isActive ? 3.0 : 2.0
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _EqualizerTicksPainter old) =>
+      old.activePosition != activePosition || old.accent != accent;
+}
+
+class _MetricSquareTile extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final String value;
+  final String label;
+
+  const _MetricSquareTile({
+    required this.icon,
+    required this.iconColor,
+    required this.value,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 13),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFF0E4E8)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 22, color: iconColor),
+          const SizedBox(height: 8),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: GoogleFonts.roboto(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: BloomColors.textDark,
+              ),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.roboto(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w500,
+              color: BloomColors.textMuted,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

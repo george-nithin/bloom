@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import '../../../domain/reproductive/reproductive.dart';
+import '../../../state/bloom_state.dart';
 
 class PregnancySessionCard extends StatelessWidget {
   final bool isPregnant;
@@ -70,11 +73,26 @@ class PregnancySessionCard extends StatelessWidget {
       );
     }
 
-    // Pregnant state
-    final weeks = startDate != null
-        ? (DateTime.now().difference(startDate!).inDays / 7).floor()
-        : 0;
-    
+    // Pregnant state: consume central SSOT gestational age (honors confirmed EDD)
+    BloomState? bloom;
+    try {
+      bloom = context.watch<BloomState>();
+    } catch (_) {}
+    final int weeks = bloom?.currentGestationalAge?.displayWeek ??
+        (startDate != null
+            ? (const GestationalAgeCalculator()
+                    .resolve(
+                      PregnancyInput(
+                        isPregnant: true,
+                        lmpDate: CalendarDate.fromDateTime(startDate!),
+                      ),
+                    )
+                    .value
+                    ?.gestationalAge
+                    ?.displayWeek ??
+                1)
+            : 1);
+
     // Calculate progress (0.0 to 1.0) assuming ~40 weeks
     final progress = (weeks / 40.0).clamp(0.0, 1.0);
 

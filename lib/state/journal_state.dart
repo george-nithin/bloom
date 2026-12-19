@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'bloom_state.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'dart:convert';
 import '../models/journal_entry.dart';
 import 'safe_change_notifier.dart';
 
@@ -86,7 +85,7 @@ class JournalState extends ChangeNotifier with SafeChangeNotifier {
   void updateJournalTheme(String themeId, String? bgImage) {
     _journalThemeId = themeId;
     _journalBgImage = bgImage;
-    _bloomState?.persistLocalState();
+    _bloomState?.updateJournalThemeFromController(themeId, bgImage);
     notifyListeners();
   }
 }

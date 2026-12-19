@@ -93,10 +93,11 @@ class _PartnerHomeDashboardState extends State<PartnerHomeDashboard>
   String _supportTip(PartnerData data, String name) {
     if (data.isPregnant) {
       final wk = data.pregnancyWeek ?? 1;
-      if (wk <= 13) {
+      // ACOG display-week trimester boundaries: T1 <= 14 (0w0d..13w6d), T2 <= 28 (14w0d..27w6d), T3 >= 29 (28w0d+)
+      if (wk <= 14) {
         return 'First trimester fatigue is real — surprise $name with light snacks, warm tea, and extra rest without her having to ask.';
       }
-      if (wk <= 26) {
+      if (wk <= 28) {
         return 'Second trimester glow! Plan a relaxed date night or a gentle evening walk together to celebrate this milestone.';
       }
       return 'Third trimester comfort matters most — offer a gentle back massage, help with daily tasks, and keep her hospital checklist ready.';

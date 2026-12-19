@@ -52,10 +52,10 @@ class _PregnancyOffboardingScreenState
   }
 
   bool _isEarlyExit() {
-    if (context.read<BloomState>().estimatedDueDate == null) return false;
-    return DateTime.now().isBefore(
-      context.read<BloomState>().estimatedDueDate!.subtract(const Duration(days: 21)),
-    ); // ~37 weeks is term
+    final bloom = context.read<BloomState>();
+    final edd = bloom.effectiveEstimatedDueDate;
+    if (edd == null) return false;
+    return bloom.currentReproductiveDate.isBefore(edd.subtractDays(21));
   }
 
   void _nextStep() {
@@ -94,11 +94,21 @@ class _PregnancyOffboardingScreenState
       return;
     }
 
+    final bloomState = context.read<BloomState>();
+    final startDate = bloomState.pregnancyStartDate ?? DateTime.now();
+    final endDate = DateTime.now();
+    final gestationalWeeks = BloomState.calculateGestationalAgeWeeks(
+      startDate: startDate,
+      endDate: endDate,
+      confirmedDueDate:
+          bloomState.isDueDateConfirmed ? bloomState.estimatedDueDate : null,
+    );
+
     final outcome = PregnancyOutcome(
-      startDate: context.read<BloomState>().pregnancyStartDate ?? DateTime.now(),
-      endDate: DateTime.now(),
-      gestationalAgeAtEnd: 0,
-      expectedDueDate: context.read<BloomState>().estimatedDueDate,
+      startDate: startDate,
+      endDate: endDate,
+      gestationalAgeAtEnd: gestationalWeeks,
+      expectedDueDate: bloomState.estimatedDueDate,
       actualOutcome: actualOutcome,
       userSelectedReason: _selectedReason ?? 'Other',
       additionalNotes: '',
@@ -107,7 +117,7 @@ class _PregnancyOffboardingScreenState
       postpartumJourneyStarted: actualOutcome == 'Birth',
     );
 
-    await context.read<BloomState>().endPregnancy(outcome);
+    await bloomState.endPregnancy(outcome);
     if (!mounted) return;
     Navigator.of(context).pop();
   }

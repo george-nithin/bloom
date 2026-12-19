@@ -13,6 +13,7 @@ class PostpartumMoodScreen extends StatefulWidget {
 
 class _PostpartumMoodScreenState extends State<PostpartumMoodScreen> {
   String? _selectedMood;
+  bool _isSaving = false;
 
   final List<Map<String, String>> _moods = [
     {"label": "Joyful", "emoji": "😊"},
@@ -25,7 +26,7 @@ class _PostpartumMoodScreenState extends State<PostpartumMoodScreen> {
 
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<PregnancyState>();
+    final state = context.watch<PregnancyState>();
     return Scaffold(
       backgroundColor: BloomColors.scaffoldBg,
       appBar: AppBar(
@@ -37,7 +38,11 @@ class _PostpartumMoodScreenState extends State<PostpartumMoodScreen> {
         ),
         title: Text(
           "Mental Health Check-in",
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: BloomColors.textDark),
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+            color: BloomColors.textDark,
+          ),
         ),
         centerTitle: true,
       ),
@@ -48,7 +53,11 @@ class _PostpartumMoodScreenState extends State<PostpartumMoodScreen> {
           children: [
             Text(
               "How are you feeling today?",
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: BloomColors.textDark),
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: BloomColors.textDark,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
@@ -80,22 +89,37 @@ class _PostpartumMoodScreenState extends State<PostpartumMoodScreen> {
                     decoration: BoxDecoration(
                       color: isSelected ? BloomColors.primary : Colors.white,
                       borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: isSelected ? BloomColors.primary : Colors.transparent),
+                      border: Border.all(
+                        color: isSelected
+                            ? BloomColors.primary
+                            : Colors.transparent,
+                      ),
                       boxShadow: [
-                        BoxShadow(color: BloomColors.primary.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 4)),
+                        BoxShadow(
+                          color: BloomColors.primary.withValues(alpha: 0.05),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
                       ],
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text(mood["emoji"]!, style: const TextStyle(fontSize: 40)),
+                        Text(
+                          mood["emoji"]!,
+                          style: const TextStyle(fontSize: 40),
+                        ),
                         const SizedBox(height: 12),
                         Text(
                           mood["label"]!,
                           style: TextStyle(
                             fontSize: 12,
-                            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                            color: isSelected ? Colors.white : BloomColors.textDark,
+                            fontWeight: isSelected
+                                ? FontWeight.bold
+                                : FontWeight.w500,
+                            color: isSelected
+                                ? Colors.white
+                                : BloomColors.textDark,
                           ),
                           textAlign: TextAlign.center,
                         ),
@@ -113,18 +137,57 @@ class _PostpartumMoodScreenState extends State<PostpartumMoodScreen> {
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: BloomColors.primary,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(28),
+                    ),
                   ),
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                      content: Text("Mood logged successfully. Take care of yourself ❤️", style: TextStyle()),
-                      backgroundColor: BloomColors.primary,
-                      behavior: SnackBarBehavior.floating,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    ));
-                    Navigator.pop(context);
-                  },
-                  child: Text("Save Check-in", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
+                  onPressed: _isSaving
+                      ? null
+                      : () async {
+                          setState(() => _isSaving = true);
+                          final saved = await context
+                              .read<BloomState>()
+                              .logMood(
+                                mood: _selectedMood!,
+                                energy: 3,
+                                stress: 3,
+                                sleep: 3,
+                                notes: 'Postpartum mental health check-in',
+                              );
+                          if (!mounted || !context.mounted) return;
+                          setState(() => _isSaving = false);
+                          if (saved) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: const Text(
+                                  "Mood logged successfully. Take care of yourself ❤️",
+                                ),
+                                backgroundColor: BloomColors.primary,
+                                behavior: SnackBarBehavior.floating,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                              ),
+                            );
+                            Navigator.pop(context);
+                          } else {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  "Could not save your check-in. Please try again.",
+                                ),
+                              ),
+                            );
+                          }
+                        },
+                  child: Text(
+                    "Save Check-in",
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
               ),
           ],

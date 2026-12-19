@@ -1,11 +1,11 @@
 import 'dart:ui';
+import 'package:bloom/domain/reproductive/reproductive.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../models/daily_log.dart';
 import '../../state/bloom_state.dart';
 import '../../state/cycle_state.dart';
-import '../../state/partner_state.dart';
 import '../../theme/bloom_theme.dart';
 import 'package:provider/provider.dart';
 
@@ -128,15 +128,12 @@ class _PeriodSymptomLogScreenState extends State<PeriodSymptomLogScreen>
   // ── Helpers ──────────────────────────────────────────────────────────────
 
   int? get _periodDayNumber {
-    final dateStr = widget.date.toIso8601String().split('T')[0];
-    for (final cycle in context.read<BloomState>().cycles) {
-      final start = DateTime.parse(cycle.startDate);
-      final end =
-          cycle.endDate != null ? DateTime.parse(cycle.endDate!) : null;
-      if (!widget.date.isBefore(start) &&
-          (end == null || !widget.date.isAfter(end))) {
-        return widget.date.difference(start).inDays + 1;
-      }
+    final dayState = context
+        .read<BloomState>()
+        .resolveCalendarDate(CalendarDate.fromDateTime(widget.date))
+        .dayState;
+    if (dayState.isObservedPeriodDay || dayState.isAssumedPeriodDay) {
+      return dayState.cycleDay.value;
     }
     return null;
   }
@@ -172,13 +169,7 @@ class _PeriodSymptomLogScreenState extends State<PeriodSymptomLogScreen>
       notes: notes,
       updatedAt: DateTime.now().toIso8601String(),
     );
-    await context.read<CycleState>().addOrUpdateDailyLog(
-      updated,
-      context.read<BloomState>().currentUser?.id,
-    );
-    try {
-      context.read<PartnerState>().broadcastHealthDataUpdated();
-    } catch (_) {}
+    await context.read<BloomState>().saveDailyLog(updated);
     if (mounted) {
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(

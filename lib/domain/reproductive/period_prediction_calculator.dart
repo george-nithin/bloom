@@ -4,17 +4,20 @@ import 'calendar_date.dart';
 import 'evidence_models.dart';
 import 'reproductive_models.dart';
 
-/// Authoritative next-period predictor with explicit late-period semantics.
+/// Authoritative next-period predictor with explicit late-period semantics,
+/// pregnancy/postpartum isolation, and full upstream provenance propagation.
 ///
 /// Key invariants:
+/// - Never generates a next-period prediction from stale pre-pregnancy cycles
+///   while actively pregnant or while postpartum prior to the first recorded
+///   postpartum period.
 /// - Never fabricates a "phantom" cycle when a period is late.
-/// - Reports explicit [LatePeriodStatus] (`daysLate`, `isLongAbsence`,
-///   `suggestPregnancyTestCheck`) so UI and clinical messaging stay accurate.
-/// - Produces a qualitative [ConfidenceLevel] rather than invented probability
-///   percentages.
+/// - Preserves upstream `missingData`, `clinicalReviewFlags`, `limitations`,
+///   and `inputRecordIds` from [HealthResult<CycleStatistics>] without
+///   duplicating flags or promoting predictions to observed/confirmed.
 final class PeriodPredictionCalculator {
   static const String methodId = 'anchored_period_prediction_v1';
-  static const String version = '1.0.0';
+  static const String version = '1.2.0';
   static const int longAbsenceDaysLateThreshold = 30;
   static const int longAbsenceElapsedThreshold = 60;
 
@@ -22,15 +25,88 @@ final class PeriodPredictionCalculator {
 
   const PeriodPredictionCalculator({this.clock = const SystemClock()});
 
+  /// Returns whether menstrual cycle predictions are currently suspended due to
+  /// active pregnancy or postpartum without a newly recorded postpartum cycle.
+  static bool isSuspendedForPregnancyOrPostpartum(
+    NormalizedCycleHistory history,
+  ) {
+    if (history.pregnancy.isPregnant) return true;
+    if (history.pregnancy.isPostpartum &&
+        history.pregnancy.postpartumStartDate != null) {
+      final ppStart = history.pregnancy.postpartumStartDate!;
+      final hasPostpartumCycle = history.statisticalCyclesAsc
+          .any((c) => c.startDate.isOnOrAfter(ppStart));
+      if (!hasPostpartumCycle) return true;
+    }
+    return false;
+  }
+
   HealthResult<PeriodPrediction> predict(
     NormalizedCycleHistory history,
-    CycleStatistics stats, {
+    HealthResult<CycleStatistics> statsResult, {
     CalendarDate? asOf,
   }) {
     final today = asOf ?? clock.today();
-    final latest = history.latestCycle;
+    final stats = statsResult.value;
+    final upstreamMissing = statsResult.missingData;
+    final upstreamFlags = statsResult.clinicalReviewFlags;
+    final upstreamLimitations = statsResult.limitations;
+    final upstreamIds = statsResult.inputRecordIds;
 
-    if (latest == null) {
+    // 1. Active pregnancy isolation: suspend menstrual predictions.
+    if (history.pregnancy.isPregnant) {
+      return HealthResult<PeriodPrediction>(
+        value: null,
+        evidenceType: EvidenceType.predicted,
+        source: EvidenceSource.periodPredictionModel,
+        inputRecordIds: List.unmodifiable(<String>{
+          if (history.pregnancy.lmpRecordId != null)
+            history.pregnancy.lmpRecordId!,
+          if (history.pregnancy.clinicianEddRecordId != null)
+            history.pregnancy.clinicianEddRecordId!,
+        }),
+        calculationMethod: methodId,
+        calculationVersion: version,
+        confidence: ConfidenceLevel.insufficientData,
+        calculatedAt: clock.nowUtc(),
+        missingData: List.unmodifiable(upstreamMissing.toSet()),
+        limitations: const [
+          'Menstrual period predictions are paused during active pregnancy.',
+        ],
+        clinicalReviewFlags: List.unmodifiable(upstreamFlags.toSet()),
+      );
+    }
+
+    // 2. Postpartum isolation prior to the first newly recorded postpartum cycle.
+    if (history.pregnancy.isPostpartum &&
+        history.pregnancy.postpartumStartDate != null) {
+      final ppStart = history.pregnancy.postpartumStartDate!;
+      final hasPostpartumCycle = history.statisticalCyclesAsc
+          .any((c) => c.startDate.isOnOrAfter(ppStart));
+      if (!hasPostpartumCycle) {
+        return HealthResult<PeriodPrediction>(
+          value: null,
+          evidenceType: EvidenceType.predicted,
+          source: EvidenceSource.periodPredictionModel,
+          inputRecordIds: List.unmodifiable(<String>{
+            if (history.pregnancy.lmpRecordId != null)
+              history.pregnancy.lmpRecordId!,
+          }),
+          calculationMethod: methodId,
+          calculationVersion: version,
+          confidence: ConfidenceLevel.insufficientData,
+          calculatedAt: clock.nowUtc(),
+          missingData: List.unmodifiable(upstreamMissing.toSet()),
+          limitations: const [
+            'Menstrual period predictions are paused during postpartum recovery until your first postpartum period is recorded.',
+          ],
+          clinicalReviewFlags: List.unmodifiable(upstreamFlags.toSet()),
+        );
+      }
+    }
+
+    final latest = history.latestCycle;
+    if (latest == null || stats == null) {
       return HealthResult<PeriodPrediction>(
         value: null,
         evidenceType: EvidenceType.predicted,
@@ -40,10 +116,14 @@ final class PeriodPredictionCalculator {
         calculationVersion: version,
         confidence: ConfidenceLevel.insufficientData,
         calculatedAt: clock.nowUtc(),
-        missingData: const [MissingDataReason.noCyclesLogged],
+        missingData: List.unmodifiable(<MissingDataReason>{
+          MissingDataReason.noCyclesLogged,
+          ...upstreamMissing,
+        }),
         limitations: const [
           'At least one period start date is required to estimate the next period.',
         ],
+        clinicalReviewFlags: List.unmodifiable(upstreamFlags.toSet()),
       );
     }
 
@@ -63,8 +143,7 @@ final class PeriodPredictionCalculator {
     final isLongAbsence = isLate &&
         (daysLate > longAbsenceDaysLateThreshold ||
             elapsedSinceStart > longAbsenceElapsedThreshold);
-    final suggestTest =
-        history.tryingToConceive && isLate && daysLate >= 1;
+    final suggestTest = history.tryingToConceive && isLate && daysLate >= 1;
 
     final lateStatus = LatePeriodStatus(
       isLate: isLate,
@@ -74,8 +153,8 @@ final class PeriodPredictionCalculator {
     );
 
     final confidence = _classifyConfidence(stats, isLongAbsence: isLongAbsence);
-    final missing = <MissingDataReason>[];
-    final limitations = <String>[];
+    final missing = <MissingDataReason>{...upstreamMissing};
+    final limitations = <String>{...upstreamLimitations};
 
     if (stats.usedFallbackCycleLength) {
       missing.add(MissingDataReason.fewerThanTwoCycles);
@@ -105,12 +184,21 @@ final class PeriodPredictionCalculator {
       lateStatus: lateStatus,
     );
 
+    final ids = <String>{
+      ...upstreamIds,
+      ...history.statisticalCyclesAsc.map((c) => c.id),
+    }.toList(growable: false);
+
+    final reviewFlags = <String>{
+      ...upstreamFlags,
+      'Expected start window uses ±max(1, round(1.5 * SD)); long-absence threshold (>30d late / >60d elapsed) should be reviewed clinically.',
+    }.toList(growable: false);
+
     return HealthResult<PeriodPrediction>(
       value: prediction,
       evidenceType: EvidenceType.predicted,
       source: EvidenceSource.periodPredictionModel,
-      inputRecordIds:
-          history.statisticalCyclesAsc.map((c) => c.id).toList(growable: false),
+      inputRecordIds: List.unmodifiable(ids),
       calculationMethod: methodId,
       calculationVersion: version,
       confidence: confidence,
@@ -118,9 +206,7 @@ final class PeriodPredictionCalculator {
       applicableRange: prediction.predictedPeriodRange,
       missingData: List.unmodifiable(missing),
       limitations: List.unmodifiable(limitations),
-      clinicalReviewFlags: const [
-        'Expected start window uses ±max(1, round(1.5 * SD)); long-absence threshold (>30d late / >60d elapsed) should be reviewed clinically.',
-      ],
+      clinicalReviewFlags: List.unmodifiable(reviewFlags),
     );
   }
 
@@ -133,7 +219,8 @@ final class PeriodPredictionCalculator {
       return ConfidenceLevel.low;
     }
 
-    final mean = stats.arithmeticMeanCycleLength ?? stats.effectiveCycleLength.toDouble();
+    final mean =
+        stats.arithmeticMeanCycleLength ?? stats.effectiveCycleLength.toDouble();
     final sd = stats.standardDeviationDays ?? 0.0;
     final cvPct = mean > 0 ? (sd / mean) * 100.0 : 100.0;
     final spread = stats.variationSpreadDays ?? 0;

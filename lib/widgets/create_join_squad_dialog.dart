@@ -4,7 +4,6 @@ import '../state/bloom_state.dart';
 import 'package:provider/provider.dart';
 
 class CreateJoinSquadDialog extends StatefulWidget {
-
   const CreateJoinSquadDialog({Key? key}) : super(key: key);
 
   @override
@@ -26,7 +25,7 @@ class _CreateJoinSquadDialogState extends State<CreateJoinSquadDialog> {
 
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<BloomState>();
+    final state = context.watch<BloomState>();
     return Container(
       padding: EdgeInsets.only(
         left: 20,
@@ -54,7 +53,7 @@ class _CreateJoinSquadDialogState extends State<CreateJoinSquadDialog> {
                 ),
               ),
             ),
-            
+
             // Tab Selector
             Row(
               children: [
@@ -66,7 +65,9 @@ class _CreateJoinSquadDialogState extends State<CreateJoinSquadDialog> {
                       decoration: BoxDecoration(
                         border: Border(
                           bottom: BorderSide(
-                            color: !_isJoinMode ? BloomColors.primary : Colors.transparent,
+                            color: !_isJoinMode
+                                ? BloomColors.primary
+                                : Colors.transparent,
                             width: 2,
                           ),
                         ),
@@ -77,7 +78,9 @@ class _CreateJoinSquadDialogState extends State<CreateJoinSquadDialog> {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
-                          color: !_isJoinMode ? BloomColors.primary : const Color(0xFFA89B94),
+                          color: !_isJoinMode
+                              ? BloomColors.primary
+                              : const Color(0xFFA89B94),
                         ),
                       ),
                     ),
@@ -91,7 +94,9 @@ class _CreateJoinSquadDialogState extends State<CreateJoinSquadDialog> {
                       decoration: BoxDecoration(
                         border: Border(
                           bottom: BorderSide(
-                            color: _isJoinMode ? BloomColors.primary : Colors.transparent,
+                            color: _isJoinMode
+                                ? BloomColors.primary
+                                : Colors.transparent,
                             width: 2,
                           ),
                         ),
@@ -102,7 +107,9 @@ class _CreateJoinSquadDialogState extends State<CreateJoinSquadDialog> {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
-                          color: _isJoinMode ? BloomColors.primary : const Color(0xFFA89B94),
+                          color: _isJoinMode
+                              ? BloomColors.primary
+                              : const Color(0xFFA89B94),
                         ),
                       ),
                     ),
@@ -130,41 +137,70 @@ class _CreateJoinSquadDialogState extends State<CreateJoinSquadDialog> {
                   fillColor: Colors.white,
                   hintText: "e.g., college besties, soul sisters...",
                   hintStyle: const TextStyle(color: Color(0xFFE0D0C8)),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
                   enabledBorder: OutlineInputBorder(
-                    borderSide: const BorderSide(color: Color(0xFFF0E0DA), width: 2),
+                    borderSide: const BorderSide(
+                      color: Color(0xFFF0E0DA),
+                      width: 2,
+                    ),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderSide: const BorderSide(color: BloomColors.primary, width: 2),
+                    borderSide: const BorderSide(
+                      color: BloomColors.primary,
+                      width: 2,
+                    ),
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
               ),
               const SizedBox(height: 20),
               ElevatedButton(
-                onPressed: _loading ? null : () async {
-                  final name = _nameController.text.trim();
-                  if (name.isEmpty) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text("What's our squad name, bestie?")),
-                    );
-                    return;
-                  }
-                  setState(() => _loading = true);
-                  await context.read<BloomState>().createGroup(name);
-                  setState(() => _loading = false);
-                  Navigator.pop(context);
-                },
+                onPressed: _loading
+                    ? null
+                    : () async {
+                        final name = _nameController.text.trim();
+                        if (name.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text("What's our squad name, bestie?"),
+                            ),
+                          );
+                          return;
+                        }
+                        setState(() => _loading = true);
+                        await context.read<BloomState>().createGroup(name);
+                        if (!mounted || !context.mounted) return;
+                        setState(() => _loading = false);
+                        Navigator.pop(context);
+                      },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: BloomColors.primary,
                   foregroundColor: Colors.white,
                   minimumSize: const Size(double.infinity, 48),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
                 ),
-                child: _loading 
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                  : const Text("Create Squad", style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                child: _loading
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : const Text(
+                        "Create Squad",
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
               ),
             ] else ...[
               const Text(
@@ -186,50 +222,87 @@ class _CreateJoinSquadDialogState extends State<CreateJoinSquadDialog> {
                   fillColor: Colors.white,
                   hintText: "e.g., BLOOM-5721",
                   hintStyle: const TextStyle(color: Color(0xFFE0D0C8)),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
                   enabledBorder: OutlineInputBorder(
-                    borderSide: const BorderSide(color: Color(0xFFF0E0DA), width: 2),
+                    borderSide: const BorderSide(
+                      color: Color(0xFFF0E0DA),
+                      width: 2,
+                    ),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderSide: const BorderSide(color: BloomColors.primary, width: 2),
+                    borderSide: const BorderSide(
+                      color: BloomColors.primary,
+                      width: 2,
+                    ),
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
               ),
               const SizedBox(height: 20),
               ElevatedButton(
-                onPressed: _loading ? null : () async {
-                  final code = _codeController.text.trim();
-                  if (code.isEmpty) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text("Type the invite code to join!")),
-                    );
-                    return;
-                  }
-                  setState(() => _loading = true);
-                  final success = await context.read<BloomState>().joinGroup(code);
-                  setState(() => _loading = false);
-                  if (success) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text("Joined squad successfully! 🌸")),
-                    );
-                    Navigator.pop(context);
-                  } else {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text("Invalid invite code, bestie. Try again!")),
-                    );
-                  }
-                },
+                onPressed: _loading
+                    ? null
+                    : () async {
+                        final code = _codeController.text.trim();
+                        if (code.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text("Type the invite code to join!"),
+                            ),
+                          );
+                          return;
+                        }
+                        setState(() => _loading = true);
+                        final success = await context
+                            .read<BloomState>()
+                            .joinGroup(code);
+                        if (!mounted || !context.mounted) return;
+                        setState(() => _loading = false);
+                        if (success) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text("Joined squad successfully! 🌸"),
+                            ),
+                          );
+                          Navigator.pop(context);
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                "Invalid invite code, bestie. Try again!",
+                              ),
+                            ),
+                          );
+                        }
+                      },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: BloomColors.primary,
                   foregroundColor: Colors.white,
                   minimumSize: const Size(double.infinity, 48),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
                 ),
-                child: _loading 
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                  : const Text("Join Squad", style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                child: _loading
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : const Text(
+                        "Join Squad",
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
               ),
             ],
             const SizedBox(height: 8),
@@ -239,7 +312,9 @@ class _CreateJoinSquadDialogState extends State<CreateJoinSquadDialog> {
                 backgroundColor: const Color(0xFFFFE4EC),
                 foregroundColor: BloomColors.primary,
                 minimumSize: const Size(double.infinity, 48),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(13),
+                ),
               ),
               child: const Text(
                 "Cancel",

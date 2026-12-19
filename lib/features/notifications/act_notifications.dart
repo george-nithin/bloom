@@ -4,7 +4,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../intelligence/health_intelligence_service.dart';
+import '../../domain/reproductive/reproductive.dart';
+import '../../intelligence/engines/notification_intelligence_engine.dart';
+import '../../intelligence/engines/pms_engine.dart';
 import '../../intelligence/models/health_data_snapshot.dart';
 import '../../models/partner_model.dart';
 import '../../state/bloom_state.dart';
@@ -43,6 +45,9 @@ class AppNotificationItem {
 /// Builds the live unified notifications feed from Cycle Intelligence,
 /// active Reminders, and Partner activity.
 class NotificationFeedBuilder {
+  @visibleForTesting
+  static int debugFeedBuildCount = 0;
+
   static String _todayKey(DateTime now) =>
       '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
 
@@ -51,22 +56,39 @@ class NotificationFeedBuilder {
     PartnerState? partnerState,
     DateTime? now,
   }) {
-    final current = now ?? DateTime.now();
+    final todayCal = now != null
+        ? CalendarDate.fromDateTime(now)
+        : bloomState.currentReproductiveDate;
+    final current = DateTime(todayCal.year, todayCal.month, todayCal.day);
     final todayStr = _todayKey(current);
     final items = <AppNotificationItem>[];
 
-    // 1. Cycle & Pregnancy Smart Notifications
+    debugFeedBuildCount++;
+    // 1. Cycle & Pregnancy Smart Notifications (SSOT-anchored via HealthDataSnapshot)
+    bool hasSmartDailyLogReminder = false;
     try {
-      final snapshot = HealthDataSnapshot.fromBloomState(bloomState);
-      final intel = HealthIntelligenceService.fromSnapshot(snapshot);
-      final smartNotifs = intel.notificationEngine.generateForToday();
+      final snapshot = HealthDataSnapshot.fromBloomState(
+        bloomState,
+        asOfOverride: now != null ? todayCal : null,
+      );
+      final notificationEngine = NotificationIntelligenceEngine(
+        snapshot: snapshot,
+        pmsEngine: PMSEngine(snapshot: snapshot),
+      );
+      final smartNotifs = notificationEngine.generateForToday();
 
       for (int i = 0; i < smartNotifs.length; i++) {
         final n = smartNotifs[i];
-        final cleanTitle = n.title.replaceAll(RegExp(r'[^\x00-\x7F]+'), '').trim();
+        final isDailyLog = n.title == 'Daily Log Reminder';
+        if (isDailyLog) {
+          hasSmartDailyLogReminder = true;
+        }
+        final cleanTitle = isDailyLog
+            ? 'Daily check-in'
+            : n.title.replaceAll(RegExp(r'[^\x00-\x7F]+'), '').trim();
         items.add(
           AppNotificationItem(
-            id: 'smart_${todayStr}_$i',
+            id: isDailyLog ? 'daily_checkin_$todayStr' : 'smart_${todayStr}_$i',
             title: cleanTitle.isEmpty ? n.title : cleanTitle,
             body: n.body,
             timeLabel: DateFormat('h:mm a').format(n.scheduledTime),
@@ -82,12 +104,10 @@ class NotificationFeedBuilder {
       debugPrint('NotificationFeedBuilder smart error: $e');
     }
 
-    // Pregnancy weekly check-in notification
-    if (bloomState.isPregnant) {
-      final start = bloomState.pregnancyStartDate;
-      final week = start != null
-          ? ((current.difference(start).inDays ~/ 7) + 1).clamp(1, 42)
-          : 1;
+    // Pregnancy weekly check-in notification (SSOT displayWeek, honors confirmed EDD)
+    final pregStatus = bloomState.resolvePregnancyStatus(asOf: todayCal).value;
+    if (pregStatus != null && pregStatus.isPregnant) {
+      final week = (pregStatus.gestationalAge?.displayWeek ?? 1).clamp(1, 42);
       items.add(
         AppNotificationItem(
           id: 'preg_week_${week}_$todayStr',
@@ -98,6 +118,21 @@ class NotificationFeedBuilder {
           icon: Icons.child_friendly_rounded,
           accentColor: const Color(0xFFE85D8A),
           iconBg: const Color(0xFFFFEEF4),
+          actionRoute: '/log',
+        ),
+      );
+    } else if (pregStatus != null && pregStatus.isPostpartum) {
+      final ppWeek = pregStatus.postpartumWeeks ?? 0;
+      items.add(
+        AppNotificationItem(
+          id: 'postpartum_week_${ppWeek}_$todayStr',
+          title: 'Week $ppWeek Postpartum Check-In',
+          body: 'Take a gentle moment to log your recovery and mood today.',
+          timeLabel: 'Today',
+          category: NotificationCategory.cycle,
+          icon: Icons.favorite_rounded,
+          accentColor: const Color(0xFF788BFF),
+          iconBg: const Color(0xFFEEF1FF),
           actionRoute: '/log',
         ),
       );
@@ -163,13 +198,17 @@ class NotificationFeedBuilder {
       );
     }
 
-    // 4. Daily log prompt if nothing logged today
-    if (bloomState.dailyLogs[todayStr] == null) {
+    // 4. Fallback daily log prompt ONLY if smart notifications did not already emit one
+    if (!hasSmartDailyLogReminder && bloomState.dailyLogs[todayStr] == null) {
+      final isPregOrPp = (pregStatus?.isPregnant ?? false) ||
+          (pregStatus?.isPostpartum ?? false);
       items.add(
         AppNotificationItem(
           id: 'daily_checkin_$todayStr',
           title: 'Daily check-in',
-          body: 'Log today’s mood or symptoms to keep your cycle predictions sharp.',
+          body: isPregOrPp
+              ? 'Take a moment to log how you’re feeling today.'
+              : 'Log today’s mood or symptoms to keep your cycle predictions sharp.',
           timeLabel: 'Today',
           category: NotificationCategory.cycle,
           icon: Icons.edit_calendar_rounded,
@@ -314,6 +353,23 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
   }
 
+  List<AppNotificationItem>? _cachedFeed;
+  String? _cachedFeedKey;
+
+  String _computeFeedKey(BloomState bloomState, PartnerState? partnerState) {
+    final activeRemSig = bloomState.reminders
+        .where((r) => r.is_active)
+        .map((r) => '${r.id}:${r.scheduled_time}:${r.title}')
+        .join(',');
+    final nudgeTs = partnerState?.latestNudge?.timestamp.millisecondsSinceEpoch;
+    return '${bloomState.reproductiveDataRevision}|'
+        '${bloomState.currentReproductiveDate.toIsoDateString()}|'
+        '${bloomState.partner.status.name}|'
+        '${partnerState?.hasPartner}|'
+        '$nudgeTs|'
+        '$activeRemSig';
+  }
+
   @override
   Widget build(BuildContext context) {
     final bloomState = context.watch<BloomState>();
@@ -322,10 +378,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       partnerState = context.watch<PartnerState>();
     } catch (_) {}
 
-    final allItems = NotificationFeedBuilder.buildAll(
-      bloomState,
-      partnerState: partnerState,
-    );
+    final feedKey = _computeFeedKey(bloomState, partnerState);
+    if (_cachedFeed == null || _cachedFeedKey != feedKey) {
+      _cachedFeed = NotificationFeedBuilder.buildAll(
+        bloomState,
+        partnerState: partnerState,
+      );
+      _cachedFeedKey = feedKey;
+    }
+    final allItems = _cachedFeed!;
 
     final filtered = allItems.where((item) {
       if (_selectedFilter == 'all') return true;

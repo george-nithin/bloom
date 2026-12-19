@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
-import 'package:provider/provider.dart';
 import '../../../models/cycle.dart';
 import '../../../state/bloom_state.dart';
-import '../../../state/cycle_state.dart';
 import '../../../widgets/bloom_dialog.dart';
 import '../../../theme/cycle_colors.dart';
 import '../../../utils/date_extensions.dart';
@@ -300,18 +298,19 @@ void showDeletePeriodDialog(BuildContext context, BloomState state, VoidCallback
                                         ? DateTime.tryParse(cycle.endDate!) ?? s
                                         : s;
                                     if (s != null && e != null) {
-                                      DateTime cur = s;
-                                      while (!cur.isAfter(e)) {
+                                      DateTime cur = DateTime.utc(s.year, s.month, s.day);
+                                      final endUtc = DateTime.utc(e.year, e.month, e.day);
+                                      while (!cur.isAfter(endUtc)) {
                                         final dStr =
-                                            '${cur.year}-${cur.month.toString().padLeft(2, '0')}-${cur.day.toString().padLeft(2, '0')}';
+                                            '${cur.year.toString().padLeft(4, '0')}-${cur.month.toString().padLeft(2, '0')}-${cur.day.toString().padLeft(2, '0')}';
                                         final log = state.getDailyLog(dStr);
                                         if (log.isPeriodDay) {
-                                          context.read<CycleState>().addOrUpdateDailyLog(
+                                          state.saveDailyLog(
                                             log.copyWith(
                                               isPeriodDay: false,
+                                              isPeriodDayAssumed: false,
                                               periodDayNumber: null,
                                             ),
-                                            state.currentUser?.id,
                                           );
                                         }
                                         cur = cur.add(const Duration(days: 1));

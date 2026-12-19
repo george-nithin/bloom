@@ -18,7 +18,7 @@ import 'reproductive_models.dart';
 ///   probability shifts or inventing medical percentages.
 final class OvulationCalculator {
   static const String methodId = 'luteal_anchored_ovulation_v1';
-  static const String version = '1.0.0';
+  static const String version = '1.1.0';
   static const int defaultAssumedLutealLengthDays = 14;
   static const double bbtRiseThresholdC = 0.2;
 
@@ -32,6 +32,7 @@ final class OvulationCalculator {
     required int periodLength,
     required NormalizedCycleHistory history,
     required CycleStatistics stats,
+    List<String>? relevantCycleRecordIds,
     int assumedLutealLengthDays = defaultAssumedLutealLengthDays,
   }) {
     final safeCycleLen = cycleLength.clamp(15, 90);
@@ -68,12 +69,17 @@ final class OvulationCalculator {
       );
     }
 
-    final confidence = _classifyConfidence(stats, hasBiomarkers: signals.isNotEmpty);
+    final confidence =
+        _classifyConfidence(stats, hasBiomarkers: signals.isNotEmpty);
 
-    final inputIds = <String>[
-      ...history.statisticalCyclesAsc.map((c) => c.id),
+    // Reference only the relevant cycle record IDs when provided (e.g. for a
+    // specific historical cycle) rather than over-attributing all history.
+    final cycleIds = relevantCycleRecordIds ??
+        history.statisticalCyclesAsc.map((c) => c.id).toList(growable: false);
+    final inputIds = <String>{
+      ...cycleIds,
       ...signals.map((s) => s.recordId),
-    ];
+    }.toList(growable: false);
 
     final estimate = OvulationEstimate(
       cycleStart: cycleStart,

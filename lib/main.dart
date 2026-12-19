@@ -14,6 +14,8 @@ import 'features/doctors/services/appointment_service.dart';
 import './features/home/act_shell.dart';
 import './features/auth/act_login.dart';
 import './features/auth/act_onboarding.dart';
+import 'models/account_type.dart';
+import './features/partner/act_partner_onboarding.dart';
 import './features/partner/shell/act_partner_shell.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
@@ -179,17 +181,20 @@ class _BloomAppState extends State<BloomApp> {
           fontFamily: GoogleFonts.roboto().fontFamily,
           textTheme: GoogleFonts.robotoTextTheme(),
         ),
-        home: Selector2<BloomState, PartnerState, (bool, bool, bool, bool)>(
-          selector: (_, bloom, partner) => (
-            bloom.initialized,
-            bloom.currentUser != null,
-            partner.isPartnerUser || bloom.isPartnerUser,
-            bloom.hasCompletedOnboarding,
+        home: Selector2<BloomState, PartnerState, AppRouteDestination>(
+          selector: (_, bloom, partner) => resolveAppDestination(
+            isInitialized: bloom.initialized,
+            isAuthenticated: bloom.currentUser != null,
+            isGuest: _continueAsGuest,
+            isProfileLoading: bloom.isAccountTypeLoading,
+            profileLoadError: bloom.profileLoadError,
+            accountType: bloom.accountType,
+            hasCompletedOnboarding: bloom.hasCompletedOnboarding,
+            isPartnerConnected: partner.hasPartner || bloom.hasPartner,
           ),
-          builder: (context, routeState, child) {
-            final (isReady, isLoggedIn, isPartner, hasCompletedOnboarding) = routeState;
-
-            if (isReady && !_firstMeaningfulScreenLogged) {
+          builder: (context, destination, child) {
+            if (destination != AppRouteDestination.loading &&
+                !_firstMeaningfulScreenLogged) {
               _firstMeaningfulScreenLogged = true;
               debugPrint(
                 '[Startup] First meaningful screen ready in ${appStartupStopwatch.elapsedMilliseconds}ms',
@@ -197,24 +202,37 @@ class _BloomAppState extends State<BloomApp> {
             }
 
             Widget activeWidget;
-            if (!isReady) {
-              activeWidget = const SplashScreen();
-            } else if (isLoggedIn || _continueAsGuest) {
-              if (isPartner) {
-                activeWidget = const PartnerShellScreen();
-              } else if (!hasCompletedOnboarding) {
+            switch (destination) {
+              case AppRouteDestination.loading:
+                activeWidget = const SplashScreen();
+                break;
+              case AppRouteDestination.login:
+                activeWidget = LoginScreen(
+                  onContinueAsGuest: () {
+                    setState(() {
+                      _continueAsGuest = true;
+                    });
+                  },
+                );
+                break;
+              case AppRouteDestination.profileRecovery:
+                activeWidget = const _ProfileRecoveryScreen();
+                break;
+              case AppRouteDestination.accountTypeSelection:
+                activeWidget = const AccountTypeSelectionScreen();
+                break;
+              case AppRouteDestination.individualOnboarding:
                 activeWidget = const OnboardingScreen();
-              } else {
+                break;
+              case AppRouteDestination.individualHome:
                 activeWidget = const ShellScreen();
-              }
-            } else {
-              activeWidget = LoginScreen(
-                onContinueAsGuest: () {
-                  setState(() {
-                    _continueAsGuest = true;
-                  });
-                },
-              );
+                break;
+              case AppRouteDestination.partnerPairingRequired:
+                activeWidget = const PartnerOnboardingScreen();
+                break;
+              case AppRouteDestination.partnerHome:
+                activeWidget = const PartnerShellScreen();
+                break;
             }
 
             return AnimatedSwitcher(
@@ -233,6 +251,71 @@ class _BloomAppState extends State<BloomApp> {
               child: activeWidget,
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfileRecoveryScreen extends StatelessWidget {
+  const _ProfileRecoveryScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    final bloom = context.watch<BloomState>();
+    return BloomGradientScaffold(
+      soft: true,
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 28),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.cloud_off_rounded,
+                size: 56,
+                color: BloomColors.primary,
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'Unable to load your account',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.roboto(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  color: BloomColors.textDark,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                bloom.profileLoadError ??
+                    'Please check your internet connection and try again.',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.roboto(
+                  fontSize: 14,
+                  color: BloomColors.textMuted,
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: 28),
+              BloomDarkButton(
+                label: 'Retry',
+                onPressed: () => bloom.refreshAccountProfile(),
+              ),
+              const SizedBox(height: 12),
+              TextButton(
+                onPressed: () => bloom.signOut(),
+                child: Text(
+                  'Sign out',
+                  style: GoogleFonts.roboto(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: BloomColors.textMuted,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

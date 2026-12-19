@@ -72,11 +72,14 @@ void main() {
         fallbackPeriodLength: 5,
       );
 
-      expect(m.validCycleLengths, [24, 28]);
-      expect(m.shortestCycle, 24);
+      // Phase 3.4 SSOT overlap-cluster anchor policy: `c_dup` (09-05) overlaps
+      // `c1` (09-01..09-05), so the cluster anchors to 09-01 -> true intervals
+      // are [28, 28] (09-01 -> 09-29 -> 10-27) rather than legacy's shifted 24d.
+      expect(m.validCycleLengths, [28, 28]);
+      expect(m.shortestCycle, 28);
       expect(m.longestCycle, 28);
-      expect(m.averageCycleLength, 26);
-      expect(m.variationDays, 4);
+      expect(m.averageCycleLength, 28);
+      expect(m.variationDays, 0);
       expect(m.statusLabel, 'Regular');
       expect(m.topSymptoms.first.key, 'Cramps');
       expect(m.topSymptoms.first.value, 2);

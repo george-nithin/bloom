@@ -5,6 +5,7 @@ import '../../models/yoga_models.dart';
 import '../../data/mock_yoga_data.dart';
 import 'act_workout_session_player.dart';
 import 'package:provider/provider.dart';
+import '../subscription/premium_gate.dart';
 
 class AiGuidedWorkoutScreen extends StatefulWidget {
 
@@ -94,14 +95,26 @@ class _AiGuidedWorkoutScreenState extends State<AiGuidedWorkoutScreen>
   }
 
   int _pregnancyWeek() {
-    final start = context.read<BloomState>().pregnancyStartDate;
-    if (start == null) return 0;
-    return DateTime.now().difference(start).inDays ~/ 7;
+    return context.read<BloomState>().currentGestationalAge?.displayWeek ?? 0;
   }
 
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<YogaState>();
+    final bloomState = context.watch<BloomState>();
+    if (!bloomState.isPremium) {
+      return const PremiumLockedScaffold(
+        featureName: 'AI Guided Yoga & Workouts',
+        description:
+            'Access phase-synced AI guided yoga flows tailored to your cycle day, energy, and recovery needs.',
+        icon: Icons.self_improvement_rounded,
+        highlights: [
+          'Cycle-phase personalized workout recommendations',
+          'Interactive guided session player & timers',
+          'Pregnancy & recovery-safe movement flows',
+        ],
+      );
+    }
+    final state = context.watch<YogaState>();
     final workout = _recommended;
     return Scaffold(
       backgroundColor: const Color(0xFFFAF8F5),

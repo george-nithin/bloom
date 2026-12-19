@@ -5,6 +5,8 @@ import '../../state/journal_state.dart';
 import '../../state/bloom_state.dart';
 import '../../widgets/journal_dialog.dart';
 import '../../widgets/generic_modals.dart';
+import '../../widgets/bloom_paper_schedule_card.dart';
+import '../subscription/premium_gate.dart';
 import '../../services/analytics_service.dart';
 import 'package:provider/provider.dart';
 
@@ -158,6 +160,15 @@ class _JournalTabState extends State<JournalTab> {
                           ),
                           tooltip: "Diary Theme",
                           onPressed: () {
+                            if (!PremiumGate.requirePremium(
+                              context,
+                              featureName: 'Premium Diary Themes',
+                              description:
+                                  'Personalize your private diary with custom themes, backgrounds, and typography.',
+                              icon: Icons.palette_rounded,
+                            )) {
+                              return;
+                            }
                             showModalBottomSheet(
                               context: context,
                               isScrollControlled: true,
@@ -311,159 +322,64 @@ class _JournalTabState extends State<JournalTab> {
                               dateLabel = "${weekdays[d.weekday - 1]}, ${months[d.month - 1]} ${d.day}";
                             } catch (_) {}
 
-                            return Container(
-                              margin: const EdgeInsets.only(bottom: 12),
-                              decoration: BoxDecoration(
-                                color: pageColor,
-                                border: Border(
-                                  left: BorderSide(color: coverColor, width: 9),
+                            return BloomPaperScheduleCard(
+                              headerLeft: entry.weather != null
+                                  ? '${_getWeatherEmoji(entry.weather!)} NOTE'
+                                  : 'NOTE',
+                              headerRight: dateLabel,
+                              title: entry.title,
+                              subtitle: entry.desc,
+                              accentColor: accentColor,
+                              tintColor: accentColor.withValues(alpha: 0.10),
+                              headerTrailing: GestureDetector(
+                                onTap: () => context
+                                    .read<JournalState>()
+                                    .deleteJournalEntryV2(entry.id),
+                                child: Icon(
+                                  Icons.delete_outline,
+                                  color: textColor.withValues(alpha: 0.45),
+                                  size: 16,
                                 ),
-                                borderRadius: const BorderRadius.only(
-                                  topRight: Radius.circular(16),
-                                  bottomRight: Radius.circular(16),
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withOpacity(0.08),
-                                    blurRadius: 6,
-                                    offset: const Offset(0, 3),
-                                  )
-                                ],
                               ),
-                              child: Stack(
-                                children: [
-                                  Positioned.fill(
-                                    child: CustomPaint(
-                                      painter: PaperPainter(
-                                        lineColor: textColor,
-                                        showLines: activeTheme.hasPageLines,
-                                        showGrid: activeTheme.hasGridLines,
-                                      ),
-                                    ),
-                                  ),
-
-                                  Padding(
-                                    padding: EdgeInsets.only(
-                                      left: activeTheme.hasPageLines ? 44.0 : 16.0,
-                                      right: 16.0,
-                                      top: 14.0,
-                                      bottom: 14.0,
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            Row(
-                                              children: [
-                                                Text(emoji, style: const TextStyle(fontSize: 16)),
-                                                const SizedBox(width: 8),
-                                                Text(
-                                                  dateLabel,
-                                                  style: TextStyle(
-                                                    fontSize: 11,
-                                                    fontWeight: FontWeight.bold,
-                                                    color: textColor.withOpacity(0.6),
-                                                  ),
-                                                ),
-                                                if (entry.weather != null) ...[
-                                                  const SizedBox(width: 8),
-                                                  Text(
-                                                    _getWeatherEmoji(entry.weather!),
-                                                    style: const TextStyle(fontSize: 12),
-                                                  ),
-                                                ],
-                                                if (entry.location != null) ...[
-                                                  const SizedBox(width: 8),
-                                                  Icon(Icons.location_on, size: 10, color: textColor.withOpacity(0.5)),
-                                                  const SizedBox(width: 2),
-                                                  Text(
-                                                    entry.location!,
-                                                    style: TextStyle(
-                                                      fontSize: 10,
-                                                      color: textColor.withOpacity(0.5),
-                                                    ),
-                                                  ),
-                                                ],
-                                              ],
-                                            ),
-                                            IconButton(
-                                              icon: Icon(
-                                                Icons.delete_outline,
-                                                color: textColor.withOpacity(0.4),
-                                                size: 16,
-                                              ),
-                                              padding: EdgeInsets.zero,
-                                              constraints: const BoxConstraints(),
-                                              onPressed: () => context.read<JournalState>().deleteJournalEntryV2(entry.id),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 8),
-                                        
-                                        // Title
-                                        Text(
-                                          entry.title,
-                                          style: isCaveat
-                                              ? TextStyle(
-                                                  fontSize: 22,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: textColor,
-                                                )
-                                              : TextStyle(
-                                                  fontSize: 14,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: textColor,
-                                                ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        
-                                        // Description
-                                        Text(
-                                          entry.desc,
-                                          style: isCaveat
-                                              ? TextStyle(
-                                                  fontSize: 19,
-                                                  height: 1.25,
-                                                  color: textColor.withOpacity(0.85),
-                                                )
-                                              : TextStyle(
-                                                  fontSize: 12.5,
-                                                  height: 1.5,
-                                                  color: textColor.withOpacity(0.85),
-                                                ),
-                                        ),
-
-                                        // Tags chips list
-                                        if (entry.tags.isNotEmpty) ...[
-                                          const SizedBox(height: 10),
-                                          Wrap(
-                                            spacing: 6,
-                                            children: entry.tags.map((tag) {
-                                              return Container(
-                                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                                decoration: BoxDecoration(
-                                                  color: accentColor.withOpacity(0.12),
-                                                  borderRadius: BorderRadius.circular(12),
-                                                ),
-                                                child: Text(
-                                                  "#$tag",
-                                                  style: TextStyle(
-                                                    fontSize: 9,
-                                                    fontWeight: FontWeight.bold,
-                                                    color: accentColor,
-                                                  ),
-                                                ),
-                                              );
-                                            }).toList(),
+                              trailingBadge: Container(
+                                width: 32,
+                                height: 32,
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.9),
+                                  shape: BoxShape.circle,
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  emoji,
+                                  style: const TextStyle(fontSize: 16),
+                                ),
+                              ),
+                              footer: entry.tags.isNotEmpty
+                                  ? Wrap(
+                                      spacing: 6,
+                                      runSpacing: 4,
+                                      children: entry.tags.map((tag) {
+                                        return Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 3,
                                           ),
-                                        ],
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
+                                          decoration: BoxDecoration(
+                                            color: accentColor.withValues(alpha: 0.12),
+                                            borderRadius: BorderRadius.circular(10),
+                                          ),
+                                          child: Text(
+                                            '#$tag',
+                                            style: TextStyle(
+                                              fontSize: 9.5,
+                                              fontWeight: FontWeight.bold,
+                                              color: accentColor,
+                                            ),
+                                          ),
+                                        );
+                                      }).toList(),
+                                    )
+                                  : null,
                             );
                           },
                         ),

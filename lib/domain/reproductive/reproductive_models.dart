@@ -116,7 +116,9 @@ enum CycleDataIssueType {
   invalidEndDate,
   endBeforeStart,
   missingEndDate,
+  prolongedBleedingFlagged,
   duplicateStartDate,
+  conflictingDuplicateEndDates,
   overlappingCycle,
   subMinimumIntervalExcluded,
   longUntrackedGapExcluded,
@@ -147,14 +149,25 @@ final class NormalizedCycle {
   /// Observed end date if explicitly provided and valid; otherwise `null`.
   final CalendarDate? observedEndDate;
 
-  /// Safe, bounded effective end date used for calendar/phase rendering.
-  /// Never extends indefinitely when [observedEndDate] is `null`.
+  /// Safe, bounded effective end date used for calendar/phase calculation.
+  /// Never extends indefinitely when [observedEndDate] is `null`, and stays
+  /// separate from [rawObservedBleedingDays] when bleeding exceeds the 15-day
+  /// application-level calculation boundary.
   final CalendarDate effectiveEndDate;
 
   /// True when [effectiveEndDate] was inferred from fallback period length.
   final bool isEndDateAssumed;
 
-  /// Observed bleeding duration if explicitly recorded; `null` if assumed.
+  /// Original observed bleeding duration in days (`observedEndDate - startDate + 1`),
+  /// preserved verbatim even when it exceeds the 15-day calculation boundary.
+  final int? rawObservedBleedingDays;
+
+  /// True when [rawObservedBleedingDays] exceeds the application-level 15-day
+  /// review threshold.
+  final bool isProlongedBleeding;
+
+  /// Observed bleeding duration within normal calculation bounds (`1..15` days)
+  /// used for average period length statistics; `null` if assumed or prolonged.
   final int? observedPeriodLength;
 
   final bool isDuplicateStart;
@@ -167,6 +180,8 @@ final class NormalizedCycle {
     required this.observedEndDate,
     required this.effectiveEndDate,
     required this.isEndDateAssumed,
+    required this.rawObservedBleedingDays,
+    this.isProlongedBleeding = false,
     required this.observedPeriodLength,
     this.isDuplicateStart = false,
     this.isOverlapping = false,
@@ -193,18 +208,57 @@ final class CycleInterval {
   });
 }
 
+/// Reason a recorded inter-cycle interval was excluded from statistical averages.
+enum IntervalExclusionReason {
+  subMinimumGap,
+  longUntrackedGap,
+  pregnancySpan,
+}
+
+/// Structured record of an inter-cycle interval excluded from average cycle
+/// length calculations, preserved intact for irregularity and clinical analysis.
+final class ExcludedCycleInterval {
+  final String fromCycleId;
+  final String toCycleId;
+  final CalendarDate startDate;
+  final CalendarDate nextStartDate;
+  final int lengthDays;
+  final IntervalExclusionReason reason;
+  final bool involvesPregnancy;
+  final bool involvesDataQualityIssue;
+
+  const ExcludedCycleInterval({
+    required this.fromCycleId,
+    required this.toCycleId,
+    required this.startDate,
+    required this.nextStartDate,
+    required this.lengthDays,
+    required this.reason,
+    required this.involvesPregnancy,
+    required this.involvesDataQualityIssue,
+  });
+
+  List<String> get recordIds => [fromCycleId, toCycleId];
+}
+
 /// Complete non-destructive normalized cycle history.
 final class NormalizedCycleHistory {
   /// All parseable cycles sorted ascending by [NormalizedCycle.startDate].
   /// Original records are preserved; duplicates/overlaps are flagged, not erased.
   final List<NormalizedCycle> allCyclesAsc;
 
-  /// Canonical non-duplicate cycles (one per unique startDate, keeping the most
-  /// complete record for statistical calculations while flagging duplicates).
+  /// Deterministic canonical cycle representatives used for statistical
+  /// interval calculation (one per unique startDate, and anchored to the
+  /// earliest start of an overlapping bleeding cluster so overlapping records
+  /// do not shift subsequent intervals).
   final List<NormalizedCycle> statisticalCyclesAsc;
 
   /// Validated intervals (`15..90` days, excluding pregnancy spans).
   final List<CycleInterval> validIntervals;
+
+  /// Structured intervals excluded from statistical averages (`<15d`, `>90d`,
+  /// or spanning a recorded pregnancy), preserved for irregularity analysis.
+  final List<ExcludedCycleInterval> excludedIntervals;
 
   /// All detected data-quality issues.
   final List<CycleDataIssue> issues;
@@ -219,6 +273,7 @@ final class NormalizedCycleHistory {
     required this.allCyclesAsc,
     required this.statisticalCyclesAsc,
     required this.validIntervals,
+    required this.excludedIntervals,
     required this.issues,
     required this.biomarkerLogs,
     required this.fallbackCycleLength,
@@ -237,6 +292,9 @@ final class NormalizedCycleHistory {
 
   bool get hasOverlaps =>
       issues.any((i) => i.type == CycleDataIssueType.overlappingCycle);
+
+  bool get hasProlongedBleeding =>
+      issues.any((i) => i.type == CycleDataIssueType.prolongedBleedingFlagged);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -307,7 +365,7 @@ final class PeriodPrediction {
   final CalendarDate earliestExpectedDate;
   final CalendarDate latestExpectedDate;
   final int predictedPeriodLength;
-  final int daysUntilPredictedStart; // negative when late
+  final int daysUntilPredictedStart; // 0 when due today; negative when late
   final LatePeriodStatus lateStatus;
 
   const PeriodPrediction({
@@ -319,6 +377,8 @@ final class PeriodPrediction {
     required this.daysUntilPredictedStart,
     required this.lateStatus,
   });
+
+  bool get isDueToday => daysUntilPredictedStart == 0;
 
   DateRange get predictedPeriodRange => DateRange(
         start: predictedStartDate,
@@ -369,20 +429,29 @@ enum FertilityBand {
   peak,
 }
 
-/// Clinical 6-day fertile window (`O-5..O`, bounded after bleeding).
+/// Clinical 6-day fertile window (`O-5..O`).
+///
+/// Preserves the full biological window without silently trimming days that
+/// overlap bleeding; any overlap with observed or assumed bleeding is surfaced
+/// explicitly via [overlapsBleeding], [bleedingOverlapRange], and
+/// [overlappingBleedingIsAssumed].
 final class FertilityWindow {
   final CalendarDate cycleStart;
   final CalendarDate start;
   final CalendarDate end;
   final CalendarDate estimatedOvulationDate;
-  final bool wasTrimmedAfterBleeding;
+  final bool overlapsBleeding;
+  final DateRange? bleedingOverlapRange;
+  final bool overlappingBleedingIsAssumed;
 
   const FertilityWindow({
     required this.cycleStart,
     required this.start,
     required this.end,
     required this.estimatedOvulationDate,
-    this.wasTrimmedAfterBleeding = false,
+    this.overlapsBleeding = false,
+    this.bleedingOverlapRange,
+    this.overlappingBleedingIsAssumed = false,
   });
 
   DateRange get range => DateRange(start: start, end: end);
@@ -415,6 +484,11 @@ final class DayReproductiveState {
   final bool isPredictedPeriodDay;
   final bool isOvulationDay;
   final bool isFertileWindowDay;
+
+  /// True when an estimated fertile-window day coincides with observed or
+  /// assumed bleeding (e.g. short cycles or prolonged bleeding).
+  final bool fertileOverlapsBleeding;
+
   final HealthResult<PregnancyStatus>? pregnancyStatus;
 
   const DayReproductiveState({
@@ -427,6 +501,7 @@ final class DayReproductiveState {
     required this.isPredictedPeriodDay,
     required this.isOvulationDay,
     required this.isFertileWindowDay,
+    this.fertileOverlapsBleeding = false,
     this.pregnancyStatus,
   });
 }

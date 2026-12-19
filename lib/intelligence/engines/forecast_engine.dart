@@ -1,7 +1,7 @@
 import 'dart:math';
+import '../../domain/reproductive/reproductive.dart';
 import '../models/health_data_snapshot.dart';
 import '../models/prediction.dart';
-import 'cycle_prediction_engine.dart';
 import 'learning_engine.dart';
 
 /// Multi-month forecast engine.
@@ -10,27 +10,47 @@ import 'learning_engine.dart';
 /// decreases the further out the prediction.
 class ForecastEngine {
   final HealthDataSnapshot snapshot;
-  final CyclePredictionEngine predictionEngine;
   final LearningEngine learningEngine;
 
   ForecastEngine({
     required this.snapshot,
-    required this.predictionEngine,
     required this.learningEngine,
   });
 
+  double _confidenceToDouble(ConfidenceLevel? level) {
+    return switch (level) {
+      ConfidenceLevel.high => 0.85,
+      ConfidenceLevel.moderate => 0.65,
+      ConfidenceLevel.low => 0.40,
+      ConfidenceLevel.insufficientData || null => 0.25,
+    };
+  }
+
   /// Forecast [count] future cycles starting from [fromDate].
-  /// Defaults to the next predicted period start.
+  /// Defaults to the next predicted period start (anchored to SSOT when present
+  /// on [snapshot] and suppressed during pregnancy or pre-first-period postpartum).
   List<ForecastedCycle> forecast({int count = 6, DateTime? fromDate}) {
+    if (snapshot.isPregnant) return [];
+    final ssotPredRes = snapshot.ssotPeriodPrediction;
+    if (fromDate == null && ssotPredRes != null && ssotPredRes.value == null) {
+      return [];
+    }
+
     final nextPeriod = _nextPeriodStart(fromDate);
     if (nextPeriod == null) return [];
 
-    final avgLen = predictionEngine.weightedAverageCycleLength;
-    final avgPeriodLen =
-        snapshot.averagePeriodLength > 0 ? snapshot.averagePeriodLength : 5;
+    final ssotStats = snapshot.ssotStatistics?.value;
+    final avgLen = ssotStats != null
+        ? ssotStats.effectiveCycleLength.toDouble()
+        : (snapshot.averageCycleLength > 0
+            ? snapshot.averageCycleLength.toDouble()
+            : 28.0);
+    final avgPeriodLen = ssotStats != null
+        ? ssotStats.effectivePeriodLength
+        : (snapshot.averagePeriodLength > 0 ? snapshot.averagePeriodLength : 5);
 
-    // Base confidence from the prediction engine (short-term)
-    final baseConfidence = predictionEngine.confidence;
+    // Base confidence from SSOT period prediction confidence (short-term)
+    final baseConfidence = _confidenceToDouble(ssotPredRes?.confidence);
 
     // Seasonality to adjust each month's prediction
     final seasonality = learningEngine.seasonalityPattern;
@@ -66,7 +86,11 @@ class ForecastEngine {
 
   DateTime? _nextPeriodStart(DateTime? override) {
     if (override != null) return override;
-    final prediction = predictionEngine.predict();
-    return prediction?.predictedStartDate;
+    final ssotPred = snapshot.ssotPeriodPrediction?.value;
+    if (ssotPred != null) {
+      final d = ssotPred.predictedStartDate;
+      return DateTime(d.year, d.month, d.day);
+    }
+    return null;
   }
 }

@@ -1,3 +1,5 @@
+import '../models/prediction.dart';
+
 /// Static pregnancy data: baby sizes by week, developmental milestones,
 /// appointment schedules, warning signs, and nutrition/exercise tips.
 ///
@@ -242,5 +244,34 @@ class PregnancyData {
 
   static String dailyInsightForWeek(int week) {
     return dailyInsights[week % dailyInsights.length];
+  }
+
+  /// Builds a [PregnancyInsight] by combining SSOT gestational age / due-date
+  /// values with static weekly educational copy from [PregnancyData].
+  static PregnancyInsight buildInsight({
+    required int week,
+    required int trimester,
+    required DateTime dueDate,
+    required int daysUntilDue,
+  }) {
+    final clampedWeek = week.clamp(1, 42);
+    final measurements = measurementsForWeek(clampedWeek);
+    return PregnancyInsight(
+      currentWeek: clampedWeek,
+      currentTrimester: trimester,
+      babySize: babySizeForWeek(clampedWeek),
+      babyWeight: measurements.weight,
+      babyLength: measurements.length,
+      developmentalMilestones: milestonesForWeek(clampedWeek),
+      suggestedAppointments: upcomingAppointments(clampedWeek)
+          .map((a) => '${a.title} (Week ${a.week}): ${a.description}')
+          .toList(),
+      warningSignsForWeek: warningSignsForWeek(clampedWeek),
+      nutritionTips: nutritionTipsForWeek(clampedWeek),
+      exerciseTips: exerciseTipsForWeek(clampedWeek),
+      dailyInsight: dailyInsightForWeek(clampedWeek),
+      dueDate: dueDate,
+      daysUntilDue: daysUntilDue.clamp(0, 280),
+    );
   }
 }

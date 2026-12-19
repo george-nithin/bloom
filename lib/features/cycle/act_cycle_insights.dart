@@ -1209,7 +1209,6 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
 
     final sessions = context.read<BloomState>().exercises.where((s) {
       final m = s.menstrualCycle;
-      if (m == null) return false;
       for (final k in keys) {
         final v = m[k];
         if (v != null) return v.status != 'avoid';

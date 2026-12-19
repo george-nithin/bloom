@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
+import '../subscription/premium_gate.dart';
 import '../../widgets/notification_promo_dialog.dart';
 import '../../widgets/whoop_analytics_card.dart';
 import '../../widgets/bloom_dial_chart.dart';
@@ -9,7 +10,6 @@ import '../cycle/dialogs/log_period_dialog.dart';
 import 'act_mood_analytics.dart';
 import 'act_weight_analytics.dart';
 import 'package:provider/provider.dart';
-import '../../models/cycle.dart';
 
 class AnalysisTab extends StatelessWidget {
 
@@ -18,28 +18,27 @@ class AnalysisTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<BloomState>();
+    if (!state.isPremium) {
+      return const PremiumLockedTabView(
+        featureName: 'Advanced Health Analytics',
+        description:
+            'Unlock deep cycle analytics, mood & weight correlations, and personalized trend reports.',
+        icon: Icons.bar_chart_rounded,
+        highlights: [
+          'Cycle vs. mood, sleep & weight analytics',
+          'Fertility & irregularity deep dives',
+          'Unlimited historical trend charts',
+        ],
+      );
+    }
     final ci = state.cycInfo();
 
     final hasPeriodLogs = state.cycles.isNotEmpty ||
         state.dailyLogs.values.any((l) => l.isPeriodDay || (l.flow != null && l.flow!.isNotEmpty));
 
-    final periodCycles = state.cycles.where((c) => c.periodLength != null).toList();
-    final int avgPeriod = periodCycles.isNotEmpty
-        ? (periodCycles.fold<int>(0, (sum, c) => sum + c.periodLength!) / periodCycles.length).round()
-        : (state.pLen > 0 ? state.pLen : 5);
-
-    final sortedCycles = List<Cycle>.from(state.cycles)..sort((a, b) => a.startDate.compareTo(b.startDate));
-    final List<int> cycleIntervals = [];
-    for (int i = 1; i < sortedCycles.length; i++) {
-      final prev = DateTime.tryParse(sortedCycles[i - 1].startDate);
-      final curr = DateTime.tryParse(sortedCycles[i].startDate);
-      if (prev != null && curr != null) {
-        cycleIntervals.add(curr.difference(prev).inDays);
-      }
-    }
-    final int avgCycle = cycleIntervals.isNotEmpty
-        ? (cycleIntervals.reduce((a, b) => a + b) / cycleIntervals.length).round()
-        : (state.cyLen > 0 ? state.cyLen : 28);
+    final stats = state.cycleStatistics;
+    final int avgPeriod = stats.effectivePeriodLength;
+    final int avgCycle = stats.effectiveCycleLength;
 
     final int cycleDay = ci.day;
     final String pregnancyChance = ci.phase == "Ovulation" ? "HIGH" : "LOW";

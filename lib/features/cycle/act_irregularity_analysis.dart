@@ -6,11 +6,14 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:provider/provider.dart';
 
+import '../../domain/reproductive/reproductive.dart';
 import '../../models/cycle.dart';
 import '../../models/daily_log.dart';
 import '../../state/bloom_state.dart';
 import '../../state/cycle_state.dart';
+import '../../state/reproductive_input_adapter.dart';
 import '../../theme/bloom_theme.dart';
+import '../subscription/premium_gate.dart';
 import 'dialogs/log_period_dialog.dart';
 
 class CycleDeviationRow {
@@ -62,74 +65,32 @@ class CycleAnalysisMetrics {
     required this.topSymptoms,
   });
 
-  static CycleAnalysisMetrics compute(
-    List<Cycle> rawCycles,
-    Map<String, DailyLog> dailyLogs, {
-    required int fallbackCycleLength,
-    required int fallbackPeriodLength,
+  /// Builds [CycleAnalysisMetrics] directly from the authoritative central
+  /// SSOT [NormalizedCycleHistory] and [CycleStatistics] without duplicating
+  /// interval filtering or average formulas.
+  static CycleAnalysisMetrics fromSsot({
+    required NormalizedCycleHistory history,
+    required CycleStatistics statistics,
+    required Map<String, DailyLog> dailyLogs,
   }) {
-    final safeFallbackCycle =
-        fallbackCycleLength > 0 ? fallbackCycleLength : 28;
-    final safeFallbackPeriod =
-        fallbackPeriodLength > 0 ? fallbackPeriodLength : 5;
+    final validLengths = history.validIntervals
+        .map((iv) => iv.lengthDays)
+        .toList(growable: false);
+    final intervalStarts = history.validIntervals
+        .map((iv) => DateTime(iv.startDate.year, iv.startDate.month, iv.startDate.day))
+        .toList(growable: false);
+    final pLengths = history.statisticalCyclesAsc
+        .map((c) => c.observedPeriodLength)
+        .whereType<int>()
+        .toList(growable: false);
 
-    final dated = <({Cycle cycle, DateTime start})>[];
-    for (final c in rawCycles) {
-      final parsed = DateTime.tryParse(c.startDate);
-      if (parsed != null) {
-        dated.add((
-          cycle: c,
-          start: DateTime(parsed.year, parsed.month, parsed.day),
-        ));
-      }
-    }
-    dated.sort((a, b) => a.start.compareTo(b.start));
+    final avgCycle = statistics.effectiveCycleLength;
+    final avgPeriod = statistics.effectivePeriodLength;
+    final shortest = statistics.shortestCycleDays;
+    final longest = statistics.longestCycleDays;
+    final spread = statistics.variationSpreadDays;
 
-    // 1. Valid cycle intervals (filter out sub-15-day duplicate/spotting logs)
-    final validLengths = <int>[];
-    final intervalStarts = <DateTime>[];
-    for (int i = 1; i < dated.length; i++) {
-      final diff = dated[i].start.difference(dated[i - 1].start).inDays;
-      if (diff >= 15 && diff <= 90) {
-        validLengths.add(diff);
-        intervalStarts.add(dated[i - 1].start);
-      }
-    }
-
-    final avgCycle = validLengths.isNotEmpty
-        ? (validLengths.reduce((a, b) => a + b) / validLengths.length).round()
-        : safeFallbackCycle;
-
-    // 2. Period durations (explicit endDate or recorded periodLength)
-    final pLengths = <int>[];
-    for (final entry in dated) {
-      final endRaw = entry.cycle.endDate;
-      if (endRaw != null && endRaw.isNotEmpty) {
-        final end = DateTime.tryParse(endRaw);
-        if (end != null) {
-          final days = end.difference(entry.start).inDays + 1;
-          if (days >= 1 && days <= 15) {
-            pLengths.add(days);
-            continue;
-          }
-        }
-      }
-      if (entry.cycle.periodLength != null &&
-          entry.cycle.periodLength! >= 1 &&
-          entry.cycle.periodLength! <= 15) {
-        pLengths.add(entry.cycle.periodLength!);
-      }
-    }
-    final avgPeriod = pLengths.isNotEmpty
-        ? (pLengths.reduce((a, b) => a + b) / pLengths.length).round()
-        : safeFallbackPeriod;
-
-    final shortest = validLengths.isEmpty ? null : validLengths.reduce(min);
-    final longest = validLengths.isEmpty ? null : validLengths.reduce(max);
-    final spread =
-        (shortest != null && longest != null) ? longest - shortest : null;
-
-    // 3. Regularity classification (ACOG/FIGO: 21-35d length, <=7d variation)
+    // Regularity classification (ACOG/FIGO: 21-35d length, <=7d variation)
     final double regScore;
     final String status;
     final Color color;
@@ -156,7 +117,7 @@ class CycleAnalysisMetrics {
       }
     }
 
-    // 4. Deviation rows (newest first for scannability)
+    // Deviation rows (newest first for scannability)
     final rows = <CycleDeviationRow>[];
     for (int i = 0; i < validLengths.length; i++) {
       rows.add(
@@ -170,11 +131,15 @@ class CycleAnalysisMetrics {
     }
     final sortedRows = rows.reversed.toList();
 
-    // 5. Next expected period
-    final DateTime? nextPeriod =
-        dated.isEmpty ? null : dated.last.start.add(Duration(days: avgCycle));
+    // Next expected period
+    DateTime? nextPeriod;
+    final latest = history.latestCycle;
+    if (latest != null) {
+      final nextDate = latest.startDate.addDays(avgCycle);
+      nextPeriod = DateTime(nextDate.year, nextDate.month, nextDate.day);
+    }
 
-    // 6. Top logged symptoms across daily logs
+    // Top logged symptoms across daily logs
     final freq = <String, int>{};
     for (final log in dailyLogs.values) {
       for (final s in log.symptoms) {
@@ -188,7 +153,7 @@ class CycleAnalysisMetrics {
       ..sort((a, b) => b.value.compareTo(a.value));
 
     return CycleAnalysisMetrics(
-      totalCycles: dated.length,
+      totalCycles: history.allCyclesAsc.length,
       validCycleLengths: validLengths,
       periodLengths: pLengths,
       averageCycleLength: avgCycle,
@@ -202,6 +167,29 @@ class CycleAnalysisMetrics {
       nextExpectedPeriod: nextPeriod,
       historyRows: sortedRows,
       topSymptoms: topSymptoms.take(4).toList(),
+    );
+  }
+
+  /// Compatibility entrypoint delegating to SSOT [ReproductiveHealthEngine].
+  static CycleAnalysisMetrics compute(
+    List<Cycle> rawCycles,
+    Map<String, DailyLog> dailyLogs, {
+    required int fallbackCycleLength,
+    required int fallbackPeriodLength,
+  }) {
+    final input = ReproductiveInputAdapter.fromRawData(
+      cycles: rawCycles,
+      dailyLogs: dailyLogs,
+      fallbackCycleLength: fallbackCycleLength,
+      fallbackPeriodLength: fallbackPeriodLength,
+    );
+    final engine = ReproductiveHealthEngine();
+    final history = engine.normalize(input);
+    final stats = engine.computeStatistics(history).value!;
+    return fromSsot(
+      history: history,
+      statistics: stats,
+      dailyLogs: dailyLogs,
     );
   }
 }
@@ -227,13 +215,26 @@ class _IrregularityAnalysisScreenState
     final cycleState = context.watch<CycleState>();
     final bloomState = context.watch<BloomState>();
 
-    final metrics = CycleAnalysisMetrics.compute(
-      cycleState.cycles.isNotEmpty ? cycleState.cycles : bloomState.cycles,
-      cycleState.dailyLogs.isNotEmpty
+    if (!bloomState.isPremium) {
+      return const PremiumLockedScaffold(
+        featureName: 'Cycle Irregularity Analysis',
+        description:
+            'Detect cycle length deviations, late-period patterns, and clinical irregularity signals across your history.',
+        icon: Icons.analytics_rounded,
+        highlights: [
+          'Cycle-by-cycle deviation tracking',
+          'Irregularity pattern detection & clinical flags',
+          'Personalized recommendations based on your logs',
+        ],
+      );
+    }
+
+    final metrics = CycleAnalysisMetrics.fromSsot(
+      history: bloomState.normalizedCycleHistory,
+      statistics: bloomState.cycleStatistics,
+      dailyLogs: cycleState.dailyLogs.isNotEmpty
           ? cycleState.dailyLogs
           : bloomState.dailyLogs,
-      fallbackCycleLength: bloomState.cyLen,
-      fallbackPeriodLength: bloomState.pLen,
     );
 
     return Scaffold(

@@ -245,43 +245,8 @@ class _ArticleViewScreenState extends State<ArticleViewScreen> {
                               ),
                             ),
                             
-                            const SizedBox(height: 18),
-                            
-                            // Doctor Verified Badge
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF0F7FF),
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(color: const Color(0xFFD6EFFF)),
-                              ),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.all(6),
-                                    decoration: const BoxDecoration(
-                                      color: Color(0xFF007AFF), 
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: const Icon(Icons.check, size: 14, color: Colors.white),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Text(
-                                      "Medically reviewed by Bloom Medical Board",
-                                      style: GoogleFonts.roboto(
-                                        fontSize: 13, 
-                                        fontWeight: FontWeight.w600, 
-                                        color: const Color(0xFF0055B3),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            
                             if (_description != null) ...[
-                              const SizedBox(height: 24),
+                              const SizedBox(height: 18),
                               Text(
                                 _description!,
                                 style: GoogleFonts.roboto(

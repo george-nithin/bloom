@@ -1,4 +1,5 @@
 import 'package:animate_do/animate_do.dart';
+import 'package:bloom/domain/reproductive/reproductive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -51,18 +52,46 @@ class PartnerCalendarEngine {
 
   static DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
+  static DayReproductiveState _resolvePartnerDay(
+    DateTime date,
+    PartnerData data, {
+    DateTime? todayRef,
+  }) {
+    final todayCal = CalendarDate.fromDateTime(todayRef ?? DateTime.now());
+    final targetCal = CalendarDate.fromDateTime(date);
+    final cycleLength = data.cycleLength > 0 ? data.cycleLength.clamp(15, 90) : 28;
+    final currentDay = data.cycleDay > 0 ? data.cycleDay : 1;
+    final anchorStart = todayCal.subtractDays(currentDay - 1);
+    final engine = ReproductiveHealthEngine(
+      clock: FixedClock.onDate(todayCal.year, todayCal.month, todayCal.day),
+    );
+    final history = engine.normalize(
+      ReproductiveInput(
+        cycles: [
+          RawCycleRecord(
+            id: 'partner_anchor',
+            startDateRaw: anchorStart.toIsoDateString(),
+            endDateRaw: anchorStart.addDays(4).toIsoDateString(),
+            recordedPeriodLength: 5,
+            recordedCycleLength: cycleLength,
+          ),
+        ],
+        fallbackCycleLength: cycleLength,
+        fallbackPeriodLength: 5,
+        pregnancy: PregnancyInput(isPregnant: data.isPregnant),
+      ),
+    );
+    return engine.resolveDay(history, targetCal, asOf: todayCal);
+  }
+
   static int cycleDayForDate(
     DateTime date,
     PartnerData data, {
     DateTime? todayRef,
   }) {
-    final today = _dateOnly(todayRef ?? DateTime.now());
-    final cycleLength = data.cycleLength > 0 ? data.cycleLength : 28;
-    final currentDay = data.cycleDay.clamp(1, cycleLength);
-    final anchorStart = today.subtract(Duration(days: currentDay - 1));
-    final diff = _dateOnly(date).difference(anchorStart).inDays;
-    final mod = ((diff % cycleLength) + cycleLength) % cycleLength;
-    return mod + 1;
+    if (data.isPregnant) return 1;
+    final dayState = _resolvePartnerDay(date, data, todayRef: todayRef);
+    return dayState.cycleDay.value ?? 1;
   }
 
   static String phaseForDate(
@@ -71,13 +100,15 @@ class PartnerCalendarEngine {
     DateTime? todayRef,
   }) {
     if (data.isPregnant) return 'pregnancy';
-    final cycleLength = data.cycleLength > 0 ? data.cycleLength : 28;
-    final day = cycleDayForDate(date, data, todayRef: todayRef);
-    final ovDay = (cycleLength - 14).clamp(10, cycleLength - 8);
-    if (day <= 5) return 'period';
-    if (day < ovDay - 1) return 'follicular';
-    if (day <= ovDay + 1) return 'ovulation';
-    return 'luteal';
+    final dayState = _resolvePartnerDay(date, data, todayRef: todayRef);
+    return switch (dayState.phase.value) {
+      CyclePhase.pregnant => 'pregnancy',
+      CyclePhase.menstrual => 'period',
+      CyclePhase.follicular => 'follicular',
+      CyclePhase.ovulation || CyclePhase.fertileWindow => 'ovulation',
+      CyclePhase.luteal || CyclePhase.latePeriod => 'luteal',
+      CyclePhase.postpartum || CyclePhase.unknown || null => 'follicular',
+    };
   }
 
   static Color phaseColor(String phase) {

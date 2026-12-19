@@ -1,8 +1,6 @@
+import '../../domain/reproductive/reproductive.dart';
 import '../models/health_data_snapshot.dart';
 import '../models/prediction.dart';
-import 'cycle_prediction_engine.dart';
-import 'ovulation_engine.dart';
-import 'fertility_engine.dart';
 import 'pms_engine.dart';
 
 /// Context-aware notification intelligence engine.
@@ -11,27 +9,30 @@ import 'pms_engine.dart';
 /// notifications based on what's actually happening in the user's cycle.
 class NotificationIntelligenceEngine {
   final HealthDataSnapshot snapshot;
-  final CyclePredictionEngine predictionEngine;
-  final OvulationEngine ovulationEngine;
-  final FertilityEngine fertilityEngine;
   final PMSEngine pmsEngine;
 
   NotificationIntelligenceEngine({
     required this.snapshot,
-    required this.predictionEngine,
-    required this.ovulationEngine,
-    required this.fertilityEngine,
     required this.pmsEngine,
   });
 
   List<SmartNotification> generateForToday() {
-    final now = DateTime.now();
+    final refCal = snapshot.referenceDate;
+    final now = refCal != null
+        ? DateTime(refCal.year, refCal.month, refCal.day)
+        : DateTime.now();
     final notifications = <SmartNotification>[];
 
-    _addPeriodNotifications(notifications, now);
-    _addOvulationNotifications(notifications, now);
-    _addFertilityNotifications(notifications, now);
-    _addPMSNotifications(notifications, now);
+    final isSuppressed = snapshot.isPregnant ||
+        (snapshot.ssotPeriodPrediction != null &&
+            snapshot.ssotPeriodPrediction!.value == null);
+
+    if (!isSuppressed) {
+      _addPeriodNotifications(notifications, now);
+      _addOvulationNotifications(notifications, now);
+      _addFertilityNotifications(notifications, now);
+      _addPMSNotifications(notifications, now);
+    }
     _addLoggingReminders(notifications, now);
 
     // Sort by priority then scheduled time
@@ -46,15 +47,16 @@ class NotificationIntelligenceEngine {
 
   // ── Period Approach Notifications ────────────────────────────────────────
   void _addPeriodNotifications(List<SmartNotification> out, DateTime now) {
-    final prediction = predictionEngine.predict();
-    if (prediction == null) return;
-
-    final daysUntil = prediction.predictedStartDate.difference(now).inDays;
+    final pred = snapshot.ssotPeriodPrediction?.value;
+    if (pred == null) return;
+    final d = pred.predictedStartDate;
+    final predictedDate = DateTime(d.year, d.month, d.day);
+    final daysUntil = pred.daysUntilPredictedStart;
 
     if (daysUntil == 3) {
       out.add(SmartNotification(
         title: 'Period Expected in 3 Days',
-        body: 'Based on your cycle history, your period should start around ${_formatDate(prediction.predictedStartDate)}. Be prepared!',
+        body: 'Based on your cycle history, your period should start around ${_formatDate(predictedDate)}. Be prepared!',
         scheduledTime: _morningTime(now),
         priority: InsightPriority.medium,
         actionRoute: '/cycle',
@@ -67,10 +69,19 @@ class NotificationIntelligenceEngine {
         priority: InsightPriority.high,
         actionRoute: '/cycle',
       ));
-    } else if (daysUntil < 0 && daysUntil > -5) {
+    } else if (pred.isDueToday) {
+      out.add(SmartNotification(
+        title: 'Period Expected Today',
+        body: 'Based on your cycle history, your period is expected today. Tap to log when it starts.',
+        scheduledTime: _morningTime(now),
+        priority: InsightPriority.high,
+        actionRoute: '/log',
+      ));
+    } else if (pred.lateStatus.isLate && pred.lateStatus.daysLate < 5) {
+      final late = pred.lateStatus.daysLate;
       out.add(SmartNotification(
         title: 'Period May Have Started',
-        body: 'Your period was expected ${-daysUntil} day${(-daysUntil) > 1 ? 's' : ''} ago. Tap to log.',
+        body: 'Your period was expected $late day${late > 1 ? 's' : ''} ago. Tap to log.',
         scheduledTime: _morningTime(now),
         priority: InsightPriority.high,
         actionRoute: '/log',
@@ -80,23 +91,22 @@ class NotificationIntelligenceEngine {
 
   // ── Ovulation Notifications ──────────────────────────────────────────────
   void _addOvulationNotifications(List<SmartNotification> out, DateTime now) {
-    final ovulation = ovulationEngine.predict();
-    if (ovulation == null) return;
-
-    final daysUntilPeak = ovulation.peakDay.difference(now).inDays;
-
+    final ov = snapshot.ssotOvulation?.value;
+    if (ov == null) return;
+    final refCal = snapshot.referenceDate ?? CalendarDate.fromDateTime(now);
+    final daysUntilPeak = ov.estimatedOvulationDate.daysSince(refCal);
     if (daysUntilPeak == 2 || daysUntilPeak == 1) {
       out.add(SmartNotification(
         title: 'Ovulation Approaching',
-        body: 'Ovulation is predicted in $daysUntilPeak day${daysUntilPeak > 1 ? 's' : ''}. Log your temperature and cervical mucus for accuracy.',
+        body: 'Estimated ovulation is in $daysUntilPeak day${daysUntilPeak > 1 ? 's' : ''}. Log your temperature and cervical mucus for accuracy.',
         scheduledTime: _morningTime(now),
         priority: InsightPriority.medium,
         actionRoute: '/log',
       ));
     } else if (daysUntilPeak == 0) {
       out.add(SmartNotification(
-        title: 'Ovulation Day',
-        body: 'Today is your predicted ovulation day! Log your BBT and any symptoms.',
+        title: 'Estimated Ovulation Day',
+        body: 'Today is your estimated ovulation day. Log your BBT and any symptoms.',
         scheduledTime: _morningTime(now),
         priority: InsightPriority.high,
         actionRoute: '/log',
@@ -108,20 +118,19 @@ class NotificationIntelligenceEngine {
   void _addFertilityNotifications(List<SmartNotification> out, DateTime now) {
     if (!snapshot.tryingToConceive) return;
 
-    final fertility = fertilityEngine.scoreForDate(now);
-
-    if (fertility.level == FertilityLevel.peak) {
+    final band = snapshot.ssotDayState?.fertilityBand.value;
+    if (band == FertilityBand.peak) {
       out.add(SmartNotification(
         title: '🌸 Peak Fertility Today',
-        body: 'This is your most fertile day of the cycle.',
+        body: 'You are in the peak timing of your estimated 6-day fertile window.',
         scheduledTime: _morningTime(now),
         priority: InsightPriority.high,
         actionRoute: '/cycle',
       ));
-    } else if (fertility.level == FertilityLevel.high) {
+    } else if (band == FertilityBand.high) {
       out.add(SmartNotification(
         title: 'High Fertility Window',
-        body: 'You\'re in your high-fertility window. Log cervical mucus and temperature.',
+        body: 'You\'re in your estimated high-fertility window. Log cervical mucus and temperature.',
         scheduledTime: _morningTime(now),
         priority: InsightPriority.medium,
         actionRoute: '/log',
@@ -131,11 +140,16 @@ class NotificationIntelligenceEngine {
 
   // ── PMS Notifications ────────────────────────────────────────────────────
   void _addPMSNotifications(List<SmartNotification> out, DateTime now) {
-    final prediction = predictionEngine.predict();
-    if (prediction == null) return;
+    final ssotPred = snapshot.ssotPeriodPrediction?.value;
+    if (ssotPred == null) return;
+    final nextPeriodStart = DateTime(
+      ssotPred.predictedStartDate.year,
+      ssotPred.predictedStartDate.month,
+      ssotPred.predictedStartDate.day,
+    );
 
     final pmsPrediction = pmsEngine.predict(
-      nextPeriodStart: prediction.predictedStartDate,
+      nextPeriodStart: nextPeriodStart,
     );
     if (pmsPrediction == null) return;
 
@@ -157,22 +171,33 @@ class NotificationIntelligenceEngine {
   // ── Logging Reminders ────────────────────────────────────────────────────
   void _addLoggingReminders(List<SmartNotification> out, DateTime now) {
     final todayLog = snapshot.logForDateTime(now);
+    final isPregnancyOrPostpartum =
+        snapshot.isPregnant || snapshot.isPostpartum;
 
-    // No log today → remind in the evening
+    // No log today → remind in the evening with state-appropriate copy
     if (todayLog == null) {
+      final body = snapshot.isPregnant
+          ? 'You haven\'t logged today. Tap to record how you feel and your pregnancy symptoms.'
+          : (snapshot.isPostpartum
+                ? 'You haven\'t logged today. Tap to record your recovery, mood, and symptoms.'
+                : 'You haven\'t logged today. Tap to record your symptoms, mood, and flow.');
       out.add(SmartNotification(
         title: 'Daily Log Reminder',
-        body: 'You haven\'t logged today. Tap to record your symptoms, mood, and flow.',
+        body: body,
         scheduledTime: _eveningTime(now),
         priority: InsightPriority.low,
         actionRoute: '/log',
       ));
     }
 
-    // In fertile window: remind to log temperature
-    if (todayLog != null && todayLog.temperature == null) {
-      final fertility = fertilityEngine.scoreForDate(now);
-      if (fertility.level != FertilityLevel.low) {
+    // In fertile window: remind to log temperature (suppressed during pregnancy/postpartum)
+    final isSuppressed = snapshot.isPregnant ||
+        (snapshot.ssotPeriodPrediction != null &&
+            snapshot.ssotPeriodPrediction!.value == null);
+    if (!isSuppressed && todayLog != null && todayLog.temperature == null) {
+      final band = snapshot.ssotDayState?.fertilityBand.value;
+      final inFertileWindow = band != null && band != FertilityBand.low;
+      if (inFertileWindow) {
         out.add(SmartNotification(
           title: 'Log Your Temperature',
           body: 'Basal body temperature tracking is most useful during your fertile window.',
@@ -191,9 +216,12 @@ class NotificationIntelligenceEngine {
       }
     }
     if (gapDays >= 3) {
+      final gapBody = isPregnancyOrPostpartum
+          ? 'You haven\'t logged for $gapDays days. Come back to track how you\'re feeling.'
+          : 'You haven\'t logged for $gapDays days. Come back to keep your predictions accurate.';
       out.add(SmartNotification(
         title: 'You\'ve Been Away! 👋',
-        body: 'You haven\'t logged for $gapDays days. Come back to keep your predictions accurate.',
+        body: gapBody,
         scheduledTime: _eveningTime(now),
         priority: InsightPriority.medium,
         actionRoute: '/log',

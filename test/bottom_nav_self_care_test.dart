@@ -1,3 +1,4 @@
+import 'package:bloom/features/self_care/widgets/cycle_wellness_cards.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -67,36 +68,72 @@ void main() {
         expect(find.text('Self Care'), findsWidgets);
 
         expect(find.byType(SelfCareTab), findsOneWidget);
-        expect(find.text('Wellness Hub'), findsOneWidget);
-        expect(find.text('Daily Habits'), findsOneWidget);
+        expect(find.text('Wellness hub'), findsOneWidget);
+        expect(find.text('Daily habits'), findsOneWidget);
         expect(find.text('Reminders'), findsOneWidget);
-        expect(find.text('Hydration Tracker'), findsOneWidget);
-        expect(find.text('Yoga & Flow'), findsOneWidget);
-        expect(find.text('Guided Breathing'), findsOneWidget);
-        expect(find.text('Mood Check-In'), findsOneWidget);
-        expect(find.text('My Diary'), findsOneWidget);
-        expect(find.text('Self-Assessments'), findsOneWidget);
+        expect(find.text('Hydration'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('self_care_toolkit_4_icons')),
+          findsOneWidget,
+        );
+        expect(find.text('Breathing'), findsOneWidget);
+        expect(find.text('Alerts'), findsOneWidget);
+        expect(find.text('My diary'), findsOneWidget);
+        expect(find.text('Assessments'), findsOneWidget);
 
         // Irregular Cycle, Event Analysis, and Health Assessments moved into Self Care
-        final mainScrollable = find.byType(Scrollable).first;
+        final mainScrollable = find
+            .descendant(
+              of: find.byType(SelfCareTab),
+              matching: find.byWidgetPredicate(
+                (widget) =>
+                    widget is Scrollable &&
+                    widget.axisDirection == AxisDirection.down,
+              ),
+            )
+            .first;
         await tester.scrollUntilVisible(
-          find.text('Irregular cycle?'),
+          find.byType(IrregularCycleCard),
           300,
           scrollable: mainScrollable,
         );
-        expect(find.text('Irregular cycle?'), findsOneWidget);
+        expect(find.byType(IrregularCycleCard), findsOneWidget);
         await tester.scrollUntilVisible(
-          find.text('Event Analysis'),
+          find.byType(EventAnalysisCard),
           300,
           scrollable: mainScrollable,
         );
-        expect(find.text('Event Analysis'), findsOneWidget);
+        expect(find.byType(EventAnalysisCard), findsOneWidget);
         await tester.scrollUntilVisible(
-          find.text('Health Assessments'),
+          find.byType(HealthAssessmentsSection),
           300,
           scrollable: mainScrollable,
         );
-        expect(find.text('Health Assessments'), findsOneWidget);
+        expect(find.byType(HealthAssessmentsSection), findsOneWidget);
+
+        await tester.tap(find.text('Daily habits'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
+
+        expect(find.text('Daily trackers'), findsOneWidget);
+        expect(find.text('My routines'), findsOneWidget);
+        expect(find.text('Add routine'), findsOneWidget);
+
+        await tester.tap(find.text('Reminders'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
+
+        expect(find.text("Today's agenda"), findsOneWidget);
+        expect(find.text('Add new'), findsOneWidget);
+
+        await tester.tap(find.text('Wellness hub'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
+
+        expect(
+          find.byKey(const ValueKey('self_care_toolkit_4_icons')),
+          findsOneWidget,
+        );
       },
     );
 
@@ -108,12 +145,33 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 200));
 
+      final profileScrollable = find
+          .descendant(
+            of: find.byType(ProfileScreen),
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is Scrollable &&
+                  widget.axisDirection == AxisDirection.down,
+            ),
+          )
+          .first;
+
+      expect(profileScrollable, findsOneWidget);
+
       final shopFinder = find.text('Bloom Shop');
-      await tester.scrollUntilVisible(shopFinder, 300);
+      await tester.scrollUntilVisible(
+        shopFinder,
+        300,
+        scrollable: profileScrollable,
+      );
       expect(shopFinder, findsOneWidget);
 
       final logoutFinder = find.text('Log Out');
-      await tester.scrollUntilVisible(logoutFinder, 300);
+      await tester.scrollUntilVisible(
+        logoutFinder,
+        300,
+        scrollable: profileScrollable,
+      );
       expect(logoutFinder, findsOneWidget);
 
       await tester.tap(logoutFinder);

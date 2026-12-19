@@ -1,8 +1,6 @@
+import '../../domain/reproductive/reproductive.dart';
 import '../models/health_data_snapshot.dart';
 import '../models/prediction.dart';
-import 'cycle_prediction_engine.dart';
-import 'ovulation_engine.dart';
-import 'fertility_engine.dart';
 import 'pms_engine.dart';
 import 'lifestyle_engine.dart';
 import 'risk_pattern_engine.dart';
@@ -13,18 +11,12 @@ import 'risk_pattern_engine.dart';
 /// phase-aware recommendations the user can act on today.
 class RecommendationEngine {
   final HealthDataSnapshot snapshot;
-  final CyclePredictionEngine predictionEngine;
-  final OvulationEngine ovulationEngine;
-  final FertilityEngine fertilityEngine;
   final PMSEngine pmsEngine;
   final LifestyleEngine lifestyleEngine;
   final RiskPatternEngine riskPatternEngine;
 
   RecommendationEngine({
     required this.snapshot,
-    required this.predictionEngine,
-    required this.ovulationEngine,
-    required this.fertilityEngine,
     required this.pmsEngine,
     required this.lifestyleEngine,
     required this.riskPatternEngine,
@@ -172,17 +164,23 @@ class RecommendationEngine {
 
   // ── Fertility Recommendations ─────────────────────────────────────────────
   void _addFertilityRecs(List<Recommendation> out, DateTime now) {
-    if (!snapshot.tryingToConceive) return;
+    if (!snapshot.tryingToConceive || snapshot.isPregnant) return;
 
-    final fertility = fertilityEngine.scoreForDate(now);
-    if (fertility.level == FertilityLevel.peak) {
+    final ssotDay = snapshot.ssotDayState;
+    if (ssotDay == null) return;
+    if (snapshot.ssotPeriodPrediction != null &&
+        snapshot.ssotPeriodPrediction!.value == null) {
+      return; // Suppressed (postpartum or empty history)
+    }
+    final band = ssotDay.fertilityBand.value;
+    if (band == FertilityBand.peak) {
       out.add(const Recommendation(
         text: 'Today is your peak fertile day! This is the best time to try to conceive.',
         category: RecommendationCategory.tracking,
         priority: InsightPriority.high,
         icon: '💫',
       ));
-    } else if (fertility.level == FertilityLevel.high) {
+    } else if (band == FertilityBand.high) {
       out.add(const Recommendation(
         text: 'You\'re in your high-fertility window. Log your BBT and cervical mucus today.',
         category: RecommendationCategory.tracking,
@@ -195,11 +193,17 @@ class RecommendationEngine {
 
   // ── PMS Recommendations ───────────────────────────────────────────────────
   void _addPMSRecs(List<Recommendation> out, DateTime now) {
-    final prediction = predictionEngine.predict();
-    if (prediction == null) return;
+    if (snapshot.isPregnant) return;
+    final pred = snapshot.ssotPeriodPrediction?.value;
+    if (pred == null) return;
+    final nextPeriodStart = DateTime(
+      pred.predictedStartDate.year,
+      pred.predictedStartDate.month,
+      pred.predictedStartDate.day,
+    );
 
     final pmsPrediction = pmsEngine.predict(
-      nextPeriodStart: prediction.predictedStartDate,
+      nextPeriodStart: nextPeriodStart,
     );
     if (pmsPrediction == null) return;
 

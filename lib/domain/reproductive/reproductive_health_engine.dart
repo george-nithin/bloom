@@ -62,22 +62,57 @@ final class ReproductiveHealthEngine {
       statisticsCalculator.compute(history);
 
   /// Step 3: Predict next period start, window, and late status.
+  ///
+  /// Automatically suspends predictions during active pregnancy or postpartum
+  /// recovery prior to the first newly recorded postpartum cycle, and preserves
+  /// full upstream statistics provenance.
   HealthResult<PeriodPrediction> predictNextPeriod(
     NormalizedCycleHistory history, {
-    CycleStatistics? statistics,
+    HealthResult<CycleStatistics>? statisticsResult,
     CalendarDate? asOf,
   }) {
-    final stats = statistics ?? computeStatistics(history).value!;
-    return periodPredictionCalculator.predict(history, stats, asOf: asOf);
+    final statsRes = statisticsResult ?? computeStatistics(history);
+    return periodPredictionCalculator.predict(history, statsRes, asOf: asOf);
   }
 
   /// Step 4: Estimate ovulation for the current (latest) cycle.
+  ///
+  /// Automatically suspends estimation during active pregnancy or postpartum
+  /// recovery prior to the first newly recorded postpartum cycle.
   HealthResult<OvulationEstimate> estimateCurrentOvulation(
     NormalizedCycleHistory history, {
-    CycleStatistics? statistics,
+    HealthResult<CycleStatistics>? statisticsResult,
   }) {
+    final statsRes = statisticsResult ?? computeStatistics(history);
+
+    if (PeriodPredictionCalculator.isSuspendedForPregnancyOrPostpartum(history)) {
+      final isPreg = history.pregnancy.isPregnant;
+      return HealthResult<OvulationEstimate>(
+        value: null,
+        evidenceType: EvidenceType.predicted,
+        source: EvidenceSource.ovulationEstimateModel,
+        inputRecordIds: List.unmodifiable(<String>{
+          if (history.pregnancy.lmpRecordId != null)
+            history.pregnancy.lmpRecordId!,
+          if (history.pregnancy.clinicianEddRecordId != null)
+            history.pregnancy.clinicianEddRecordId!,
+        }),
+        calculationMethod: OvulationCalculator.methodId,
+        calculationVersion: OvulationCalculator.version,
+        confidence: ConfidenceLevel.insufficientData,
+        calculatedAt: clock.nowUtc(),
+        missingData: statsRes.missingData,
+        limitations: [
+          isPreg
+              ? 'Ovulation estimation is paused during active pregnancy.'
+              : 'Ovulation estimation is paused during postpartum recovery until your first postpartum period is recorded.',
+        ],
+        clinicalReviewFlags: statsRes.clinicalReviewFlags,
+      );
+    }
+
     final latest = history.latestCycle;
-    final stats = statistics ?? computeStatistics(history).value!;
+    final stats = statsRes.value!;
     if (latest == null) {
       return HealthResult<OvulationEstimate>(
         value: null,
@@ -94,6 +129,7 @@ final class ReproductiveHealthEngine {
         ],
       );
     }
+
     final periodLen = latest.effectiveEndDate.daysSince(latest.startDate) + 1;
     return ovulationCalculator.estimateForCycle(
       cycleStart: latest.startDate,
@@ -107,11 +143,12 @@ final class ReproductiveHealthEngine {
   /// Step 5: Compute the clinical 6-day fertile window for the current cycle.
   HealthResult<FertilityWindow> computeCurrentFertileWindow(
     NormalizedCycleHistory history, {
-    CycleStatistics? statistics,
+    HealthResult<CycleStatistics>? statisticsResult,
   }) {
     final latest = history.latestCycle;
-    final ov = estimateCurrentOvulation(history, statistics: statistics);
-    if (latest == null) {
+    final ov =
+        estimateCurrentOvulation(history, statisticsResult: statisticsResult);
+    if (latest == null || ov.value == null) {
       return fertilityWindowCalculator.computeWindow(
         ovulationResult: ov,
         bleedingEndDate: clock.today(),
@@ -120,6 +157,7 @@ final class ReproductiveHealthEngine {
     return fertilityWindowCalculator.computeWindow(
       ovulationResult: ov,
       bleedingEndDate: latest.effectiveEndDate,
+      isBleedingEndAssumed: latest.isEndDateAssumed,
     );
   }
 
@@ -127,16 +165,16 @@ final class ReproductiveHealthEngine {
   DayReproductiveState resolveDay(
     NormalizedCycleHistory history,
     CalendarDate date, {
-    CycleStatistics? statistics,
+    HealthResult<CycleStatistics>? statisticsResult,
     HealthResult<PeriodPrediction>? periodPrediction,
     CalendarDate? asOf,
   }) {
-    final stats = statistics ?? computeStatistics(history).value!;
+    final statsRes = statisticsResult ?? computeStatistics(history);
     final pred = periodPrediction ??
-        periodPredictionCalculator.predict(history, stats, asOf: asOf);
+        periodPredictionCalculator.predict(history, statsRes, asOf: asOf);
     return dayPhaseResolver.resolveDay(
       history: history,
-      stats: stats,
+      stats: statsRes.value!,
       periodPrediction: pred,
       date: date,
       asOf: asOf,

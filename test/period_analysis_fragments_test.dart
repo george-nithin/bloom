@@ -1,3 +1,4 @@
+import 'package:bloom/models/subscription_plan.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -41,141 +42,182 @@ void main() {
         ChangeNotifierProvider<BloomState>.value(value: bloomState),
         ChangeNotifierProvider<CycleState>.value(value: cycleState),
       ],
-      child: MaterialApp(
-        home: Scaffold(body: child),
-      ),
+      child: MaterialApp(home: Scaffold(body: child)),
     );
   }
 
   group('Period Analysis Fragments - Empty & Error States', () {
-    testWidgets('PeriodAnalyticsScreen displays empty states when user has no period logs', (tester) async {
-      await tester.pumpWidget(buildTestableWidget(const PeriodAnalyticsScreen()));
-      await tester.pumpAndSettle();
+    testWidgets(
+      'PeriodAnalyticsScreen displays empty states when user has no period logs',
+      (tester) async {
+        await bloomState.purchasePlan(BloomPlanTier.premium);
+        expect(bloomState.isPremium, isTrue);
 
-      // Screen title present
-      expect(find.text('Period Analytics'), findsOneWidget);
+        await tester.pumpWidget(
+          buildTestableWidget(const PeriodAnalyticsScreen()),
+        );
+        await tester.pumpAndSettle();
 
-      // Header stats show empty/placeholder indicators instead of hardcoded numbers
-      expect(find.text('No cycles logged yet'), findsOneWidget);
-      expect(find.text('No periods logged yet'), findsOneWidget);
+        // Screen title present
+        expect(find.text('Period Analytics'), findsOneWidget);
 
-      // History card displays clear empty state
-      expect(find.textContaining('No cycle history recorded yet'), findsOneWidget);
+        // Header stats show empty/placeholder indicators instead of hardcoded numbers
+        expect(find.text('No cycles logged yet'), findsOneWidget);
+        expect(find.text('No periods logged yet'), findsOneWidget);
 
-      // Cycle graph card displays empty state instead of fake mock numbers
-      expect(find.textContaining('Not enough cycle data'), findsOneWidget);
-    });
+        // History card displays clear empty state
+        expect(
+          find.textContaining('No cycle history recorded yet'),
+          findsOneWidget,
+        );
 
-    testWidgets('PeriodAnalyticsScreen displays empty states across Pain, Flow, and Symptoms tabs', (tester) async {
-      await tester.pumpWidget(buildTestableWidget(const PeriodAnalyticsScreen()));
-      await tester.pumpAndSettle();
+        // Cycle graph card displays empty state instead of fake mock numbers
+        expect(find.textContaining('Not enough cycle data'), findsOneWidget);
+      },
+    );
 
-      // Switch to Pain tab
-      await tester.tap(find.widgetWithText(Tab, 'Pain'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('No pain levels logged yet'), findsOneWidget);
+    testWidgets(
+      'PeriodAnalyticsScreen displays empty states across Pain, Flow, and Symptoms tabs',
+      (tester) async {
+        await bloomState.purchasePlan(BloomPlanTier.premium);
+        expect(bloomState.isPremium, isTrue);
 
-      // Switch to Flow tab
-      await tester.tap(find.widgetWithText(Tab, 'Flow'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('No flow data logged yet'), findsOneWidget);
+        await tester.pumpWidget(
+          buildTestableWidget(const PeriodAnalyticsScreen()),
+        );
+        await tester.pumpAndSettle();
 
-      // Switch to Symptoms tab
-      await tester.tap(find.widgetWithText(Tab, 'Symptoms'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('No symptoms logged yet'), findsOneWidget);
-    });
+        // Switch to Pain tab
+        await tester.tap(find.widgetWithText(Tab, 'Pain'));
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('No pain levels logged yet'),
+          findsOneWidget,
+        );
 
-    testWidgets('PeriodHistoryScreen displays empty state when user has no cycle logs', (tester) async {
-      await tester.pumpWidget(buildTestableWidget(const PeriodHistoryScreen()));
-      await tester.pumpAndSettle();
+        // Switch to Flow tab
+        await tester.tap(find.widgetWithText(Tab, 'Flow'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('No flow data logged yet'), findsOneWidget);
 
-      expect(find.text('No Cycle History Yet'), findsOneWidget);
-      expect(find.text('Log Period'), findsOneWidget);
-    });
+        // Switch to Symptoms tab
+        await tester.tap(find.widgetWithText(Tab, 'Symptoms'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('No symptoms logged yet'), findsOneWidget);
+      },
+    );
 
-    testWidgets('AnalysisTab displays empty state banner when no period data is logged', (tester) async {
-      await tester.pumpWidget(buildTestableWidget(const AnalysisTab()));
-      await tester.pumpAndSettle();
+    testWidgets(
+      'PeriodHistoryScreen displays empty state when user has no cycle logs',
+      (tester) async {
+        await tester.pumpWidget(
+          buildTestableWidget(const PeriodHistoryScreen()),
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('No Period Logs Yet'), findsOneWidget);
-      expect(find.text('No period logs yet'), findsOneWidget);
-      expect(find.text('No cycles logged yet'), findsOneWidget);
-    });
+        expect(find.text('No Cycle History Yet'), findsOneWidget);
+        expect(find.text('Log Period'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'AnalysisTab displays empty state banner when no period data is logged',
+      (tester) async {
+        await bloomState.purchasePlan(BloomPlanTier.premium);
+        expect(bloomState.isPremium, isTrue);
+
+        await tester.pumpWidget(buildTestableWidget(const AnalysisTab()));
+        await tester.pumpAndSettle();
+
+        expect(find.text('No Period Logs Yet'), findsOneWidget);
+        expect(find.text('No period logs yet'), findsOneWidget);
+        expect(find.text('No cycles logged yet'), findsOneWidget);
+      },
+    );
   });
 
   group('Period Analysis Fragments - Populated with User Period Logs', () {
-    testWidgets('PeriodAnalyticsScreen populates with actual user period logs', (tester) async {
-      // Add real user period logs
-      bloomState.addOrUpdateCycle(
-        Cycle(
-          id: 'c1',
-          startDate: '2026-09-01',
-          endDate: '2026-09-06',
-          periodLength: 5,
-          createdAt: DateTime.now().toIso8601String(),
-        ),
-      );
-      bloomState.addOrUpdateCycle(
-        Cycle(
-          id: 'c2',
-          startDate: '2026-09-30',
-          endDate: '2026-10-04',
-          periodLength: 5,
-          createdAt: DateTime.now().toIso8601String(),
-        ),
-      );
-      bloomState.addOrUpdateCycle(
-        Cycle(
-          id: 'c3',
-          startDate: '2026-10-28',
-          endDate: '2026-11-02',
-          periodLength: 5,
-          createdAt: DateTime.now().toIso8601String(),
-        ),
-      );
+    testWidgets(
+      'PeriodAnalyticsScreen populates with actual user period logs',
+      (tester) async {
+        await bloomState.purchasePlan(BloomPlanTier.premium);
+        expect(bloomState.isPremium, isTrue);
 
-      // Add a daily log with flow, pain, and symptoms
-      await cycleState.addOrUpdateDailyLog(
-        DailyLog(
-          date: '2026-10-28',
-          isPeriodDay: true,
-          flow: 'heavy',
-          painLevel: 6,
-          symptoms: ['Cramps', 'Headache'],
-          createdAt: DateTime.now().toIso8601String(),
-          updatedAt: DateTime.now().toIso8601String(),
-        ),
-        'user-1',
-      );
+        // Add real user period logs
+        bloomState.addOrUpdateCycle(
+          Cycle(
+            id: 'c1',
+            startDate: '2026-09-01',
+            endDate: '2026-09-06',
+            periodLength: 5,
+            createdAt: DateTime.now().toIso8601String(),
+          ),
+        );
+        bloomState.addOrUpdateCycle(
+          Cycle(
+            id: 'c2',
+            startDate: '2026-09-30',
+            endDate: '2026-10-04',
+            periodLength: 5,
+            createdAt: DateTime.now().toIso8601String(),
+          ),
+        );
+        bloomState.addOrUpdateCycle(
+          Cycle(
+            id: 'c3',
+            startDate: '2026-10-28',
+            endDate: '2026-11-02',
+            periodLength: 5,
+            createdAt: DateTime.now().toIso8601String(),
+          ),
+        );
 
-      await tester.pumpWidget(buildTestableWidget(const PeriodAnalyticsScreen()));
-      await tester.pumpAndSettle();
+        // Add a daily log with flow, pain, and symptoms
+        await cycleState.addOrUpdateDailyLog(
+          DailyLog(
+            date: '2026-10-28',
+            isPeriodDay: true,
+            flow: 'heavy',
+            painLevel: 6,
+            symptoms: ['Cramps', 'Headache'],
+            createdAt: DateTime.now().toIso8601String(),
+            updatedAt: DateTime.now().toIso8601String(),
+          ),
+          'user-1',
+        );
 
-      // Should now show calculated averages from user logs
-      expect(find.textContaining('days'), findsWidgets);
-      expect(find.text('No cycles logged yet'), findsNothing);
+        await tester.pumpWidget(
+          buildTestableWidget(const PeriodAnalyticsScreen()),
+        );
+        await tester.pumpAndSettle();
 
-      // Cycle history card displays actual cycles
-      expect(find.text('Cycle History'), findsOneWidget);
+        // Should now show calculated averages from user logs
+        expect(find.textContaining('days'), findsWidgets);
+        expect(find.text('No cycles logged yet'), findsNothing);
 
-      // Check Pain tab has data
-      await tester.tap(find.widgetWithText(Tab, 'Pain'));
-      await tester.pumpAndSettle();
-      expect(find.text('Pain Level'), findsOneWidget);
+        // Cycle history card displays actual cycles
+        expect(find.text('Cycle History'), findsOneWidget);
 
-      // Check Flow tab has data
-      await tester.tap(find.widgetWithText(Tab, 'Flow'));
-      await tester.pumpAndSettle();
-      expect(find.text('Flow Distribution'), findsOneWidget);
+        // Check Pain tab has data
+        await tester.tap(find.widgetWithText(Tab, 'Pain'));
+        await tester.pumpAndSettle();
+        expect(find.text('Pain Level'), findsOneWidget);
 
-      // Check Symptoms tab has data
-      await tester.tap(find.widgetWithText(Tab, 'Symptoms'));
-      await tester.pumpAndSettle();
-      expect(find.text('Common Symptoms'), findsOneWidget);
-    });
+        // Check Flow tab has data
+        await tester.tap(find.widgetWithText(Tab, 'Flow'));
+        await tester.pumpAndSettle();
+        expect(find.text('Flow Distribution'), findsOneWidget);
 
-    testWidgets('PeriodHistoryScreen renders logged cycle history rows', (tester) async {
+        // Check Symptoms tab has data
+        await tester.tap(find.widgetWithText(Tab, 'Symptoms'));
+        await tester.pumpAndSettle();
+        expect(find.text('Common Symptoms'), findsOneWidget);
+      },
+    );
+
+    testWidgets('PeriodHistoryScreen renders logged cycle history rows', (
+      tester,
+    ) async {
       bloomState.addOrUpdateCycle(
         Cycle(
           id: 'c1',

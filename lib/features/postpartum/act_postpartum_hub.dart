@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../state/bloom_state.dart';
-import '../../state/pregnancy_state.dart';
 import '../../theme/bloom_theme.dart';
 import 'act_postpartum_daily_log.dart';
 import 'act_baby_tracker.dart';
@@ -19,16 +18,13 @@ class PostpartumHubScreen extends StatefulWidget {
 }
 
 class _PostpartumHubScreenState extends State<PostpartumHubScreen> {
-  DateTime _selectedDate = DateTime.now();
-
   @override
   Widget build(BuildContext context) {
-      final state = context.watch<PregnancyState>();
-    // Postpartum timeline logic
-    int weeksPostpartum = 0;
-    if (context.read<BloomState>().postpartumStartDate != null) {
-      weeksPostpartum = DateTime.now().difference(context.read<BloomState>().postpartumStartDate!).inDays ~/ 7;
-    }
+    final bloomState = context.watch<BloomState>();
+    // Authoritative central SSOT postpartum timeline (UTC CalendarDate, Clock-aware)
+    final todayCal = bloomState.currentReproductiveDate;
+    final selectedDate = DateTime(todayCal.year, todayCal.month, todayCal.day);
+    final int weeksPostpartum = bloomState.currentPostpartumWeeks ?? 0;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -68,7 +64,7 @@ class _PostpartumHubScreenState extends State<PostpartumHubScreen> {
                           style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: BloomColors.textDark),
                         ),
                         Text(
-                          DateFormat('MMMM d, yyyy').format(_selectedDate),
+                          DateFormat('MMMM d, yyyy').format(selectedDate),
                           style: TextStyle(fontSize: 14, color: BloomColors.textMuted),
                         ),
                       ],

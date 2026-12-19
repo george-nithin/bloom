@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import '../../domain/reproductive/reproductive.dart';
 import '../../models/cycle.dart';
 import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
-import '../../utils/fertility_utils.dart';
 import '../cycle/act_cycle_insights.dart';
 import '../cycle/act_mood_checkin.dart';
 import '../yoga/act_yoga_home.dart';
@@ -26,8 +26,6 @@ import '../cycle/act_conception_tips.dart';
 import 'sessions/postpartum_session_card.dart';
 import 'sessions/daily_check_in.dart';
 import 'package:bloom/features/widgets/yoga_widget.dart';
-import '../../intelligence/health_intelligence_service.dart';
-import '../../intelligence/models/health_data_snapshot.dart';
 import '../cycle/act_fertility_chances.dart';
 import '../cycle/dialogs/confirmation_dialog.dart';
 import '../cycle/dialogs/log_period_dialog.dart';
@@ -89,12 +87,9 @@ class _HomeTabState extends State<HomeTab> {
     if (_periodConfirmationDismissed) return false;
     if (state.isPregnant || state.isPostpartum) return false;
     if (activePeriod != null) return false;
-    final next = state.getNextPredictedPeriodDate();
-    if (next == null) return false;
-    final today = DateTime.now();
-    final todayNorm = DateTime(today.year, today.month, today.day);
-    final nextNorm = DateTime(next.year, next.month, next.day);
-    final diff = nextNorm.difference(todayNorm).inDays;
+    final pred = state.nextPeriodPrediction;
+    if (pred == null) return false;
+    final diff = pred.daysUntilPredictedStart;
     return diff >= 0 && diff <= 2;
   }
 
@@ -112,68 +107,96 @@ class _HomeTabState extends State<HomeTab> {
       }
     }
 
-    final ci = FertilityUtils.predictForDate(
-      date: DateTime.now(),
-      state: state,
-    );
+    // ── Authoritative central SSOT cycle day, phase, ovulation & fertility ──
+    final resolved = state.resolveOvulationAndFertility();
+    final dayState = resolved.dayState;
+    final ssotPhase = dayState.phase.value ?? CyclePhase.unknown;
+    final ssotPred = resolved.periodPrediction.value;
+    final ssotStats = resolved.statistics.value!;
+    final ssotOv = resolved.ovulation.value;
+    final ssotFertile = resolved.fertileWindow.value;
+    final latestNormCycle = resolved.history.latestCycle;
 
-    final snapshot = HealthDataSnapshot.fromBloomState(state);
-    final intelligenceService = HealthIntelligenceService.fromSnapshot(
-      snapshot,
-    );
-
-    // ── Shared cycle-date math, used by both the hero header and the
-    // phase cards below, so both reflect the exact same phase windows. ──
-    DateTime cycleStart;
-    if (activePeriod != null) {
-      cycleStart = DateTime.parse(activePeriod.startDate);
-    } else if (state.cycles.isEmpty) {
-      cycleStart = DateTime.now();
-    } else {
-      final lastRealStart = DateTime.parse(state.cycles.first.startDate);
-      final daysSince = DateTime.now().difference(lastRealStart).inDays;
-      final len = state.cyLen > 0 ? state.cyLen : 28;
-      if (daysSince >= len) {
-        cycleStart = lastRealStart.add(
-          Duration(days: (daysSince ~/ len) * len),
-        );
-      } else {
-        cycleStart = lastRealStart;
-      }
-    }
+    final todayCal = state.currentReproductiveDate;
+    final today = DateTime(todayCal.year, todayCal.month, todayCal.day);
+    final DateTime cycleStart = latestNormCycle != null
+        ? DateTime(
+            latestNormCycle.startDate.year,
+            latestNormCycle.startDate.month,
+            latestNormCycle.startDate.day,
+          )
+        : today;
 
     final menstruationStart = cycleStart;
-    final menstruationEnd = cycleStart.add(Duration(days: state.pLen - 1));
-    final ovulationStart = cycleStart.add(const Duration(days: 13));
-    final ovulationEnd = cycleStart.add(const Duration(days: 14));
+    final menstruationEnd = cycleStart.add(
+      Duration(days: ssotStats.effectivePeriodLength - 1),
+    );
+    final ovulationStart = ssotOv != null
+        ? DateTime(
+            ssotOv.estimatedOvulationDate.year,
+            ssotOv.estimatedOvulationDate.month,
+            ssotOv.estimatedOvulationDate.day,
+          )
+        : cycleStart.add(
+            Duration(
+              days: (ssotStats.effectiveCycleLength - 14)
+                      .clamp(1, ssotStats.effectiveCycleLength) -
+                  1,
+            ),
+          );
+    final fertileStart = ssotFertile != null
+        ? DateTime(
+            ssotFertile.start.year,
+            ssotFertile.start.month,
+            ssotFertile.start.day,
+          )
+        : ovulationStart;
+    final ovulationEnd = ssotFertile != null
+        ? DateTime(
+            ssotFertile.end.year,
+            ssotFertile.end.month,
+            ssotFertile.end.day,
+          )
+        : ovulationStart;
     final follicularStart = menstruationEnd.add(const Duration(days: 1));
-    final follicularEnd = ovulationStart.subtract(const Duration(days: 1));
+    final follicularEnd = fertileStart.subtract(const Duration(days: 1));
     final lutealStart = ovulationEnd.add(const Duration(days: 1));
-    final lutealEnd = cycleStart.add(Duration(days: state.cyLen - 1));
+    final lutealEnd = cycleStart.add(
+      Duration(days: ssotStats.effectiveCycleLength - 1),
+    );
 
-    final today = DateTime.now();
-    bool inRange(DateTime s, DateTime e) =>
-        !today.isBefore(DateTime(s.year, s.month, s.day)) &&
-        !today.isAfter(DateTime(e.year, e.month, e.day));
-
+    final isDueToday =
+        (ssotPred?.isDueToday ?? false) &&
+        !dayState.isObservedPeriodDay &&
+        !dayState.isAssumedPeriodDay;
     final menstruationActive =
-        activePeriod != null || inRange(menstruationStart, menstruationEnd);
-    final follicularActive =
-        !menstruationActive && inRange(follicularStart, follicularEnd);
-    final ovulationActive = inRange(ovulationStart, ovulationEnd);
-    final lutealActive = inRange(lutealStart, lutealEnd);
+        ssotPhase == CyclePhase.menstrual && !isDueToday;
+    final follicularActive = ssotPhase == CyclePhase.follicular;
+    final ovulationActive =
+        ssotPhase == CyclePhase.ovulation || ssotPhase == CyclePhase.fertileWindow;
+    final lutealActive = ssotPhase == CyclePhase.luteal;
 
-    final cycleDayNumber = today.difference(cycleStart).inDays + 1;
-    final nextPeriodStart = cycleStart.add(Duration(days: state.cyLen));
-    final daysUntilPeriod = nextPeriodStart.difference(today).inDays;
+    final cycleDayNumber = dayState.cycleDay.value ?? 0;
+    final daysUntilPeriod = ssotPred?.daysUntilPredictedStart ?? 0;
+    final daysUntilOvulation = ssotOv != null
+        ? ssotOv.estimatedOvulationDate.daysSince(todayCal)
+        : 0;
 
     String phaseLabel;
-    if (menstruationActive) {
+    if (ssotPhase == CyclePhase.pregnant) {
+      phaseLabel = "PREGNANCY";
+    } else if (ssotPhase == CyclePhase.postpartum) {
+      phaseLabel = "POSTPARTUM";
+    } else if (isDueToday) {
+      phaseLabel = "PERIOD EXPECTED TODAY";
+    } else if (menstruationActive) {
       phaseLabel = "MENSTRUAL PHASE";
     } else if (follicularActive) {
       phaseLabel = "FOLLICULAR PHASE";
     } else if (ovulationActive) {
       phaseLabel = "OVULATION PHASE";
+    } else if (ssotPhase == CyclePhase.latePeriod) {
+      phaseLabel = "LATE PERIOD";
     } else if (lutealActive) {
       final lutealMidpoint = lutealStart.add(
         Duration(days: lutealEnd.difference(lutealStart).inDays ~/ 2),
@@ -182,7 +205,7 @@ class _HomeTabState extends State<HomeTab> {
           ? "EARLY LUTEAL PHASE"
           : "LATE LUTEAL PHASE";
     } else {
-      phaseLabel = "${ci.status.name.toUpperCase()} PHASE";
+      phaseLabel = "CYCLE OVERVIEW";
     }
 
     String phaseDateRange = "";
@@ -194,19 +217,28 @@ class _HomeTabState extends State<HomeTab> {
           "${_fmtDate(follicularStart)} - ${_fmtDate(follicularEnd)}";
     } else if (ovulationActive) {
       phaseDateRange =
-          "${_fmtDate(ovulationStart)} - ${_fmtDate(ovulationEnd)}";
+          "${_fmtDate(fertileStart)} - ${_fmtDate(ovulationEnd)}";
     } else if (lutealActive) {
       phaseDateRange = "${_fmtDate(lutealStart)} - ${_fmtDate(lutealEnd)}";
     }
 
     String pregnancyChanceLabel;
-    if (ovulationActive) {
-      pregnancyChanceLabel = "High chance of pregnancy";
-    } else if (follicularActive &&
-        ovulationStart.difference(today).inDays <= 3) {
-      pregnancyChanceLabel = "Moderate chance of pregnancy";
+    if (ssotPhase == CyclePhase.pregnant) {
+      pregnancyChanceLabel = "Pregnancy active";
+    } else if (ssotPhase == CyclePhase.postpartum) {
+      pregnancyChanceLabel = "Predictions paused postpartum";
     } else {
-      pregnancyChanceLabel = "Low chance of pregnancy";
+      switch (dayState.fertilityBand.value) {
+        case FertilityBand.peak:
+          pregnancyChanceLabel = "Peak chance of pregnancy";
+        case FertilityBand.high:
+          pregnancyChanceLabel = "High chance of pregnancy";
+        case FertilityBand.moderate:
+          pregnancyChanceLabel = "Moderate chance of pregnancy";
+        case FertilityBand.low:
+        case null:
+          pregnancyChanceLabel = "Low chance of pregnancy";
+      }
     }
 
     String phaseDescription;
@@ -313,7 +345,7 @@ class _HomeTabState extends State<HomeTab> {
               daysUntilPeriod: daysUntilPeriod,
               cycleDayNumber: cycleDayNumber,
               pregnancyChanceLabel: pregnancyChanceLabel,
-              daysUntilOvulation: ovulationStart.difference(today).inDays,
+              daysUntilOvulation: daysUntilOvulation,
               phaseDescription: phaseDescription,
               tryingToConceive: state.tryingToConceive,
               onPhaseTap: () {

@@ -30,6 +30,7 @@ import '../models/baby_models.dart';
 import '../models/yoga_models.dart';
 import '../models/exercise_model.dart';
 import '../models/subscription_plan.dart';
+import '../models/account_type.dart';
 import '../models/partner_model.dart';
 import '../models/partner_quiz_model.dart';
 import '../models/wellness_profile.dart';
@@ -38,10 +39,11 @@ import '../models/lab_report.dart';
 import '../features/hydration/services/hydration_state.dart';
 import '../features/hydration/services/hydration_repository.dart';
 import '../models/pregnancy_outcome.dart';
-
-String _encodeStateData(Map<String, dynamic> data) {
-  return json.encode(data);
-}
+import '../domain/reproductive/reproductive.dart';
+import '../utils/cycle_validator.dart';
+import '../utils/sync_merge_helper.dart';
+import 'reproductive_input_adapter.dart';
+import 'reproductive_statistics_cache.dart';
 
 class CareHabit {
   final String id;
@@ -512,6 +514,298 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
   int _cachedPLen = 5;
   bool _cachedTryingToConceive = false;
 
+  // Offline sync safety: local tombstones for cycles deleted offline and local
+  // profile mutation timestamp so stale cloud pulls do not clobber newer offline edits.
+  final Set<String> _pendingDeletedCycleIds = {};
+  String? _localProfileUpdatedAt;
+
+  // Monotonically increasing session generation bumped on account switch / sign-out
+  // so stale in-flight async fetches and old Realtime callbacks cannot repopulate state.
+  int _accountSessionGeneration = 0;
+
+  @visibleForTesting
+  int get accountSessionGeneration => _accountSessionGeneration;
+
+  @visibleForTesting
+  Set<String> get pendingDeletedCycleIds =>
+      Set.unmodifiable(_pendingDeletedCycleIds);
+
+  @visibleForTesting
+  String? get localProfileUpdatedAt => _localProfileUpdatedAt;
+
+  /// Single authoritative cloud cycle merge pathway used by startup bootstrap,
+  /// full cloud fetch, and [applyCloudSyncMerge].
+  ///
+  /// Filters out any cycle ID present in [_pendingDeletedCycleIds] before
+  /// invoking [SyncMergeHelper.mergeCycles] so offline-deleted cycles can
+  /// never resurrect across any restoration path.
+  @visibleForTesting
+  List<Cycle> filterAndMergeCloudCycles(List<Cycle> cloudCycles) {
+    final filteredCloud = _pendingDeletedCycleIds.isEmpty
+        ? cloudCycles
+        : cloudCycles
+              .where((c) => !_pendingDeletedCycleIds.contains(c.id))
+              .toList();
+    final filteredLocal = _pendingDeletedCycleIds.isEmpty
+        ? cycles
+        : cycles.where((c) => !_pendingDeletedCycleIds.contains(c.id)).toList();
+    return SyncMergeHelper.mergeCycles(filteredLocal, filteredCloud);
+  }
+
+  /// Attempts to execute a pending cloud cycle deletion and clears the
+  /// tombstone ONLY upon confirmed success (never on failure or offline).
+  @visibleForTesting
+  Future<bool> flushPendingCycleDeletion(
+    String id, {
+    Future<void> Function(String cycleId)? deleteExecutor,
+  }) async {
+    if (!_pendingDeletedCycleIds.contains(id)) return true;
+    final gen = _accountSessionGeneration;
+    try {
+      if (deleteExecutor != null) {
+        await deleteExecutor(id);
+      } else {
+        final user = currentUser;
+        if (user == null) return false;
+        await Supabase.instance.client
+            .from('period_logs')
+            .delete()
+            .eq('id', id)
+            .eq('user_id', user.id);
+      }
+      if (_accountSessionGeneration != gen) return false;
+      if (_pendingDeletedCycleIds.remove(id)) {
+        await _saveState();
+      }
+      return true;
+    } catch (e) {
+      debugPrint("Error deleting cycle from Supabase (tombstone retained): $e");
+      return false;
+    }
+  }
+
+  /// Retries all pending offline cycle deletions; failed deletions retain
+  /// their tombstones cleanly for future sync attempts.
+  @visibleForTesting
+  Future<void> flushAllPendingCycleDeletions({
+    Future<void> Function(String cycleId)? deleteExecutor,
+  }) async {
+    final ids = _pendingDeletedCycleIds.toList();
+    for (final id in ids) {
+      await flushPendingCycleDeletion(id, deleteExecutor: deleteExecutor);
+    }
+  }
+
+  void _touchLocalProfileUpdatedAt() {
+    _localProfileUpdatedAt = DateTime.now().toUtc().toIso8601String();
+  }
+
+  /// Determines whether an incoming cloud `profiles` row should overwrite local
+  /// reproductive profile flags. Uses UTC timestamp comparison against existing
+  /// `profiles.updated_at` so newer offline edits are not clobbered by stale cloud state.
+  static bool shouldApplyCloudProfile({
+    String? localUpdatedAt,
+    String? cloudUpdatedAt,
+  }) {
+    if (localUpdatedAt == null || localUpdatedAt.isEmpty) return true;
+    final localDt = DateTime.tryParse(localUpdatedAt)?.toUtc();
+    if (localDt == null) return true;
+    if (cloudUpdatedAt == null || cloudUpdatedAt.isEmpty) return false;
+    final cloudDt = DateTime.tryParse(cloudUpdatedAt)?.toUtc();
+    if (cloudDt == null) return false;
+    return !cloudDt.isBefore(localDt);
+  }
+
+  int _reproductiveDataRevision = 0;
+  Clock _reproductiveClock = const SystemClock();
+  ReproductiveStatisticsCache _statisticsCache = ReproductiveStatisticsCache();
+
+  /// Monotonically increasing revision incremented only when reproductive
+  /// inputs (cycles, dailyLogs, cycle preferences, pregnancy, postpartum)
+  /// change — never for unrelated XP, journal, shop, or self-care updates.
+  int get reproductiveDataRevision => _reproductiveDataRevision;
+
+  /// Read-only access to the production SSOT statistics & day-resolution cache
+  /// (exposes hit/miss/calculation telemetry).
+  ReproductiveStatisticsCache get statisticsCache => _statisticsCache;
+
+  /// Allows deterministic tests to inject a [FixedClock] without altering
+  /// production behaviour.
+  @visibleForTesting
+  void setReproductiveClockForTesting(Clock clock) {
+    _reproductiveClock = clock;
+    _statisticsCache = ReproductiveStatisticsCache(clock: clock);
+  }
+
+  void _bumpReproductiveDataRevision() {
+    _reproductiveDataRevision++;
+  }
+
+  ({NormalizedCycleHistory history, HealthResult<CycleStatistics> statistics})
+  _resolveCentralStatistics() {
+    return _statisticsCache.resolve(
+      revision: _reproductiveDataRevision,
+      inputBuilder: () => ReproductiveInputAdapter.fromBloomState(this),
+    );
+  }
+
+  /// Current date-only calendar day from the central reproductive clock
+  /// (injectable via [setReproductiveClockForTesting] for deterministic tests).
+  CalendarDate get currentReproductiveDate => _reproductiveClock.today();
+
+  /// Resolves date-aware authoritative SSOT results (normalized history,
+  /// cycle statistics, period prediction, and day reproductive state) keyed by
+  /// `([reproductiveDataRevision], [asOf])`.
+  ({
+    NormalizedCycleHistory history,
+    HealthResult<CycleStatistics> statistics,
+    HealthResult<PeriodPrediction> periodPrediction,
+    DayReproductiveState dayState,
+  })
+  resolveReproductiveDay({CalendarDate? asOf}) {
+    final targetDate = asOf ?? _reproductiveClock.today();
+    return _statisticsCache.resolveForDate(
+      revision: _reproductiveDataRevision,
+      asOf: targetDate,
+      inputBuilder: () => ReproductiveInputAdapter.fromBloomState(this),
+    );
+  }
+
+  /// Resolves an arbitrary calendar [date] relative to reference date [asOf]
+  /// (defaults to [currentReproductiveDate]), backed by the bounded date-aware
+  /// SSOT cache so calendar grids resolve normalization and statistics once per
+  /// `(reproductiveDataRevision, asOf)`.
+  ({
+    NormalizedCycleHistory history,
+    HealthResult<CycleStatistics> statistics,
+    HealthResult<PeriodPrediction> periodPrediction,
+    DayReproductiveState dayState,
+  })
+  resolveCalendarDate(CalendarDate date, {CalendarDate? asOf}) {
+    final refDate = asOf ?? _reproductiveClock.today();
+    return _statisticsCache.resolveCalendarDate(
+      revision: _reproductiveDataRevision,
+      date: date,
+      asOf: refDate,
+      inputBuilder: () => ReproductiveInputAdapter.fromBloomState(this),
+    );
+  }
+
+  /// Authoritative SSOT cycle statistics result (with full provenance &
+  /// missing-data flags), memoized by [reproductiveDataRevision] and value
+  /// fingerprint.
+  HealthResult<CycleStatistics> get cycleStatisticsResult =>
+      _resolveCentralStatistics().statistics;
+
+  /// Authoritative SSOT [CycleStatistics] value.
+  CycleStatistics get cycleStatistics => cycleStatisticsResult.value!;
+
+  /// Authoritative SSOT [NormalizedCycleHistory] preserving all raw records
+  /// alongside validated/excluded intervals and quality flags.
+  NormalizedCycleHistory get normalizedCycleHistory =>
+      _resolveCentralStatistics().history;
+
+  /// Authoritative SSOT next-period prediction result (with provenance,
+  /// confidence, due-today/late status, and pregnancy/postpartum suspension).
+  HealthResult<PeriodPrediction> get nextPeriodPredictionResult =>
+      resolveReproductiveDay().periodPrediction;
+
+  /// Authoritative SSOT [PeriodPrediction] value (null when empty or suspended
+  /// during pregnancy/postpartum).
+  PeriodPrediction? get nextPeriodPrediction =>
+      nextPeriodPredictionResult.value;
+
+  /// Authoritative SSOT [DayReproductiveState] for today (or injected clock).
+  DayReproductiveState get currentDayReproductiveState =>
+      resolveReproductiveDay().dayState;
+
+  /// Resolves authoritative SSOT ovulation estimate and 6-day fertile window
+  /// (`O-5..O`) alongside normalized history, cycle statistics, period
+  /// prediction, and day state, backed by the date-aware revision cache.
+  ({
+    NormalizedCycleHistory history,
+    HealthResult<CycleStatistics> statistics,
+    HealthResult<PeriodPrediction> periodPrediction,
+    HealthResult<OvulationEstimate> ovulation,
+    HealthResult<FertilityWindow> fertileWindow,
+    DayReproductiveState dayState,
+  })
+  resolveOvulationAndFertility({CalendarDate? asOf}) {
+    final targetDate = asOf ?? _reproductiveClock.today();
+    return _statisticsCache.resolveOvulationAndFertility(
+      revision: _reproductiveDataRevision,
+      asOf: targetDate,
+      inputBuilder: () => ReproductiveInputAdapter.fromBloomState(this),
+    );
+  }
+
+  /// Authoritative SSOT ovulation estimate result (with provenance, confidence,
+  /// observed biomarker signals, missing-data, and clinical-review flags).
+  HealthResult<OvulationEstimate> get currentOvulationEstimateResult =>
+      resolveOvulationAndFertility().ovulation;
+
+  /// Authoritative SSOT [OvulationEstimate] value (null when empty or suspended
+  /// during active pregnancy / pre-first-period postpartum).
+  OvulationEstimate? get currentOvulationEstimate =>
+      currentOvulationEstimateResult.value;
+
+  /// Authoritative SSOT 6-day fertile window result (`O-5..O`, preserving
+  /// bleeding-overlap provenance and limitations).
+  HealthResult<FertilityWindow> get currentFertileWindowResult =>
+      resolveOvulationAndFertility().fertileWindow;
+
+  /// Authoritative SSOT [FertilityWindow] value (null when empty or suspended).
+  FertilityWindow? get currentFertileWindow => currentFertileWindowResult.value;
+
+  /// Authoritative qualitative [FertilityBand] result for any [CalendarDate].
+  HealthResult<FertilityBand> fertilityBandForDate(
+    CalendarDate date, {
+    CalendarDate? asOf,
+  }) => resolveCalendarDate(date, asOf: asOf).dayState.fertilityBand;
+
+  /// Resolves authoritative SSOT [PregnancyStatus] (gestational age,
+  /// completedWeeks, displayWeek, ACOG trimester, confirmed-vs-calculated EDD
+  /// precedence, and postpartum day/week), backed by the date-aware cache.
+  HealthResult<PregnancyStatus> resolvePregnancyStatus({CalendarDate? asOf}) {
+    final targetDate = asOf ?? _reproductiveClock.today();
+    return _statisticsCache.resolvePregnancyStatus(
+      revision: _reproductiveDataRevision,
+      asOf: targetDate,
+      inputBuilder: () => ReproductiveInputAdapter.fromBloomState(this),
+    );
+  }
+
+  /// Authoritative SSOT pregnancy/postpartum status result for today (or
+  /// injected clock).
+  HealthResult<PregnancyStatus> get currentPregnancyStatusResult =>
+      resolvePregnancyStatus();
+
+  /// Authoritative SSOT [PregnancyStatus] value for today (or injected clock).
+  PregnancyStatus? get currentPregnancyStatus =>
+      currentPregnancyStatusResult.value;
+
+  /// Authoritative SSOT [GestationalAge] when actively pregnant (null otherwise).
+  GestationalAge? get currentGestationalAge =>
+      currentPregnancyStatus?.gestationalAge;
+
+  /// Effective EDD from SSOT (clinician-confirmed EDD takes precedence over
+  /// cycle-adjusted or standard Naegele's estimate).
+  CalendarDate? get effectiveEstimatedDueDate =>
+      currentPregnancyStatus?.estimatedDueDate?.value;
+
+  /// Authoritative SSOT postpartum elapsed days when in postpartum recovery.
+  int? get currentPostpartumDays => currentPregnancyStatus?.postpartumDays;
+
+  /// Authoritative SSOT postpartum completed weeks when in postpartum recovery.
+  int? get currentPostpartumWeeks => currentPregnancyStatus?.postpartumWeeks;
+
+  void _onCycleControllerChanged() {
+    if (!_suppressSubControllerNotifications) {
+      _bumpReproductiveDataRevision();
+    }
+    _onSubControllerChanged();
+  }
+
   void attachControllers({
     required YogaState yoga,
     required CycleState cycle,
@@ -521,7 +815,7 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
     required AssessmentState assessment,
   }) {
     // Remove previous listeners first so re-attaching never leaks/duplicates them
-    _cycleController?.removeListener(_onSubControllerChanged);
+    _cycleController?.removeListener(_onCycleControllerChanged);
     _partnerController?.removeListener(_onSubControllerChanged);
 
     _yogaController = yoga;
@@ -542,7 +836,7 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
     );
 
     // Named listener so BloomState consumers re-render reactively and can clean up on dispose
-    _cycleController?.addListener(_onSubControllerChanged);
+    _cycleController?.addListener(_onCycleControllerChanged);
 
     _partnerController?.syncFromBloomState(
       this,
@@ -552,6 +846,17 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       _partnerQuizAnswers,
     );
     _partnerController?.addListener(_onSubControllerChanged);
+
+    // Ensure JournalState and AssessmentState always hold a live back-reference
+    // to BloomState immediately upon controller attachment (even for fresh users
+    // with no cached bloom_v2 yet).
+    _journalController?.syncFromBloomState(
+      this,
+      _journalController!.journal,
+      _journalThemeId,
+      _journalBgImage,
+    );
+    _assessmentController?.syncFromBloomState(this, _assessmentHistory);
   }
 
   String _name = "You";
@@ -564,34 +869,10 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
   List<SelfCareLog> _selfCareLogs = [];
   Map<String, List<String>> _sc = {};
 
-  // Achievements
-  int _totalXp = 4820; // Simulated
-  Set<String> _unlockedAchievements = {
-    'daily_welcome',
-    'daily_first',
-    'daily_week',
-    'daily_14',
-    'daily_30',
-    'period_first',
-    'period_explorer',
-    'period_monthly',
-    'yoga_first',
-    'yoga_morning',
-    'yoga_10',
-    'yoga_25',
-    'work_first',
-    'work_7',
-    'preg_start',
-    'preg_week1',
-  };
-  Map<String, int> _achievementProgress = {
-    'daily_60': 42,
-    'period_predictor': 1,
-    'yoga_50': 42,
-    'work_25': 18,
-    'sec_nightowl': 7,
-    'sec_early': 12,
-  };
+  // Achievements (genuine user progress only; starts empty for new users)
+  int _totalXp = 0;
+  Set<String> _unlockedAchievements = <String>{};
+  Map<String, int> _achievementProgress = <String, int>{};
 
   int get totalXp => _totalXp;
   Set<String> get unlockedAchievements => _unlockedAchievements;
@@ -599,6 +880,7 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
 
   void grantAchievementXp(int amount) {
     _totalXp += amount;
+    _saveState();
     notifyListeners();
   }
 
@@ -608,6 +890,7 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
     if (current >= target) {
       _unlockedAchievements.add(id);
     }
+    _saveState();
     notifyListeners();
   }
 
@@ -618,6 +901,7 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
   String _journalThemeId = 'coquette';
   String? _journalBgImage;
   String? _dob;
+  String? _joinedDate;
   bool _notificationsEnabled = true;
   String? _avatarId;
   WellnessProfile _wellnessProfile = const WellnessProfile();
@@ -693,6 +977,7 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
   DateTime? _pregnancyStartDate;
   DateTime? _pregnancyConfirmationDate;
   DateTime? _estimatedDueDate;
+  bool _isDueDateConfirmed = false;
   String? _pregnancyConfirmationMethod;
   List<PregnancyOutcome> _pregnancyOutcomes = [];
 
@@ -703,6 +988,26 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
   String? _squadGroupName;
   String? _squadInviteCode;
   List<Map<String, dynamic>> _squadMembers = [];
+
+  // Authoritative account type (null until explicitly selected or restored from Supabase;
+  // NEVER defaulted implicitly).
+  AccountType? _accountType;
+  bool _isAccountTypeLoading = false;
+  String? _profileLoadError;
+
+  /// Optional test seams for deterministic unit verification of cloud profile
+  /// persistence, reinstall restoration, immutability, and error recovery.
+  @visibleForTesting
+  Future<Map<String, dynamic>?> Function(String userId)? profileFetchOverride;
+
+  @visibleForTesting
+  Future<void> Function(Map<String, dynamic> payload)? profileInsertOverride;
+
+  @visibleForTesting
+  String? testAuthenticatedUserId;
+
+  @visibleForTesting
+  String? testAuthenticatedUserEmail;
 
   // Partner mode
   PartnerConnection _partner = const PartnerConnection();
@@ -767,9 +1072,13 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
   String? get squadGroupName => _squadGroupName;
   String? get squadInviteCode => _squadInviteCode;
   List<Map<String, dynamic>> get squadMembers => _squadMembers;
-  String get journalThemeId => _journalThemeId;
-  String? get journalBgImage => _journalBgImage;
+  String get journalThemeId =>
+      _journalController?.journalThemeId ?? _journalThemeId;
+  String? get journalBgImage => _journalController != null
+      ? _journalController!.journalBgImage
+      : _journalBgImage;
   String? get dob => _dob;
+  String? get joinedDate => _joinedDate;
 
   int? get age {
     if (_dob == null) return null;
@@ -794,11 +1103,23 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
   }
 
   Map<String, List<AssessmentResult>> get assessmentHistory =>
-      _assessmentHistory;
+      _assessmentController?.assessmentHistory ?? _assessmentHistory;
   String? get avatarId => _avatarId;
   Map<String, List<String>> get sc => _sc;
-  int get cyLen => _cycleController?.cyLen ?? _cachedCyLen;
-  int get pLen => _cycleController?.pLen ?? _cachedPLen;
+
+  /// Raw user-configured fallback cycle length preference.
+  int get preferredCycleLength =>
+      _cycleController?.preferredCycleLength ?? _cachedCyLen;
+
+  /// Raw user-configured fallback period length preference.
+  int get preferredPeriodLength =>
+      _cycleController?.preferredPeriodLength ?? _cachedPLen;
+
+  /// Compatibility getter delegating to the central SSOT [cycleStatistics].
+  int get cyLen => cycleStatistics.effectiveCycleLength;
+
+  /// Compatibility getter delegating to the central SSOT [cycleStatistics].
+  int get pLen => cycleStatistics.effectivePeriodLength;
   int get calM => _calM;
   double? get height => _height;
   double? get weight => _weight;
@@ -850,7 +1171,14 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
   bool get hasPartner =>
       _partnerController?.hasPartner ??
       (_partner.status == PartnerStatus.connected);
-  bool get isPartnerUser => _partnerController?.isPartnerUser ?? _isPartnerUser;
+  AccountType? get accountType => _accountType;
+  bool get hasAssignedAccountType => _accountType != null;
+  bool get isAccountTypeLoading => _isAccountTypeLoading;
+  String? get profileLoadError => _profileLoadError;
+
+  bool get isPartnerUser =>
+      _accountType == AccountType.partner ||
+      (_partnerController?.isPartnerUser ?? _isPartnerUser);
   String get partnerNickname =>
       _partnerController?.partnerNickname ??
       (_partner.partnerName?.isNotEmpty == true
@@ -871,13 +1199,258 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
 
   void setPartnerUser(bool isPartner) {
     _isPartnerUser = isPartner;
+    if (isPartner && _accountType == null) {
+      _accountType = AccountType.partner;
+    }
     _saveState();
     notifyListeners();
+  }
+
+  /// Explicitly assigns and permanently persists [selected] (`'individual'` or
+  /// `'partner'`) against the authenticated Supabase user ID (`auth.users.id`).
+  ///
+  /// Rules enforced:
+  /// - Never assigns a default role implicitly.
+  /// - Checks existing cloud profile first: if a role is already assigned,
+  ///   returns idempotent success for the same role or rejects a different role.
+  /// - Creates the profile with the explicit `account_type` when no profile exists.
+  /// - Only updates local state after confirmed persistence; on failure returns
+  ///   an error so the user can retry safely.
+  Future<AccountTypeAssignmentResult> assignAccountType(
+    AccountType selected, {
+    String? displayName,
+  }) async {
+    final user = currentUser;
+    final effectiveUserId = user?.id ?? testAuthenticatedUserId;
+    final effectiveEmail = user?.email ?? testAuthenticatedUserEmail ?? '';
+    final effectiveName = (displayName != null && displayName.trim().isNotEmpty)
+        ? displayName.trim()
+        : (_name.trim().isNotEmpty && _name != 'You'
+              ? _name.trim()
+              : (user?.userMetadata?['full_name']?.toString().trim() ??
+                    user?.userMetadata?['name']?.toString().trim() ??
+                    'You'));
+
+    // Guest/offline mode (no authenticated Supabase session and no test user)
+    if (effectiveUserId == null) {
+      if (_accountType != null && _accountType != selected) {
+        return AccountTypeAssignmentResult.immutableConflict(_accountType!);
+      }
+      _accountType = selected;
+      _isPartnerUser = selected == AccountType.partner;
+      if (displayName != null && displayName.trim().isNotEmpty) {
+        _name = displayName.trim();
+      }
+      _partnerController?.syncFromBloomState(
+        this,
+        _partner,
+        _isPartnerUser,
+        _partnerNickname,
+        _partnerQuizAnswers,
+      );
+      await _saveState();
+      notifyListeners();
+      return AccountTypeAssignmentResult.success(selected);
+    }
+
+    try {
+      // 1. Check whether an authoritative profile already exists for this user ID
+      Map<String, dynamic>? existingProfile;
+      if (profileFetchOverride != null) {
+        existingProfile = await profileFetchOverride!(effectiveUserId);
+      } else {
+        final res = await Supabase.instance.client
+            .from('profiles')
+            .select()
+            .eq('id', effectiveUserId)
+            .maybeSingle();
+        existingProfile = res != null ? Map<String, dynamic>.from(res) : null;
+      }
+
+      final existingType = AccountType.fromString(
+        existingProfile?['account_type']?.toString(),
+      );
+
+      if (existingType != null) {
+        // Authoritative role already exists on the server:
+        // restore it and NEVER allow changing it to a different role.
+        _accountType = existingType;
+        _isPartnerUser = existingType == AccountType.partner;
+        _profileLoadError = null;
+        if (existingProfile?['has_completed_onboarding'] == true) {
+          _hasCompletedOnboarding = true;
+          _hasCompletedOnboardingDevice = true;
+        }
+        _partnerController?.syncFromBloomState(
+          this,
+          _partner,
+          _isPartnerUser,
+          _partnerNickname,
+          _partnerQuizAnswers,
+        );
+        await _saveState();
+        notifyListeners();
+
+        if (existingType == selected) {
+          return AccountTypeAssignmentResult.success(existingType);
+        }
+        return AccountTypeAssignmentResult.immutableConflict(existingType);
+      }
+
+      // 2. No profile exists yet (or pre-existing row has no role): persist
+      //    explicitly selected account_type and verify success.
+      final now = DateTime.now();
+      final authCreated = user != null
+          ? DateTime.tryParse(user.createdAt)
+          : null;
+      final initialJoined = _joinedDate ?? _formatDate(authCreated ?? now);
+      final initialCyclePhase = selected == AccountType.partner
+          ? 'Partner'
+          : (cycInfo().phase.isNotEmpty ? cycInfo().phase : 'Follicular');
+      final corePayload = <String, dynamic>{
+        'id': effectiveUserId,
+        'account_type': selected.value,
+        'name': effectiveName,
+        'email': effectiveEmail,
+        'cy_len': preferredCycleLength,
+        'p_len': preferredPeriodLength,
+        'cycle_phase': initialCyclePhase,
+        'journal_count': 0,
+        'reminders_completed': '0/0',
+        'joined_date': initialJoined,
+        'is_pregnant': false,
+        'is_postpartum': false,
+        'trying_to_conceive': false,
+        'stress_level': _stressLevel,
+        'xp': _xp,
+        'level': _level,
+        'total_xp': _totalXp,
+        'gems': _gems,
+        'unlocked_achievements': _unlockedAchievements.toList(),
+        'achievement_progress': _achievementProgress,
+        'journal_theme_id': journalThemeId,
+        'notifications_enabled': _notificationsEnabled,
+        'updated_at': now.toIso8601String(),
+      };
+      final payload = <String, dynamic>{
+        ...corePayload,
+        'has_completed_onboarding': false,
+      };
+
+      if (profileInsertOverride != null) {
+        await profileInsertOverride!(payload);
+      } else {
+        try {
+          await Supabase.instance.client.from('profiles').upsert(payload);
+        } on PostgrestException catch (pgErr) {
+          // If an optional column (e.g. has_completed_onboarding) is absent
+          // in the live schema, retry with the complete core master-schema payload.
+          final isMissingColumn =
+              pgErr.code == 'PGRST204' || pgErr.code == '42703';
+          if (!isMissingColumn) rethrow;
+          await Supabase.instance.client.from('profiles').upsert(corePayload);
+        }
+      }
+
+      // 3. Persistence verified: update local state and cache.
+      _cachedUserId = effectiveUserId;
+      _accountType = selected;
+      _isPartnerUser = selected == AccountType.partner;
+      _joinedDate = initialJoined;
+      _profileLoadError = null;
+      if (effectiveName.isNotEmpty) {
+        _name = effectiveName;
+      }
+      _partnerController?.syncFromBloomState(
+        this,
+        _partner,
+        _isPartnerUser,
+        _partnerNickname,
+        _partnerQuizAnswers,
+      );
+      await _saveState();
+      notifyListeners();
+      return AccountTypeAssignmentResult.success(selected);
+    } on PostgrestException catch (e) {
+      debugPrint(
+        'assignAccountType PostgrestException (${e.code}): ${e.message}',
+      );
+      if (e.code == '23514' && e.message.contains('immutable')) {
+        return const AccountTypeAssignmentResult.failure(
+          'Your account type is already permanently set and cannot be changed.',
+        );
+      }
+      return AccountTypeAssignmentResult.failure(
+        'Could not save your account type (${e.code ?? "db_error"}: ${e.message}).',
+      );
+    } catch (e) {
+      debugPrint('assignAccountType failed: $e');
+      return const AccountTypeAssignmentResult.failure(
+        'Could not save your account type. Please check your connection and try again.',
+      );
+    }
+  }
+
+  /// Explicitly reloads the authenticated user's profile and partner status
+  /// from Supabase (used on sign-in, reinstall, and error recovery).
+  Future<void> refreshAccountProfile() async {
+    final userId = currentUser?.id ?? testAuthenticatedUserId;
+    if (userId == null) return;
+    _isAccountTypeLoading = true;
+    _profileLoadError = null;
+    notifyListeners();
+    try {
+      await _fetchEssentialStartupProfile(userId);
+      if (currentUser != null) {
+        await fetchUserDataFromSupabase();
+      }
+    } finally {
+      _isAccountTypeLoading = false;
+      notifyListeners();
+    }
   }
 
   void setPartner(PartnerConnection connection) {
     _partner = connection;
     _saveState();
+    notifyListeners();
+  }
+
+  /// Persists a custom partner nickname in partner-specific local state
+  /// without ever touching the authenticated user's own profile name.
+  void setPartnerNickname(
+    String nickname, {
+    PartnerConnection? updatedConnection,
+  }) {
+    _partnerNickname = nickname;
+    if (updatedConnection != null) {
+      _partner = updatedConnection;
+    } else {
+      _partner = _partner.copyWith(partnerName: nickname);
+    }
+    _saveState();
+    notifyListeners();
+  }
+
+  /// Keeps BloomState's cached assessment history synchronized with
+  /// [AssessmentState] and persists the authoritative map locally.
+  Future<void> updateAssessmentHistoryFromController(
+    Map<String, List<AssessmentResult>> history,
+  ) async {
+    _assessmentHistory = history.map(
+      (k, v) => MapEntry(k, List<AssessmentResult>.from(v)),
+    );
+    await _saveState();
+    notifyListeners();
+  }
+
+  /// Keeps BloomState's journal theme fields synchronized with [JournalState],
+  /// persists locally, and pushes the latest theme to Supabase profiles.
+  void updateJournalThemeFromController(String themeId, String? bgImage) {
+    _journalThemeId = themeId;
+    _journalBgImage = bgImage;
+    _saveState();
+    syncProfileToSupabase();
     notifyListeners();
   }
 
@@ -898,38 +1471,48 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
   DateTime? get pregnancyStartDate => _pregnancyStartDate;
   DateTime? get pregnancyConfirmationDate => _pregnancyConfirmationDate;
   DateTime? get estimatedDueDate => _estimatedDueDate;
+  bool get isDueDateConfirmed => _isDueDateConfirmed;
   String? get pregnancyConfirmationMethod => _pregnancyConfirmationMethod;
   List<PregnancyOutcome> get pregnancyOutcomes => _pregnancyOutcomes;
 
   void setTryingToConceive(bool val) {
     _cachedTryingToConceive = val;
-    _cycleController?.setTryingToConceive(val);
+    _suppressSubControllerNotifications = true;
+    try {
+      _cycleController?.setTryingToConceive(val);
+    } finally {
+      _suppressSubControllerNotifications = false;
+    }
+    _bumpReproductiveDataRevision();
     notifyListeners();
     _saveState();
     syncProfileToSupabase();
   }
 
-  /// Returns the next predicted period start date, or null if no cycles.
-  DateTime? getNextPredictedPeriodDate() {
-    if (cycles.isEmpty) return null;
-    final sorted = List.from(cycles)
-      ..sort((a, b) => b.startDate.compareTo(a.startDate));
-    final lastStart = DateTime.parse(sorted.first.startDate);
-    final avgLen = cyLen > 0 ? cyLen : 28;
-    final daysSince = DateTime.now().difference(lastStart).inDays;
-    DateTime projectedStart = lastStart;
-    if (daysSince >= avgLen) {
-      final cyclesBetween = daysSince ~/ avgLen;
-      projectedStart = lastStart.add(Duration(days: cyclesBetween * avgLen));
-    }
-    return projectedStart.add(Duration(days: avgLen));
+  /// Compatibility wrapper delegating to the central SSOT
+  /// [PeriodPredictionCalculator]. Returns `null` when cycle history is empty
+  /// or predictions are suspended during pregnancy/postpartum.
+  DateTime? getNextPredictedPeriodDate({DateTime? referenceDate}) {
+    final asOf = referenceDate != null
+        ? CalendarDate.fromDateTime(referenceDate)
+        : null;
+    final pred = resolveReproductiveDay(asOf: asOf).periodPrediction.value;
+    if (pred == null) return null;
+    final d = pred.predictedStartDate;
+    return DateTime(d.year, d.month, d.day);
   }
 
-  /// Returns the next predicted ovulation date (14 days before next period).
-  DateTime? getNextOvulationDate() {
-    final nextPeriod = getNextPredictedPeriodDate();
-    if (nextPeriod == null) return null;
-    return nextPeriod.subtract(const Duration(days: 14));
+  /// Compatibility wrapper delegating to the central SSOT
+  /// [OvulationCalculator]. Returns `null` when cycle history is empty or
+  /// ovulation estimation is suspended during pregnancy/postpartum.
+  DateTime? getNextOvulationDate({DateTime? referenceDate}) {
+    final asOf = referenceDate != null
+        ? CalendarDate.fromDateTime(referenceDate)
+        : null;
+    final ov = resolveOvulationAndFertility(asOf: asOf).ovulation.value;
+    if (ov == null) return null;
+    final d = ov.estimatedOvulationDate;
+    return DateTime(d.year, d.month, d.day);
   }
 
   bool get shouldShowPhaseIntro {
@@ -980,7 +1563,7 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
           'lifestyle_recommendations': report.lifestyleRecommendations,
           'questions_for_doctor': report.questionsForDoctor,
           'raw_extracted_text': report.rawExtractedText,
-          'file_url': report.fileUrl,
+          'file_url': report.resolvedStoragePath ?? report.fileUrl,
           'created_at': report.createdAt.toIso8601String(),
         });
 
@@ -1007,6 +1590,13 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
   }
 
   void deleteLabReport(String reportId) {
+    String? storagePathToRemove;
+    for (final r in _labReports) {
+      if (r.id == reportId) {
+        storagePathToRemove = r.resolvedStoragePath;
+        break;
+      }
+    }
     _labReports.removeWhere((r) => r.id == reportId);
     _saveState();
     notifyListeners();
@@ -1014,6 +1604,15 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
     final user = currentUser;
     if (user != null) {
       try {
+        if (storagePathToRemove != null && storagePathToRemove.isNotEmpty) {
+          Supabase.instance.client.storage
+              .from('lab-report-pdf')
+              .remove([storagePathToRemove])
+              .catchError((e) {
+                debugPrint('Error deleting lab report PDF from storage: $e');
+                return <FileObject>[];
+              });
+        }
         Supabase.instance.client
             .from('lab_report')
             .delete()
@@ -1028,12 +1627,24 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
     }
   }
 
-  // Supabase dynamic catalog getters (fall back to local defaults if empty)
-  List<CuratedProduct> get productsDb => _productsDb.isEmpty
-      ? CURATED_PRODUCTS
-      : [CURATED_PRODUCTS.first, ..._productsDb];
+  String? _productsLoadError;
+  String? get productsLoadError => _productsLoadError;
+
+  // Supabase dynamic catalog getters (never inject fabricated products)
+  List<CuratedProduct> get productsDb => List.unmodifiable(_productsDb);
   List<JournalTheme> get themesDb =>
       _themesDb.isEmpty ? JOURNAL_THEMES : _themesDb;
+
+  @visibleForTesting
+  void setProductsForTesting(List<CuratedProduct> products, {String? error}) {
+    _productsDb = List<CuratedProduct>.from(products);
+    _productsLoadError = error;
+    notifyListeners();
+  }
+
+  Map<String, List<String>> _emptyCareHabitsMap() => {
+    for (final habit in CARE_HABITS) habit.id: <String>[],
+  };
 
   User? get currentUser {
     try {
@@ -1051,148 +1662,10 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       moodLogs: [],
     );
     _journalController?.syncFromBloomState(this, [], 'coquette', null);
-    _friends = [
-      Bestie(
-        id: "f1",
-        name: "Mia",
-        color: "#E85D75",
-        status: "cycle day 2",
-        st: "period",
-        on: true,
-      ),
-      Bestie(
-        id: "f2",
-        name: "Zara",
-        color: "#F4A261",
-        status: "feeling good",
-        st: "good",
-        on: true,
-      ),
-      Bestie(
-        id: "f3",
-        name: "Lily",
-        color: "#6BCB9B",
-        status: "ovulation phase",
-        st: "ovu",
-        on: true,
-      ),
-    ];
-
-    // Seed events relative to today
-    final today = DateTime.now();
-    _events = [
-      SharedEvent(
-        id: "e1",
-        group_id: "group1",
-        creator_id: "Zara",
-        title: "Squad Spa Day",
-        category: "spa",
-        event_date: _formatDate(today.add(const Duration(days: 3))),
-        event_time: "18:00:00",
-        attachment_urls: const [],
-        created_at: DateTime.now().toIso8601String(),
-        responses: const {},
-      ),
-      SharedEvent(
-        id: "e2",
-        group_id: "group1",
-        creator_id: "Mia",
-        title: "Mia needs good vibes — cycle day 1",
-        category: "spa",
-        event_date: _formatDate(today),
-        event_time: "12:00:00",
-        attachment_urls: const [],
-        created_at: DateTime.now().toIso8601String(),
-        responses: const {},
-      ),
-      SharedEvent(
-        id: "e3",
-        group_id: "group1",
-        creator_id: "Lily",
-        title: "Hot Girl Walk — Central Park",
-        category: "outing",
-        event_date: _formatDate(today.add(const Duration(days: 1))),
-        event_time: "09:30:00",
-        attachment_urls: const [],
-        created_at: DateTime.now().toIso8601String(),
-        responses: const {},
-      ),
-      SharedEvent(
-        id: "e4",
-        group_id: "group1",
-        creator_id: "Zara",
-        title: "Movie Night at Zara's",
-        category: "movie",
-        event_date: _formatDate(today.add(const Duration(days: 5))),
-        event_time: "20:00:00",
-        attachment_urls: const [],
-        created_at: DateTime.now().toIso8601String(),
-        responses: const {},
-      ),
-      SharedEvent(
-        id: "e5",
-        group_id: "group1",
-        creator_id: "Lily",
-        title: "Brunch Date — that new place",
-        category: "dinner",
-        event_date: _formatDate(today.add(const Duration(days: 7))),
-        event_time: "11:00:00",
-        attachment_urls: const [],
-        created_at: DateTime.now().toIso8601String(),
-        responses: const {},
-      ),
-    ];
-
-    _reminders = [
-      Reminder(
-        id: "r1",
-        title: "Order Period Care Essentials",
-        category: "self_care",
-        repeat_interval: "once",
-        scheduled_time: "08:00:00",
-        notifications_enabled: true,
-        is_active: true,
-        completed_dates: const [],
-        skipped_dates: const [],
-        missed_dates: const [],
-        created_at: DateTime.now().toIso8601String(),
-      ),
-      Reminder(
-        id: "r2",
-        title: "Do Pamper Spa Treatment Session",
-        category: "self_care",
-        repeat_interval: "weekly",
-        scheduled_time: "19:00:00",
-        notifications_enabled: true,
-        is_active: true,
-        completed_dates: const [],
-        skipped_dates: const [],
-        missed_dates: const [],
-        created_at: DateTime.now().toIso8601String(),
-      ),
-      Reminder(
-        id: "r3",
-        title: "Do Clay Face Mask",
-        category: "self_care",
-        repeat_interval: "weekly",
-        scheduled_time: "21:00:00",
-        notifications_enabled: true,
-        is_active: true,
-        completed_dates: const [],
-        skipped_dates: const [],
-        missed_dates: const [],
-        created_at: DateTime.now().toIso8601String(),
-      ),
-    ];
-
-    _sc = {};
-    for (var habit in CARE_HABITS) {
-      if (habit.id == "skin" || habit.id == "walk") {
-        _sc[habit.id] = [DateTime.now().toIso8601String().split('T')[0]];
-      } else {
-        _sc[habit.id] = [];
-      }
-    }
+    _friends = [];
+    _events = [];
+    _reminders = [];
+    _sc = _emptyCareHabitsMap();
   }
 
   // Load from Shared Preferences
@@ -1220,8 +1693,28 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         if (decoded.containsKey('userId'))
           _cachedUserId = decoded['userId'] as String?;
         if (decoded.containsKey('name')) _name = decoded['name'];
-        if (decoded.containsKey('cyLen')) parsedCyLen = decoded['cyLen'];
-        if (decoded.containsKey('pLen')) parsedPLen = decoded['pLen'];
+        if (decoded.containsKey('preferredCycleLength')) {
+          parsedCyLen = (decoded['preferredCycleLength'] as num?)?.toInt();
+        } else if (decoded.containsKey('cyLen')) {
+          parsedCyLen = (decoded['cyLen'] as num?)?.toInt();
+        }
+        if (decoded.containsKey('preferredPeriodLength')) {
+          parsedPLen = (decoded['preferredPeriodLength'] as num?)?.toInt();
+        } else if (decoded.containsKey('pLen')) {
+          parsedPLen = (decoded['pLen'] as num?)?.toInt();
+        }
+        if (decoded['pendingDeletedCycleIds'] is List) {
+          _pendingDeletedCycleIds
+            ..clear()
+            ..addAll(
+              (decoded['pendingDeletedCycleIds'] as List).map(
+                (e) => e.toString(),
+              ),
+            );
+        }
+        if (decoded['localProfileUpdatedAt'] is String) {
+          _localProfileUpdatedAt = decoded['localProfileUpdatedAt'] as String;
+        }
         if (decoded.containsKey('calM')) _calM = decoded['calM'];
         if (decoded.containsKey('calY')) _calY = decoded['calY'];
 
@@ -1311,47 +1804,7 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
               .map((r) => Reminder.fromJson(r))
               .toList();
         } else {
-          _reminders = [
-            Reminder(
-              id: "r1",
-              title: "Order Period Care Essentials",
-              category: "self_care",
-              repeat_interval: "once",
-              scheduled_time: "08:00:00",
-              notifications_enabled: true,
-              is_active: true,
-              completed_dates: const [],
-              skipped_dates: const [],
-              missed_dates: const [],
-              created_at: DateTime.now().toIso8601String(),
-            ),
-            Reminder(
-              id: "r2",
-              title: "Do Pamper Spa Treatment Session",
-              category: "self_care",
-              repeat_interval: "weekly",
-              scheduled_time: "19:00:00",
-              notifications_enabled: true,
-              is_active: true,
-              completed_dates: const [],
-              skipped_dates: const [],
-              missed_dates: const [],
-              created_at: DateTime.now().toIso8601String(),
-            ),
-            Reminder(
-              id: "r3",
-              title: "Do Clay Face Mask",
-              category: "self_care",
-              repeat_interval: "weekly",
-              scheduled_time: "21:00:00",
-              notifications_enabled: true,
-              is_active: true,
-              completed_dates: const [],
-              skipped_dates: const [],
-              missed_dates: const [],
-              created_at: DateTime.now().toIso8601String(),
-            ),
-          ];
+          _reminders = [];
         }
         List<MoodLog>? parsedMoods;
         if (decoded.containsKey('moods')) {
@@ -1365,6 +1818,19 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
               .toList();
         }
         if (decoded.containsKey('xp')) _xp = decoded['xp'];
+        if (decoded['totalXp'] is num) {
+          _totalXp = (decoded['totalXp'] as num).toInt();
+        }
+        if (decoded['unlockedAchievements'] is List) {
+          _unlockedAchievements = Set<String>.from(
+            (decoded['unlockedAchievements'] as List).map((e) => e.toString()),
+          );
+        }
+        if (decoded['achievementProgress'] is Map) {
+          _achievementProgress = (decoded['achievementProgress'] as Map).map(
+            (k, v) => MapEntry(k.toString(), (v as num?)?.toInt() ?? 0),
+          );
+        }
         if (decoded.containsKey('level')) _level = decoded['level'];
         if (decoded.containsKey('gems')) _gems = decoded['gems'];
         if (decoded.containsKey('stressLevel'))
@@ -1417,6 +1883,10 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
             decoded['estimatedDueDate'] != null) {
           _estimatedDueDate = DateTime.tryParse(decoded['estimatedDueDate']);
         }
+        if (decoded.containsKey('isDueDateConfirmed') &&
+            decoded['isDueDateConfirmed'] is bool) {
+          _isDueDateConfirmed = decoded['isDueDateConfirmed'] as bool;
+        }
         if (decoded.containsKey('pregnancyConfirmationMethod')) {
           _pregnancyConfirmationMethod = decoded['pregnancyConfirmationMethod'];
         }
@@ -1455,8 +1925,24 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
             Map<String, dynamic>.from(decoded['partner'] as Map),
           );
         }
+        if (decoded['partnerNickname'] is String &&
+            (decoded['partnerNickname'] as String).trim().isNotEmpty) {
+          _partnerNickname = (decoded['partnerNickname'] as String).trim();
+        }
+        if (decoded['joinedDate'] is String &&
+            (decoded['joinedDate'] as String).trim().isNotEmpty) {
+          _joinedDate = (decoded['joinedDate'] as String).trim();
+        }
+        if (decoded.containsKey('accountType')) {
+          _accountType = AccountType.fromString(
+            decoded['accountType']?.toString(),
+          );
+        }
         if (decoded.containsKey('isPartnerUser')) {
           _isPartnerUser = decoded['isPartnerUser'] ?? false;
+          if (_isPartnerUser && _accountType == null) {
+            _accountType = AccountType.partner;
+          }
         }
         if (decoded['avatarId'] is String &&
             (decoded['avatarId'] as String).isNotEmpty) {
@@ -1466,6 +1952,25 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
           _wellnessProfile = WellnessProfile.fromJson(
             Map<String, dynamic>.from(decoded['wellnessProfile'] as Map),
           );
+        }
+        if (decoded['assessmentHistory'] is Map) {
+          try {
+            final raw = Map<String, dynamic>.from(
+              decoded['assessmentHistory'] as Map,
+            );
+            _assessmentHistory = raw.map((k, v) {
+              final list = (v as List)
+                  .map(
+                    (r) => AssessmentResult.fromJson(
+                      Map<String, dynamic>.from(r as Map),
+                    ),
+                  )
+                  .toList();
+              return MapEntry(k, list);
+            });
+          } catch (e) {
+            debugPrint('Error decoding bloom_v2 assessmentHistory: $e');
+          }
         }
 
         if (parsedCycles != null && parsedCycles.isNotEmpty)
@@ -1487,6 +1992,7 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
           pLen: _cachedPLen,
           tryingToConceive: _cachedTryingToConceive,
         );
+        _bumpReproductiveDataRevision();
         _journalController?.syncFromBloomState(
           this,
           parsedJournal ?? [],
@@ -1503,6 +2009,10 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         _pregnancyController?.syncFromBloomState(
           isPregnant: _isPregnant,
           pregnancyStartDate: _pregnancyStartDate,
+          estimatedDueDate: _estimatedDueDate,
+          isDueDateConfirmed: _isDueDateConfirmed,
+          pregnancyConfirmationDate: _pregnancyConfirmationDate,
+          pregnancyConfirmationMethod: _pregnancyConfirmationMethod,
           isPostpartum: _isPostpartum,
           postpartumStartDate: _postpartumStartDate,
           pregnancySymptoms: _pregnancySymptoms,
@@ -1516,7 +2026,8 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       // Failed to load, fall back to defaults
     } finally {
       try {
-        if (prefs.containsKey('assessmentHistory')) {
+        if (_assessmentHistory.isEmpty &&
+            prefs.containsKey('assessmentHistory')) {
           final rawStr = prefs.getString('assessmentHistory');
           if (rawStr != null && rawStr.isNotEmpty) {
             final Map<String, dynamic> raw = jsonDecode(rawStr);
@@ -1534,7 +2045,6 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         }
       } catch (e) {
         debugPrint('Error decoding cached assessmentHistory: $e');
-        _assessmentHistory = {};
       }
       _assessmentController?.syncFromBloomState(this, _assessmentHistory);
 
@@ -1556,13 +2066,14 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       }
 
       // Critical path only: if authenticated and local cache does not yet confirm
-      // onboarding for this user (e.g. fresh install), await ONLY the lightweight
-      // profile/onboarding check with a strict 3s timeout so slow/offline networks
-      // never stall the splash screen.
+      // account type / onboarding for this user (e.g. fresh install or reinstall),
+      // await the lightweight authoritative profile & pairing check so routing
+      // never falls back to local defaults or shows role selection to returning users.
       final user = currentUser;
       final needsBootstrapProfile =
           user != null &&
-          (!_hasCompletedOnboarding ||
+          (_accountType == null ||
+              !_hasCompletedOnboarding ||
               (_cachedUserId != null && _cachedUserId != user.id));
       if (needsBootstrapProfile) {
         await _fetchEssentialStartupProfile(user.id);
@@ -1578,18 +2089,29 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
     }
   }
 
-  /// Lightweight startup bootstrap (profiles + period_logs presence only) with a
-  /// strict 3-second timeout so authenticated fresh installs route accurately
-  /// without blocking on 16 sequential tables.
+  /// Lightweight startup bootstrap (profiles + period_logs + active partner
+  /// pairing presence) so authenticated fresh installs, reinstalls, and logins
+  /// route accurately using authoritative Supabase state.
   Future<void> _fetchEssentialStartupProfile(String userId) async {
     try {
       isolateCacheForUser(userId);
+      final sessionGen = _accountSessionGeneration;
+
+      if (profileFetchOverride != null) {
+        final profileRes = await profileFetchOverride!(userId);
+        applyStartupProfileSnapshot(
+          userId: userId,
+          expectedGeneration: sessionGen,
+          profileRes: profileRes,
+          periodRes: const [],
+        );
+        return;
+      }
+
       final results = await Future.wait<dynamic>([
         Supabase.instance.client
             .from('profiles')
-            .select(
-              'name, dob, height, weight, cy_len, p_len, is_pregnant, pregnancy_start_date, is_postpartum, postpartum_start_date, trying_to_conceive, has_completed_onboarding',
-            )
+            .select()
             .eq('id', userId)
             .maybeSingle(),
         Supabase.instance.client
@@ -1600,80 +2122,195 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
             .eq('user_id', userId)
             .order('start_date', ascending: false)
             .limit(12),
-      ]).timeout(const Duration(seconds: 3));
+        Supabase.instance.client
+            .from('partner_pairings')
+            .select('id, pairing_code, status, creator_id, receiver_id')
+            .eq('status', 'connected')
+            .or('creator_id.eq.$userId,receiver_id.eq.$userId')
+            .limit(1)
+            .maybeSingle()
+            .catchError((_) => null),
+      ]).timeout(const Duration(seconds: 5));
 
       final profileRes = results[0] as Map<String, dynamic>?;
-      final periodRes = results[1] as List<dynamic>;
+      final periodRes = (results[1] as List<dynamic>)
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
+      final activePairingRes = results[2] is Map
+          ? Map<String, dynamic>.from(results[2] as Map)
+          : null;
 
-      if (profileRes != null) {
-        if (profileRes['name'] != null &&
-            (profileRes['name'] as String).isNotEmpty) {
-          _name = profileRes['name'];
+      applyStartupProfileSnapshot(
+        userId: userId,
+        expectedGeneration: sessionGen,
+        profileRes: profileRes,
+        periodRes: periodRes,
+        activePairingRes: activePairingRes,
+      );
+    } catch (e) {
+      debugPrint('[Startup] Essential profile bootstrap failed: $e');
+      if (_accountType == null) {
+        _profileLoadError =
+            'Unable to load your account profile. Please check your connection and retry.';
+      }
+    }
+  }
+
+  /// Applies a fetched startup profile + recent cycles snapshot if and only if
+  /// the session generation and active user ID still match (preventing stale
+  /// async responses from overwriting a newly authenticated account).
+  @visibleForTesting
+  bool applyStartupProfileSnapshot({
+    required String userId,
+    required int expectedGeneration,
+    Map<String, dynamic>? profileRes,
+    List<Map<String, dynamic>>? periodRes,
+    Map<String, dynamic>? activePairingRes,
+  }) {
+    if (_accountSessionGeneration != expectedGeneration ||
+        _cachedUserId != userId) {
+      return false;
+    }
+
+    _profileLoadError = null;
+
+    if (profileRes != null) {
+      final restoredType = AccountType.fromString(
+        profileRes['account_type']?.toString(),
+      );
+      if (restoredType != null) {
+        _accountType = restoredType;
+        _isPartnerUser = restoredType == AccountType.partner;
+      }
+      if (profileRes['joined_date'] != null &&
+          profileRes['joined_date'].toString().trim().isNotEmpty) {
+        _joinedDate = profileRes['joined_date'].toString().trim();
+      }
+      if (profileRes['name'] != null &&
+          (profileRes['name'] as String).isNotEmpty) {
+        _name = profileRes['name'];
+      }
+      if (profileRes['dob'] != null) _dob = profileRes['dob'].toString();
+      if (profileRes['height'] != null) {
+        _height = (profileRes['height'] as num).toDouble();
+      }
+      if (profileRes['weight'] != null) {
+        _weight = (profileRes['weight'] as num).toDouble();
+      }
+
+      final cloudUpdatedAt = profileRes['updated_at']?.toString();
+      final applyCloudRepro = shouldApplyCloudProfile(
+        localUpdatedAt: _localProfileUpdatedAt,
+        cloudUpdatedAt: cloudUpdatedAt,
+      );
+      if (applyCloudRepro) {
+        _suppressSubControllerNotifications = true;
+        try {
+          if (profileRes['p_len'] != null) {
+            _cachedPLen = (profileRes['p_len'] as num).toInt();
+            _cycleController?.updatePeriodLength(_cachedPLen);
+          }
+          if (profileRes['cy_len'] != null) {
+            _cachedCyLen = (profileRes['cy_len'] as num).toInt();
+            _cycleController?.updateCyclePreferences(
+              _cachedPLen,
+              cycleLength: _cachedCyLen,
+            );
+          }
+          if (profileRes['is_pregnant'] != null) {
+            _isPregnant = profileRes['is_pregnant'] as bool;
+          }
+          if (profileRes['pregnancy_start_date'] != null) {
+            _pregnancyStartDate = DateTime.tryParse(
+              profileRes['pregnancy_start_date'].toString(),
+            );
+          }
+          if (profileRes['is_postpartum'] != null) {
+            _isPostpartum = profileRes['is_postpartum'] as bool;
+          }
+          if (profileRes['postpartum_start_date'] != null) {
+            _postpartumStartDate = DateTime.tryParse(
+              profileRes['postpartum_start_date'].toString(),
+            );
+          }
+          if (profileRes['trying_to_conceive'] != null) {
+            _cachedTryingToConceive = profileRes['trying_to_conceive'] as bool;
+            _cycleController?.setTryingToConceive(_cachedTryingToConceive);
+          }
+        } finally {
+          _suppressSubControllerNotifications = false;
         }
-        if (profileRes['dob'] != null) _dob = profileRes['dob'];
-        if (profileRes['height'] != null)
-          _height = (profileRes['height'] as num).toDouble();
-        if (profileRes['weight'] != null)
-          _weight = (profileRes['weight'] as num).toDouble();
-        if (profileRes['cy_len'] != null) {
-          _cycleController?.updateCyclePreferences(
-            _cycleController!.pLen,
-            cycleLength: profileRes['cy_len'],
-          );
-        }
-        if (profileRes['p_len'] != null)
-          _cycleController?.updatePeriodLength(profileRes['p_len']);
-        if (profileRes['is_pregnant'] != null)
-          _isPregnant = profileRes['is_pregnant'];
-        if (profileRes['pregnancy_start_date'] != null) {
-          _pregnancyStartDate = DateTime.tryParse(
-            profileRes['pregnancy_start_date'],
-          );
-        }
-        if (profileRes['is_postpartum'] != null)
-          _isPostpartum = profileRes['is_postpartum'];
-        if (profileRes['postpartum_start_date'] != null) {
-          _postpartumStartDate = DateTime.tryParse(
-            profileRes['postpartum_start_date'],
-          );
-        }
-        if (profileRes['trying_to_conceive'] != null) {
-          _cycleController?.setTryingToConceive(
-            profileRes['trying_to_conceive'],
-          );
-        }
-        final hasProfileData =
-            profileRes['dob'] != null ||
-            profileRes['height'] != null ||
-            profileRes['weight'] != null ||
-            profileRes['cy_len'] != null ||
-            profileRes['p_len'] != null ||
-            profileRes['has_completed_onboarding'] == true;
-        if (hasProfileData) {
-          _hasCompletedOnboarding = true;
-          _hasCompletedOnboardingDevice = true;
+        if (cloudUpdatedAt != null && cloudUpdatedAt.isNotEmpty) {
+          _localProfileUpdatedAt = cloudUpdatedAt;
         }
       }
 
-      if (periodRes.isNotEmpty) {
-        final fetchedCycles = periodRes
-            .map((j) => Cycle.fromJson(Map<String, dynamic>.from(j as Map)))
-            .toList();
-        _cachedCycles = fetchedCycles;
-        _cycleController?.syncFromBloomState(cycles: fetchedCycles);
+      if (activePairingRes != null &&
+          activePairingRes['status'] == 'connected') {
+        final code = activePairingRes['pairing_code']?.toString();
+        final creatorId = activePairingRes['creator_id']?.toString();
+        final receiverId = activePairingRes['receiver_id']?.toString();
+        final partnerUid = creatorId == userId ? receiverId : creatorId;
+        _partner = _partner.copyWith(
+          status: PartnerStatus.connected,
+          myCode: code ?? _partner.myCode,
+          partnerUserId: partnerUid ?? _partner.partnerUserId,
+        );
+      }
+
+      _partnerController?.syncFromBloomState(
+        this,
+        _partner,
+        _isPartnerUser,
+        _partnerNickname,
+        _partnerQuizAnswers,
+      );
+
+      final hasProfileData =
+          profileRes['dob'] != null ||
+          profileRes['height'] != null ||
+          profileRes['weight'] != null ||
+          profileRes['cy_len'] != null ||
+          profileRes['p_len'] != null ||
+          profileRes['has_completed_onboarding'] == true;
+      if (hasProfileData) {
         _hasCompletedOnboarding = true;
         _hasCompletedOnboardingDevice = true;
       }
+    }
 
+    if (periodRes != null && periodRes.isNotEmpty) {
+      final fetchedCycles = periodRes.map(Cycle.fromJson).toList();
+      final mergedStartupCycles = filterAndMergeCloudCycles(fetchedCycles);
+      _cachedCycles = mergedStartupCycles;
+      _suppressSubControllerNotifications = true;
+      try {
+        _cycleController?.syncFromBloomState(cycles: mergedStartupCycles);
+      } finally {
+        _suppressSubControllerNotifications = false;
+      }
+      _hasCompletedOnboarding = true;
+      _hasCompletedOnboardingDevice = true;
+    }
+
+    _bumpReproductiveDataRevision();
+    _suppressSubControllerNotifications = true;
+    try {
       _pregnancyController?.syncFromBloomState(
         isPregnant: _isPregnant,
         pregnancyStartDate: _pregnancyStartDate,
+        estimatedDueDate: _estimatedDueDate,
+        isDueDateConfirmed: _isDueDateConfirmed,
+        pregnancyConfirmationDate: _pregnancyConfirmationDate,
+        pregnancyConfirmationMethod: _pregnancyConfirmationMethod,
         isPostpartum: _isPostpartum,
         postpartumStartDate: _postpartumStartDate,
+        pregnancyOutcomes: _pregnancyOutcomes,
       );
-    } catch (e) {
-      debugPrint('[Startup] Essential profile bootstrap skipped/timed out: $e');
+    } finally {
+      _suppressSubControllerNotifications = false;
     }
+    return true;
   }
 
   /// Runs non-essential catalog & full background user sync without blocking startup.
@@ -1708,11 +2345,12 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
   }
 
   int _getCurrentPregnancyWeek() {
-    if (_pregnancyStartDate == null) return 0;
-    return (DateTime.now().difference(_pregnancyStartDate!).inDays / 7)
-            .floor() +
-        1;
+    if (!_isPregnant) return 0;
+    return currentGestationalAge?.displayWeek ?? 0;
   }
+
+  @visibleForTesting
+  int get hydrationPregnancyWeekForTesting => _getCurrentPregnancyWeek();
 
   /// Public wrapper allowing sub-controllers (JournalState, AssessmentState)
   /// to persist mutations to local storage consistently.
@@ -1726,8 +2364,12 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       final data = {
         'userId': ownerUserId,
         'name': _name,
-        'cyLen': cyLen,
-        'pLen': pLen,
+        'preferredCycleLength': preferredCycleLength,
+        'preferredPeriodLength': preferredPeriodLength,
+        'cyLen': preferredCycleLength,
+        'pLen': preferredPeriodLength,
+        'pendingDeletedCycleIds': _pendingDeletedCycleIds.toList(),
+        'localProfileUpdatedAt': _localProfileUpdatedAt,
         'calM': _calM,
         'calY': _calY,
         'cycles': cycles.map((p) => p.toJson()).toList(),
@@ -1746,12 +2388,16 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
 
         'selfCareLogs': _selfCareLogs.map((s) => s.toJson()).toList(),
         'xp': _xp,
+        'totalXp': _totalXp,
+        'unlockedAchievements': _unlockedAchievements.toList(),
+        'achievementProgress': _achievementProgress,
         'level': _level,
         'gems': _gems,
         'stressLevel': _stressLevel,
-        'journalThemeId': _journalThemeId,
-        'journalBgImage': _journalBgImage,
+        'journalThemeId': journalThemeId,
+        'journalBgImage': journalBgImage,
         'dob': _dob,
+        'joinedDate': _joinedDate,
         'notificationsEnabled': _notificationsEnabled,
         'hasCompletedOnboarding': _hasCompletedOnboarding,
         'height': _height,
@@ -1762,6 +2408,7 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         'pregnancyConfirmationDate': _pregnancyConfirmationDate
             ?.toIso8601String(),
         'estimatedDueDate': _estimatedDueDate?.toIso8601String(),
+        'isDueDateConfirmed': _isDueDateConfirmed,
         'pregnancyConfirmationMethod': _pregnancyConfirmationMethod,
         'pregnancyOutcomes': _pregnancyOutcomes.map((e) => e.toJson()).toList(),
         'isPostpartum': _isPostpartum,
@@ -1775,6 +2422,8 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         'lastPhaseIntroShown': _lastPhaseIntroShown?.toIso8601String(),
         'activeSubscription': _activeSubscription?.toJson(),
         'partner': _partner.toJson(),
+        'partnerNickname': _partnerNickname,
+        'accountType': _accountType?.value,
         'isPartnerUser': _isPartnerUser,
         'avatarId': _avatarId,
         'wellnessProfile': _wellnessProfile.toJson(),
@@ -2148,22 +2797,84 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
 
   /* ===== STATE MUTATIONS ===== */
 
+  /// Resolves a bounded effective end date (`YYYY-MM-DD`) for calculation only
+  /// without mutating [cycle.endDate].
+  ///
+  /// Policy:
+  /// 1. If [cycle.endDate] is present and valid (`>= startDate`), returns it with
+  ///    `isAssumed: false`.
+  /// 2. If [cycle.endDate] is null/empty, bounds to [cycle.periodLength] when
+  ///    valid (`1..15`), otherwise [fallbackPeriodLength] clamped to `1..15`,
+  ///    returning `isAssumed: true`.
+  static ({String effectiveEndDate, bool isAssumed})?
+  resolveEffectivePeriodEndDate(Cycle cycle, {int fallbackPeriodLength = 5}) {
+    final start = DateTime.tryParse(cycle.startDate);
+    if (start == null) return null;
+    final startUtc = DateTime.utc(start.year, start.month, start.day);
+
+    final rawEnd = cycle.endDate?.trim();
+    if (rawEnd != null && rawEnd.isNotEmpty) {
+      final parsedEnd = DateTime.tryParse(rawEnd);
+      if (parsedEnd != null) {
+        final endUtc = DateTime.utc(
+          parsedEnd.year,
+          parsedEnd.month,
+          parsedEnd.day,
+        );
+        if (!endUtc.isBefore(startUtc)) {
+          return (
+            effectiveEndDate:
+                '${endUtc.year.toString().padLeft(4, '0')}-${endUtc.month.toString().padLeft(2, '0')}-${endUtc.day.toString().padLeft(2, '0')}',
+            isAssumed: false,
+          );
+        }
+      }
+    }
+
+    final recorded = cycle.periodLength;
+    final int boundedLen;
+    if (recorded != null && recorded >= 1 && recorded <= 15) {
+      boundedLen = recorded;
+    } else {
+      boundedLen = (fallbackPeriodLength > 0 ? fallbackPeriodLength : 5).clamp(
+        1,
+        15,
+      );
+    }
+    final assumedEndUtc = startUtc.add(Duration(days: boundedLen - 1));
+    return (
+      effectiveEndDate:
+          '${assumedEndUtc.year.toString().padLeft(4, '0')}-${assumedEndUtc.month.toString().padLeft(2, '0')}-${assumedEndUtc.day.toString().padLeft(2, '0')}',
+      isAssumed: true,
+    );
+  }
+
   DailyLog getDailyLog(String date) {
     final map = _cycleController?.dailyLogs ?? _cachedDailyLogs;
     if (map.containsKey(date)) {
       return map[date]!;
     }
 
-    // Check if it's a period day by checking cycles
+    // Check if it's a period day using a bounded effective end date so an
+    // open-ended cycle (`endDate == null`) never marks all future dates as
+    // period days, while preserving the raw `endDate == null` untouched.
     bool isPeriodDay = false;
+    bool isPeriodDayAssumed = false;
     int? periodDayNumber;
     String? cycleId;
+    final fallbackLen = pLen > 0 ? pLen : 5;
 
     for (var cycle in cycles) {
+      if (cycle.startDate.isEmpty) continue;
       if (cycle.startDate.compareTo(date) <= 0) {
-        if (cycle.endDate == null ||
-            (cycle.endDate ?? '').compareTo(date) >= 0) {
+        final resolved = resolveEffectivePeriodEndDate(
+          cycle,
+          fallbackPeriodLength: fallbackLen,
+        );
+        if (resolved != null &&
+            resolved.effectiveEndDate.compareTo(date) >= 0) {
           isPeriodDay = true;
+          isPeriodDayAssumed = resolved.isAssumed;
           periodDayNumber = diffDays(cycle.startDate, date) + 1;
           cycleId = cycle.id;
           break;
@@ -2175,19 +2886,107 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       date: date,
       cycleId: cycleId,
       isPeriodDay: isPeriodDay,
+      isPeriodDayAssumed: isPeriodDayAssumed,
       periodDayNumber: periodDayNumber,
       createdAt: DateTime.now().toIso8601String(),
       updatedAt: DateTime.now().toIso8601String(),
     );
   }
 
+  /// Normalizes postpartum bleeding labels to canonical lowercase `DailyLog.flow`
+  /// values (`'light'`, `'medium'`, `'heavy'`, or `null` for `'None'`).
+  static String? _normalizePostpartumFlow(String bleeding) {
+    final normalized = bleeding.trim().toLowerCase();
+    if (normalized.isEmpty || normalized == 'none') return null;
+    return normalized;
+  }
+
   /// Saves a [DailyLog] locally (SharedPreferences) and syncs it to Supabase `daily_logs`.
+  /// Persists postpartum recovery log fields through the existing `daily_logs`
+  /// pathway. Returns `false` if persistence fails so the UI never claims false success.
+  Future<bool> savePostpartumDailyLog({
+    required int painLevel,
+    required String bleeding,
+    required String mood,
+  }) async {
+    try {
+      final now = DateTime.now();
+      final todayStr = _formatDate(now);
+      final existing =
+          _cachedDailyLogs[todayStr] ?? _cycleController?.dailyLogs[todayStr];
+      final updatedSymptoms = List<String>.from(existing?.symptoms ?? const []);
+      updatedSymptoms.removeWhere((s) => s.startsWith('Postpartum Pain'));
+      if (painLevel > 0) {
+        updatedSymptoms.add('Postpartum Pain ($painLevel/10)');
+      }
+      final noteSummary =
+          'Postpartum recovery log — Pain: $painLevel/10, Bleeding: $bleeding';
+      final updatedNotes = List<NoteEntry>.from(existing?.notes ?? const [])
+        ..removeWhere((n) => n.text.startsWith('Postpartum recovery log —'))
+        ..add(NoteEntry(text: noteSummary, timestamp: now.toIso8601String()));
+      final mappedFlow = _normalizePostpartumFlow(bleeding);
+      final log = existing != null
+          ? existing.copyWith(
+              flow: mappedFlow ?? existing.flow,
+              painLevel: painLevel,
+              symptoms: updatedSymptoms,
+              mood: mood,
+              notes: updatedNotes,
+              updatedAt: now.toIso8601String(),
+            )
+          : DailyLog(
+              date: todayStr,
+              isPeriodDay: false,
+              flow: mappedFlow,
+              painLevel: painLevel,
+              symptoms: updatedSymptoms,
+              mood: mood,
+              notes: updatedNotes,
+              createdAt: now.toIso8601String(),
+              updatedAt: now.toIso8601String(),
+            );
+
+      final user = currentUser;
+      if (user != null) {
+        final client = Supabase.instance.client;
+        try {
+          await client
+              .from('daily_logs')
+              .upsert(log.toSupabaseJson(user.id), onConflict: 'user_id,date');
+        } catch (_) {
+          await client
+              .from('daily_logs')
+              .upsert(
+                log.toCoreSupabaseJson(user.id),
+                onConflict: 'user_id,date',
+              );
+        }
+      }
+
+      _cachedDailyLogs[todayStr] = log;
+      _cycleController?.setDailyLogLocal(todayStr, log);
+      _bumpReproductiveDataRevision();
+      await _saveState();
+      notifyListeners();
+      return true;
+    } catch (e) {
+      debugPrint('Postpartum daily log save failed: $e');
+      return false;
+    }
+  }
+
   Future<void> saveDailyLog(DailyLog log) async {
     final updated = log.copyWith(updatedAt: DateTime.now().toIso8601String());
     _cachedDailyLogs[updated.date] = updated;
     if (_cycleController != null) {
-      await _cycleController!.addOrUpdateDailyLog(updated, currentUser?.id);
+      _suppressSubControllerNotifications = true;
+      try {
+        await _cycleController!.addOrUpdateDailyLog(updated, currentUser?.id);
+      } finally {
+        _suppressSubControllerNotifications = false;
+      }
     }
+    _bumpReproductiveDataRevision();
     _saveState();
     try {
       _partnerController?.broadcastHealthDataUpdated().catchError((_) {});
@@ -2215,8 +3014,12 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
     for (final c in existingCycles) {
       final start = DateTime.tryParse(c.startDate);
       if (start == null) continue;
-      final end = (c.endDate != null && c.endDate!.isNotEmpty)
-          ? (DateTime.tryParse(c.endDate!) ?? start)
+      final resolved = resolveEffectivePeriodEndDate(
+        c,
+        fallbackPeriodLength: 5,
+      );
+      final end = resolved != null
+          ? (DateTime.tryParse(resolved.effectiveEndDate) ?? start)
           : start;
       DateTime cur = DateTime.utc(start.year, start.month, start.day);
       final endUtc = DateTime.utc(end.year, end.month, end.day);
@@ -2230,7 +3033,12 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
 
     final orphanDates =
         dailyLogs.entries
-            .where((e) => e.value.isPeriodDay && !coveredDates.contains(e.key))
+            .where(
+              (e) =>
+                  e.value.isPeriodDay &&
+                  !e.value.isPeriodDayAssumed &&
+                  !coveredDates.contains(e.key),
+            )
             .map((e) => e.key)
             .toList()
           ..sort();
@@ -2285,25 +3093,131 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       ..sort((a, b) => b.startDate.compareTo(a.startDate));
   }
 
-  void addOrUpdateCycle(Cycle cycle) {
+  /// Validates a candidate [Cycle] against the current cycle history without
+  /// mutating state.
+  CycleValidationResult validateCycleCandidate(
+    Cycle cycle, {
+    bool allowFutureStartDate = false,
+    DateTime? referenceDate,
+  }) {
     final normalizedId = ensureValidCycleUuid(cycle.id);
-    final normalizedCycle = normalizedId == cycle.id
-        ? cycle
-        : Cycle(
-            id: normalizedId,
-            startDate: cycle.startDate,
-            endDate: cycle.endDate,
-            periodLength: cycle.periodLength,
-            cycleLength: cycle.cycleLength,
-            createdAt: cycle.createdAt,
-            predictedStartDate: cycle.predictedStartDate,
-            isIrregular: cycle.isIrregular,
-            daysDeviation: cycle.daysDeviation,
-          );
+    Cycle? existingById;
+    for (final c in cycles) {
+      if (c.id == cycle.id || c.id == normalizedId) {
+        existingById = c;
+        break;
+      }
+    }
+    return CycleValidator.validate(
+      cycle,
+      cycles,
+      currentCycleIdToIgnore: existingById?.id ?? cycle.id,
+      allowFutureStartDate: allowFutureStartDate,
+      referenceDate: referenceDate,
+      fallbackPeriodLength: pLen > 0 ? pLen : 5,
+    );
+  }
+
+  /// Validates and saves a cycle record.
+  ///
+  /// - Rejects structurally invalid cycles (empty/invalid dates, future start
+  ///   date unless [allowFutureStartDate] is true, end date before start date,
+  ///   or period duration outside `1..15` days) without mutating state.
+  /// - Resolves duplicate normalized UTC start dates (even with a new UUID) to
+  ///   the existing cycle ID so repeated submissions are idempotent and never
+  ///   create zero-day intervals.
+  /// - Detects overlapping intervals using Phase 2.1 bounded effective end
+  ///   dates; rejects overlaps unless the caller explicitly sets
+  ///   [allowOverlap] to `true`, without ever merging or deleting existing
+  ///   historical records.
+  CycleWriteResult addOrUpdateCycle(
+    Cycle cycle, {
+    bool allowFutureStartDate = false,
+    bool allowOverlap = false,
+    DateTime? referenceDate,
+  }) {
+    final candidateNormalizedId = ensureValidCycleUuid(cycle.id);
+    Cycle? existingById;
+    for (final c in cycles) {
+      if (c.id == cycle.id || c.id == candidateNormalizedId) {
+        existingById = c;
+        break;
+      }
+    }
+
+    final validation = CycleValidator.validate(
+      cycle,
+      cycles,
+      currentCycleIdToIgnore: existingById?.id ?? cycle.id,
+      allowFutureStartDate: allowFutureStartDate,
+      referenceDate: referenceDate,
+      fallbackPeriodLength: pLen > 0 ? pLen : 5,
+    );
+
+    if (!validation.isValid) {
+      return CycleWriteResult(saved: false, validation: validation);
+    }
+    if (validation.hasOverlap && !allowOverlap) {
+      return CycleWriteResult(saved: false, validation: validation);
+    }
+
+    Cycle? existingRecord = existingById;
+    bool resolvedDuplicateByStartDate = false;
+    if (existingRecord == null && validation.duplicateOfCycleId != null) {
+      for (final c in cycles) {
+        if (c.id == validation.duplicateOfCycleId) {
+          existingRecord = c;
+          resolvedDuplicateByStartDate = true;
+          break;
+        }
+      }
+    }
+
+    final String resolvedId = existingRecord != null
+        ? ensureValidCycleUuid(existingRecord.id)
+        : candidateNormalizedId;
+
+    final startUtc = CycleValidator.parseUtcDateOnly(cycle.startDate)!;
+    final canonicalStart = CycleValidator.formatUtcDateOnly(startUtc);
+    final bool hasExplicitEnd =
+        cycle.endDate != null && cycle.endDate!.trim().isNotEmpty;
+    final DateTime? endUtc = hasExplicitEnd
+        ? CycleValidator.parseUtcDateOnly(cycle.endDate)
+        : null;
+    final String? canonicalEnd = endUtc != null
+        ? CycleValidator.formatUtcDateOnly(endUtc)
+        : null;
+
+    final normalizedCycle = Cycle(
+      id: resolvedId,
+      startDate: canonicalStart,
+      endDate: canonicalEnd,
+      periodLength: cycle.periodLength ?? existingRecord?.periodLength,
+      cycleLength: cycle.cycleLength ?? existingRecord?.cycleLength,
+      createdAt: (existingRecord != null && existingRecord.createdAt.isNotEmpty)
+          ? existingRecord.createdAt
+          : (cycle.createdAt.isNotEmpty
+                ? cycle.createdAt
+                : DateTime.now().toUtc().toIso8601String()),
+      updatedAt: (cycle.updatedAt != null && cycle.updatedAt!.trim().isNotEmpty)
+          ? cycle.updatedAt
+          : DateTime.now().toUtc().toIso8601String(),
+      predictedStartDate:
+          cycle.predictedStartDate ?? existingRecord?.predictedStartDate,
+      isIrregular: cycle.isIrregular ?? existingRecord?.isIrregular,
+      daysDeviation: cycle.daysDeviation ?? existingRecord?.daysDeviation,
+    );
 
     final Map<String, DailyLog> batchedLogs = {};
     _suppressSubControllerNotifications = true;
     try {
+      // If updating a legacy non-UUID record, remove its old ID key before
+      // writing under the normalized UUID so no duplicate entry remains.
+      if (existingRecord != null && existingRecord.id != normalizedCycle.id) {
+        _cycleController?.removeCycle(existingRecord.id, notify: false);
+        _cachedCycles.removeWhere((c) => c.id == existingRecord!.id);
+      }
+
       _cycleController?.addOrUpdateCycle(normalizedCycle, notify: false);
       final idx = _cachedCycles.indexWhere((c) => c.id == normalizedCycle.id);
       if (idx != -1) {
@@ -2313,21 +3227,23 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       }
       _cachedCycles.sort((a, b) => b.startDate.compareTo(a.startDate));
 
-      // Auto-generate daily logs for period in a single batched update
-      final DateTime start = DateTime.parse(
-        "${normalizedCycle.startDate}T12:00:00",
-      );
-      final DateTime end =
-          (normalizedCycle.endDate != null &&
-              normalizedCycle.endDate!.isNotEmpty)
-          ? DateTime.parse("${normalizedCycle.endDate}T12:00:00")
-          : start.add(Duration(days: (pLen > 0 ? pLen : 5) - 1));
-      final int length = end.difference(start).inDays + 1;
+      // Auto-generate daily logs ONLY for explicitly observed period dates.
+      // When `endDate` is null (open-ended period), only the recorded startDate
+      // itself is written as an observed DailyLog — future/assumed days are NOT
+      // persisted as synthetic observed records, and `endDate` stays null.
+      final int length = endUtc != null
+          ? endUtc.difference(startUtc).inDays + 1
+          : 1;
       for (int i = 0; i < length; i++) {
-        final d = start.add(Duration(days: i));
-        final dStr = _formatDate(d);
+        final dUtc = DateTime.utc(
+          startUtc.year,
+          startUtc.month,
+          startUtc.day + i,
+        );
+        final dStr = CycleValidator.formatUtcDateOnly(dUtc);
         final dl = getDailyLog(dStr).copyWith(
           isPeriodDay: true,
+          isPeriodDayAssumed: false,
           periodDayNumber: i + 1,
           cycleId: normalizedCycle.id,
         );
@@ -2339,33 +3255,21 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       _suppressSubControllerNotifications = false;
     }
 
+    _bumpReproductiveDataRevision();
     _saveState();
     syncProfileToSupabase();
 
     final user = currentUser;
     if (user != null) {
       try {
-        final data = {
-          'id': normalizedCycle.id,
-          'user_id': user.id,
-          'start_date': normalizedCycle.startDate,
-          'end_date': normalizedCycle.endDate,
-          'period_length': normalizedCycle.periodLength,
-          'cycle_length': normalizedCycle.cycleLength,
-          'created_at': normalizedCycle.createdAt,
-        };
+        final data = normalizedCycle.toSupabaseJson(user.id);
         Supabase.instance.client.from('period_logs').upsert(data).catchError((
           e,
         ) {
           debugPrint(
             "Error saving cycle to Supabase (retrying core fields): $e",
           );
-          final coreData = {
-            'id': normalizedCycle.id,
-            'user_id': user.id,
-            'start_date': normalizedCycle.startDate,
-            'end_date': normalizedCycle.endDate,
-          };
+          final coreData = normalizedCycle.toCoreSupabaseJson(user.id);
           return Supabase.instance.client
               .from('period_logs')
               .upsert(coreData)
@@ -2381,13 +3285,20 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
               .from('daily_logs')
               .upsert(payload, onConflict: 'user_id, date')
               .catchError((e) {
+                final migratedPayload = dl.toMigratedSupabaseJson(user.id);
                 return Supabase.instance.client
                     .from('daily_logs')
-                    .upsert(payload)
+                    .upsert(migratedPayload, onConflict: 'user_id, date')
                     .catchError((e2) {
-                      debugPrint(
-                        "Error saving period daily_log to Supabase: $e2",
-                      );
+                      final corePayload = dl.toCoreSupabaseJson(user.id);
+                      return Supabase.instance.client
+                          .from('daily_logs')
+                          .upsert(corePayload, onConflict: 'user_id, date')
+                          .catchError((e3) {
+                            debugPrint(
+                              "Error saving period daily_log to Supabase: $e3",
+                            );
+                          });
                     });
               });
         }
@@ -2401,6 +3312,12 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
     } catch (_) {}
 
     notifyListeners();
+    return CycleWriteResult(
+      saved: true,
+      savedCycle: normalizedCycle,
+      validation: validation,
+      resolvedDuplicateByStartDate: resolvedDuplicateByStartDate,
+    );
   }
 
   /// Deletes a cycle by [id].
@@ -2410,87 +3327,102 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
     // ── Guard: never delete the very last cycle ────────────────────────────
     if (cycles.length <= 1) return false;
 
+    // Reject nonexistent cycle IDs before mutating state,
+    // reproductive revisions, or deletion tombstones.
+    if (!cycles.any((c) => c.id == id)) return false;
+
     // Find the cycle before removing so we can clear its daily log entries
     final cycle = cycles.firstWhere(
       (c) => c.id == id,
       orElse: () => Cycle(id: '', startDate: '', createdAt: ''),
     );
 
-    _cycleController?.removeCycle(id);
-    _cachedCycles.removeWhere((c) => c.id == id);
-
-    // Clear isPeriodDay from daily logs that belonged to this cycle
+    // Clear isPeriodDay from daily logs that belonged to this cycle using UTC
+    // date-only iteration (DST-safe) while preserving all unrelated biomarkers.
     final List<DailyLog> modifiedLogs = [];
-    if (cycle.id.isNotEmpty && cycle.startDate.isNotEmpty) {
-      final start = DateTime.tryParse(cycle.startDate);
-      if (start != null) {
-        DateTime end;
-        if (cycle.endDate != null && cycle.endDate!.isNotEmpty) {
-          end =
-              DateTime.tryParse(cycle.endDate!) ??
-              start.add(const Duration(days: 5));
-        } else {
-          end = start.add(Duration(days: (pLen > 0 ? pLen : 5) - 1));
-        }
-        DateTime cur = start;
-        while (!cur.isAfter(end)) {
-          final dStr =
-              "${cur.year}-${cur.month.toString().padLeft(2, '0')}-${cur.day.toString().padLeft(2, '0')}";
-          if (dailyLogs.containsKey(dStr)) {
-            final updatedLog = dailyLogs[dStr]!.copyWith(
-              isPeriodDay: false,
-              periodDayNumber: null,
-            );
-            _cycleController?.setDailyLogLocal(dStr, updatedLog);
-            _cachedDailyLogs[dStr] = updatedLog;
-            modifiedLogs.add(updatedLog);
+    _suppressSubControllerNotifications = true;
+    try {
+      _cycleController?.removeCycle(id, notify: false);
+      _cachedCycles.removeWhere((c) => c.id == id);
+
+      if (cycle.id.isNotEmpty && cycle.startDate.isNotEmpty) {
+        final start = DateTime.tryParse(cycle.startDate);
+        if (start != null) {
+          final resolved = resolveEffectivePeriodEndDate(
+            cycle,
+            fallbackPeriodLength: pLen > 0 ? pLen : 5,
+          );
+          final parsedEnd = resolved != null
+              ? DateTime.tryParse(resolved.effectiveEndDate)
+              : null;
+          final startUtc = DateTime.utc(start.year, start.month, start.day);
+          final endUtc = parsedEnd != null
+              ? DateTime.utc(parsedEnd.year, parsedEnd.month, parsedEnd.day)
+              : startUtc;
+
+          DateTime cur = startUtc;
+          while (!cur.isAfter(endUtc)) {
+            final dStr =
+                "${cur.year.toString().padLeft(4, '0')}-${cur.month.toString().padLeft(2, '0')}-${cur.day.toString().padLeft(2, '0')}";
+            if (dailyLogs.containsKey(dStr)) {
+              final existing = dailyLogs[dStr]!;
+              if (existing.isPeriodDay &&
+                  (existing.cycleId == null || existing.cycleId == id)) {
+                final updatedLog = existing.copyWith(
+                  isPeriodDay: false,
+                  isPeriodDayAssumed: false,
+                  clearPeriodDayNumber: true,
+                  clearCycleId: true,
+                  updatedAt: DateTime.now().toIso8601String(),
+                );
+                _cycleController?.setDailyLogLocal(
+                  dStr,
+                  updatedLog,
+                  notify: false,
+                );
+                _cachedDailyLogs[dStr] = updatedLog;
+                modifiedLogs.add(updatedLog);
+              }
+            }
+            cur = cur.add(const Duration(days: 1));
           }
-          cur = cur.add(const Duration(days: 1));
         }
       }
+    } finally {
+      _suppressSubControllerNotifications = false;
     }
 
+    _pendingDeletedCycleIds.add(id);
+    _bumpReproductiveDataRevision();
     _saveState();
 
     final user = currentUser;
     if (user != null) {
+      flushPendingCycleDeletion(id);
       try {
-        Supabase.instance.client
-            .from('period_logs')
-            .delete()
-            .eq('id', id)
-            .eq('user_id', user.id)
-            .catchError((e) {
-              debugPrint("Error deleting cycle from Supabase: $e");
-            });
-
-        // Sync modified daily logs back to Supabase
-        for (var log in modifiedLogs) {
+        // Sync modified daily logs back to Supabase using canonical serializer
+        // with 3-tier schema fallback (full -> migrated -> core).
+        for (final log in modifiedLogs) {
+          final payload = log.toSupabaseJson(user.id);
           Supabase.instance.client
               .from('daily_logs')
-              .upsert({
-                'id': '${user.id}_${log.date}',
-                'user_id': user.id,
-                'date': log.date,
-                'cycle_id': log.cycleId,
-                'is_period_day': log.isPeriodDay,
-                'period_day_number': log.periodDayNumber,
-                'flow': log.flow,
-                'clots': log.clots,
-                'pain_level': log.painLevel,
-                'symptoms': log.symptoms,
-                'medicines': log.medicines,
-                'weight': log.weight,
-                'temperature': log.temperature,
-                'mood': log.mood,
-                'water_intake': log.waterIntake,
-                'sleep': log.sleep,
-                'activity': log.activity,
-                'notes': log.notes.map((n) => n.toJson()).toList(),
-                'updated_at': DateTime.now().toIso8601String(),
-              })
-              .catchError((e) {
-                debugPrint("Error syncing daily log during cycle delete: $e");
+              .upsert(payload, onConflict: 'user_id, date')
+              .catchError((_) {
+                final migratedPayload = log.toMigratedSupabaseJson(user.id);
+                return Supabase.instance.client
+                    .from('daily_logs')
+                    .upsert(migratedPayload, onConflict: 'user_id, date')
+                    .catchError((_) {
+                      final corePayload = log.toCoreSupabaseJson(user.id);
+                      return Supabase.instance.client
+                          .from('daily_logs')
+                          .upsert(corePayload, onConflict: 'user_id, date')
+                          .catchError((e2) {
+                            debugPrint(
+                              "Error syncing daily log during cycle delete: $e2",
+                            );
+                          });
+                    });
               });
         }
       } catch (e) {
@@ -2504,6 +3436,48 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
 
     notifyListeners();
     return true;
+  }
+
+  /// Applies timestamp-aware cloud-to-local merge for cycles and daily logs
+  /// without overwriting newer local edits, dropping local-only records, or
+  /// disturbing pregnancy/LMP history.
+  Future<void> applyCloudSyncMerge({
+    List<Cycle> cloudCycles = const [],
+    Iterable<DailyLog> cloudDailyLogs = const [],
+  }) async {
+    final mergedDailyLogs = SyncMergeHelper.mergeDailyLogs(
+      dailyLogs,
+      cloudDailyLogs,
+    );
+    List<Cycle> mergedCycles = filterAndMergeCloudCycles(cloudCycles);
+    mergedCycles = reconstructCyclesFromDailyLogs(
+      mergedCycles,
+      mergedDailyLogs,
+    );
+
+    if (mergedCycles.isNotEmpty ||
+        mergedDailyLogs.isNotEmpty ||
+        _hasCompletedOnboardingDevice) {
+      _hasCompletedOnboarding = true;
+      _hasCompletedOnboardingDevice = true;
+    }
+
+    _cachedCycles = mergedCycles;
+    _cachedDailyLogs = mergedDailyLogs;
+
+    _suppressSubControllerNotifications = true;
+    try {
+      _cycleController?.syncFromBloomState(
+        cycles: mergedCycles,
+        dailyLogs: mergedDailyLogs,
+        moodLogs: _cachedMoodLogs,
+      );
+    } finally {
+      _suppressSubControllerNotifications = false;
+    }
+    _bumpReproductiveDataRevision();
+    await _saveState();
+    notifyListeners();
   }
 
   void updateName(String newName) {
@@ -2541,99 +3515,334 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
   }
 
   void updateCyclePreferences(int periodLength, {int? cycleLength}) {
-    _cycleController?.updateCyclePreferences(
-      periodLength,
-      cycleLength: cycleLength,
-    );
+    _cachedPLen = periodLength;
+    if (cycleLength != null) _cachedCyLen = cycleLength;
+    _suppressSubControllerNotifications = true;
+    try {
+      _cycleController?.updateCyclePreferences(
+        periodLength,
+        cycleLength: cycleLength,
+      );
+    } finally {
+      _suppressSubControllerNotifications = false;
+    }
+    _touchLocalProfileUpdatedAt();
+    _bumpReproductiveDataRevision();
     _saveState();
     syncProfileToSupabase();
     notifyListeners();
   }
 
+  /// Calculates completed gestational weeks between [startDate] (or the
+  /// effective LMP derived from [confirmedDueDate] minus 280 days) and
+  /// [endDate] (defaults to today) using DST-safe UTC calendar dates.
+  static int calculateGestationalAgeWeeks({
+    required DateTime startDate,
+    DateTime? endDate,
+    DateTime? confirmedDueDate,
+  }) {
+    final asOf = CalendarDate.fromDateTime(endDate ?? DateTime.now());
+    final res = const GestationalAgeCalculator().resolve(
+      PregnancyInput(
+        isPregnant: true,
+        lmpDate: CalendarDate.fromDateTime(startDate),
+        clinicianConfirmedEdd: confirmedDueDate != null
+            ? CalendarDate.fromDateTime(confirmedDueDate)
+            : null,
+      ),
+      asOf: asOf,
+    );
+    return res.value?.gestationalAge?.completedWeeks ?? 0;
+  }
+
+  void _syncPregnancyController() {
+    _touchLocalProfileUpdatedAt();
+    _bumpReproductiveDataRevision();
+    _suppressSubControllerNotifications = true;
+    try {
+      _pregnancyController?.syncFromBloomState(
+        isPregnant: _isPregnant,
+        pregnancyStartDate: _pregnancyStartDate,
+        estimatedDueDate: _estimatedDueDate,
+        isDueDateConfirmed: _isDueDateConfirmed,
+        pregnancyConfirmationDate: _pregnancyConfirmationDate,
+        pregnancyConfirmationMethod: _pregnancyConfirmationMethod,
+        isPostpartum: _isPostpartum,
+        postpartumStartDate: _postpartumStartDate,
+        pregnancyOutcomes: _pregnancyOutcomes,
+      );
+    } finally {
+      _suppressSubControllerNotifications = false;
+    }
+  }
+
+  /// Activates pregnancy tracking without deleting the user's original LMP
+  /// cycle, historical cycles, or DailyLogs/biomarkers.
   Future<void> startPregnancy({
     required DateTime startDate,
     required DateTime confirmationDate,
     DateTime? estimatedDueDate,
+    bool? isDueDateConfirmed,
     String? confirmationMethod,
   }) async {
+    final bool wasPregnant = _isPregnant;
     _isPregnant = true;
     _pregnancyStartDate = startDate;
     _pregnancyConfirmationDate = confirmationDate;
-    _estimatedDueDate = estimatedDueDate;
-    _pregnancyConfirmationMethod = confirmationMethod;
+
+    if (estimatedDueDate != null) {
+      _estimatedDueDate = estimatedDueDate;
+      if (isDueDateConfirmed != null) {
+        _isDueDateConfirmed = isDueDateConfirmed;
+      }
+    } else if (!wasPregnant) {
+      _estimatedDueDate = DateTime.utc(
+        startDate.year,
+        startDate.month,
+        startDate.day + 280,
+      );
+      _isDueDateConfirmed = isDueDateConfirmed ?? false;
+    } else if (isDueDateConfirmed != null) {
+      _isDueDateConfirmed = isDueDateConfirmed;
+    }
+
+    if (confirmationMethod != null) {
+      _pregnancyConfirmationMethod = confirmationMethod;
+    }
 
     _isPostpartum = false;
     _postpartumStartDate = null;
 
-    _cycleController?.removeAllCyclesWhere((c) {
-      final dt = DateTime.tryParse(c.startDate);
-      return dt != null && !dt.isBefore(startDate);
-    });
-    _cycleController?.removeAllDailyLogsWhere((key, log) {
-      final dt = DateTime.tryParse(key);
-      return dt != null && !dt.isBefore(startDate) && log.isPeriodDay;
-    });
-
-    notifyListeners();
-    await _saveState();
-  }
-
-  Future<void> endPregnancy(PregnancyOutcome outcome) async {
-    _pregnancyOutcomes.add(outcome);
-    _isPregnant = false;
-    _pregnancyStartDate = null;
-    _pregnancyConfirmationDate = null;
-    _estimatedDueDate = null;
-    _pregnancyConfirmationMethod = null;
-
-    if (outcome.postpartumJourneyStarted) {
-      _isPostpartum = true;
-      _postpartumStartDate = DateTime.now();
-    }
-
+    _syncPregnancyController();
     notifyListeners();
     await _saveState();
     syncProfileToSupabase();
   }
 
-  // Deprecated: Kept for backward compatibility, use startPregnancy / endPregnancy where possible
+  /// Updates specific pregnancy dates/provenance without toggling pregnancy
+  /// mode or silently overwriting an explicitly confirmed EDD or existing
+  /// confirmation metadata.
+  Future<void> updatePregnancyDates({
+    DateTime? startDate,
+    DateTime? estimatedDueDate,
+    bool? isDueDateConfirmed,
+    DateTime? confirmationDate,
+    String? confirmationMethod,
+    bool clearDueDate = false,
+  }) async {
+    if (startDate != null) {
+      _pregnancyStartDate = startDate;
+      // Only recalculate an unconfirmed (auto-estimated) EDD when LMP changes;
+      // an explicitly confirmed EDD must never be silently overwritten.
+      if (!_isDueDateConfirmed && estimatedDueDate == null && !clearDueDate) {
+        _estimatedDueDate = DateTime.utc(
+          startDate.year,
+          startDate.month,
+          startDate.day + 280,
+        );
+      }
+    }
+
+    if (clearDueDate) {
+      _estimatedDueDate = null;
+      _isDueDateConfirmed = false;
+    } else if (estimatedDueDate != null) {
+      _estimatedDueDate = estimatedDueDate;
+      if (isDueDateConfirmed != null) {
+        _isDueDateConfirmed = isDueDateConfirmed;
+      }
+    } else if (isDueDateConfirmed != null) {
+      _isDueDateConfirmed = isDueDateConfirmed;
+    }
+
+    if (confirmationDate != null) {
+      _pregnancyConfirmationDate = confirmationDate;
+    }
+    if (confirmationMethod != null) {
+      _pregnancyConfirmationMethod = confirmationMethod;
+    }
+
+    _syncPregnancyController();
+    notifyListeners();
+    await _saveState();
+    syncProfileToSupabase();
+  }
+
+  /// Ends active pregnancy tracking, recording [outcome] locally with an
+  /// accurately calculated gestational age at end date when not pre-populated.
+  Future<void> endPregnancy(PregnancyOutcome outcome) async {
+    final int resolvedGestationalWeeks = outcome.gestationalAgeAtEnd > 0
+        ? outcome.gestationalAgeAtEnd
+        : calculateGestationalAgeWeeks(
+            startDate: outcome.startDate,
+            endDate: outcome.endDate,
+            confirmedDueDate: _isDueDateConfirmed ? _estimatedDueDate : null,
+          );
+    final resolvedOutcome = PregnancyOutcome(
+      id: outcome.id,
+      startDate: outcome.startDate,
+      endDate: outcome.endDate,
+      gestationalAgeAtEnd: resolvedGestationalWeeks,
+      expectedDueDate: outcome.expectedDueDate ?? _estimatedDueDate,
+      actualOutcome: outcome.actualOutcome,
+      userSelectedReason: outcome.userSelectedReason,
+      additionalNotes: outcome.additionalNotes,
+      recoveryJourneyStarted: outcome.recoveryJourneyStarted,
+      postpartumJourneyStarted: outcome.postpartumJourneyStarted,
+      timestamp: outcome.timestamp,
+    );
+
+    _pregnancyOutcomes.add(resolvedOutcome);
+    _isPregnant = false;
+    _pregnancyStartDate = null;
+    _pregnancyConfirmationDate = null;
+    _estimatedDueDate = null;
+    _isDueDateConfirmed = false;
+    _pregnancyConfirmationMethod = null;
+
+    if (resolvedOutcome.postpartumJourneyStarted) {
+      _isPostpartum = true;
+      _postpartumStartDate = resolvedOutcome.endDate;
+    }
+
+    _syncPregnancyController();
+    _bumpReproductiveDataRevision();
+    notifyListeners();
+    await _saveState();
+    syncProfileToSupabase();
+    await _syncPregnancyOutcomeToSupabase(resolvedOutcome);
+  }
+
+  Future<void> _syncPregnancyOutcomeToSupabase(PregnancyOutcome outcome) async {
+    final user = currentUser;
+    if (user == null) return;
+    try {
+      final res = await Supabase.instance.client
+          .from('pregnancy_outcomes')
+          .upsert(outcome.toSupabaseJson(user.id))
+          .select('id')
+          .maybeSingle();
+      final savedId = res?['id']?.toString();
+      if (savedId != null && savedId.isNotEmpty && outcome.id != savedId) {
+        final idx = _pregnancyOutcomes.indexOf(outcome);
+        if (idx != -1) {
+          _pregnancyOutcomes[idx] = outcome.copyWith(id: savedId);
+          _syncPregnancyController();
+          await _saveState();
+        }
+      }
+    } catch (e) {
+      debugPrint('pregnancy_outcomes sync skipped: $e');
+    }
+  }
+
+  /// Updates an existing pregnancy outcome locally and in Supabase.
+  Future<void> updatePregnancyOutcome(PregnancyOutcome updated) async {
+    final idx = _pregnancyOutcomes.indexWhere(
+      (o) =>
+          (updated.id != null &&
+              updated.id!.isNotEmpty &&
+              o.id == updated.id) ||
+          (o.startDate == updated.startDate &&
+              o.endDate == updated.endDate &&
+              o.timestamp == updated.timestamp),
+    );
+    if (idx != -1) {
+      _pregnancyOutcomes[idx] = updated;
+    } else {
+      _pregnancyOutcomes.add(updated);
+    }
+    _syncPregnancyController();
+    _bumpReproductiveDataRevision();
+    notifyListeners();
+    await _saveState();
+    await _syncPregnancyOutcomeToSupabase(updated);
+  }
+
+  /// Deletes a pregnancy outcome locally and from Supabase (when id is present).
+  Future<void> deletePregnancyOutcome(String outcomeId) async {
+    _pregnancyOutcomes.removeWhere((o) => o.id == outcomeId);
+    _syncPregnancyController();
+    _bumpReproductiveDataRevision();
+    notifyListeners();
+    await _saveState();
+
+    final user = currentUser;
+    if (user == null || outcomeId.isEmpty) return;
+    try {
+      await Supabase.instance.client
+          .from('pregnancy_outcomes')
+          .delete()
+          .eq('id', outcomeId)
+          .eq('user_id', user.id);
+    } catch (e) {
+      debugPrint('pregnancy_outcomes delete skipped: $e');
+    }
+  }
+
+  /// Deterministically merges cloud and local pregnancy outcomes without duplicates.
+  @visibleForTesting
+  static List<PregnancyOutcome> mergePregnancyOutcomes({
+    required List<PregnancyOutcome> local,
+    required List<PregnancyOutcome> cloud,
+  }) {
+    final byKey = <String, PregnancyOutcome>{};
+    String keyFor(PregnancyOutcome o) {
+      if (o.id != null && o.id!.isNotEmpty) return 'id:${o.id}';
+      return '${o.startDate.toUtc().toIso8601String()}|${o.endDate.toUtc().toIso8601String()}|${o.actualOutcome}';
+    }
+
+    for (final o in local) {
+      byKey[keyFor(o)] = o;
+    }
+    for (final o in cloud) {
+      final fallbackKey =
+          '${o.startDate.toUtc().toIso8601String()}|${o.endDate.toUtc().toIso8601String()}|${o.actualOutcome}';
+      byKey.remove(fallbackKey);
+      byKey[keyFor(o)] = o;
+    }
+    final merged = byKey.values.toList()
+      ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
+    return merged;
+  }
+
+  // Kept for backward compatibility: toggles pregnancy mode without wiping
+  // confirmed EDD or confirmation metadata when pregnancy is already active.
   Future<void> updatePregnancyState(
     bool isPregnant,
     DateTime? startDate,
   ) async {
     if (isPregnant) {
-      await startPregnancy(
-        startDate: startDate ?? DateTime.now(),
-        confirmationDate: DateTime.now(),
-      );
+      if (_isPregnant) {
+        await updatePregnancyDates(startDate: startDate);
+      } else {
+        await startPregnancy(
+          startDate: startDate ?? _pregnancyStartDate ?? DateTime.now(),
+          confirmationDate: _pregnancyConfirmationDate ?? DateTime.now(),
+          estimatedDueDate: _estimatedDueDate,
+          isDueDateConfirmed: _isDueDateConfirmed,
+          confirmationMethod: _pregnancyConfirmationMethod,
+        );
+      }
     } else {
       _isPregnant = false;
       _pregnancyStartDate = null;
       _pregnancyConfirmationDate = null;
       _estimatedDueDate = null;
+      _isDueDateConfirmed = false;
       _pregnancyConfirmationMethod = null;
+      _syncPregnancyController();
       notifyListeners();
       await _saveState();
       syncProfileToSupabase();
     }
   }
 
-  /// Removes any period logs that were entered after pregnancy started.
+  /// Preserved as a non-destructive no-op for API compatibility.
+  /// Historical LMP cycles and DailyLogs/biomarkers are preserved during
+  /// pregnancy; pregnancy mode excludes cycle predictions at calculation time.
   void removePeriodLogsDuringPregnancy() {
-    if (_isPregnant && _pregnancyStartDate != null) {
-      _cycleController?.removeAllCyclesWhere((c) {
-        final dt = DateTime.tryParse(c.startDate);
-        return dt != null && !dt.isBefore(_pregnancyStartDate!);
-      });
-      _cycleController?.removeAllDailyLogsWhere((key, log) {
-        final dt = DateTime.tryParse(key);
-        return dt != null &&
-            !dt.isBefore(_pregnancyStartDate!) &&
-            log.isPeriodDay;
-      });
-      notifyListeners();
-      _saveState();
-    }
+    // Intentionally non-destructive (Phase 2.4): do not delete LMP cycles or DailyLogs.
   }
 
   Future<void> updatePostpartumState(
@@ -2645,7 +3854,12 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
     if (isPostpartum) {
       _isPregnant = false;
       _pregnancyStartDate = null;
+      _pregnancyConfirmationDate = null;
+      _estimatedDueDate = null;
+      _isDueDateConfirmed = false;
+      _pregnancyConfirmationMethod = null;
     }
+    _syncPregnancyController();
     notifyListeners();
     await _saveState();
     syncProfileToSupabase();
@@ -2976,10 +4190,45 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
     return "unwinding like a queen";
   }
 
+  /// Compatibility wrapper delegating cycle-day, menstrual phase, and
+  /// late-period status to the central SSOT [CycleDayPhaseResolver] and
+  /// [PeriodPredictionCalculator].
   CycleInfoResult cycInfo({DateTime? referenceDate}) {
-    final todayStr = _formatDate(referenceDate ?? DateTime.now());
-    final cycleList = _cycleController?.cycles ?? _cachedCycles;
-    if (cycleList.isEmpty) {
+    final asOf = referenceDate != null
+        ? CalendarDate.fromDateTime(referenceDate)
+        : _reproductiveClock.today();
+    final resolved = resolveReproductiveDay(asOf: asOf);
+    final dayState = resolved.dayState;
+    final phase = dayState.phase.value ?? CyclePhase.unknown;
+    final stats = resolved.statistics.value!;
+    final pred = resolved.periodPrediction.value;
+    final history = resolved.history;
+
+    if (phase == CyclePhase.pregnant) {
+      final ga = dayState.pregnancyStatus?.value?.gestationalAge;
+      final weeks = ga?.completedWeeks ?? 0;
+      final days = (ga?.elapsedDays ?? 0).clamp(0, 320);
+      return CycleInfoResult(
+        phase: "PREGNANCY",
+        status: weeks > 0 ? "Week $weeks" : "Pregnancy Active",
+        sub: "Cycle predictions paused during pregnancy",
+        day: days,
+      );
+    }
+
+    if (phase == CyclePhase.postpartum) {
+      final ppWeeks = dayState.pregnancyStatus?.value?.postpartumWeeks ?? 0;
+      return CycleInfoResult(
+        phase: "POSTPARTUM",
+        status: ppWeeks > 0
+            ? "Week $ppWeeks Postpartum"
+            : "Postpartum Recovery",
+        sub: "Cycle predictions paused during postpartum recovery",
+        day: 0,
+      );
+    }
+
+    if (history.isEmpty) {
       return CycleInfoResult(
         phase: "NO DATA YET",
         status: "Start Tracking",
@@ -2988,14 +4237,8 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       );
     }
 
-    // Sort periods desc
-    final sorted = List<Cycle>.from(cycleList)
-      ..sort((a, b) => b.startDate.compareTo(a.startDate));
-
-    final last = sorted.first;
-    final ds = diffDays(last.startDate, todayStr);
-
-    if (ds < 0) {
+    if (dayState.cycleDay.value == null &&
+        asOf.isBefore(history.statisticalCyclesAsc.first.startDate)) {
       return CycleInfoResult(
         phase: "FUTURE DATE",
         status: "Interesting...",
@@ -3004,22 +4247,26 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       );
     }
 
-    final actualDay = ds + 1;
-    final periodLen = (_cycleController?.pLen ?? _cachedPLen).clamp(1, 15);
-    final cycleLen = (_cycleController?.cyLen ?? _cachedCyLen).clamp(15, 90);
-    // Estimated ovulation day (~14 days before next estimated period, clamped after period)
-    final estOvulationOffset = (cycleLen - 14).clamp(periodLen, cycleLen - 1);
-    final estFertileStartOffset = (estOvulationOffset - 5).clamp(
-      periodLen,
-      estOvulationOffset,
-    );
-    final estOvulationEndOffset = (estOvulationOffset + 1).clamp(
-      estOvulationOffset,
-      cycleLen - 1,
-    );
+    final actualDay = dayState.cycleDay.value ?? 0;
+    final periodLen = stats.effectivePeriodLength;
 
-    // 1. Actual recorded or expected menstrual phase
-    if (ds < periodLen) {
+    // Due today (SSOT distinguishes isDueToday from lateStatus.isLate;
+    // compatibility wrapper preserves legacy "Period Expected Today" copy
+    // when bleeding has not yet been logged).
+    if (pred != null &&
+        pred.isDueToday &&
+        asOf == pred.predictedStartDate &&
+        !dayState.isObservedPeriodDay &&
+        !dayState.isAssumedPeriodDay) {
+      return CycleInfoResult(
+        phase: "LATE PERIOD",
+        status: "Period Expected Today",
+        sub: "estimated from your cycle history — log when it starts",
+        day: actualDay,
+      );
+    }
+
+    if (phase == CyclePhase.menstrual) {
       return CycleInfoResult(
         phase: "PERIOD ERA — DAY $actualDay",
         status: "Red Flag Day Energy",
@@ -3030,9 +4277,8 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       );
     }
 
-    // 2. Late / missing period handling (never show negative "Days Until Next Cycle")
-    if (ds >= cycleLen) {
-      final daysLate = ds - cycleLen;
+    if (phase == CyclePhase.latePeriod && pred != null) {
+      final daysLate = pred.lateStatus.daysLate;
       return CycleInfoResult(
         phase: "LATE PERIOD",
         status: daysLate == 0
@@ -3043,8 +4289,7 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       );
     }
 
-    // 3. Follicular phase (post-period up to fertile window)
-    if (ds < estFertileStartOffset) {
+    if (phase == CyclePhase.follicular) {
       return CycleInfoResult(
         phase: "FOLLICULAR PHASE",
         status: "Energy Coming Back",
@@ -3053,8 +4298,7 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       );
     }
 
-    // 4. Estimated fertile window & ovulation peak
-    if (ds <= estOvulationEndOffset) {
+    if (phase == CyclePhase.fertileWindow || phase == CyclePhase.ovulation) {
       return CycleInfoResult(
         phase: "OVULATION WEEK",
         status: "Peak Era",
@@ -3063,15 +4307,25 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       );
     }
 
-    // 5. Luteal phase
-    final left = cycleLen - ds;
+    if (phase == CyclePhase.luteal) {
+      final left = pred != null && pred.daysUntilPredictedStart > 0
+          ? pred.daysUntilPredictedStart
+          : (stats.effectiveCycleLength - actualDay + 1).clamp(1, 90);
+      return CycleInfoResult(
+        phase: "LUTEAL PHASE",
+        status: "$left ${left == 1 ? 'Day' : 'Days'} Until Next Cycle",
+        sub: left <= 3
+            ? "PMS alert — be gentle with yourself"
+            : "pre-cycle vibes, stay hydrated bestie",
+        day: actualDay,
+      );
+    }
+
     return CycleInfoResult(
-      phase: "LUTEAL PHASE",
-      status: "$left ${left == 1 ? 'Day' : 'Days'} Until Next Cycle",
-      sub: left <= 3
-          ? "PMS alert — be gentle with yourself"
-          : "pre-cycle vibes, stay hydrated bestie",
-      day: actualDay,
+      phase: "NO DATA YET",
+      status: "Start Tracking",
+      sub: "log your cycle era to get predictions",
+      day: 0,
     );
   }
 
@@ -3396,16 +4650,33 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
           if (event == AuthChangeEvent.signedIn ||
               event == AuthChangeEvent.initialSession) {
             // Fresh sign-in or session restored on launch.
-            // We fetch the profile first, set hasCompletedOnboarding, then notify listeners.
+            // Isolate cache immediately and restore authoritative account_type
+            // & pairing state from Supabase before routing.
+            isolateCacheForUser(session.user.id);
+            _isAccountTypeLoading = true;
+            _profileLoadError = null;
+            notifyListeners();
             _listenToPartnerChanges();
-            fetchUserDataFromSupabase().then((_) {
-              syncProfileToSupabase();
-              notifyListeners(); // Rebuild UI with restored onboarding state
-            });
+            _fetchEssentialStartupProfile(session.user.id)
+                .then((_) => fetchUserDataFromSupabase())
+                .then((_) {
+                  // Only sync profile if an explicit account_type is already assigned.
+                  if (_accountType != null) {
+                    syncProfileToSupabase();
+                  }
+                })
+                .whenComplete(() {
+                  _isAccountTypeLoading = false;
+                  notifyListeners();
+                });
             return;
           }
         } else {
           // Signed out — clear local state
+          _accountType = null;
+          _isPartnerUser = false;
+          _isAccountTypeLoading = false;
+          _profileLoadError = null;
           _hasCompletedOnboarding = false;
           _cycleController?.syncFromBloomState(
             cycles: [],
@@ -3424,21 +4695,10 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
   }
 
   void _listenToPartnerChanges() {
-    final user = currentUser;
-    if (user == null) return;
-
+    // PartnerState owns the active partner_pairings Realtime subscription.
+    // Clean up any legacy channel without creating a duplicate no-op listener.
     _partnerChannel?.unsubscribe();
-    _partnerChannel = Supabase.instance.client
-        .channel('public:partner_pairings')
-        .onPostgresChanges(
-          event: PostgresChangeEvent.all,
-          schema: 'public',
-          table: 'partner_pairings',
-          callback: (payload) {},
-        )
-        .subscribe();
-
-    // Initial sync
+    _partnerChannel = null;
   }
 
   Future<void> sendMissYou() async {
@@ -3519,8 +4779,14 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
             ),
           )
           .toList();
+      _productsLoadError = null;
       notifyListeners();
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('Fetch Products Error: $e');
+      _productsLoadError =
+          'Unable to load products right now. Please try again.';
+      notifyListeners();
+    }
   }
 
   Future<void> fetchThemesFromSupabase() async {
@@ -3543,8 +4809,63 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
             ),
           )
           .toList();
+      _productsLoadError = null;
       notifyListeners();
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('Fetch Products Error: $e');
+      _productsLoadError =
+          'Unable to load products right now. Please try again.';
+      notifyListeners();
+    }
+  }
+
+  /// Builds the Supabase `profiles` upsert payload using authoritative state.
+  /// Only includes `joined_date` when a preserved or newly initialized date is
+  /// provided — never replaces an existing joined_date with today's date.
+  @visibleForTesting
+  Map<String, dynamic> buildProfileSyncPayload(
+    String userId, {
+    String? email,
+    String? resolvedJoinedDate,
+  }) {
+    final completedCount = _reminders.where((r) => r.completed).length;
+    final totalCount = _reminders.length;
+    final payload = <String, dynamic>{
+      'id': userId,
+      if (_accountType != null) 'account_type': _accountType!.value,
+      'name': _name,
+      'email': email ?? '',
+      'has_completed_onboarding':
+          _hasCompletedOnboarding || _hasCompletedOnboardingDevice,
+      'dob': _dob,
+      'height': _height,
+      'weight': _weight,
+      'cy_len': preferredCycleLength,
+      'p_len': preferredPeriodLength,
+      'cycle_phase': cycInfo().phase,
+      'journal_count': _journalController?.journal.length ?? 0,
+      'reminders_completed': '$completedCount/$totalCount',
+      'is_pregnant': _isPregnant,
+      'pregnancy_start_date': _pregnancyStartDate?.toIso8601String(),
+      'is_postpartum': _isPostpartum,
+      'postpartum_start_date': _postpartumStartDate?.toIso8601String(),
+      'trying_to_conceive': _cycleController?.tryingToConceive ?? false,
+      'stress_level': _stressLevel,
+      'xp': _xp,
+      'level': _level,
+      'total_xp': _totalXp,
+      'gems': _gems,
+      'journal_theme_id': journalThemeId,
+      'journal_bg_image': journalBgImage,
+      'notifications_enabled': _notificationsEnabled,
+      'unlocked_achievements': _unlockedAchievements.toList(),
+      'achievement_progress': _achievementProgress,
+      'updated_at': DateTime.now().toIso8601String(),
+    };
+    if (resolvedJoinedDate != null && resolvedJoinedDate.trim().isNotEmpty) {
+      payload['joined_date'] = resolvedJoinedDate.trim();
+    }
+    return payload;
   }
 
   Future<void> syncProfileToSupabase() async {
@@ -3552,42 +4873,47 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       final client = Supabase.instance.client;
       final user = client.auth.currentUser;
       if (user == null) return;
+      // Never create or upsert a profile row before an account_type has been
+      // explicitly selected and persisted (profiles.account_type is NOT NULL
+      // with no database default).
+      if (_accountType == null) return;
 
-      final completedCount = _reminders.where((r) => r.completed).length;
-      final totalCount = _reminders.length;
+      String? joinedDateToWrite = _joinedDate;
+      if (joinedDateToWrite == null || joinedDateToWrite.isEmpty) {
+        try {
+          final existing = await client
+              .from('profiles')
+              .select('joined_date')
+              .eq('id', user.id)
+              .maybeSingle();
+          final existingJoined = existing?['joined_date']?.toString().trim();
+          if (existingJoined != null && existingJoined.isNotEmpty) {
+            _joinedDate = existingJoined;
+            joinedDateToWrite = existingJoined;
+          } else {
+            final authCreated = DateTime.tryParse(user.createdAt);
+            final initialDate = _formatDate(authCreated ?? DateTime.now());
+            _joinedDate = initialDate;
+            joinedDateToWrite = initialDate;
+          }
+          _saveState();
+        } catch (e) {
+          // If pre-check fails, omit joined_date so we never overwrite an
+          // existing database value on retry or offline/partial failure.
+          debugPrint('joined_date pre-check skipped: $e');
+          joinedDateToWrite = null;
+        }
+      }
 
-      await client.from('profiles').upsert({
-        'id': user.id,
-        'name': _name,
-        'email': user.email ?? '',
-        'has_completed_onboarding':
-            _hasCompletedOnboarding || _hasCompletedOnboardingDevice,
-        'dob': _dob,
-        'height': _height,
-        'weight': _weight,
-        'cy_len': _cycleController?.cyLen,
-        'p_len': _cycleController?.pLen,
-        'cycle_phase': cycInfo().phase,
-        'journal_count': _journalController?.journal.length ?? 0,
-        'reminders_completed': '$completedCount/$totalCount',
-        'joined_date': _formatDate(DateTime.now()),
-        'is_pregnant': _isPregnant,
-        'pregnancy_start_date': _pregnancyStartDate?.toIso8601String(),
-        'is_postpartum': _isPostpartum,
-        'postpartum_start_date': _postpartumStartDate?.toIso8601String(),
-        'trying_to_conceive': _cycleController?.tryingToConceive ?? false,
-        'stress_level': _stressLevel,
-        'xp': _xp,
-        'level': _level,
-        'total_xp': _totalXp,
-        'gems': _gems,
-        'journal_theme_id': _journalThemeId,
-        'journal_bg_image': _journalBgImage,
-        'notifications_enabled': _notificationsEnabled,
-        'unlocked_achievements': _unlockedAchievements.toList(),
-        'achievement_progress': _achievementProgress,
-        'updated_at': DateTime.now().toIso8601String(),
-      });
+      await client
+          .from('profiles')
+          .upsert(
+            buildProfileSyncPayload(
+              user.id,
+              email: user.email,
+              resolvedJoinedDate: joinedDateToWrite,
+            ),
+          );
 
       if (_avatarId != null && _avatarId!.isNotEmpty) {
         try {
@@ -3598,6 +4924,27 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         } catch (avErr) {
           debugPrint('avatar_id sync skipped: $avErr');
         }
+      }
+
+      // Sync confirmed EDD & pregnancy confirmation metadata (Stage 2 additive columns)
+      try {
+        await client
+            .from('profiles')
+            .update({
+              'estimated_due_date': _estimatedDueDate
+                  ?.toUtc()
+                  .toIso8601String(),
+              'is_due_date_confirmed': _isDueDateConfirmed,
+              'pregnancy_confirmation_date': _pregnancyConfirmationDate
+                  ?.toUtc()
+                  .toIso8601String(),
+              'pregnancy_confirmation_method': _pregnancyConfirmationMethod,
+            })
+            .eq('id', user.id);
+      } catch (eddErr) {
+        debugPrint(
+          'EDD metadata sync skipped (pending schema migration): $eddErr',
+        );
       }
     } catch (e) {
       debugPrint('syncProfileToSupabase Error: $e');
@@ -3656,7 +5003,7 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       }
 
       debugPrint(
-        "[Auth Debug] Step 4: Account selected: ${googleUser.email} (ID: ${googleUser.id}, Name: ${googleUser.displayName})",
+        "[Auth Debug] Step 4: Account selected: Google account selected successfully",
       );
 
       debugPrint("[Auth Debug] Step 5: Requesting authentication tokens...");
@@ -3665,12 +5012,8 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       final accessToken = googleAuth.accessToken;
 
       debugPrint("[Auth Debug] Tokens received:");
-      debugPrint(
-        "  - idToken: ${idToken != null ? 'PRESENT (length ${idToken.length})' : 'NULL'}",
-      );
-      debugPrint(
-        "  - accessToken: ${accessToken != null ? 'PRESENT (length ${accessToken.length})' : 'NULL'}",
-      );
+      debugPrint("  - ID token available: ${idToken != null}");
+      debugPrint("  - Access token available: ${accessToken != null}");
 
       if (idToken == null) {
         debugPrint(
@@ -3689,8 +5032,8 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
           .signInWithIdToken(provider: OAuthProvider.google, idToken: idToken);
 
       debugPrint("[Auth Debug] Step 7: Supabase authentication SUCCESS!");
-      debugPrint("  - User ID: ${authResponse.user?.id}");
-      debugPrint("  - Email: ${authResponse.user?.email}");
+      // User identifier intentionally excluded from logs.
+      // User email intentionally excluded from logs.
       debugPrint("  - Session active: ${authResponse.session != null}");
       debugPrint("========================================\n");
       // Proactively trigger cloud data restore immediately upon Google login
@@ -3700,7 +5043,7 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       return true;
     } catch (e, stack) {
       debugPrint("\n!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
-      debugPrint("[Auth Debug] ERROR in signInWithGoogle: $e");
+      debugPrint("[Auth Debug] Google Sign-In failed.");
       debugPrint("[Auth Debug] Error Type: ${e.runtimeType}");
       debugPrint("[Auth Debug] Stack Trace:\n$stack");
       debugPrint("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n");
@@ -3725,35 +5068,311 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
   /// into the newly authenticated user's state.
   void isolateCacheForUser(String userId) {
     if (_cachedUserId != null && _cachedUserId != userId) {
+      _accountSessionGeneration++;
+      _inFlightUserDataFetch = null;
+      _partnerChannel?.unsubscribe();
+      _partnerChannel = null;
+
       _cachedCycles = [];
       _cachedDailyLogs = {};
       _cachedMoodLogs = [];
+      _cachedCyLen = 28;
+      _cachedPLen = 5;
+      _cachedTryingToConceive = false;
+      _pendingDeletedCycleIds.clear();
+      _localProfileUpdatedAt = null;
+      _name = '';
+      _dob = null;
+      _joinedDate = null;
+      _height = null;
+      _weight = null;
+      _journalThemeId = 'coquette';
+      _journalBgImage = null;
       _labReports.clear();
       _assessmentHistory.clear();
       _reminders.clear();
       _selfCareLogs.clear();
+      _friends.clear();
+      _events.clear();
+      _sc = _emptyCareHabitsMap();
+      _totalXp = 0;
+      _unlockedAchievements.clear();
+      _achievementProgress.clear();
       _feedingLogs.clear();
       _diaperLogs.clear();
       _babySleepLogs.clear();
       _pregnancySymptoms.clear();
+      _pregnancyOutcomes.clear();
+      _doctorAppointments.clear();
       _isPregnant = false;
       _pregnancyStartDate = null;
+      _pregnancyConfirmationDate = null;
+      _estimatedDueDate = null;
+      _isDueDateConfirmed = false;
+      _pregnancyConfirmationMethod = null;
       _isPostpartum = false;
       _postpartumStartDate = null;
+      _yogaHistory.clear();
+      _yogaSavedSessions.clear();
+      _partner = const PartnerConnection();
+      _accountType = null;
+      _isPartnerUser = false;
+      _isAccountTypeLoading = false;
+      _profileLoadError = null;
+      _hasCompletedOnboarding = false;
+      _hasCompletedOnboardingDevice = false;
+      _partnerNickname = 'Babe';
+      _partnerQuizAnswers.clear();
       _activeSubscription = null;
       _wellnessProfile = const WellnessProfile();
       _avatarId = null;
-    _wellnessProfile = const WellnessProfile();
-      _cycleController?.syncFromBloomState(
-        cycles: [],
-        dailyLogs: {},
-        moodLogs: [],
-      );
-      _journalController?.syncFromBloomState(this, [], 'coquette', null);
-      _pregnancyController?.clear();
-      _assessmentController?.syncFromBloomState(this, {});
+      _suppressSubControllerNotifications = true;
+      try {
+        _cycleController?.syncFromBloomState(
+          cycles: [],
+          dailyLogs: {},
+          moodLogs: [],
+          cyLen: 28,
+          pLen: 5,
+          tryingToConceive: false,
+        );
+        _journalController?.syncFromBloomState(this, [], 'coquette', null);
+        _pregnancyController?.clear();
+        _partnerController?.reset();
+        _yogaController?.clear();
+        _assessmentController?.syncFromBloomState(this, {});
+      } finally {
+        _suppressSubControllerNotifications = false;
+      }
+      _statisticsCache.reset();
+      _bumpReproductiveDataRevision();
     }
     _cachedUserId = userId;
+  }
+
+  /// Safely restores a fetched Supabase `profiles` row into BloomState and
+  /// all dependent sub-controllers (`CycleState`, `PregnancyState`,
+  /// `JournalState`, `PartnerState`).
+  @visibleForTesting
+  void applyCloudProfileSnapshot(
+    Map<String, dynamic> profileRes, {
+    bool pushNewerLocalProfile = false,
+  }) {
+    if (profileRes['name'] != null &&
+        (profileRes['name'] as String).isNotEmpty) {
+      _name = profileRes['name'];
+    }
+    if (profileRes['dob'] != null) {
+      _dob = profileRes['dob'].toString().split('T').first;
+    }
+    if (profileRes['joined_date'] != null &&
+        profileRes['joined_date'].toString().trim().isNotEmpty) {
+      _joinedDate = profileRes['joined_date'].toString().trim();
+    }
+    if (profileRes['height'] != null) {
+      _height = (profileRes['height'] as num).toDouble();
+    }
+    if (profileRes['weight'] != null) {
+      _weight = (profileRes['weight'] as num).toDouble();
+    }
+
+    final cloudUpdatedAt = profileRes['updated_at']?.toString();
+    final applyCloudRepro = shouldApplyCloudProfile(
+      localUpdatedAt: _localProfileUpdatedAt,
+      cloudUpdatedAt: cloudUpdatedAt,
+    );
+    if (applyCloudRepro) {
+      _suppressSubControllerNotifications = true;
+      try {
+        if (profileRes['cy_len'] != null) {
+          _cachedCyLen = (profileRes['cy_len'] as num).toInt();
+          _cycleController?.updateCyclePreferences(
+            _cachedPLen,
+            cycleLength: _cachedCyLen,
+          );
+        }
+        if (profileRes['p_len'] != null) {
+          _cachedPLen = (profileRes['p_len'] as num).toInt();
+          _cycleController?.updatePeriodLength(_cachedPLen);
+        }
+        if (profileRes['is_pregnant'] != null) {
+          _isPregnant = profileRes['is_pregnant'] as bool;
+        }
+        if (profileRes['pregnancy_start_date'] != null) {
+          _pregnancyStartDate = DateTime.tryParse(
+            profileRes['pregnancy_start_date'].toString(),
+          );
+        }
+        if (profileRes.containsKey('estimated_due_date')) {
+          _estimatedDueDate = profileRes['estimated_due_date'] != null
+              ? DateTime.tryParse(profileRes['estimated_due_date'].toString())
+              : null;
+        }
+        if (profileRes['is_due_date_confirmed'] != null) {
+          _isDueDateConfirmed = profileRes['is_due_date_confirmed'] as bool;
+        }
+        if (profileRes.containsKey('pregnancy_confirmation_date')) {
+          _pregnancyConfirmationDate =
+              profileRes['pregnancy_confirmation_date'] != null
+              ? DateTime.tryParse(
+                  profileRes['pregnancy_confirmation_date'].toString(),
+                )
+              : null;
+        }
+        if (profileRes.containsKey('pregnancy_confirmation_method')) {
+          _pregnancyConfirmationMethod =
+              profileRes['pregnancy_confirmation_method']?.toString();
+        }
+        if (profileRes['is_postpartum'] != null) {
+          _isPostpartum = profileRes['is_postpartum'] as bool;
+        }
+        if (profileRes['postpartum_start_date'] != null) {
+          _postpartumStartDate = DateTime.tryParse(
+            profileRes['postpartum_start_date'].toString(),
+          );
+        }
+        if (profileRes['trying_to_conceive'] != null) {
+          _cachedTryingToConceive = profileRes['trying_to_conceive'] as bool;
+          _cycleController?.setTryingToConceive(_cachedTryingToConceive);
+        }
+        // Always propagate restored pregnancy/EDD metadata into PregnancyState
+        // independently of whether pregnancy_outcomes has any rows.
+        _pregnancyController?.syncFromBloomState(
+          isPregnant: _isPregnant,
+          pregnancyStartDate: _pregnancyStartDate,
+          estimatedDueDate: _estimatedDueDate,
+          isDueDateConfirmed: _isDueDateConfirmed,
+          pregnancyConfirmationDate: _pregnancyConfirmationDate,
+          pregnancyConfirmationMethod: _pregnancyConfirmationMethod,
+          isPostpartum: _isPostpartum,
+          postpartumStartDate: _postpartumStartDate,
+          pregnancyOutcomes: _pregnancyOutcomes,
+        );
+      } finally {
+        _suppressSubControllerNotifications = false;
+      }
+      _bumpReproductiveDataRevision();
+      if (cloudUpdatedAt != null && cloudUpdatedAt.isNotEmpty) {
+        _localProfileUpdatedAt = cloudUpdatedAt;
+      }
+    } else if (pushNewerLocalProfile) {
+      // Local offline reproductive profile changes are newer than cloud:
+      // preserve local state and push it up to Supabase.
+      syncProfileToSupabase();
+    }
+
+    if (profileRes['stress_level'] != null) {
+      _stressLevel = (profileRes['stress_level'] as num).toInt();
+    }
+    if (profileRes['xp'] != null) {
+      _xp = (profileRes['xp'] as num).toInt();
+    }
+    if (profileRes['level'] != null) {
+      _level = (profileRes['level'] as num).toInt();
+    }
+    if (profileRes['total_xp'] != null) {
+      _totalXp = (profileRes['total_xp'] as num).toInt();
+    }
+    if (profileRes['gems'] != null) {
+      _gems = (profileRes['gems'] as num).toInt();
+    }
+    if (profileRes['unlocked_achievements'] is List) {
+      _unlockedAchievements = Set<String>.from(
+        (profileRes['unlocked_achievements'] as List).map((e) => e.toString()),
+      );
+    }
+    if (profileRes['achievement_progress'] is Map) {
+      _achievementProgress = (profileRes['achievement_progress'] as Map).map(
+        (k, v) => MapEntry(k.toString(), (v as num?)?.toInt() ?? 0),
+      );
+    }
+
+    // Safely restore wellness_profile without overwriting valid local data on
+    // null, missing, or malformed cloud payloads.
+    if (profileRes.containsKey('wellness_profile') &&
+        profileRes['wellness_profile'] != null) {
+      try {
+        final rawWellness = profileRes['wellness_profile'];
+        Map<String, dynamic>? wellnessMap;
+        if (rawWellness is Map) {
+          wellnessMap = Map<String, dynamic>.from(rawWellness);
+        } else if (rawWellness is String && rawWellness.trim().isNotEmpty) {
+          final decodedWellness = jsonDecode(rawWellness);
+          if (decodedWellness is Map) {
+            wellnessMap = Map<String, dynamic>.from(decodedWellness);
+          }
+        }
+        if (wellnessMap != null) {
+          final parsed = WellnessProfile.fromJson(wellnessMap);
+          if (!parsed.isEmpty || parsed.skippedTopics.isNotEmpty) {
+            _wellnessProfile = parsed;
+          }
+        }
+      } catch (e) {
+        debugPrint('Error decoding cloud wellness_profile: $e');
+      }
+    }
+
+    bool journalThemeUpdated = false;
+    if (profileRes['journal_theme_id'] is String &&
+        (profileRes['journal_theme_id'] as String).isNotEmpty) {
+      _journalThemeId = profileRes['journal_theme_id'] as String;
+      journalThemeUpdated = true;
+    }
+    if (profileRes.containsKey('journal_bg_image')) {
+      final rawBg = profileRes['journal_bg_image'];
+      _journalBgImage = rawBg is String && rawBg.isNotEmpty ? rawBg : null;
+      journalThemeUpdated = true;
+    }
+    if (journalThemeUpdated && _journalController != null) {
+      _journalController!.syncFromBloomState(
+        this,
+        _journalController!.journal,
+        _journalThemeId,
+        _journalBgImage,
+      );
+    }
+
+    if (profileRes['notifications_enabled'] != null) {
+      _notificationsEnabled = profileRes['notifications_enabled'];
+    }
+    if (profileRes['has_completed_onboarding'] != null) {
+      _hasCompletedOnboarding = profileRes['has_completed_onboarding'] as bool;
+    }
+    if (profileRes['avatar_id'] is String &&
+        (profileRes['avatar_id'] as String).isNotEmpty) {
+      _avatarId = profileRes['avatar_id'] as String;
+    }
+    if (profileRes['account_type'] != null) {
+      final restoredType = AccountType.fromString(
+        profileRes['account_type'].toString(),
+      );
+      if (restoredType != null) {
+        _accountType = restoredType;
+        _isPartnerUser = restoredType == AccountType.partner;
+        _profileLoadError = null;
+      }
+      _partnerController?.syncFromBloomState(
+        this,
+        _partner,
+        _isPartnerUser,
+        _partnerNickname,
+        _partnerQuizAnswers,
+      );
+    }
+
+    final hasProfileData =
+        profileRes['dob'] != null ||
+        profileRes['height'] != null ||
+        profileRes['weight'] != null ||
+        profileRes['cy_len'] != null ||
+        profileRes['p_len'] != null ||
+        profileRes['has_completed_onboarding'] == true;
+
+    if (hasProfileData) {
+      _hasCompletedOnboarding = true;
+      _hasCompletedOnboardingDevice = true;
+    }
   }
 
   Future<void> _performFetchUserDataFromSupabase() async {
@@ -3761,6 +5380,7 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
     if (user == null) return;
 
     isolateCacheForUser(user.id);
+    final sessionGen = _accountSessionGeneration;
 
     try {
       // 1. Fetch Profile Data
@@ -3770,110 +5390,39 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
             .select()
             .eq('id', user.id)
             .maybeSingle();
+        if (_accountSessionGeneration != sessionGen) return;
 
         if (profileRes != null) {
-          if (profileRes['name'] != null &&
-              (profileRes['name'] as String).isNotEmpty) {
-            _name = profileRes['name'];
-          }
-          if (profileRes['dob'] != null)
-            _dob = profileRes['dob'].toString().split('T').first;
-          if (profileRes['height'] != null)
-            _height = (profileRes['height'] as num).toDouble();
-          if (profileRes['weight'] != null)
-            _weight = (profileRes['weight'] as num).toDouble();
-          if (profileRes['cy_len'] != null) {
-            _cycleController?.updateCyclePreferences(
-              _cycleController!.pLen,
-              cycleLength: (profileRes['cy_len'] as num).toInt(),
-            );
-          }
-          if (profileRes['p_len'] != null) {
-            _cycleController?.updatePeriodLength(
-              (profileRes['p_len'] as num).toInt(),
-            );
-          }
-          if (profileRes['is_pregnant'] != null)
-            _isPregnant = profileRes['is_pregnant'] as bool;
-          if (profileRes['pregnancy_start_date'] != null) {
-            _pregnancyStartDate = DateTime.tryParse(
-              profileRes['pregnancy_start_date'].toString(),
-            );
-          }
-          if (profileRes['is_postpartum'] != null)
-            _isPostpartum = profileRes['is_postpartum'] as bool;
-          if (profileRes['postpartum_start_date'] != null) {
-            _postpartumStartDate = DateTime.tryParse(
-              profileRes['postpartum_start_date'].toString(),
-            );
-          }
-          if (profileRes['trying_to_conceive'] != null) {
-            _cycleController?.setTryingToConceive(
-              profileRes['trying_to_conceive'] as bool,
-            );
-          }
-          if (profileRes['stress_level'] != null)
-            _stressLevel = (profileRes['stress_level'] as num).toInt();
-          if (profileRes['xp'] != null) _xp = (profileRes['xp'] as num).toInt();
-          if (profileRes['level'] != null)
-            _level = (profileRes['level'] as num).toInt();
-          if (profileRes['total_xp'] != null)
-            _totalXp = (profileRes['total_xp'] as num).toInt();
-          if (profileRes['gems'] != null)
-            _gems = (profileRes['gems'] as num).toInt();
-          if (profileRes['unlocked_achievements'] is List) {
-            _unlockedAchievements = Set<String>.from(
-              (profileRes['unlocked_achievements'] as List).map(
-                (e) => e.toString(),
-              ),
-            );
-          }
-          if (profileRes['achievement_progress'] is Map) {
-            _achievementProgress = (profileRes['achievement_progress'] as Map)
-                .map(
-                  (k, v) => MapEntry(k.toString(), (v as num?)?.toInt() ?? 0),
-                );
-          }
-          if (profileRes['journal_theme_id'] != null)
-            _journalThemeId = profileRes['journal_theme_id'];
-          if (profileRes['journal_bg_image'] != null)
-            _journalBgImage = profileRes['journal_bg_image'];
-          if (profileRes['notifications_enabled'] != null)
-            _notificationsEnabled = profileRes['notifications_enabled'];
-          if (profileRes['has_completed_onboarding'] != null) {
-            _hasCompletedOnboarding =
-                profileRes['has_completed_onboarding'] as bool;
-          }
-          if (profileRes['avatar_id'] is String &&
-              (profileRes['avatar_id'] as String).isNotEmpty) {
-            _avatarId = profileRes['avatar_id'] as String;
-          }
-          if (profileRes['account_type'] != null) {
-            _isPartnerUser = profileRes['account_type'] == 'partner';
-            _partnerController?.syncFromBloomState(
-              this,
-              _partner,
-              _isPartnerUser,
-              _partnerNickname,
-              _partnerQuizAnswers,
-            );
-          }
-
-          final hasProfileData =
-              profileRes['dob'] != null ||
-              profileRes['height'] != null ||
-              profileRes['weight'] != null ||
-              profileRes['cy_len'] != null ||
-              profileRes['p_len'] != null ||
-              profileRes['has_completed_onboarding'] == true;
-
-          if (hasProfileData) {
-            _hasCompletedOnboarding = true;
-            _hasCompletedOnboardingDevice = true;
-          }
+          applyCloudProfileSnapshot(
+            Map<String, dynamic>.from(profileRes),
+            pushNewerLocalProfile: true,
+          );
         }
       } catch (e) {
         debugPrint("Fetch Profile Error: $e");
+      }
+
+      // 1b. Fetch Pregnancy Outcomes (Stage 2 cloud persistence)
+      try {
+        final outcomesRes = await Supabase.instance.client
+            .from('pregnancy_outcomes')
+            .select()
+            .eq('user_id', user.id)
+            .order('timestamp', ascending: false);
+        if (_accountSessionGeneration != sessionGen) return;
+        final cloudOutcomes = (outcomesRes as List)
+            .map((e) => PregnancyOutcome.fromJson(Map<String, dynamic>.from(e)))
+            .toList();
+        if (cloudOutcomes.isNotEmpty) {
+          _pregnancyOutcomes = mergePregnancyOutcomes(
+            local: _pregnancyOutcomes,
+            cloud: cloudOutcomes,
+          );
+          _syncPregnancyController();
+          _bumpReproductiveDataRevision();
+        }
+      } catch (e) {
+        debugPrint('pregnancy_outcomes fetch skipped: $e');
       }
 
       // 2. Fetch Moods (isolated so errors never block period_logs/daily_logs)
@@ -3908,21 +5457,19 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         debugPrint("Fetch Period Cycles Error: $e");
       }
 
-      // Merge with existing local cycles so we preserve data and avoid duplicates
-      final Map<String, Cycle> mergedCyclesMap = {};
-      for (final c in cycles) {
-        final key = c.startDate.isNotEmpty ? c.startDate : c.id;
-        mergedCyclesMap[key] = c;
+      // Retry any pending offline deletions before merging cloud cycles.
+      if (_pendingDeletedCycleIds.isNotEmpty) {
+        await flushAllPendingCycleDeletions();
+        if (_accountSessionGeneration != sessionGen) return;
       }
-      for (final c in fetchedCycles) {
-        final key = c.startDate.isNotEmpty ? c.startDate : c.id;
-        mergedCyclesMap[key] = c;
-      }
-      List<Cycle> mergedCycles = mergedCyclesMap.values.toList()
-        ..sort((a, b) => b.startDate.compareTo(a.startDate));
+
+      // Merge with existing local cycles using timestamp-aware conflict
+      // resolution while enforcing pending deletion tombstones so deleted
+      // cycles can never resurrect.
+      List<Cycle> mergedCycles = filterAndMergeCloudCycles(fetchedCycles);
 
       // 4. Fetch Daily Logs (isolated)
-      final Map<String, DailyLog> fetchedDailyLogs = {};
+      final List<DailyLog> fetchedDailyLogs = [];
       try {
         final dailyLogsResponse = await Supabase.instance.client
             .from('daily_logs')
@@ -3931,9 +5478,7 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         final List dailyLogsList = dailyLogsResponse as List;
         for (var item in dailyLogsList) {
           final rawDate = (item['date'] ?? '').toString();
-          final dateKey = rawDate.contains('T')
-              ? rawDate.split('T').first
-              : rawDate;
+          final dateKey = SyncMergeHelper.normalizeDateKey(rawDate);
           if (dateKey.isEmpty) continue;
           final Map<String, dynamic> jsonMap = {
             'date': dateKey,
@@ -3965,20 +5510,19 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
             'cervicalMucus': item['cervical_mucus'],
             'travelStatus': item['travel_status'],
             'illnessStatus': item['illness_status'],
-            'createdAt': item['created_at'] ?? DateTime.now().toIso8601String(),
-            'updatedAt': item['updated_at'] ?? DateTime.now().toIso8601String(),
+            'createdAt': item['created_at']?.toString() ?? '',
+            'updatedAt': item['updated_at']?.toString() ?? '',
           };
-          fetchedDailyLogs[dateKey] = DailyLog.fromJson(jsonMap);
+          fetchedDailyLogs.add(DailyLog.fromJson(jsonMap));
         }
       } catch (e) {
         debugPrint("Fetch Daily Logs Error: $e");
       }
 
-      // Merge daily logs preserving offline user entries
-      final Map<String, DailyLog> mergedDailyLogs = Map.from(dailyLogs);
-      for (final entry in fetchedDailyLogs.entries) {
-        mergedDailyLogs[entry.key] = entry.value;
-      }
+      // Timestamp-aware DailyLog merge preserving newer local edits,
+      // local-only logs, and preventing duplicate user/date entries.
+      final Map<String, DailyLog> mergedDailyLogs =
+          SyncMergeHelper.mergeDailyLogs(dailyLogs, fetchedDailyLogs);
 
       // Reconstruct any missing Cycle spans from contiguous `isPeriodDay` daily logs
       mergedCycles = reconstructCyclesFromDailyLogs(
@@ -4002,6 +5546,7 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         dailyLogs: mergedDailyLogs,
         moodLogs: _cachedMoodLogs,
       );
+      _bumpReproductiveDataRevision();
       _saveState();
       // Notify immediately so Calendar & Home render restored cycle data without waiting for secondary tables
       notifyListeners();
@@ -4088,20 +5633,22 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         debugPrint("Fetch Self Care Logs Error: $e");
       }
 
-      // 8. Fetch Care Habits
+      // 8. Fetch Care Habits (replace map on successful fetch so stale/empty habits never leak)
       try {
         final habitsResponse = await Supabase.instance.client
             .from('care_habits_logs')
             .select()
             .eq('user_id', user.id);
         final List habitsList = habitsResponse as List;
+        final restoredSc = _emptyCareHabitsMap();
         for (var item in habitsList) {
           final habitId = item['habit_id'] as String;
           final dates = item['completed_dates'] != null
               ? List<String>.from(item['completed_dates'])
               : <String>[];
-          _sc[habitId] = dates;
+          restoredSc[habitId] = dates;
         }
+        _sc = restoredSc;
       } catch (e) {
         debugPrint("Fetch Care Habits Error: $e");
       }
@@ -4181,6 +5728,10 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       _pregnancyController?.syncFromBloomState(
         isPregnant: _isPregnant,
         pregnancyStartDate: _pregnancyStartDate,
+        estimatedDueDate: _estimatedDueDate,
+        isDueDateConfirmed: _isDueDateConfirmed,
+        pregnancyConfirmationDate: _pregnancyConfirmationDate,
+        pregnancyConfirmationMethod: _pregnancyConfirmationMethod,
         isPostpartum: _isPostpartum,
         postpartumStartDate: _postpartumStartDate,
         pregnancySymptoms: _pregnancySymptoms,
@@ -4276,7 +5827,7 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
 
   // --- MUTATION SYNC INTEGRATION ---
 
-  Future<void> logMood({
+  Future<bool> logMood({
     required String mood,
     required int energy,
     required int stress,
@@ -4296,18 +5847,18 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       notes: notes,
     );
 
-    final newMoods = List<MoodLog>.from(_cycleController!.moodLogs);
+    final newMoods = List<MoodLog>.from(
+      _cycleController?.moodLogs ?? _cachedMoodLogs,
+    );
     newMoods.removeWhere((m) => m.date == todayStr);
     newMoods.add(newLog);
     newMoods.sort((a, b) => b.date.compareTo(a.date));
-    _cycleController?.syncFromBloomState(moodLogs: newMoods);
-    _saveState();
-    notifyListeners();
 
     final user = currentUser;
     if (user != null) {
       try {
         await Supabase.instance.client.from('mood_logs').upsert({
+          'id': id,
           'user_id': user.id,
           'log_date': todayStr,
           'mood': mood,
@@ -4315,11 +5866,18 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
           'stress_level': stress,
           'sleep_quality': sleep,
           'notes': notes,
-        });
+        }, onConflict: 'user_id,log_date');
       } catch (e) {
         debugPrint("Mood Log Supabase Sync Error: $e");
+        return false;
       }
     }
+
+    _cachedMoodLogs = newMoods;
+    _cycleController?.syncFromBloomState(moodLogs: newMoods);
+    await _saveState();
+    notifyListeners();
+    return true;
   }
 
   Future<void> addOrUpdateReminderV2(Reminder reminder) async {
@@ -4431,6 +5989,8 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
     }
 
     // Tear down active Realtime channel on BloomState
+    _accountSessionGeneration++;
+    _inFlightUserDataFetch = null;
     _partnerChannel?.unsubscribe();
     _partnerChannel = null;
     _cachedUserId = null;
@@ -4463,7 +6023,7 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
     _events.clear();
     _reminders.clear();
     _selfCareLogs.clear();
-    _sc.clear();
+    _sc = _emptyCareHabitsMap();
     _savedProductIds.clear();
     _labReports.clear();
     _assessmentHistory.clear();
@@ -4472,15 +6032,20 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
     _journalThemeId = 'coquette';
     _journalBgImage = null;
     _dob = null;
+    _joinedDate = null;
     _height = null;
     _weight = null;
     _xp = 0;
+    _totalXp = 0;
+    _unlockedAchievements.clear();
+    _achievementProgress.clear();
     _level = 1;
     _gems = 0;
     _isPregnant = false;
     _pregnancyStartDate = null;
     _pregnancyConfirmationDate = null;
     _estimatedDueDate = null;
+    _isDueDateConfirmed = false;
     _pregnancyConfirmationMethod = null;
     _pregnancyOutcomes.clear();
     _pregnancySymptoms.clear();
@@ -4493,7 +6058,10 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
     _yogaHistory.clear();
     _yogaSavedSessions.clear();
     _partner = const PartnerConnection();
+    _accountType = null;
     _isPartnerUser = false;
+    _isAccountTypeLoading = false;
+    _profileLoadError = null;
     _avatarId = null;
     _wellnessProfile = const WellnessProfile();
     _partnerNickname = 'Babe';
@@ -4504,6 +6072,13 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
     _squadGroupName = null;
     _squadInviteCode = null;
     _squadMembers.clear();
+
+    // Explicitly clear all cached SSOT results (including calendar-day cache)
+    // and advance reproductive revision so prior-account data cannot survive sign-out.
+    _statisticsCache.reset();
+    _pendingDeletedCycleIds.clear();
+    _localProfileUpdatedAt = null;
+    _bumpReproductiveDataRevision();
 
     // Clear all user-scoped SharedPreferences keys
     final prefs = await SharedPreferences.getInstance();
@@ -4528,7 +6103,7 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
     _authStateSub = null;
     _partnerChannel?.unsubscribe();
     _partnerChannel = null;
-    _cycleController?.removeListener(_onSubControllerChanged);
+    _cycleController?.removeListener(_onCycleControllerChanged);
     _partnerController?.removeListener(_onSubControllerChanged);
     _hydrationState?.removeListener(_onSubControllerChanged);
     _hydrationState?.dispose();

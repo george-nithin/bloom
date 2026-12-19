@@ -1,8 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:bloom/features/cycle/cycle_engine.dart';
-import 'package:bloom/intelligence/engines/pregnancy_engine.dart';
-import 'package:bloom/intelligence/models/health_data_snapshot.dart';
 import 'package:bloom/models/cycle.dart';
 import 'package:bloom/state/assessment_state.dart';
 import 'package:bloom/state/bloom_state.dart';
@@ -51,10 +48,10 @@ void main() {
       expect(day8.day, 8);
       expect(day8.phase, 'FOLLICULAR PHASE');
 
-      // Day 15: Ovulation Week (previously clamped to 7!)
-      final day15 = state.cycInfo(referenceDate: DateTime(2026, 11, 15));
-      expect(day15.day, 15);
-      expect(day15.phase, 'OVULATION WEEK');
+      // Day 14: Ovulation Week on a 28-day cycle (previously clamped to 7!)
+      final day14 = state.cycInfo(referenceDate: DateTime(2026, 11, 14));
+      expect(day14.day, 14);
+      expect(day14.phase, 'OVULATION WEEK');
 
       // Day 24: Luteal Phase (previously clamped to 7!)
       final day24 = state.cycInfo(referenceDate: DateTime(2026, 11, 24));
@@ -96,11 +93,14 @@ void main() {
       expect(state.cycInfo().phase, 'NO DATA YET');
       expect(state.cycInfo().day, 0);
 
-      state.addOrUpdateCycle(Cycle(
-        id: 'c-future',
-        startDate: '2026-12-20',
-        createdAt: '2026-11-01T00:00:00.000Z',
-      ));
+      state.addOrUpdateCycle(
+        Cycle(
+          id: 'c-future',
+          startDate: '2026-12-20',
+          createdAt: '2026-11-01T00:00:00.000Z',
+        ),
+        allowFutureStartDate: true,
+      );
       expect(state.cycInfo(referenceDate: DateTime(2026, 11, 28)).phase, 'FUTURE DATE');
 
       // Short cycle (18 days)
@@ -120,91 +120,6 @@ void main() {
 
       shortState.dispose();
       state.dispose();
-    });
-
-    test('CycleEngine safely handles malformed/inverted endDates and distinguishes actual vs predicted', () {
-      final engine = CycleEngine(
-        cycles: [
-          Cycle(id: 'bad-end', startDate: '2026-10-01', endDate: 'INVALID', createdAt: ''),
-          Cycle(id: 'inverted', startDate: '2026-11-01', endDate: '2026-10-25', createdAt: ''),
-        ],
-        averageCycleLength: 28,
-        averagePeriodLength: 5,
-      );
-
-      // Actual logged period day
-      final logged = engine.getDayState(DateTime(2026, 11, 1));
-      expect(logged.isLoggedPeriod, isTrue);
-      expect(logged.isPredictedPeriod, isFalse);
-
-      // Predicted next period 28 days later
-      final predicted = engine.getDayState(DateTime(2026, 11, 29));
-      expect(predicted.isPredictedPeriod, isTrue);
-      expect(predicted.isLoggedPeriod, isFalse);
-    });
-
-    test('PregnancyEngine computes consistent 1-indexed weeks, trimesters, and clamps extremes', () {
-      final now = DateTime.now();
-
-      // Week 13 -> Trimester 1
-      final snapT1 = HealthDataSnapshot(
-        cycles: const [],
-        averageCycleLength: 28,
-        averagePeriodLength: 5,
-        dailyLogs: const {},
-        moodLogs: const [],
-        events: const [],
-        isPregnant: true,
-        pregnancyStartDate: now.subtract(const Duration(days: 12 * 7)),
-        createdAt: now,
-      );
-      final resT1 = PregnancyEngine(snapshot: snapT1).compute()!;
-      expect(resT1.currentWeek, 13);
-      expect(resT1.currentTrimester, 1);
-
-      // Week 14 -> Trimester 2
-      final snapT2 = HealthDataSnapshot(
-        cycles: const [],
-        averageCycleLength: 28,
-        averagePeriodLength: 5,
-        dailyLogs: const {},
-        moodLogs: const [],
-        events: const [],
-        isPregnant: true,
-        pregnancyStartDate: now.subtract(const Duration(days: 13 * 7)),
-        createdAt: now,
-      );
-      final resT2 = PregnancyEngine(snapshot: snapT2).compute()!;
-      expect(resT2.currentWeek, 14);
-      expect(resT2.currentTrimester, 2);
-
-      // Future start date -> clamped to Week 1
-      final snapFuture = HealthDataSnapshot(
-        cycles: const [],
-        averageCycleLength: 28,
-        averagePeriodLength: 5,
-        dailyLogs: const {},
-        moodLogs: const [],
-        events: const [],
-        isPregnant: true,
-        pregnancyStartDate: now.add(const Duration(days: 10)),
-        createdAt: now,
-      );
-      expect(PregnancyEngine(snapshot: snapFuture).compute()!.currentWeek, 1);
-
-      // Overdue > 45 weeks -> clamped to Week 42
-      final snapOver = HealthDataSnapshot(
-        cycles: const [],
-        averageCycleLength: 28,
-        averagePeriodLength: 5,
-        dailyLogs: const {},
-        moodLogs: const [],
-        events: const [],
-        isPregnant: true,
-        pregnancyStartDate: now.subtract(const Duration(days: 320)),
-        createdAt: now,
-      );
-      expect(PregnancyEngine(snapshot: snapOver).compute()!.currentWeek, 42);
     });
   });
 }

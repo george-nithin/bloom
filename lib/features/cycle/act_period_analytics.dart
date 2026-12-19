@@ -11,6 +11,7 @@ import '../../models/daily_log.dart';
 import '../../state/bloom_state.dart';
 import '../../state/cycle_state.dart';
 import '../../theme/bloom_theme.dart';
+import '../subscription/premium_gate.dart';
 import 'act_period_history.dart';
 import 'dialogs/log_period_dialog.dart';
 
@@ -82,23 +83,8 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
     return result;
   }
 
-  int _computeAvgCycleLen(BloomState state, List<int> lengths) {
-    if (lengths.isNotEmpty) {
-      return (lengths.reduce((a, b) => a + b) / lengths.length).round();
-    }
-    return state.cyLen > 0 ? state.cyLen : 28;
-  }
-
-  int _computeAvgPeriodLen(BloomState state, List<Cycle> cycles) {
-    final withLen = cycles.where((c) => c.periodLength != null).toList();
-    if (withLen.isNotEmpty) {
-      final total = withLen.fold<int>(0, (sum, c) => sum + c.periodLength!);
-      return (total / withLen.length).round();
-    }
-    return state.pLen > 0 ? state.pLen : 5;
-  }
-
-  double _computeStdDev(List<int> lengths) {
+  double _computeStdDev(List<int> lengths, {double? ssotStdDev}) {
+    if (ssotStdDev != null && lengths.length >= 2) return ssotStdDev;
     if (lengths.length < 2) return 0.0;
     final mean = lengths.reduce((a, b) => a + b) / lengths.length;
     final variance =
@@ -182,12 +168,32 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
     final state = context.watch<BloomState>();
     context.watch<CycleState>();
 
+    if (!state.isPremium) {
+      return const PremiumLockedScaffold(
+        featureName: 'Advanced Period Analytics',
+        description:
+            'Explore multi-cycle length trends, symptom patterns, and long-term menstrual regularity insights.',
+        icon: Icons.insights_rounded,
+        highlights: [
+          '3-month, 6-month, 1-year & all-time cycle charts',
+          'Symptom & pain frequency breakdowns',
+          'Cycle length variability & deviation insights',
+        ],
+      );
+    }
+
     final allCycles = _sortedCycles(state);
     final filteredCycles = _filteredCycles(allCycles);
-    final allLengths = _computeCycleLengths(allCycles);
-    final filteredLengths = _computeCycleLengths(filteredCycles);
-    final avgCycle = _computeAvgCycleLen(state, allLengths);
-    final avgPeriod = _computeAvgPeriodLen(state, allCycles);
+    final centralStats = state.cycleStatistics;
+    final centralHistory = state.normalizedCycleHistory;
+    final allLengths = centralHistory.validIntervals
+        .map((iv) => iv.lengthDays)
+        .toList(growable: false);
+    final filteredLengths = _rangeFilter == _RangeFilter.all
+        ? allLengths
+        : _computeCycleLengths(filteredCycles);
+    final avgCycle = centralStats.effectiveCycleLength;
+    final avgPeriod = centralStats.effectivePeriodLength;
     final regularityScore =
         _computeRegularityScore(allCycles, allLengths, avgCycle);
     final periodLogs = _computePeriodLogs(state, allCycles);

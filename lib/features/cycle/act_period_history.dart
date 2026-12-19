@@ -24,14 +24,9 @@ class _PeriodHistoryScreenState extends State<PeriodHistoryScreen> {
     return c;
   }
 
-  int get _avgCycleLen => context.read<BloomState>().cyLen > 0 ? context.read<BloomState>().cyLen : 28;
+  int get _avgCycleLen => context.read<BloomState>().cycleStatistics.effectiveCycleLength;
 
-  int get _avgPeriodLen {
-    final cycles = context.read<BloomState>().cycles.where((c) => c.periodLength != null).toList();
-    if (cycles.isEmpty) return 5;
-    final total = cycles.fold<int>(0, (sum, c) => sum + c.periodLength!);
-    return (total / cycles.length).round();
-  }
+  int get _avgPeriodLen => context.read<BloomState>().cycleStatistics.effectivePeriodLength;
 
   @override
   Widget build(BuildContext context) {

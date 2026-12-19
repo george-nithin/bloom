@@ -1,3 +1,4 @@
+import 'package:bloom/domain/reproductive/reproductive.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
@@ -118,25 +119,10 @@ const Color _sageTint = Color(0xFFEAF7EE);
 String _dateKeyFor(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
 
 int _cycleDayForDate(BloomState state, DateTime date) {
-  final target = DateTime(date.year, date.month, date.day);
-  if (state.cycles.isEmpty) return 1;
-  DateTime? anchor;
-  for (final c in state.cycles) {
-    final parsed = DateTime.tryParse(c.startDate);
-    if (parsed == null) continue;
-    final norm = DateTime(parsed.year, parsed.month, parsed.day);
-    if (!norm.isAfter(target)) {
-      if (anchor == null || norm.isAfter(anchor)) {
-        anchor = norm;
-      }
-    }
-  }
-  anchor ??= DateTime.tryParse(state.cycles.first.startDate);
-  if (anchor == null) return 1;
-  final len = state.cyLen > 0 ? state.cyLen : 28;
-  final diff = target.difference(anchor).inDays;
-  if (diff < 0) return 1;
-  return (diff % len) + 1;
+  final dayState = state
+      .resolveCalendarDate(CalendarDate.fromDateTime(date))
+      .dayState;
+  return dayState.cycleDay.value ?? 1;
 }
 
 String _dayHeaderTitle(DateTime date) {
