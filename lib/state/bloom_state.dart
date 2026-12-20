@@ -4968,14 +4968,19 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
     }
 
     try {
-      const serverClientId =
-          '758404671659-bjjghe9cu5halhkpeplcl6n0iene28rd.apps.googleusercontent.com';
+      const webClientId =
+          '775740539478-id3bk90u8bgrvjvji9lkta7v7ehppee9.apps.googleusercontent.com';
+      const iosClientId =
+          '775740539478-fmulj5e3bd74bn6gd3om987ja6r9i28k.apps.googleusercontent.com';
       debugPrint(
-        "[Auth Debug] Step 1: Initializing GoogleSignIn with serverClientId: $serverClientId",
+        "[Auth Debug] Step 1: Initializing GoogleSignIn with serverClientId: $webClientId",
       );
 
       final googleSignIn = GoogleSignIn(
-        serverClientId: serverClientId,
+        clientId: (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
+            ? iosClientId
+            : null,
+        serverClientId: webClientId,
         scopes: const ['email', 'profile'],
       );
 

@@ -53,7 +53,7 @@
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>GIDClientID</key>
-	<string>758404671659-a1dmampmfutsqgmscu6tsmefqoicsfqu.apps.googleusercontent.com</string>
+	<string>775740539478-fmulj5e3bd74bn6gd3om987ja6r9i28k.apps.googleusercontent.com</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -61,7 +61,7 @@
 			<string>Editor</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>com.googleusercontent.apps.758404671659-a1dmampmfutsqgmscu6tsmefqoicsfqu</string>
+				<string>com.googleusercontent.apps.775740539478-fmulj5e3bd74bn6gd3om987ja6r9i28k</string>
 				<string>io.supabase.bloom</string>
 			</array>
 		</dict>
