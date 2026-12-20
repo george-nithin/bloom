@@ -110,7 +110,7 @@ class HydrationDashboardCard extends StatelessWidget {
                       fit: StackFit.expand,
                       children: [
                         Image.asset(
-                          'assets/images/glass_of_water.png',
+                          'assets/images/glass_of_water.webp',
                           fit: BoxFit.cover,
                         ),
                         // Small hint that you can tap the glass to add water

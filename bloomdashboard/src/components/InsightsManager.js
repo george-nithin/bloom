@@ -1,5 +1,6 @@
 'use client';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { adminUploadFile, getAdminAuthHeaders } from '../lib/adminClient';
 import { Plus, Edit2, Trash2, X, UploadCloud, Link2, Eye } from 'lucide-react';
 
 const PHASES = [
@@ -69,9 +70,10 @@ function AIGeneratePanel({ type, onGenerate, onOpenBulk }) {
     if (!topic.trim()) return;
     setLoading(true); setError(''); setProvider('');
     try {
+      const authHeaders = await getAdminAuthHeaders();
       const res = await fetch('/api/generate-content', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...authHeaders },
         body: JSON.stringify({ topic: topic.trim(), type }),
       });
       const json = await res.json();
@@ -232,9 +234,10 @@ function BulkAIGenerateModal({ supabase, currentTab, onClose, onComplete }) {
           }
 
           const typeParam = targetType === 'insight_photo_card' ? 'photo_card' : 'article';
+          const authHeaders = await getAdminAuthHeaders();
           const res = await fetch('/api/generate-content', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...authHeaders },
             body: JSON.stringify({ topic, type: typeParam })
           });
 
@@ -509,12 +512,8 @@ function ImageInput({ value, onChange, supabase, bucket='article-images' }) {
     if (!file) return;
     setUploading(true);
     try {
-      const ext = file.name.split('.').pop();
-      const path = `${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
-      const { error } = await supabase.storage.from(bucket).upload(path, file, { upsert: true });
-      if (error) throw error;
-      const { data } = supabase.storage.from(bucket).getPublicUrl(path);
-      onChange(data.publicUrl);
+      const publicUrl = await adminUploadFile(bucket, file, supabase);
+      onChange(publicUrl);
     } catch(err) { alert('Upload failed: '+err.message); }
     finally { setUploading(false); }
   };

@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '../../../lib/supabase';
+import { adminFetchJson, adminUploadFile } from '../../../lib/adminClient';
 
 export default function NewStoryPage() {
   const router = useRouter();
@@ -26,15 +27,7 @@ export default function NewStoryPage() {
   };
 
   const uploadImage = async (file) => {
-    const fileExt = file.name.split('.').pop();
-    const fileName = `${Math.random()}.${fileExt}`;
-    const filePath = `${fileName}`;
-    const { error: uploadError } = await supabase.storage.from('stories').upload(filePath, file);
-    if (uploadError) {
-      throw uploadError;
-    }
-    const { data } = supabase.storage.from('stories').getPublicUrl(filePath);
-    return data.publicUrl;
+    return adminUploadFile('stories', file, supabase);
   };
 
   const handleSubmit = async (e) => {
@@ -53,16 +46,21 @@ export default function NewStoryPage() {
         uploadedImages.push(url);
       }
       
-      const { error } = await supabase.from('daily_stories').insert([{
-        title,
-        category,
-        place,
-        phases,
-        cover_image_url: coverImageUrl,
-        images: uploadedImages
-      }]);
-      
-      if (error) throw error;
+      await adminFetchJson('/api/admin/catalog', {
+        method: 'POST',
+        body: {
+          table: 'daily_stories',
+          operation: 'insert',
+          payload: {
+            title,
+            category,
+            place,
+            phases,
+            cover_image_url: coverImageUrl,
+            images: uploadedImages,
+          },
+        },
+      });
       
       router.push('/stories');
     } catch (error) {

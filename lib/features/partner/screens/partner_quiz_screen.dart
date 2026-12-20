@@ -121,7 +121,7 @@ class _PartnerDailyQuizScreenState extends State<PartnerDailyQuizScreen> {
                     SizedBox(
                       height: 86,
                       child: Image.asset(
-'assets/images/woman_flat.png',
+'assets/images/woman_flat.webp',
                         fit: BoxFit.contain,
                       ),
                     ),

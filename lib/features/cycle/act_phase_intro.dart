@@ -109,7 +109,7 @@ class _PhaseIntroScreenState extends State<PhaseIntroScreen>
           children: [
             // ── 1. Full-Bleed Golden-Hour Editorial Photograph ──────────────
             Image.asset(
-              'assets/images/phase_intro_bg.jpg',
+              'assets/images/phase_intro_bg.webp',
               fit: BoxFit.cover,
               alignment: const Alignment(0, -0.1),
               errorBuilder: (_, __, ___) => Container(

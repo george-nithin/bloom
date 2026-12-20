@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { supabase } from '../lib/supabase';
+import { adminFetchJson } from '../lib/adminClient';
 import ClientDetails from '../components/ClientDetails';
 import { adminConfig } from '../components/adminConfig';
 import DynamicAdminView from '../components/DynamicAdminView';
@@ -295,9 +296,7 @@ export default function BloomDashboard() {
       if (phasesRes.status === 'fulfilled' && !phasesRes.value.error) setYogaPhaseCollections(phasesRes.value.data || []);
       if (featuredRes.status === 'fulfilled' && !featuredRes.value.error) setYogaFeaturedCollections(featuredRes.value.data || []);
 
-      const clientRes = await fetch('/api/clients');
-      if (!clientRes.ok) throw new Error('Failed to fetch original client data');
-      const clientData = await clientRes.json();
+      const clientData = await adminFetchJson('/api/clients');
       setClients(clientData || []);
 
       const { data: anData, error: anErr } = await supabase
@@ -1908,7 +1907,7 @@ export default function BloomDashboard() {
                         <td>{(p.best_phase || []).join(', ')}</td>
                         <td><div className="actions-cell">
 <button className="action-icon-btn edit" onClick={() => { setEditItem(p); setYogaPoseForm(p); setActiveModal('yogaPose'); }}><Icon.Edit /></button>
-<button className="action-icon-btn delete" onClick={async () => { if (confirm(`Delete "${p.name}"?`)) { await supabase.from('yoga_poses').delete().eq('id', p.id); setYogaPoses(prev => prev.filter(x => x.id !== p.id)); } }}><Icon.Delete /></button>
+<button className="action-icon-btn delete" onClick={async () => { if (confirm(`Delete "${p.name}"?`)) { await adminFetchJson('/api/admin/catalog', { method: 'POST', body: { table: 'yoga_poses', operation: 'delete', id: p.id } }); setYogaPoses(prev => prev.filter(x => x.id !== p.id)); } }}><Icon.Delete /></button>
 </div></td>
                       </tr>
                     ))}
@@ -2466,10 +2465,16 @@ export default function BloomDashboard() {
                 const payload = { title, category, description, image_url };
                 
                 if (editItem) {
-                  await supabase.from('pregnancy_sessions').update(payload).eq('id', editItem.id);
+                  await adminFetchJson('/api/admin/catalog', {
+                    method: 'POST',
+                    body: { table: 'pregnancy_sessions', operation: 'update', id: editItem.id, payload },
+                  });
                   addLog(`[DB] Updated pregnancy session: ${title}`);
                 } else {
-                  await supabase.from('pregnancy_sessions').insert(payload);
+                  await adminFetchJson('/api/admin/catalog', {
+                    method: 'POST',
+                    body: { table: 'pregnancy_sessions', operation: 'insert', payload },
+                  });
                   addLog(`[DB] Added pregnancy session: ${title}`);
                 }
                 setActiveModal(null);

@@ -63,7 +63,7 @@ class _PartnerNudgeListenerState extends State<PartnerNudgeListener>
     try {
       await _audioPlayer.stop();
       await _audioPlayer.setVolume(0.7);
-      await _audioPlayer.play(AssetSource('audio/partner_nudge_tone.wav'));
+      await _audioPlayer.play(AssetSource('audio/partner_nudge_tone.m4a'));
     } catch (e) {
       debugPrint('PartnerNudgeListener sound playback skipped: $e');
     }

@@ -22,62 +22,62 @@ class BabyHeroOverview extends StatelessWidget {
 
   static String fruitAssetFor(String? fruitName) {
     if (fruitName == null || fruitName.trim().isEmpty) {
-      return 'assets/images/pregnancy/fruits/avocado.png';
+      return 'assets/images/pregnancy/fruits/avocado.webp';
     }
     final name = fruitName.toLowerCase();
     String filename;
     if (name.contains('poppy')) {
-      filename = 'poppy-seed.png';
+      filename = 'poppy-seed.webp';
     } else if (name.contains('sesame')) {
-      filename = 'sesame.png';
+      filename = 'sesame.webp';
     } else if (name.contains('lentil')) {
-      filename = 'lentils.png';
+      filename = 'lentils.webp';
     } else if (name.contains('blueberry')) {
-      filename = 'blueberry.png';
+      filename = 'blueberry.webp';
     } else if (name.contains('raspberry')) {
-      filename = 'raspberry.png';
+      filename = 'raspberry.webp';
     } else if (name.contains('grapefruit')) {
-      filename = 'grapefruit.png';
+      filename = 'grapefruit.webp';
     } else if (name.contains('grape')) {
-      filename = 'grapes.png';
+      filename = 'grapes.webp';
     } else if (name.contains('fig')) {
-      filename = 'fig.png';
+      filename = 'fig.webp';
     } else if (name.contains('lime')) {
-      filename = 'lime.png';
+      filename = 'lime.webp';
     } else if (name.contains('lemon')) {
-      filename = 'lemon.png';
+      filename = 'lemon.webp';
     } else if (name.contains('peach')) {
-      filename = 'peach.png';
+      filename = 'peach.webp';
     } else if (name.contains('apple')) {
-      filename = 'apple.png';
+      filename = 'apple.webp';
     } else if (name.contains('avocado')) {
-      filename = 'avocado.png';
+      filename = 'avocado.webp';
     } else if (name.contains('pear')) {
-      filename = 'pear.png';
+      filename = 'pear.webp';
     } else if (name.contains('mango')) {
-      filename = 'mango.png';
+      filename = 'mango.webp';
     } else if (name.contains('banana')) {
-      filename = 'banana.png';
+      filename = 'banana.webp';
     } else if (name.contains('carrot')) {
-      filename = 'carrot.png';
+      filename = 'carrot.webp';
     } else if (name.contains('papaya')) {
-      filename = 'papaya.png';
+      filename = 'papaya.webp';
     } else if (name.contains('corn')) {
-      filename = 'corn.png';
+      filename = 'corn.webp';
     } else if (name.contains('cauliflower')) {
-      filename = 'Cauliflower.png';
+      filename = 'Cauliflower.webp';
     } else if (name.contains('eggplant')) {
-      filename = 'Eggplant.png';
+      filename = 'Eggplant.webp';
     } else if (name.contains('cabbage')) {
-      filename = 'Cabbage.png';
+      filename = 'Cabbage.webp';
     } else if (name.contains('coconut')) {
-      filename = 'coconut.png';
+      filename = 'coconut.webp';
     } else if (name.contains('pineapple')) {
-      filename = 'pineapple.png';
+      filename = 'pineapple.webp';
     } else if (name.contains('cantaloupe')) {
-      filename = 'Cantaloupe.png';
+      filename = 'Cantaloupe.webp';
     } else {
-      filename = 'avocado.png';
+      filename = 'avocado.webp';
     }
     return 'assets/images/pregnancy/fruits/$filename';
   }

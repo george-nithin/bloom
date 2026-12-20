@@ -108,7 +108,7 @@ class _DataPrivacyConsentScreenState extends State<DataPrivacyConsentScreen> {
                       ),
                     ),
                     Image.asset(
-                      'assets/images/woman_flat.png',
+                      'assets/images/woman_flat.webp',
                       height: 170,
                       fit: BoxFit.contain,
                     ),

@@ -69,7 +69,7 @@ class _PartnerGiftingScreenState extends State<PartnerGiftingScreen> {
                           child: Opacity(
                             opacity: 0.22,
                             child: Image.asset(
-'assets/images/partner_flat.png',
+'assets/images/partner_flat.webp',
                               height: 132,
                               fit: BoxFit.contain,
                             ),

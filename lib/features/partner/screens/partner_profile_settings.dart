@@ -42,7 +42,7 @@ class PartnerProfileSettings extends StatelessWidget {
                       child: Opacity(
                         opacity: 0.24,
                         child: Image.asset(
-'assets/images/partner_flat.png',
+'assets/images/partner_flat.webp',
                           height: 140,
                           fit: BoxFit.contain,
                         ),

@@ -639,7 +639,7 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
     final insightCards = [
       _InsightCardData(
         title: 'Log your\nsymptoms',
-        imagePath: 'assets/images/pregnancy/symptoms.png',
+        imagePath: 'assets/images/pregnancy/symptoms.webp',
         bgColor: const Color(0xFFFFF0F3), // Very pale pink
         accentColor: const Color(0xFFD86475),
 
@@ -654,7 +654,7 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
       ),
       _InsightCardData(
         title: 'Set\nappointment',
-        imagePath: 'assets/images/pregnancy/appointment.png',
+        imagePath: 'assets/images/pregnancy/appointment.webp',
         bgColor: const Color(0xFFF0F7FF), // Very pale blue
         accentColor: const Color(0xFF6A9BCF),
         isAction: false,
@@ -665,7 +665,7 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
       ),
       _InsightCardData(
         title: 'Your baby\nat $week weeks',
-        imagePath: 'assets/images/pregnancy/yourbaby.png',
+        imagePath: 'assets/images/pregnancy/yourbaby.webp',
         bgColor: const Color(0xFFFFF7ED), // Very pale orange
         accentColor: const Color(0xFFD69A55),
         isAction: false,
@@ -678,7 +678,7 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
       ),
       _InsightCardData(
         title: 'Your body\nat $week weeks',
-        imagePath: 'assets/images/pregnancy/yourbody.png',
+        imagePath: 'assets/images/pregnancy/yourbody.webp',
         bgColor: const Color(0xFFFFF0F3), // Very pale pink
         accentColor: const Color(0xFFD86475),
         isAction: false,
@@ -691,7 +691,7 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
       ),
       _InsightCardData(
         title: 'Nutrition\nthis week',
-        imagePath: 'assets/images/pregnancy/nutrition.png',
+        imagePath: 'assets/images/pregnancy/nutrition.webp',
         bgColor: const Color(0xFFF4F9F1), // Very pale green
         accentColor: const Color(0xFF75A977),
         isAction: false,
@@ -704,7 +704,7 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
       ),
       _InsightCardData(
         title: 'Symptoms\nto watch',
-        imagePath: 'assets/images/pregnancy/symptoms.png',
+        imagePath: 'assets/images/pregnancy/symptoms.webp',
         bgColor: const Color(0xFFFFF0F3), // Very pale pink
         accentColor: const Color(0xFFD86475),
         isAction: false,
@@ -717,7 +717,7 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
       ),
       _InsightCardData(
         title: 'Baby\nmovements',
-        imagePath: 'assets/images/pregnancy/babymovement.png',
+        imagePath: 'assets/images/pregnancy/babymovement.webp',
         bgColor: const Color(0xFFFFF7ED), // Very pale orange
         accentColor: const Color(0xFFD69A55),
         isAction: false,
@@ -730,7 +730,7 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
       ),
       _InsightCardData(
         title: 'Self care\nfor mom',
-        imagePath: 'assets/images/pregnancy/selfcare.png',
+        imagePath: 'assets/images/pregnancy/selfcare.webp',
         bgColor: const Color(0xFFF8F0FA), // Very pale purple
         accentColor: const Color(0xFFA579B0),
         isAction: false,
@@ -743,7 +743,7 @@ class _PregnancyHomeSectionState extends State<PregnancyHomeSection> {
       ),
       _InsightCardData(
         title: 'Partner\ntips',
-        imagePath: 'assets/images/pregnancy/partners.png',
+        imagePath: 'assets/images/pregnancy/partners.webp',
         bgColor: const Color(0xFFF0FAFB), // Very pale cyan
         accentColor: const Color(0xFF5AB6C3),
         isAction: false,

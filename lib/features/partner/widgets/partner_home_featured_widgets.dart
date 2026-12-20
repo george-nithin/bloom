@@ -710,7 +710,7 @@ class _PartnerMoodStreakWidgetState extends State<PartnerMoodStreakWidget> {
                 ),
                 child: ClipOval(
                   child: Image.asset(
-                    'assets/images/woman_flat.png',
+                    'assets/images/woman_flat.webp',
                     fit: BoxFit.cover,
                     errorBuilder: (_, __, ___) => const Icon(
                       Icons.favorite_rounded,

@@ -784,7 +784,7 @@ class _MothersBodyHeroSection extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.all(14),
                         child: Image.asset(
-                          'assets/images/pregnancy/yourbody.png',
+                          'assets/images/pregnancy/yourbody.webp',
                           fit: BoxFit.contain,
                           errorBuilder: (_, __, ___) => Icon(
                             Icons.pregnant_woman_rounded,

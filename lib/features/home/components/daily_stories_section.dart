@@ -1,24 +1,27 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../models/daily_story.dart';
 import '../../../state/bloom_state.dart';
 import '../../../theme/bloom_theme.dart';
 import '../../cycle/act_period_symptom_log.dart';
 import '../../cycle/act_story_viewer.dart';
+import '../../stories/repositories/story_repository.dart';
+import '../../stories/widgets/story_thumbnail.dart';
 
 /// Reusable horizontal Daily Stories strip (shared from Calendar to Homescreen).
-/// Fetches phase-appropriate stories from Supabase `daily_stories` and includes
-/// the quick "Add how you feel today" check-in card.
+/// Fetches phase-appropriate stories via [StoryRepository] (supporting both
+/// v2 native stories and v1 legacy stories) and includes the quick
+/// "Add how you feel today" check-in card.
 class DailyStoriesSection extends StatefulWidget {
   final EdgeInsetsGeometry padding;
+  final StoryRepository? repository;
 
   const DailyStoriesSection({
     super.key,
     this.padding = const EdgeInsets.symmetric(horizontal: 12),
+    this.repository,
   });
 
   @override
@@ -26,27 +29,29 @@ class DailyStoriesSection extends StatefulWidget {
 }
 
 class _DailyStoriesSectionState extends State<DailyStoriesSection> {
+  late final StoryRepository _repository;
   List<DailyStory> _dailyStories = [];
+  Set<String> _viewedStoryIds = {};
   bool _isLoadingStories = true;
 
   @override
   void initState() {
     super.initState();
+    _repository = widget.repository ?? StoryRepository.instance;
     _fetchStories();
   }
 
   Future<void> _fetchStories() async {
     try {
-      final response = await Supabase.instance.client
-          .from('daily_stories')
-          .select()
-          .order('created_at', ascending: false);
+      final results = await Future.wait([
+        _repository.fetchPublishedStories(limit: 30, offset: 0),
+        _repository.getViewedStoryIds(),
+      ]);
 
       if (mounted) {
         setState(() {
-          _dailyStories = (response as List)
-              .map((json) => DailyStory.fromJson(json))
-              .toList();
+          _dailyStories = results[0] as List<DailyStory>;
+          _viewedStoryIds = Set<String>.from(results[1] as Set<String>);
           _isLoadingStories = false;
         });
       }
@@ -61,31 +66,11 @@ class _DailyStoriesSectionState extends State<DailyStoriesSection> {
   }
 
   List<DailyStory> _getFilteredStories(BloomState state) {
-    if (state.isPregnant) {
-      return _dailyStories
-          .where(
-            (s) =>
-                s.phases.map((p) => p.toLowerCase()).contains('pregnancy') ||
-                s.phases.isEmpty,
-          )
-          .toList();
-    }
-
-    final currentPhaseRaw = state.cycInfo().phase.toLowerCase();
-    String normalizedPhase = 'follicular';
-    if (currentPhaseRaw.contains('period')) normalizedPhase = 'menstruation';
-    if (currentPhaseRaw.contains('follicular') ||
-        currentPhaseRaw.contains('building up')) {
-      normalizedPhase = 'follicular';
-    }
-    if (currentPhaseRaw.contains('ovulation')) normalizedPhase = 'ovulation';
-    if (currentPhaseRaw.contains('luteal')) normalizedPhase = 'luteal';
-
-    return _dailyStories.where((s) {
-      if (s.phases.isEmpty) return true;
-      final loweredPhases = s.phases.map((p) => p.toLowerCase()).toList();
-      return loweredPhases.contains(normalizedPhase);
-    }).toList();
+    return StoryRepository.filterStoriesForReproductiveState(
+      stories: _dailyStories,
+      isPregnant: state.isPregnant,
+      currentPhaseRaw: state.cycInfo().phase,
+    );
   }
 
   @override
@@ -190,7 +175,7 @@ class _DailyStoriesSectionState extends State<DailyStoriesSection> {
                 ),
               ),
 
-              // 2. Dynamic Stories
+              // 2. Dynamic Stories (v2 native + v1 legacy compatible)
               if (_isLoadingStories)
                 const Center(
                   child: Padding(
@@ -206,100 +191,35 @@ class _DailyStoriesSectionState extends State<DailyStoriesSection> {
                   ),
                 )
               else
-                ...stories.map((story) {
-                  return GestureDetector(
+                ...stories.asMap().entries.map((entry) {
+                  final index = entry.key;
+                  final story = entry.value;
+                  return StoryThumbnail(
+                    key: ValueKey('story_thumb_${story.id}'),
+                    story: story,
+                    isViewed: _viewedStoryIds.contains(story.id),
                     onTap: () {
                       HapticFeedback.lightImpact();
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => StoryViewerScreen(story: story),
+                          builder: (_) => StoryViewerScreen(
+                            story: story,
+                            stories: stories,
+                            initialStoryIndex: index,
+                            repository: _repository,
+                            onStoryViewed: (viewedId) {
+                              if (mounted &&
+                                  !_viewedStoryIds.contains(viewedId)) {
+                                setState(() {
+                                  _viewedStoryIds.add(viewedId);
+                                });
+                              }
+                            },
+                          ),
                         ),
                       );
                     },
-                    child: Container(
-                      width: 112,
-                      margin: const EdgeInsets.only(right: 12),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: BloomColors.primary.withValues(alpha: 0.4),
-                          width: 2,
-                        ),
-                        image: story.coverImageUrl != null
-                            ? DecorationImage(
-                                image: CachedNetworkImageProvider(
-                                  story.coverImageUrl!,
-                                ),
-                                fit: BoxFit.cover,
-                              )
-                            : null,
-                        gradient: story.coverImageUrl == null
-                            ? const LinearGradient(
-                                colors: [
-                                  BloomColors.primary,
-                                  BloomColors.gradientBottom,
-                                ],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              )
-                            : null,
-                      ),
-                      child: Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(16),
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Colors.black.withValues(alpha: 0.18),
-                              Colors.black.withValues(alpha: 0.55),
-                            ],
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            if ((story.category ?? '').isNotEmpty)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.24),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  story.category!,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.roboto(
-                                    color: Colors.white,
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              )
-                            else
-                              const SizedBox.shrink(),
-                            Text(
-                              story.title,
-                              style: GoogleFonts.roboto(
-                                color: Colors.white,
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                                height: 1.2,
-                              ),
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
                   );
                 }),
             ],

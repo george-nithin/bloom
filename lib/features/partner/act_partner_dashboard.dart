@@ -645,7 +645,7 @@ class _ConnectedPartnerHeroCard extends StatelessWidget {
                 child: Opacity(
                   opacity: 0.26,
                   child: Image.asset(
-'assets/images/partner_flat.png',
+'assets/images/partner_flat.webp',
                     height: 128,
                     fit: BoxFit.contain,
                   ),

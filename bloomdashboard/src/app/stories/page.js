@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { supabase } from '../../lib/supabase';
+import { adminFetchJson } from '../../lib/adminClient';
 
 export default function StoriesPage() {
   const [stories, setStories] = useState([]);
@@ -24,7 +25,10 @@ export default function StoriesPage() {
 
   const deleteStory = async (id) => {
     if (confirm("Are you sure you want to delete this story?")) {
-      await supabase.from('daily_stories').delete().eq('id', id);
+      await adminFetchJson('/api/admin/catalog', {
+        method: 'POST',
+        body: { table: 'daily_stories', operation: 'delete', id },
+      });
       fetchStories();
     }
   };

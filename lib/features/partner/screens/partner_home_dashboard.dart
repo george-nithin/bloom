@@ -247,7 +247,7 @@ class _PartnerHomeDashboardState extends State<PartnerHomeDashboard>
                         SizedBox(
                           height: 110,
                           child: Image.asset(
-                            'assets/images/partner_flat.png',
+                            'assets/images/partner_flat.webp',
                             fit: BoxFit.contain,
                           ),
                         ),
@@ -787,7 +787,7 @@ class _CoupleHeroSection extends StatelessWidget {
                 ),
                 child: IgnorePointer(
                   child: Image.asset(
-                    'assets/images/partner_flat.png',
+                    'assets/images/partner_flat.webp',
                     height: 132,
                     fit: BoxFit.contain,
                   ),
@@ -961,7 +961,7 @@ class _PregnancyModeCard extends StatelessWidget {
                   child: Opacity(
                     opacity: 0.9,
                     child: Image.asset(
-                      'assets/images/woman_flat.png',
+                      'assets/images/woman_flat.webp',
                       height: 112,
                       fit: BoxFit.contain,
                     ),
@@ -1269,7 +1269,7 @@ class _DailyQuizHomeCard extends StatelessWidget {
                 bottom: -10,
                 child: IgnorePointer(
                   child: Image.asset(
-                    'assets/images/woman_flat.png',
+                    'assets/images/woman_flat.webp',
                     height: 98,
                     fit: BoxFit.contain,
                   ),

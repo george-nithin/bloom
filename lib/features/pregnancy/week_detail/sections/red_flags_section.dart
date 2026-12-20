@@ -13,36 +13,39 @@ class RedFlagsSection extends StatelessWidget {
 
   String _getRedFlagAssetPath(String text) {
     final t = text.toLowerCase();
-    String filename = 'symptoms.png'; // default fallback
+    String? filename;
 
     if (t.contains('bleed') || t.contains('blood') || t.contains('spotting') || t.contains('hemorrhage')) {
-      filename = 'spotting.png';
+      filename = 'spotting.webp';
     } else if (t.contains('fever') || t.contains('temperatur')) {
-      filename = 'hot-flashes.png';
+      filename = 'hot-flashes.webp';
     } else if (t.contains('cramp') || t.contains('contract') || t.contains('painful')) {
-      filename = 'cramps.png';
+      filename = 'cramps.webp';
     } else if (t.contains('shoulder')) {
-      filename = 'shoulder-pain.png';
+      filename = 'shoulder-pain.webp';
     } else if (t.contains('pain') || t.contains('ach')) {
-      filename = 'pelvic-pressure.png';
+      filename = 'pelvic-pressure.webp';
     } else if (t.contains('vision') || t.contains('blur') || t.contains('spot')) {
-      filename = 'dizziness.png';
+      filename = 'dizziness.webp';
     } else if (t.contains('movement') || t.contains('kick') || t.contains('baby')) {
-      filename = 'first-fetal-movement.png';
+      filename = 'first-fetal-movement.webp';
     } else if (t.contains('swell') || t.contains('puff') || t.contains('edema')) {
-      filename = 'swelling.png';
+      filename = 'swelling.webp';
     } else if (t.contains('fluid') || t.contains('water') || t.contains('leak') || t.contains('gush')) {
-      filename = 'discharge.png';
+      filename = 'discharge.webp';
     } else if (t.contains('headache')) {
-      filename = 'headache.png';
+      filename = 'headache.webp';
     } else if (t.contains('faint') || t.contains('dizzi') || t.contains('collapse')) {
-      filename = 'fainting.png';
+      filename = 'fainting.webp';
     } else if (t.contains('vomit') || t.contains('nausea') || t.contains('sick')) {
-      filename = 'vomiting.png';
+      filename = 'vomiting.webp';
     } else if (t.contains('breath')) {
-      filename = 'shortness-of-breath.png';
+      filename = 'shortness-of-breath.webp';
     }
 
+    if (filename == null) {
+      return 'assets/images/pregnancy/symptoms.webp';
+    }
     return 'assets/images/pregnancy/symptoms/$filename';
   }
 

@@ -185,8 +185,8 @@ class _WorkoutSessionPlayerScreenState extends State<WorkoutSessionPlayerScreen>
         widget.workout.title.toLowerCase().contains('yoga') ||
         widget.workout.categoryId == 'c1';
     final assetPath = isYoga
-        ? 'audio/calm_yoga.wav'
-        : 'audio/workout_music.wav';
+        ? 'audio/calm_yoga.m4a'
+        : 'audio/workout_music.m4a';
     await _audioPlayer.setSourceAsset(assetPath);
   }
 

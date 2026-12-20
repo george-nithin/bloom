@@ -1,5 +1,6 @@
 // AI Content Generation API
 // OmniRoute primary (felo/felo-chat → auto/best-free) → Gemini → OpenAI → Groq fallback
+import { verifyAdminRequest } from '../../../lib/adminAuth';
 
 function buildArticlePrompt(topic) {
   return `You are a professional women's health content writer for a healthcare app called Bloom.
@@ -197,16 +198,27 @@ async function generateWithFallback(prompt) {
 }
 
 export async function POST(request) {
+  const auth = await verifyAdminRequest(request);
+  if (!auth.ok) {
+    return Response.json({ error: auth.error }, { status: auth.status });
+  }
+
   try {
     const { topic, type } = await request.json();
-    if (!topic?.trim()) return Response.json({ error: 'Topic is required' }, { status: 400 });
+    const cleanTopic = typeof topic === 'string' ? topic.trim() : '';
+    if (!cleanTopic || cleanTopic.length > 200) {
+      return Response.json({ error: 'Topic must be between 1 and 200 characters' }, { status: 400 });
+    }
+    if (type !== undefined && type !== 'article' && type !== 'photo_card') {
+      return Response.json({ error: 'Invalid content type' }, { status: 400 });
+    }
 
-    const prompt = type === 'photo_card' ? buildPhotoCardPrompt(topic.trim()) : buildArticlePrompt(topic.trim());
+    const prompt = type === 'photo_card' ? buildPhotoCardPrompt(cleanTopic) : buildArticlePrompt(cleanTopic);
     const { result, provider } = await generateWithFallback(prompt);
 
     return Response.json({ success: true, data: result, provider });
   } catch (err) {
-    console.error('[AI Generate] Fatal:', err.message);
-    return Response.json({ error: err.message }, { status: 500 });
+    console.error('[AI Generate] Fatal:', err?.message || err);
+    return Response.json({ error: 'Content generation failed' }, { status: 500 });
   }
 }

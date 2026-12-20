@@ -41,7 +41,7 @@ class AssessmentIntroPage extends StatelessWidget {
         children: [
           // ── 1. Full-Bleed Real Woman Background Photograph ────────────────
           Image.asset(
-            'assets/images/assessment_intro_woman.jpg',
+            'assets/images/assessment_intro_woman.webp',
             fit: BoxFit.cover,
             alignment: const Alignment(0, -0.15),
             errorBuilder: (_, __, ___) => Container(

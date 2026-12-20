@@ -1,204 +1,390 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../models/daily_story.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import '../stories/engines/story_background_engine.dart';
+import '../stories/engines/story_palette_engine.dart';
+import '../stories/engines/story_playback_engine.dart';
+import '../stories/models/daily_story_slide.dart';
+import '../stories/repositories/story_repository.dart';
+import '../stories/widgets/legacy_story_renderer.dart';
+import '../stories/widgets/story_illustration.dart';
+import '../stories/widgets/story_progress_bar.dart';
+import '../stories/widgets/story_slide_renderer.dart';
 
+/// Full-screen immersive Daily Story viewer supporting both:
+///   - Version 2: 4-layer native architecture (background, transparent
+///     illustration, native educational text, independent controls).
+///   - Version 1 (Legacy): Existing full-screen `images` array via
+///     [LegacyStoryRenderer].
 class StoryViewerScreen extends StatefulWidget {
   final DailyStory story;
+  final List<DailyStory>? stories;
+  final int? initialStoryIndex;
+  final StoryRepository? repository;
+  final int? paletteSeed;
+  final void Function(String storyId)? onStoryViewed;
 
-  const StoryViewerScreen({Key? key, required this.story}) : super(key: key);
+  const StoryViewerScreen({
+    super.key,
+    required this.story,
+    this.stories,
+    this.initialStoryIndex,
+    this.repository,
+    this.paletteSeed,
+    this.onStoryViewed,
+  });
 
   @override
   State<StoryViewerScreen> createState() => _StoryViewerScreenState();
 }
 
-class _StoryViewerScreenState extends State<StoryViewerScreen> with SingleTickerProviderStateMixin {
-  late PageController _pageController;
-  late AnimationController _animController;
-  int _currentIndex = 0;
+class _StoryViewerScreenState extends State<StoryViewerScreen>
+    with WidgetsBindingObserver {
+  late final List<DailyStory> _storyQueue;
+  late int _currentStoryIndex;
+  late final StoryRepository _repository;
+  late final StoryPlaybackEngine _playbackEngine;
+
+  List<DailyStorySlide> _currentSlides = const [];
+  bool _isLoadingSlides = false;
+  bool _useLegacyFallback = false;
+
+  /// Session-cached palettes per story ID so random colours stay 100% stable
+  /// across widget rebuilds, progress ticks, image loads, and rotations.
+  final Map<String, StorySessionPalettes> _sessionPalettesByStoryId = {};
+
+  DailyStory get _activeStory => _storyQueue[_currentStoryIndex];
+
+  bool get _isRenderingV2 => _activeStory.isVersion2 && !_useLegacyFallback;
 
   @override
   void initState() {
     super.initState();
-    _pageController = PageController();
-    _animController = AnimationController(vsync: this);
-    
-    _loadStory(story: widget.story, animateToPage: false);
-    
-    _animController.addStatusListener((status) {
-      if (status == AnimationStatus.completed) {
-        _animController.stop();
-        _animController.reset();
-        setState(() {
-          if (_currentIndex + 1 < widget.story.images.length) {
-            _currentIndex += 1;
-            _loadStory(story: widget.story);
-          } else {
-            // Out of bounds - close
-            Navigator.of(context).pop();
-          }
-        });
-      }
-    });
+    WidgetsBinding.instance.addObserver(this);
+
+    _repository = widget.repository ?? StoryRepository.instance;
+    if (widget.stories != null && widget.stories!.isNotEmpty) {
+      _storyQueue = List<DailyStory>.unmodifiable(widget.stories!);
+      final idx = widget.initialStoryIndex ??
+          _storyQueue.indexWhere((s) => s.id == widget.story.id);
+      _currentStoryIndex = idx >= 0 ? idx.clamp(0, _storyQueue.length - 1) : 0;
+    } else {
+      _storyQueue = [widget.story];
+      _currentStoryIndex = 0;
+    }
+
+    _playbackEngine = StoryPlaybackEngine(
+      slideCount: 0,
+      onStoryComplete: _handleStoryCompleted,
+      onSlideChanged: _handleSlideChanged,
+    );
+
+    _loadActiveStory();
+  }
+
+  @override
+  void didUpdateWidget(covariant StoryViewerScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.story.id != widget.story.id) {
+      _loadActiveStory();
+    }
   }
 
   @override
   void dispose() {
-    _pageController.dispose();
-    _animController.dispose();
+    WidgetsBinding.instance.removeObserver(this);
+    _playbackEngine.dispose();
     super.dispose();
   }
 
-  void _loadStory({required DailyStory story, bool animateToPage = true}) {
-    _animController.stop();
-    _animController.reset();
-    _animController.duration = const Duration(seconds: 5); // 5 seconds per image
-    _animController.forward();
-
-    if (animateToPage) {
-      _pageController.animateToPage(
-        _currentIndex,
-        duration: const Duration(milliseconds: 1),
-        curve: Curves.easeInOut,
-      );
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden) {
+      _playbackEngine.pause(StoryPauseReason.appLifecycle);
+    } else if (state == AppLifecycleState.resumed) {
+      _playbackEngine.resume(StoryPauseReason.appLifecycle);
     }
   }
 
-  void _onTapDown(TapDownDetails details) {
-    final double screenWidth = MediaQuery.of(context).size.width;
-    final double dx = details.globalPosition.dx;
+  Future<void> _loadActiveStory() async {
+    final story = _activeStory;
+    _repository.markStoryViewed(story.id);
+    widget.onStoryViewed?.call(story.id);
 
-    if (dx < screenWidth / 3) {
-      // Tap on left third - go back
+    // Prefetch the next v2 story's slides in the background if available.
+    if (_currentStoryIndex + 1 < _storyQueue.length) {
+      _repository.prefetchNextStorySlides(_storyQueue[_currentStoryIndex + 1]);
+    }
+
+    if (story.isLegacy) {
+      if (!mounted) return;
       setState(() {
-        if (_currentIndex - 1 >= 0) {
-          _currentIndex -= 1;
-          _loadStory(story: widget.story);
-        } else {
-          // If at first, reset current
-          _loadStory(story: widget.story);
-        }
+        _isLoadingSlides = false;
+        _useLegacyFallback = true;
+        _currentSlides = const [];
       });
+      _playbackEngine.loadLegacyImages(story.images.length);
+      return;
+    }
+
+    // Version 2 story: use pre-populated slides immediately if present,
+    // otherwise fetch lazily from StoryRepository.
+    if (story.slides.isNotEmpty) {
+      _applyV2Slides(story, story.slides);
+      return;
+    }
+
+    setState(() {
+      _isLoadingSlides = true;
+      _useLegacyFallback = false;
+      _currentSlides = const [];
+    });
+    _playbackEngine.pause(StoryPauseReason.loading);
+
+    final fetched = await _repository.fetchSlidesForStory(story.id);
+    if (!mounted || _activeStory.id != story.id) return;
+
+    if (fetched.isEmpty) {
+      // Graceful fallback: if v2 story has legacy images, show them;
+      // otherwise show an informative empty/incomplete story state.
+      if (story.images.isNotEmpty) {
+        setState(() {
+          _isLoadingSlides = false;
+          _useLegacyFallback = true;
+          _currentSlides = const [];
+        });
+        _playbackEngine.loadLegacyImages(story.images.length);
+      } else {
+        setState(() {
+          _isLoadingSlides = false;
+          _useLegacyFallback = false;
+          _currentSlides = const [];
+        });
+        _playbackEngine.loadSlides(const [], autoStart: false);
+      }
+      return;
+    }
+
+    _applyV2Slides(story, fetched);
+  }
+
+  void _applyV2Slides(DailyStory story, List<DailyStorySlide> slides) {
+    final ordered = List<DailyStorySlide>.from(slides)
+      ..sort((a, b) => a.slideOrder.compareTo(b.slideOrder));
+
+    _sessionPalettesByStoryId.putIfAbsent(
+      story.id,
+      () => StoryPaletteEngine.createSessionPalettes(
+        story: story,
+        slides: ordered,
+        seed: widget.paletteSeed,
+      ),
+    );
+
+    setState(() {
+      _isLoadingSlides = false;
+      _useLegacyFallback = false;
+      _currentSlides = ordered;
+    });
+
+    _playbackEngine.loadSlides(ordered);
+    _prefetchUpcomingIllustrations(0);
+  }
+
+  void _handleSlideChanged(int slideIndex) {
+    if (!mounted) return;
+    setState(() {});
+    _prefetchUpcomingIllustrations(slideIndex);
+  }
+
+  void _prefetchUpcomingIllustrations(int fromIndex) {
+    if (!_isRenderingV2 || _currentSlides.isEmpty) return;
+    final upcoming = <String?>[];
+    for (var i = fromIndex + 1; i <= fromIndex + 2 && i < _currentSlides.length; i++) {
+      upcoming.add(_currentSlides[i].illustrationUrl);
+    }
+    if (upcoming.isNotEmpty) {
+      StoryIllustration.prefetchUrls(context, upcoming, maxCount: 2);
+    }
+  }
+
+  void _handleStoryCompleted() {
+    if (!mounted) return;
+    if (_currentStoryIndex + 1 < _storyQueue.length) {
+      setState(() {
+        _currentStoryIndex += 1;
+      });
+      _loadActiveStory();
     } else {
-      // Tap on right two thirds - go forward
-      setState(() {
-        if (_currentIndex + 1 < widget.story.images.length) {
-          _currentIndex += 1;
-          _loadStory(story: widget.story);
-        } else {
-          // Done with story
-          Navigator.of(context).pop();
-        }
-      });
+      Navigator.of(context).maybePop();
     }
   }
-  
-  void _onLongPressStart(LongPressStartDetails details) {
-    _animController.stop();
+
+  void _goToPreviousStory() {
+    if (_currentStoryIndex > 0) {
+      setState(() {
+        _currentStoryIndex -= 1;
+      });
+      _loadActiveStory();
+    } else {
+      _playbackEngine.previousSlide();
+    }
   }
-  
-  void _onLongPressEnd(LongPressEndDetails details) {
-    _animController.forward();
+
+  void _goToNextStory() {
+    if (_currentStoryIndex + 1 < _storyQueue.length) {
+      setState(() {
+        _currentStoryIndex += 1;
+      });
+      _loadActiveStory();
+    } else {
+      Navigator.of(context).maybePop();
+    }
+  }
+
+  void _onTapUp(TapUpDetails details) {
+    final width = MediaQuery.sizeOf(context).width;
+    final dx = details.globalPosition.dx;
+    if (dx < width * 0.30) {
+      HapticFeedback.selectionClick();
+      if (_playbackEngine.currentSlideIndex == 0 && _currentStoryIndex > 0) {
+        _goToPreviousStory();
+      } else {
+        _playbackEngine.previousSlide();
+      }
+    } else {
+      HapticFeedback.selectionClick();
+      _playbackEngine.nextSlide();
+    }
+  }
+
+  void _onHorizontalDragEnd(DragEndDetails details) {
+    final velocity = details.primaryVelocity ?? 0;
+    if (velocity < -300) {
+      _goToNextStory();
+    } else if (velocity > 300) {
+      _goToPreviousStory();
+    }
+  }
+
+  ResolvedSlideVisuals _currentVisuals() {
+    final story = _activeStory;
+    final session = _sessionPalettesByStoryId[story.id];
+    if (session != null) {
+      return session.visualsForSlide(_playbackEngine.currentSlideIndex);
+    }
+    final thumbPalette = StoryPaletteEngine.resolveThumbnailPalette(story);
+    return StoryPaletteEngine.buildResolvedVisuals(
+      thumbPalette,
+      textColorOverride: story.coverTextColor,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    if (widget.story.images.isEmpty) {
-      return Scaffold(
-        backgroundColor: Colors.black,
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.close, color: Colors.white),
-            onPressed: () => Navigator.pop(context),
-          ),
-        ),
-        body: const Center(child: Text("No images in this story", style: TextStyle(color: Colors.white))),
-      );
-    }
+    final story = _activeStory;
+    final visuals = _currentVisuals();
+    final controlsColor = _isRenderingV2 ? visuals.textColor : Colors.white;
+    final controlsMuted = controlsColor.withValues(alpha: 0.34);
 
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor:
+          _isRenderingV2 ? visuals.palette.dark : Colors.black,
       body: GestureDetector(
-        onTapDown: _onTapDown,
-        onLongPressStart: _onLongPressStart,
-        onLongPressEnd: _onLongPressEnd,
+        behavior: HitTestBehavior.opaque,
+        onTapUp: _onTapUp,
+        onLongPressStart: (_) =>
+            _playbackEngine.pause(StoryPauseReason.userHold),
+        onLongPressEnd: (_) =>
+            _playbackEngine.resume(StoryPauseReason.userHold),
+        onHorizontalDragEnd:
+            _storyQueue.length > 1 ? _onHorizontalDragEnd : null,
         child: Stack(
+          fit: StackFit.expand,
           children: [
-            PageView.builder(
-              controller: _pageController,
-              physics: const NeverScrollableScrollPhysics(), // Disable swipe
-              itemCount: widget.story.images.length,
-              itemBuilder: (context, i) {
-                return CachedNetworkImage(
-                  imageUrl: widget.story.images[i],
-                  fit: BoxFit.cover,
-                  placeholder: (context, url) => const Center(child: CircularProgressIndicator(color: Colors.white)),
-                  errorWidget: (context, url, error) => const Center(child: Icon(Icons.error, color: Colors.white)),
-                );
-              },
-            ),
-            
-            // Gradient top shadow for readability
-            Positioned(
-              top: 0, left: 0, right: 0,
-              child: Container(
-                height: 100,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Colors.black.withOpacity(0.6), Colors.transparent],
-                  ),
-                ),
-              ),
-            ),
+            // Layers 1, 2, 3 — Content & Background
+            _buildBody(story, visuals),
 
-            // Progress Bars
-            Positioned(
-              top: 50,
-              left: 10,
-              right: 10,
-              child: Row(
-                children: widget.story.images.asMap().entries.map((entry) {
-                  return Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 2.0),
-                      child: _buildProgressBar(entry.key),
+            // Layer 4 — Independent Story Controls (Safe Area)
+            SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AnimatedBuilder(
+                      animation: _playbackEngine,
+                      builder: (context, _) {
+                        return StoryProgressBar(
+                          count: _playbackEngine.slideCount,
+                          currentIndex: _playbackEngine.currentSlideIndex,
+                          currentProgress: _playbackEngine.progress,
+                          activeColor: controlsColor,
+                          inactiveColor: controlsMuted,
+                        );
+                      },
                     ),
-                  );
-                }).toList(),
-              ),
-            ),
-            
-            // Header
-            Positioned(
-              top: 70,
-              left: 10,
-              right: 10,
-              child: Row(
-                children: [
-                  const CircleAvatar(
-                    radius: 16,
-                    backgroundColor: Colors.pink,
-                    child: Icon(Icons.auto_awesome, color: Colors.white, size: 18),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      widget.story.title,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: _isRenderingV2
+                                ? visuals.surfaceTint
+                                : Colors.pink,
+                          ),
+                          child: Icon(
+                            Icons.auto_awesome,
+                            color: controlsColor,
+                            size: 17,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                story.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.roboto(
+                                  color: controlsColor,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              if ((story.category ?? '').trim().isNotEmpty)
+                                Text(
+                                  story.category!.trim(),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.roboto(
+                                    color: controlsColor.withValues(alpha: 0.78),
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Close story',
+                          icon: Icon(Icons.close_rounded, color: controlsColor),
+                          onPressed: () => Navigator.of(context).maybePop(),
+                        ),
+                      ],
                     ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close, color: Colors.white),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ],
@@ -207,23 +393,169 @@ class _StoryViewerScreenState extends State<StoryViewerScreen> with SingleTicker
     );
   }
 
-  Widget _buildProgressBar(int index) {
-    return AnimatedBuilder(
-      animation: _animController,
-      builder: (context, child) {
-        double value = 0.0;
-        if (index < _currentIndex) {
-          value = 1.0;
-        } else if (index == _currentIndex) {
-          value = _animController.value;
-        }
-        return LinearProgressIndicator(
-          value: value,
-          backgroundColor: Colors.white.withOpacity(0.3),
-          valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
-          minHeight: 2,
-        );
-      },
+  Widget _buildBody(DailyStory story, ResolvedSlideVisuals visuals) {
+    if (_isLoadingSlides) {
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          StoryBackgroundEngine.buildBackground(
+            palette: visuals.palette,
+            style: story.backgroundStyle,
+          ),
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    story.title,
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.roboto(
+                      color: visuals.textColor,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  if ((story.description ?? '').trim().isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      story.description!.trim(),
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.roboto(
+                        color: visuals.secondaryTextColor,
+                        fontSize: 15,
+                        height: 1.45,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.4,
+                      color: visuals.textColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    // Legacy v1 rendering path
+    if (!_isRenderingV2) {
+      if (story.images.isEmpty) {
+        return _buildEmptyStoryState(story, visuals);
+      }
+      final idx = _playbackEngine.currentSlideIndex.clamp(
+        0,
+        story.images.length - 1,
+      );
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          LegacyStoryRenderer(imageUrl: story.images[idx]),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: Container(
+              height: 110,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.black.withValues(alpha: 0.62),
+                    Colors.transparent,
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    // Version 2 rendering path
+    if (_currentSlides.isEmpty) {
+      return _buildEmptyStoryState(story, visuals);
+    }
+
+    final idx = _playbackEngine.currentSlideIndex.clamp(
+      0,
+      _currentSlides.length - 1,
+    );
+    final slide = _currentSlides[idx];
+
+    return StorySlideRenderer(
+      key: ValueKey('story_${story.id}_slide_${slide.id}'),
+      slide: slide,
+      visuals: visuals,
+      fallbackBackgroundStyle: story.backgroundStyle,
+      storyCategory: story.category,
+      onContentInteractionStart: () =>
+          _playbackEngine.pause(StoryPauseReason.userScroll),
+      onContentInteractionEnd: () =>
+          _playbackEngine.resume(StoryPauseReason.userScroll),
+    );
+  }
+
+  Widget _buildEmptyStoryState(DailyStory story, ResolvedSlideVisuals visuals) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (story.isVersion2)
+          StoryBackgroundEngine.buildBackground(
+            palette: visuals.palette,
+            style: story.backgroundStyle,
+          )
+        else
+          const ColoredBox(color: Colors.black),
+        Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.menu_book_rounded,
+                  size: 42,
+                  color: story.isVersion2 ? visuals.textColor : Colors.white70,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  story.title,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.roboto(
+                    color: story.isVersion2 ? visuals.textColor : Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  (story.description ?? '').trim().isNotEmpty
+                      ? story.description!.trim()
+                      : 'This story is currently being updated. Please check back soon.',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.roboto(
+                    color: story.isVersion2
+                        ? visuals.secondaryTextColor
+                        : Colors.white70,
+                    fontSize: 14.5,
+                    height: 1.45,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

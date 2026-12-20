@@ -236,7 +236,7 @@ class _SexIntimacySectionState extends State<SexIntimacySection> {
                   ],
                 ),
                 child: Image.asset(
-                  'assets/images/pregnancy/partners.png',
+                  'assets/images/pregnancy/partners.webp',
                   fit: BoxFit.contain,
                   errorBuilder: (_, __, ___) => const Icon(
                     Icons.favorite_rounded,

@@ -22,48 +22,48 @@ class SizeCard extends StatelessWidget {
   }) : super(key: key);
 
   String _getFruitAsset(String? fruitName) {
-    if (fruitName == null) return 'assets/images/pregnancy/fruits/poppy-seed.png';
+    if (fruitName == null) return 'assets/images/pregnancy/fruits/poppy-seed.webp';
     String filename;
     final name = fruitName.toLowerCase();
     
-    if (name.contains('poppy')) filename = 'poppy-seed.png';
-    else if (name.contains('sesame')) filename = 'sesame.png';
-    else if (name.contains('lentil')) filename = 'lentils.png';
-    else if (name.contains('blueberry')) filename = 'blueberry.png';
-    else if (name.contains('raspberry')) filename = 'raspberry.png';
-    else if (name.contains('grapefruit')) filename = 'grapefruit.png'; // order matters
-    else if (name.contains('grape')) filename = 'grapes.png';
-    else if (name.contains('kumquat')) filename = 'grapes.png'; // fallback
-    else if (name.contains('fig')) filename = 'fig.png';
-    else if (name.contains('lime')) filename = 'lime.png';
-    else if (name.contains('lemon')) filename = 'lemon.png';
-    else if (name.contains('peach')) filename = 'peach.png';
-    else if (name.contains('apple')) filename = 'apple.png';
-    else if (name.contains('avocado')) filename = 'avocado.png';
-    else if (name.contains('pear')) filename = 'pear.png';
-    else if (name.contains('bell pepper') || name.contains('bell')) filename = 'bell-pepper.png';
-    else if (name.contains('mango')) filename = 'mango.png';
-    else if (name.contains('banana')) filename = 'banana.png';
-    else if (name.contains('carrot')) filename = 'carrot.png';
-    else if (name.contains('papaya')) filename = 'papaya.png';
-    else if (name.contains('corn')) filename = 'corn.png';
-    else if (name.contains('rutabaga')) filename = 'Rutabaga.png';
-    else if (name.contains('scallion')) filename = 'Scallion.png';
-    else if (name.contains('cauliflower')) filename = 'Cauliflower.png';
-    else if (name.contains('eggplant')) filename = 'Eggplant.png';
-    else if (name.contains('acorn squash') || name.contains('acorn')) filename = 'Acorn squash.png';
-    else if (name.contains('cabbage')) filename = 'Cabbage.png';
-    else if (name.contains('coconut')) filename = 'coconut.png';
-    else if (name.contains('squash') || name.contains('jicama')) filename = 'Squash.png';
-    else if (name.contains('pineapple')) filename = 'pineapple.png';
-    else if (name.contains('cantaloupe')) filename = 'Cantaloupe.png';
-    else if (name.contains('honeydew')) filename = 'Honeydew melon.png';
-    else if (name.contains('romaine')) filename = 'Head of romaine.png';
-    else if (name.contains('winter melon')) filename = 'winter-melon.png';
-    else if (name.contains('leek')) filename = 'Leek.png';
-    else if (name.contains('mini watermelon') || name.contains('watermelon')) filename = 'mini-watermelon.png';
-    else if (name.contains('pumpkin')) filename = 'Small pumpkin.png';
-    else filename = 'poppy-seed.png';
+    if (name.contains('poppy')) filename = 'poppy-seed.webp';
+    else if (name.contains('sesame')) filename = 'sesame.webp';
+    else if (name.contains('lentil')) filename = 'lentils.webp';
+    else if (name.contains('blueberry')) filename = 'blueberry.webp';
+    else if (name.contains('raspberry')) filename = 'raspberry.webp';
+    else if (name.contains('grapefruit')) filename = 'grapefruit.webp'; // order matters
+    else if (name.contains('grape')) filename = 'grapes.webp';
+    else if (name.contains('kumquat')) filename = 'grapes.webp'; // fallback
+    else if (name.contains('fig')) filename = 'fig.webp';
+    else if (name.contains('lime')) filename = 'lime.webp';
+    else if (name.contains('lemon')) filename = 'lemon.webp';
+    else if (name.contains('peach')) filename = 'peach.webp';
+    else if (name.contains('apple')) filename = 'apple.webp';
+    else if (name.contains('avocado')) filename = 'avocado.webp';
+    else if (name.contains('pear')) filename = 'pear.webp';
+    else if (name.contains('bell pepper') || name.contains('bell')) filename = 'bell-pepper.webp';
+    else if (name.contains('mango')) filename = 'mango.webp';
+    else if (name.contains('banana')) filename = 'banana.webp';
+    else if (name.contains('carrot')) filename = 'carrot.webp';
+    else if (name.contains('papaya')) filename = 'papaya.webp';
+    else if (name.contains('corn')) filename = 'corn.webp';
+    else if (name.contains('rutabaga')) filename = 'Rutabaga.webp';
+    else if (name.contains('scallion')) filename = 'Scallion.webp';
+    else if (name.contains('cauliflower')) filename = 'Cauliflower.webp';
+    else if (name.contains('eggplant')) filename = 'Eggplant.webp';
+    else if (name.contains('acorn squash') || name.contains('acorn')) filename = 'Acorn squash.webp';
+    else if (name.contains('cabbage')) filename = 'Cabbage.webp';
+    else if (name.contains('coconut')) filename = 'coconut.webp';
+    else if (name.contains('squash') || name.contains('jicama')) filename = 'Squash.webp';
+    else if (name.contains('pineapple')) filename = 'pineapple.webp';
+    else if (name.contains('cantaloupe')) filename = 'Cantaloupe.webp';
+    else if (name.contains('honeydew')) filename = 'Honeydew melon.webp';
+    else if (name.contains('romaine')) filename = 'Head of romaine.webp';
+    else if (name.contains('winter melon')) filename = 'winter-melon.webp';
+    else if (name.contains('leek')) filename = 'Leek.webp';
+    else if (name.contains('mini watermelon') || name.contains('watermelon')) filename = 'mini-watermelon.webp';
+    else if (name.contains('pumpkin')) filename = 'Small pumpkin.webp';
+    else filename = 'poppy-seed.webp';
 
     return 'assets/images/pregnancy/fruits/$filename';
   }

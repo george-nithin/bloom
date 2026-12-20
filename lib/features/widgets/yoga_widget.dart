@@ -79,7 +79,7 @@ class _WorkoutPlanCardState extends State<WorkoutPlanCard>
                 top: 20,
                 width: 110,
                 child: Image.asset(
-                  "assets/images/yoga_girl.png",
+                  "assets/images/yoga_girl.webp",
                   fit: BoxFit.contain,
                 ),
               ),

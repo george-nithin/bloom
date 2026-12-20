@@ -15,6 +15,13 @@
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="ca-app-pub-2513150872120788~3504373537"/>
+        <!-- Firebase Cloud Messaging default notification icon and accent color -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/bloom_notification_accent" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
