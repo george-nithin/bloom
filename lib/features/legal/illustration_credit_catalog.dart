@@ -627,7 +627,7 @@ const illustrationCredits = <IllustrationCredit>[
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Blausen_0719_PelvicInflammatoryDisease.png",
     license: "CC BY 3.0 Unported",
     licenseUrl: "https://creativecommons.org/licenses/by/3.0/",
-    adaptations: "Resized, added background, and converted to WebP.",
+    adaptations: "Cropped to the right-hand original clinical detail panels showing pelvic inflammatory disease and associated organisms (the repeated torso panel is omitted), resized, framed on bright background, and converted to WebP.",
     upstreamUrl: "https://doi.org/10.15347/wjm/2014.010",
     upstreamLabel: "Medical gallery of Blausen Medical 2014",
   ),
