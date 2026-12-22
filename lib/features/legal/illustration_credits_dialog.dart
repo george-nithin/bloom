@@ -54,7 +54,7 @@ class IllustrationCreditsDialog extends StatelessWidget {
           if (credit.policyUrl != null)
             _creditLink(
               Uri.parse(credit.policyUrl!),
-              label: 'Agency reuse policy',
+              label: 'Illustration reuse policy',
             ),
           Text('Changes: ${credit.adaptations}'),
           const Divider(),

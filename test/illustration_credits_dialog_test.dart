@@ -15,6 +15,19 @@ void main() {
       expect(credit.adaptations, isNotEmpty);
       expect(Uri.parse(credit.sourceUrl).scheme, 'https');
       expect(Uri.parse(credit.licenseUrl).scheme, 'https');
+      final licenseUrls = <String, String>{
+        'CC BY 4.0': 'https://creativecommons.org/licenses/by/4.0/',
+        'CC BY 3.0 Unported': 'https://creativecommons.org/licenses/by/3.0/',
+        'CC BY 2.0 Generic': 'https://creativecommons.org/licenses/by/2.0/',
+        'Public Domain Mark 1.0': 'https://creativecommons.org/publicdomain/mark/1.0/',
+      };
+      expect(credit.licenseUrl, licenseUrls[credit.license]);
+      if (credit.upstreamUrl != null) {
+        expect(Uri.parse(credit.upstreamUrl!).scheme, 'https');
+      }
+      if (credit.policyUrl != null) {
+        expect(Uri.parse(credit.policyUrl!).scheme, 'https');
+      }
       expect(uniqueEntries.add('${credit.articleTitle}|${credit.sourceUrl}'),
           isTrue);
     }
@@ -25,6 +38,12 @@ void main() {
         'Database Center for Life Science (DBCLS)',
         'Blausen Medical',
         'National Cancer Institute (NCI)',
+        'Independent medical illustrators',
+        'Reactome',
+        'SciDraw',
+        'Institute for Reproductive Health (Georgetown)',
+        'Gynuity Health Projects',
+        'National Institute of Allergy and Infectious Diseases (NIAID)',
       ]),
     );
   });
