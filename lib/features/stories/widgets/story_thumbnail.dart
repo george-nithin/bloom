@@ -80,18 +80,20 @@ class StoryThumbnail extends StatelessWidget {
           isThumbnail: true,
         ),
 
-        // Transparent cover illustration in the upper stage
+        // Transparent cover illustration framed full-height so tall portrait
+        // assets (e.g. 480x960 WebPs) aren't shrunk into a narrow band.
         if (hasCoverIllus)
           Positioned(
-            top: 14,
-            left: 8,
-            right: 8,
-            bottom: 48,
+            top: 6,
+            left: 2,
+            right: 2,
+            bottom: 6,
             child: StoryIllustration(
               imageUrl: story.coverImageUrl,
               altText: story.title,
+              alignment: Alignment.topCenter,
               fit: BoxFit.contain,
-              maxDecodeDimension: 360,
+              maxDecodeDimension: 420,
               accentColor: palette.accent,
             ),
           ),
@@ -128,7 +130,9 @@ class StoryThumbnail extends StatelessWidget {
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: visuals.surfaceTint,
+                    color: visuals.textColor.computeLuminance() < 0.5
+                        ? Colors.white.withValues(alpha: 0.78)
+                        : Colors.black.withValues(alpha: 0.35),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(

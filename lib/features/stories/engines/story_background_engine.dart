@@ -77,6 +77,24 @@ class _StoryBackgroundPainter extends CustomPainter {
     required this.isThumbnail,
   });
 
+  static const double _darkInkLuminance = 0.006; // approx #141218
+
+  /// Matches StoryPaletteEngine's contrast polarity so light palettes keep
+  /// luminous backgrounds behind dark ink instead of blending into near-black
+  /// `palette.dark` (e.g. `#321E3B` on Bloom Daily Stories v2 palettes).
+  bool get _isLightBackground {
+    final lum = palette.primary.computeLuminance();
+    final whiteRatio = 1.05 / (lum + 0.05);
+    final darkRatio = (lum + 0.05) / (_darkInkLuminance + 0.05);
+    return darkRatio >= whiteRatio;
+  }
+
+  /// Tonal end colour paired with `palette.primary` for base gradients and
+  /// lower readability calm-down overlays.
+  Color get _tonalEndColor => _isLightBackground
+      ? Color.lerp(palette.primary, palette.light, 0.28)!
+      : palette.dark;
+
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
@@ -133,17 +151,25 @@ class _StoryBackgroundPainter extends CustomPainter {
     }
 
     // Gentle readability calm-down in the lower content zone so text always reads crisply.
+    // On light palettes (dark ink), calm into the light tonal colour so dark text never
+    // sits on top of `palette.dark` (e.g. #321E3B on #321E3B).
     if (!isThumbnail) {
       final calmPaint = Paint()
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           stops: const [0.54, 0.80, 1.0],
-          colors: [
-            palette.primary.withValues(alpha: 0.0),
-            palette.primary.withValues(alpha: 0.52),
-            palette.dark.withValues(alpha: 0.78),
-          ],
+          colors: _isLightBackground
+              ? [
+                  palette.primary.withValues(alpha: 0.0),
+                  palette.primary.withValues(alpha: 0.56),
+                  _tonalEndColor.withValues(alpha: 0.88),
+                ]
+              : [
+                  palette.primary.withValues(alpha: 0.0),
+                  palette.primary.withValues(alpha: 0.52),
+                  palette.dark.withValues(alpha: 0.78),
+                ],
         ).createShader(rect);
       canvas.drawRect(rect, calmPaint);
     }
@@ -158,7 +184,7 @@ class _StoryBackgroundPainter extends CustomPainter {
       ..shader = LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [palette.primary, palette.dark],
+        colors: [palette.primary, _tonalEndColor],
       ).createShader(rect);
     canvas.drawRect(rect, paint);
   }
@@ -172,13 +198,13 @@ class _StoryBackgroundPainter extends CustomPainter {
         begin: Alignment(-dx, -dy),
         end: Alignment(dx, dy),
         stops: const [0.0, 0.55, 1.0],
-        colors: [palette.secondary, palette.primary, palette.dark],
+        colors: [palette.secondary, palette.primary, _tonalEndColor],
       ).createShader(rect);
     canvas.drawRect(rect, paint);
   }
 
   void _paintRadialGradient(Canvas canvas, Rect rect, Size size) {
-    canvas.drawRect(rect, Paint()..color = palette.dark);
+    canvas.drawRect(rect, Paint()..color = _tonalEndColor);
     final glow = Paint()
       ..shader = RadialGradient(
         center: const Alignment(0.0, -0.35),
@@ -186,7 +212,7 @@ class _StoryBackgroundPainter extends CustomPainter {
         colors: [
           palette.secondary.withValues(alpha: 0.95),
           palette.primary.withValues(alpha: 0.88),
-          palette.dark,
+          _tonalEndColor,
         ],
         stops: const [0.0, 0.52, 1.0],
       ).createShader(rect);
@@ -469,7 +495,7 @@ class _StoryBackgroundPainter extends CustomPainter {
     Size size,
     double alphaScale,
   ) {
-    canvas.drawRect(rect, Paint()..color = palette.dark);
+    canvas.drawRect(rect, Paint()..color = _tonalEndColor);
 
     final topLayer = Rect.fromLTWH(0, 0, size.width, size.height * 0.62);
     canvas.drawRect(topLayer, Paint()..color = palette.primary);

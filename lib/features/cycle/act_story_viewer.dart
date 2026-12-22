@@ -290,9 +290,11 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
     final controlsColor = _isRenderingV2 ? visuals.textColor : Colors.white;
     final controlsMuted = controlsColor.withValues(alpha: 0.34);
 
+    final isLightSlide = visuals.textColor.computeLuminance() < 0.5;
     return Scaffold(
-      backgroundColor:
-          _isRenderingV2 ? visuals.palette.dark : Colors.black,
+      backgroundColor: _isRenderingV2
+          ? (isLightSlide ? visuals.palette.primary : visuals.palette.dark)
+          : Colors.black,
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapUp: _onTapUp,

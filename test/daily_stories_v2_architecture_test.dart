@@ -600,5 +600,150 @@ void main() {
       expect(find.text('Understanding Your Fertile Window'), findsOneWidget);
       expect(find.text('Legacy Home Story'), findsOneWidget);
     });
+
+    test('fixed v2 story honours curated color_palette and cover overrides from live Supabase shape', () {
+      final story = DailyStory.fromJson({
+        'id': 'faa582ce-5aaf-5893-9ad7-cf68aba1d31b',
+        'title': 'Is my period flow normal?',
+        'description': 'Understand normal flow variation.',
+        'cover_image_url':
+            'https://mzlrqjlcoyczztpkqikb.supabase.co/storage/v1/object/public/stories/bloom-daily-draft-20261222-0017.webp',
+        'images': [],
+        'category': 'Menstrual health',
+        'place': 'home',
+        'phases': ['Menstruation'],
+        'cover_background_color': '#F7C45F',
+        'cover_text_color': '#321E3B',
+        'color_palette': {
+          'id': 'bloom_flow_vivid',
+          'dark': '#321E3B',
+          'text': '#321E3B',
+          'light': '#FFF2B5',
+          'accent': '#34C5B0',
+          'primary': '#EFA0CA',
+          'secondary': '#F46C65',
+        },
+        'background_mode': 'fixed',
+        'background_style': 'organic_shapes',
+        'is_published': true,
+        'sort_order': 1004,
+        'content_version': 2,
+      });
+
+      final slides = [
+        DailyStorySlide.fromJson({
+          'id': 'slide-live-0',
+          'story_id': story.id,
+          'slide_order': 0,
+          'heading': 'Flow can vary',
+          'content': 'A period can be light or heavy.',
+          'content_blocks': [
+            {'type': 'paragraph', 'text': 'A period can be light or heavy.'},
+          ],
+          'layout_type': 'illustration_top',
+          'slide_type': 'introduction',
+          'duration_seconds': 15,
+          'source_references': [
+            {
+              'title': 'Menstruation',
+              'publisher': 'MedlinePlus',
+              'url': 'https://medlineplus.gov/menstruation.html',
+            },
+          ],
+        }),
+      ];
+
+      final session = StoryPaletteEngine.createSessionPalettes(
+        story: story,
+        slides: slides,
+        seed: 1,
+      );
+      final slideVisuals = session.visualsForSlide(0);
+
+      // Must keep the curated color_palette rather than deriving from cover_background_color
+      expect(slideVisuals.palette.id, 'bloom_flow_vivid');
+      expect(slideVisuals.palette.primary, const Color(0xFFEFA0CA));
+      expect(slideVisuals.palette.secondary, const Color(0xFFF46C65));
+      expect(slideVisuals.palette.accent, const Color(0xFF34C5B0));
+      expect(slideVisuals.textColor, const Color(0xFF321E3B));
+      expect(StoryPaletteEngine.prefersDarkInk(slideVisuals.palette.primary), isTrue);
+
+      // Thumbnail merges cover_background_color while preserving curated tokens
+      final thumb = StoryPaletteEngine.resolveThumbnailPalette(story);
+      expect(thumb.primary, const Color(0xFFF7C45F));
+      expect(thumb.secondary, const Color(0xFFF46C65));
+      expect(thumb.accent, const Color(0xFF34C5B0));
+      expect(thumb.recommendedTextColor, const Color(0xFF321E3B));
+
+      // Low-contrast white cover_text_color on pastel cover falls back to palette dark ink
+      final lowContrastCover = story.copyWith(
+        coverBackgroundColor: '#ADE3CF',
+        coverTextColor: '#FFFFFF',
+      );
+      final correctedThumb =
+          StoryPaletteEngine.resolveThumbnailPalette(lowContrastCover);
+      expect(correctedThumb.recommendedTextColor, const Color(0xFF321E3B));
+      expect(
+        StoryPaletteEngine.contrastRatio(
+          correctedThumb.primary,
+          correctedThumb.recommendedTextColor,
+        ),
+        greaterThanOrEqualTo(4.5),
+      );
+    });
+
+    testWidgets('light v2 Supabase palette uses light scaffold background and dark ink', (tester) async {
+      final story = DailyStory.fromJson({
+        'id': 'light-v2-live',
+        'title': 'Is my period flow normal?',
+        'images': [],
+        'phases': ['Menstruation'],
+        'cover_background_color': '#F7C45F',
+        'cover_text_color': '#321E3B',
+        'color_palette': {
+          'id': 'bloom_flow_vivid',
+          'dark': '#321E3B',
+          'text': '#321E3B',
+          'light': '#FFF2B5',
+          'accent': '#34C5B0',
+          'primary': '#EFA0CA',
+          'secondary': '#F46C65',
+        },
+        'background_mode': 'fixed',
+        'background_style': 'organic_shapes',
+        'is_published': true,
+        'sort_order': 1004,
+        'content_version': 2,
+        'daily_story_slides': [
+          {
+            'id': 's0',
+            'story_id': 'light-v2-live',
+            'slide_order': 0,
+            'heading': 'Flow can vary',
+            'content': 'A period can be light or heavy.',
+            'content_blocks': [
+              {'type': 'paragraph', 'text': 'A period can be light or heavy.'},
+            ],
+            'layout_type': 'illustration_top',
+            'slide_type': 'introduction',
+            'duration_seconds': 15,
+          },
+        ],
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: StoryViewerScreen(story: story),
+        ),
+      );
+      await tester.pump();
+
+      final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
+      expect(scaffold.backgroundColor, const Color(0xFFEFA0CA));
+      final bg = tester.widget<StoryBackground>(find.byType(StoryBackground));
+      expect(bg.palette.primary, const Color(0xFFEFA0CA));
+      expect(find.text('Flow can vary'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

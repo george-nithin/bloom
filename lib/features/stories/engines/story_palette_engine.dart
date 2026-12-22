@@ -491,13 +491,25 @@ class StoryPaletteEngine {
   }
 
   /// Selects an accessible text colour meeting WCAG AA (>= 4.5:1) when possible.
-  static Color accessibleTextColor(Color background, {Color? preferred}) {
+  static Color accessibleTextColor(
+    Color background, {
+    Color? preferred,
+    Color? darkFallback,
+  }) {
     if (preferred != null && contrastRatio(background, preferred) >= 4.5) {
       return preferred;
     }
+    final darkCandidate = darkFallback ?? _darkInk;
     final whiteRatio = contrastRatio(background, _lightInk);
-    final darkRatio = contrastRatio(background, _darkInk);
-    return whiteRatio >= darkRatio ? _lightInk : _darkInk;
+    final darkRatio = contrastRatio(background, darkCandidate);
+    return whiteRatio >= darkRatio ? _lightInk : darkCandidate;
+  }
+
+  /// Returns true when dark ink has equal or stronger WCAG contrast than white
+  /// against [background].
+  static bool prefersDarkInk(Color background) {
+    return contrastRatio(background, _darkInk) >=
+        contrastRatio(background, _lightInk);
   }
 
   /// Derives a complete [StoryPalette] from a single explicit hex background colour.
@@ -553,15 +565,39 @@ class StoryPaletteEngine {
 
   /// Resolves the thumbnail cover palette for a story (deterministic per story ID
   /// so thumbnails look rich and stay consistent across list scrolls).
+  ///
+  /// When both `cover_background_color` and a curated `color_palette` exist,
+  /// preserves the curated secondary/accent/dark/light/text tokens while
+  /// applying the explicit cover background colour.
   static StoryPalette resolveThumbnailPalette(DailyStory story) {
+    final base = story.colorPalettes.isNotEmpty ? story.colorPalettes.first : null;
     if ((story.coverBackgroundColor ?? '').trim().isNotEmpty) {
+      final parsedCover = StoryPalette.parseHexColor(story.coverBackgroundColor!);
+      if (parsedCover != null && base != null) {
+        final preferredText = StoryPalette.parseHexColor(story.coverTextColor) ??
+            base.recommendedTextColor;
+        final darkFallback =
+            base.recommendedTextColor.computeLuminance() < 0.25
+                ? base.recommendedTextColor
+                : _darkInk;
+        final text = accessibleTextColor(
+          parsedCover,
+          preferred: preferredText,
+          darkFallback: darkFallback,
+        );
+        return base.copyWith(
+          id: 'cover_${StoryPalette.toHex(parsedCover)}',
+          primary: parsedCover,
+          recommendedTextColor: text,
+        );
+      }
       return paletteFromHex(
         story.coverBackgroundColor!,
         textHex: story.coverTextColor,
       );
     }
-    if (story.colorPalettes.isNotEmpty) {
-      return story.colorPalettes.first;
+    if (base != null) {
+      return base;
     }
     final idx = stableSeedFromId(story.id) % curatedPalettes.length;
     return curatedPalettes[idx];
@@ -574,7 +610,14 @@ class StoryPaletteEngine {
   }) {
     final preferred = StoryPalette.parseHexColor(textColorOverride) ??
         palette.recommendedTextColor;
-    final text = accessibleTextColor(palette.primary, preferred: preferred);
+    final darkFallback = palette.recommendedTextColor.computeLuminance() < 0.25
+        ? palette.recommendedTextColor
+        : _darkInk;
+    final text = accessibleTextColor(
+      palette.primary,
+      preferred: preferred,
+      darkFallback: darkFallback,
+    );
     final isLightText = text.computeLuminance() > 0.5;
     return ResolvedSlideVisuals(
       palette: palette,
@@ -604,7 +647,11 @@ class StoryPaletteEngine {
     );
 
     final StoryPalette basePalette;
-    if ((story.coverBackgroundColor ?? '').trim().isNotEmpty &&
+    if (story.backgroundMode == StoryBackgroundMode.fixed &&
+        story.colorPalettes.isNotEmpty) {
+      // Honour the curated `color_palette` JSON when provided for fixed stories.
+      basePalette = story.colorPalettes.first;
+    } else if ((story.coverBackgroundColor ?? '').trim().isNotEmpty &&
         story.backgroundMode == StoryBackgroundMode.fixed) {
       basePalette = paletteFromHex(
         story.coverBackgroundColor!,
@@ -619,13 +666,11 @@ class StoryPaletteEngine {
       basePalette = pool[stableSeedFromId(story.id) % pool.length];
     }
 
-    final coverPalette = (story.coverBackgroundColor ?? '').trim().isNotEmpty
-        ? paletteFromHex(
-            story.coverBackgroundColor!,
-            textHex: story.coverTextColor,
-            fallback: basePalette,
-          )
-        : basePalette;
+    final coverPalette = resolveThumbnailPalette(
+      story.colorPalettes.isNotEmpty
+          ? story
+          : story.copyWith(colorPalettes: [basePalette]),
+    );
 
     final slideVisuals = <int, ResolvedSlideVisuals>{};
 
