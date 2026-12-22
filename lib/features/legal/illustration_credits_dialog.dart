@@ -57,6 +57,16 @@ class IllustrationCreditsDialog extends StatelessWidget {
               label: 'Illustration reuse policy',
             ),
           Text('Changes: ${credit.adaptations}'),
+          if (credit.adaptedArtworkUrl != null) ...[
+            Text(
+              'The standalone adapted artwork is available under '
+              '${credit.license}.',
+            ),
+            _creditLink(
+              Uri.parse(credit.adaptedArtworkUrl!),
+              label: 'Open or download adapted artwork',
+            ),
+          ],
           const Divider(),
         ],
       ),

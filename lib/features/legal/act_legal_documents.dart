@@ -188,7 +188,20 @@ class TermsOfUseScreen extends StatelessWidget {
         _LegalSection(
           title: '6. Acceptable Use & Intellectual Property',
           body:
-              'All Bloom designs, illustrations, guides, and software are owned by Bloom. You agree not to misuse, reverse-engineer, or attempt unauthorized access to other users’ accounts or data.',
+              'Bloom’s original designs, guides, software, and other proprietary content '
+              'are owned by Bloom or licensed to Bloom. Third-party illustrations '
+              'remain owned by their respective rights holders and are available '
+              'under the individual licenses identified in Illustration Credits '
+              '(Profile > Other > Illustration Credits). Where a standalone cover '
+              'has been adapted under a Creative Commons Attribution-ShareAlike '
+              'license, the adapted artwork is offered under that same applicable '
+              'license via its public artwork link in Illustration Credits. '
+              'Bloom imposes no additional restrictions on the rights granted '
+              'by that license for that artwork. This does not grant rights in '
+              'Bloom’s software, article text, branding, trademarks, other '
+              'proprietary content, or user data. You agree not to misuse, '
+              'reverse-engineer, or attempt unauthorized access to other users’ '
+              'accounts or data.',
         ),
         _LegalSection(
           title: '7. Contact Us',

@@ -17,6 +17,7 @@ void main() {
       expect(Uri.parse(credit.licenseUrl).scheme, 'https');
       final licenseUrls = <String, String>{
         'CC BY 4.0': 'https://creativecommons.org/licenses/by/4.0/',
+        'CC BY-SA 4.0': 'https://creativecommons.org/licenses/by-sa/4.0/',
         'CC BY 3.0 Unported': 'https://creativecommons.org/licenses/by/3.0/',
         'CC BY 2.0 Generic': 'https://creativecommons.org/licenses/by/2.0/',
         'Public Domain Mark 1.0': 'https://creativecommons.org/publicdomain/mark/1.0/',
@@ -27,6 +28,15 @@ void main() {
       }
       if (credit.policyUrl != null) {
         expect(Uri.parse(credit.policyUrl!).scheme, 'https');
+      }
+      if (credit.license.startsWith('CC BY-SA')) {
+        expect(credit.adaptedArtworkUrl, isNotNull);
+        final derivative = Uri.parse(credit.adaptedArtworkUrl!);
+        expect(derivative.scheme, 'https');
+        expect(derivative.path, contains('/storage/v1/object/public/'));
+        expect(derivative.path, contains('bloom-cover-sa-'));
+        expect(derivative.path, endsWith('.webp'));
+        expect(derivative.hasQuery, isFalse);
       }
       expect(uniqueEntries.add('${credit.articleTitle}|${credit.sourceUrl}'),
           isTrue);
@@ -44,6 +54,7 @@ void main() {
         'Institute for Reproductive Health (Georgetown)',
         'Gynuity Health Projects',
         'National Institute of Allergy and Infectious Diseases (NIAID)',
+        'ShareAlike artwork',
       ]),
     );
   });

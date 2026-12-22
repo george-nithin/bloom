@@ -14,6 +14,7 @@ class IllustrationCredit {
     this.upstreamUrl,
     this.upstreamLabel,
     this.policyUrl,
+    this.adaptedArtworkUrl,
   });
 
   final String group;
@@ -27,6 +28,9 @@ class IllustrationCredit {
   final String? upstreamUrl;
   final String? upstreamLabel;
   final String? policyUrl;
+
+  /// Permanent, unrestricted public copy of the exact adapted SA artwork.
+  final String? adaptedArtworkUrl;
 }
 
 const illustrationCredits = <IllustrationCredit>[
@@ -982,5 +986,38 @@ const illustrationCredits = <IllustrationCredit>[
     adaptations: "Cropped excess original background and resized on matching background; original art unchanged. Converted to WebP.",
     upstreamUrl: "https://www.flickr.com/photos/54591706@N02/53662430786/",
     upstreamLabel: "Original NIAID Flickr artwork",
+  ),
+  IllustrationCredit(
+    group: "ShareAlike artwork",
+    creator: "Bonnie Urquhart Gruenberg",
+    title: "Placental previa.jpg",
+    articleTitle: "Why do I need a repeat scan for a low-lying placenta?",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Placental_previa.jpg",
+    license: "CC BY-SA 4.0",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+    adaptations: "Cropped excess paper margin, resized and framed on a bright background; original watercolor unchanged. Converted to WebP.",
+    adaptedArtworkUrl: "https://mzlrqjlcoyczztpkqikb.supabase.co/storage/v1/object/public/article-images/insight-article-photos/bloom-cover-sa-330eb595-fae9-4d01-b979-60c71e502b39-97758b0a69e2.webp",
+  ),
+  IllustrationCredit(
+    group: "ShareAlike artwork",
+    creator: "Alexandra Garcia",
+    title: "Oogenesis Labeled.svg",
+    articleTitle: "How Can I Tell If I'm About to Ovulate?",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Oogenesis_Labeled.svg",
+    license: "CC BY-SA 4.0",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+    adaptations: "Removed text labels and annotation callout paths; original anatomical ovarian diagram intact; resized on bright background. Converted to WebP.",
+    adaptedArtworkUrl: "https://mzlrqjlcoyczztpkqikb.supabase.co/storage/v1/object/public/article-images/insight-article-photos/bloom-cover-sa-d4829305-dbea-4474-9da1-b61f8b07e62c-9dca5a748cea.webp",
+  ),
+  IllustrationCredit(
+    group: "ShareAlike artwork",
+    creator: "BruceBlaus",
+    title: "Pap Smear.png",
+    articleTitle: "Should I get spotting after sex checked even if it stops?",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Pap_Smear.png",
+    license: "CC BY-SA 4.0",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+    adaptations: "Cropped excess white border and resized on bright background; original medical illustration unchanged. Converted to WebP.",
+    adaptedArtworkUrl: "https://mzlrqjlcoyczztpkqikb.supabase.co/storage/v1/object/public/article-images/insight-article-photos/bloom-cover-sa-a4b57abd-6ce2-4293-a128-7fb53f63f96d-146158e84c74.webp",
   ),
 ];
