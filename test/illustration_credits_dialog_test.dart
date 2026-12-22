@@ -1,9 +1,34 @@
+import 'package:bloom/features/legal/illustration_credit_catalog.dart';
 import 'package:bloom/features/legal/illustration_credits_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:url_launcher/link.dart';
 
 void main() {
+  test('all catalogue entries have exact source and license links', () {
+    final uniqueEntries = <String>{};
+    expect(illustrationCredits, isNotEmpty);
+    for (final credit in illustrationCredits) {
+      expect(credit.creator, isNotEmpty);
+      expect(credit.title, isNotEmpty);
+      expect(credit.articleTitle, isNotEmpty);
+      expect(credit.adaptations, isNotEmpty);
+      expect(Uri.parse(credit.sourceUrl).scheme, 'https');
+      expect(Uri.parse(credit.licenseUrl).scheme, 'https');
+      expect(uniqueEntries.add('${credit.articleTitle}|${credit.sourceUrl}'),
+          isTrue);
+    }
+    expect(
+      illustrationCredits.map((credit) => credit.group),
+      containsAll(<String>[
+        'Servier Medical Art',
+        'Database Center for Life Science (DBCLS)',
+        'Blausen Medical',
+        'National Cancer Institute (NCI)',
+      ]),
+    );
+  });
+
   testWidgets('credits show source, license, and adaptations', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -37,6 +62,23 @@ void main() {
         'https://smart.servier.com/',
         'https://creativecommons.org/licenses/by/4.0/',
       ]),
+    );
+
+    final dbcls = find.text('Database Center for Life Science (DBCLS)');
+    await tester.ensureVisible(dbcls);
+    await tester.tap(dbcls);
+    await tester.pumpAndSettle();
+
+    final first = illustrationCredits.firstWhere(
+      (credit) => credit.group == 'Database Center for Life Science (DBCLS)',
+    );
+    final sourceTitle = find.text(first.title);
+    await tester.ensureVisible(sourceTitle);
+    expect(sourceTitle, findsOneWidget);
+    expect(find.text('Creator: ${first.creator}'), findsWidgets);
+    expect(
+      tester.widgetList<Link>(find.byType(Link)).map((link) => link.uri.toString()),
+      contains(first.sourceUrl),
     );
 
     await tester.tap(find.text('Done'));
