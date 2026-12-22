@@ -55,6 +55,7 @@ void main() {
         'Gynuity Health Projects',
         'National Institute of Allergy and Infectious Diseases (NIAID)',
         'ShareAlike artwork',
+        'Explorer’s Guide to Biology (Explore Biology)',
       ]),
     );
   });
