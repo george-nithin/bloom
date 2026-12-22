@@ -9,6 +9,7 @@ import '../../state/bloom_state.dart';
 import '../../models/partner_model.dart';
 import '../shop/act_saved_products.dart';
 import '../legal/act_legal_documents.dart';
+import '../legal/illustration_credits_dialog.dart';
 import '../shop/frag_shop.dart';
 import 'act_pregnancy_onboarding.dart';
 import 'act_pregnancy_offboarding.dart';
@@ -931,6 +932,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()),
+            ),
+          ),
+
+          _buildSimpleTile(
+            icon: Icons.palette_outlined,
+            accentColor: const Color(0xFF8C5CF2),
+            title: "Illustration Credits",
+            subtitle: "Sources and licenses for Bloom's illustrations.",
+            onTap: () => showDialog<void>(
+              context: context,
+              builder: (_) => const IllustrationCreditsDialog(),
             ),
           ),
 
