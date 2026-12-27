@@ -89,29 +89,27 @@ class _PartnerOnboardingScreenState extends State<PartnerOnboardingScreen> {
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
               child: Row(
                 children: [
-                  GestureDetector(
-                    onTap: () {
-                      if (_step > 0) {
-                        _page.previousPage(duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
-                      } else if (Navigator.canPop(context)) {
-                        Navigator.pop(context);
-                      } else {
-                        context.read<BloomState>().signOut();
-                      }
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(color: BloomColors.surface, shape: BoxShape.circle),
-                      child: Icon(
-                        _step == 0 && !Navigator.canPop(context)
-                            ? Icons.logout_rounded
-                            : Icons.arrow_back_ios_new_rounded,
-                        size: 16,
-                        color: BloomColors.textDark,
+                  if (_step > 0 || Navigator.canPop(context)) ...[
+                    GestureDetector(
+                      onTap: () {
+                        if (_step > 0) {
+                          _page.previousPage(duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
+                        } else if (Navigator.canPop(context)) {
+                          Navigator.pop(context);
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(color: BloomColors.surface, shape: BoxShape.circle),
+                        child: const Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          size: 16,
+                          color: BloomColors.textDark,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
+                    const SizedBox(width: 12),
+                  ],
                   Expanded(
                     child: Row(
                       children: List.generate(2, (i) => Expanded(

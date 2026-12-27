@@ -155,25 +155,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
-
-                  // Guest Button
-                  TextButton(
-                    onPressed: widget.onContinueAsGuest,
-                    style: TextButton.styleFrom(
-                      foregroundColor: Colors.white70,
-                      minimumSize: const Size(double.infinity, 44),
-                    ),
-                    child: const Text(
-                      "Continue as Guest",
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        decoration: TextDecoration.underline,
-                        decorationColor: Colors.white60,
-                      ),
-                    ),
-                  ),
                 const SizedBox(height: 32),
               ],
             ),

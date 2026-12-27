@@ -351,29 +351,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
     final ex = widget.exercise;
     if (ex.imageUrl.isNotEmpty) return ex.imageUrl;
     if (ex.thumbnailUrl.isNotEmpty) return ex.thumbnailUrl;
-    final name = ex.name.toLowerCase();
-    if (name.contains('relax') ||
-        name.contains('sleep') ||
-        name.contains('rest')) {
-      return 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=900&auto=format&fit=crop';
-    }
-    if (name.contains('morning') ||
-        name.contains('flow') ||
-        name.contains('yoga')) {
-      return 'https://images.unsplash.com/photo-1599901860904-17e6ed7083a0?q=80&w=900&auto=format&fit=crop';
-    }
-    if (name.contains('strength') ||
-        name.contains('core') ||
-        name.contains('hiit')) {
-      return 'https://images.unsplash.com/photo-1518611012118-696072aa579a?q=80&w=900&auto=format&fit=crop';
-    }
-    if (name.contains('stretch') || name.contains('flex')) {
-      return 'https://images.unsplash.com/photo-1506629082955-511b1aa562c8?q=80&w=900&auto=format&fit=crop';
-    }
-    if (name.contains('breath') || name.contains('meditat')) {
-      return 'https://images.unsplash.com/photo-1506126613408-eca07ce68773?q=80&w=900&auto=format&fit=crop';
-    }
-    return 'https://images.unsplash.com/photo-1518611012118-696072aa579a?q=80&w=900&auto=format&fit=crop';
+    return '';
   }
 
   Color _difficultyColor() {
@@ -651,19 +629,22 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                 offset: Offset(0, (1 - t) * 40),
                 child: Transform.scale(
                   scale: 1 + stretch,
-                  child: Image.network(
-                    imageUrl,
-                    fit: BoxFit.cover,
-                    frameBuilder: (_, child, frame, sync) => sync
-                        ? child
-                        : AnimatedOpacity(
-                            opacity: frame == null ? 0 : 1,
-                            duration: const Duration(milliseconds: 500),
-                            curve: Curves.easeOut,
-                            child: child,
-                          ),
-                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                  ),
+                  child: imageUrl.isEmpty
+                      ? const SizedBox.shrink()
+                      : Image.network(
+                          imageUrl,
+                          key: ValueKey(imageUrl),
+                          fit: BoxFit.cover,
+                          frameBuilder: (_, child, frame, sync) => sync
+                              ? child
+                              : AnimatedOpacity(
+                                  opacity: frame == null ? 0 : 1,
+                                  duration: const Duration(milliseconds: 500),
+                                  curve: Curves.easeOut,
+                                  child: child,
+                                ),
+                          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                        ),
                 ),
               ),
               // Readability gradient
@@ -1645,9 +1626,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
             final rel = related[i];
             final relImg = rel.imageUrl.isNotEmpty
                 ? rel.imageUrl
-                : rel.thumbnailUrl.isNotEmpty
-                ? rel.thumbnailUrl
-                : 'https://images.unsplash.com/photo-1518611012118-696072aa579a?q=80&w=400&auto=format&fit=crop';
+                : rel.thumbnailUrl;
             final relDur = rel.durationOptionsSeconds.isNotEmpty
                 ? rel.durationOptionsSeconds.first ~/ 60
                 : 15;
@@ -1693,22 +1672,24 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                                   color: _C.green.withValues(alpha: 0.5),
                                 ),
                               ),
-                              Image.network(
-                                relImg,
-                                fit: BoxFit.cover,
-                                cacheWidth: 400,
-                                frameBuilder: (_, child, frame, sync) => sync
-                                    ? child
-                                    : AnimatedOpacity(
-                                        opacity: frame == null ? 0 : 1,
-                                        duration: const Duration(
-                                          milliseconds: 300,
+                              if (relImg.isNotEmpty)
+                                Image.network(
+                                  relImg,
+                                  key: ValueKey(relImg),
+                                  fit: BoxFit.cover,
+                                  cacheWidth: 400,
+                                  frameBuilder: (_, child, frame, sync) => sync
+                                      ? child
+                                      : AnimatedOpacity(
+                                          opacity: frame == null ? 0 : 1,
+                                          duration: const Duration(
+                                            milliseconds: 300,
+                                          ),
+                                          child: child,
                                         ),
-                                        child: child,
-                                      ),
-                                errorBuilder: (_, __, ___) =>
-                                    const SizedBox.shrink(),
-                              ),
+                                  errorBuilder: (_, __, ___) =>
+                                      const SizedBox.shrink(),
+                                ),
                             ],
                           ),
                         ),

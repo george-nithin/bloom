@@ -233,9 +233,7 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
                                   equipment: session.equipmentRequired
                                       ? session.equipment.join(", ")
                                       : "Yoga Mat",
-                                  illustration: hasImage
-                                      ? displayImage
-                                      : "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=600&auto=format&fit=crop",
+                                  illustration: hasImage ? displayImage : '',
                                   exercises: [],
                                 ),
                               );

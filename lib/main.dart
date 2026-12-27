@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:provider/provider.dart';
@@ -26,6 +27,7 @@ import 'theme/bloom_theme.dart';
 import 'package:audio_service/audio_service.dart';
 import 'services/tts_audio_handler.dart';
 import 'services/ad_service.dart';
+import 'services/app_update_service.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 AudioHandler audioHandler = TtsAudioHandler();
@@ -38,6 +40,9 @@ const Duration kMinSplashDuration = Duration(milliseconds: 2600);
 void main() async {
   appStartupStopwatch.start();
   WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+  ]);
 
   // Only run essential backend/auth initialization in parallel before runApp().
   // Non-essential SDKs (AdMob, AudioService, FCM) are deferred until after first frame.
@@ -112,6 +117,7 @@ class _BloomAppState extends State<BloomApp> {
         setState(() {
           _minSplashDone = true;
         });
+        AppUpdateService.checkAndPromptUpdate(navigatorKey);
       }
     });
 
@@ -217,11 +223,12 @@ class _BloomAppState extends State<BloomApp> {
             isPartnerConnected: partner.hasPartner || bloom.hasPartner,
           ),
           builder: (context, destination, child) {
-            // Hold the splash until its animation has finished.
-            final showSplash =
-                destination == AppRouteDestination.loading || !_minSplashDone;
+            // Hold the splash only during the initial app launch.
+            final isInitialSplash =
+                !_firstMeaningfulScreenLogged &&
+                (destination == AppRouteDestination.loading || !_minSplashDone);
 
-            if (!showSplash && !_firstMeaningfulScreenLogged) {
+            if (!isInitialSplash && !_firstMeaningfulScreenLogged) {
               _firstMeaningfulScreenLogged = true;
               debugPrint(
                 '[Startup] First meaningful screen ready in ${appStartupStopwatch.elapsedMilliseconds}ms',
@@ -229,13 +236,11 @@ class _BloomAppState extends State<BloomApp> {
             }
 
             Widget activeWidget;
-            if (showSplash) {
+            if (isInitialSplash) {
               activeWidget = const SplashScreen();
             } else {
               switch (destination) {
                 case AppRouteDestination.loading:
-                  activeWidget = const SplashScreen();
-                  break;
                 case AppRouteDestination.login:
                   activeWidget = LoginScreen(
                     onContinueAsGuest: () {

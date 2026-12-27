@@ -49,7 +49,7 @@ class _SavedWorkoutsScreenState extends State<SavedWorkoutsScreen>
         difficulty: s.difficulty.isNotEmpty ? s.difficulty : "Intermediate",
         calories: 50,
         equipment: s.equipmentRequired ? s.equipment.join(", ") : "Yoga Mat",
-        illustration: hasImage ? displayImage : "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=600&auto=format&fit=crop",
+        illustration: hasImage ? displayImage : '',
         exercises: [],
       );
     }).whereType<YogaWorkout>().toList();

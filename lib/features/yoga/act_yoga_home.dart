@@ -299,29 +299,7 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
   String _resolveImage(Exercise session) {
     if (session.imageUrl.isNotEmpty) return session.imageUrl;
     if (session.thumbnailUrl.isNotEmpty) return session.thumbnailUrl;
-    final name = session.name.toLowerCase();
-    if (name.contains('relax') ||
-        name.contains('sleep') ||
-        name.contains('rest')) {
-      return 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=600&auto=format&fit=crop';
-    }
-    if (name.contains('flow') ||
-        name.contains('morning') ||
-        name.contains('yoga')) {
-      return 'https://images.unsplash.com/photo-1599901860904-17e6ed7083a0?q=80&w=600&auto=format&fit=crop';
-    }
-    if (name.contains('strength') ||
-        name.contains('core') ||
-        name.contains('hiit')) {
-      return 'https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?q=80&w=600&auto=format&fit=crop';
-    }
-    if (name.contains('stretch') || name.contains('flex')) {
-      return 'https://images.unsplash.com/photo-1506629082955-511b1aa562c8?q=80&w=600&auto=format&fit=crop';
-    }
-    if (name.contains('breath') || name.contains('meditat')) {
-      return 'https://images.unsplash.com/photo-1506126613408-eca07ce68773?q=80&w=600&auto=format&fit=crop';
-    }
-    return 'https://images.unsplash.com/photo-1518611012118-696072aa579a?q=80&w=600&auto=format&fit=crop';
+    return '';
   }
 
   void _openExercise(Exercise session) {
@@ -1496,8 +1474,23 @@ class _YogaHomeScreenState extends State<YogaHomeScreen> {
   }
 
   Widget _netImage(String url, {double? height, double? width}) {
+    if (url.isEmpty) {
+      return Container(
+        height: height,
+        width: width,
+        color: _C.tint,
+        child: const Center(
+          child: Icon(
+            Icons.self_improvement_rounded,
+            size: 30,
+            color: _C.inkFaint,
+          ),
+        ),
+      );
+    }
     return Image.network(
       url,
+      key: ValueKey(url),
       height: height,
       width: width,
       fit: BoxFit.cover,

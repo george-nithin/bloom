@@ -2467,20 +2467,70 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
     syncProfileToSupabase();
   }
 
-  /// Mock purchase — persists locally. In production, connect to payment provider.
-  Future<void> purchasePlan(BloomPlanTier tier, {bool isYearly = false}) async {
+  /// Activates a subscription plan locally after verified Razorpay payment.
+  Future<void> purchasePlan(
+    BloomPlanTier tier, {
+    bool isYearly = false,
+    String? razorpayPaymentId,
+    String? razorpayOrderId,
+    DateTime? renewalDate,
+  }) async {
     final now = DateTime.now();
-    final renewalDate = isYearly
-        ? now.add(const Duration(days: 365))
-        : now.add(const Duration(days: 30));
+    final resolvedRenewal =
+        renewalDate ??
+        (isYearly
+            ? now.add(const Duration(days: 365))
+            : now.add(const Duration(days: 30)));
     _activeSubscription = UserSubscription(
       tier: tier,
       isYearly: isYearly,
       startDate: now,
-      renewalDate: renewalDate,
+      renewalDate: resolvedRenewal,
+      razorpayPaymentId: razorpayPaymentId,
+      razorpayOrderId: razorpayOrderId,
     );
     await _saveState();
     notifyListeners();
+  }
+
+  /// Syncs the latest verified subscription from Supabase `user_subscriptions`.
+  Future<void> syncSubscriptionFromSupabase() async {
+    final user = currentUser;
+    if (user == null) return;
+    try {
+      final row = await Supabase.instance.client
+          .from('user_subscriptions')
+          .select()
+          .eq('user_id', user.id)
+          .eq('status', 'active')
+          .order('renewal_date', ascending: false)
+          .limit(1)
+          .maybeSingle();
+
+      if (row == null) return;
+      final renewal = DateTime.parse(row['renewal_date'] as String);
+      if (renewal.isBefore(DateTime.now())) return;
+
+      final tierName = row['tier'] as String;
+      final tier = BloomPlanTier.values.firstWhere(
+        (t) => t.name == tierName,
+        orElse: () => BloomPlanTier.free,
+      );
+      if (tier == BloomPlanTier.free) return;
+
+      _activeSubscription = UserSubscription(
+        tier: tier,
+        isYearly: row['is_yearly'] as bool? ?? false,
+        startDate: DateTime.parse(row['start_date'] as String),
+        renewalDate: renewal,
+        razorpayPaymentId: row['razorpay_payment_id'] as String?,
+        razorpayOrderId: row['razorpay_order_id'] as String?,
+      );
+      await _saveState();
+      notifyListeners();
+    } catch (e) {
+      debugPrint('syncSubscriptionFromSupabase error: $e');
+    }
   }
 
   Future<void> cancelSubscription() async {
@@ -5042,9 +5092,12 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       debugPrint("  - Session active: ${authResponse.session != null}");
       debugPrint("========================================\n");
       // Proactively trigger cloud data restore immediately upon Google login
-      if (authResponse.session != null) {
-        await fetchUserDataFromSupabase();
+      if (authResponse.session == null || authResponse.user == null) {
+        throw Exception('Authentication failed: No Supabase session created.');
       }
+
+      await fetchUserDataFromSupabase();
+
       return true;
     } catch (e, stack) {
       debugPrint("\n!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
@@ -5406,6 +5459,10 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       } catch (e) {
         debugPrint("Fetch Profile Error: $e");
       }
+
+      // 1a. Sync verified Razorpay subscription from Supabase
+      await syncSubscriptionFromSupabase();
+      if (_accountSessionGeneration != sessionGen) return;
 
       // 1b. Fetch Pregnancy Outcomes (Stage 2 cloud persistence)
       try {

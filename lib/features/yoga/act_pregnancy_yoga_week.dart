@@ -203,7 +203,7 @@ class PregnancyYogaWeekScreen extends StatelessWidget {
   Widget _buildWorkoutCard(BuildContext context, Exercise session) {
     final img = session.imageUrl.isNotEmpty
         ? session.imageUrl
-        : 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=600&auto=format&fit=crop';
+        : session.thumbnailUrl;
     final durationMin = session.durationOptionsSeconds.isNotEmpty
         ? session.durationOptionsSeconds.first ~/ 60
         : 15;
@@ -235,20 +235,30 @@ class PregnancyYogaWeekScreen extends StatelessWidget {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(16),
-              child: Image.network(
-                img,
-                width: 80,
-                height: 80,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
-                  width: 80,
-                  height: 80,
-                  color: const Color(0xFFE2F0CB),
-                  child: const Center(
-                    child: Text('🤰', style: TextStyle(fontSize: 36)),
-                  ),
-                ),
-              ),
+              child: img.isEmpty
+                  ? Container(
+                      width: 80,
+                      height: 80,
+                      color: const Color(0xFFE2F0CB),
+                      child: const Center(
+                        child: Text('🤰', style: TextStyle(fontSize: 36)),
+                      ),
+                    )
+                  : Image.network(
+                      img,
+                      key: ValueKey(img),
+                      width: 80,
+                      height: 80,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(
+                        width: 80,
+                        height: 80,
+                        color: const Color(0xFFE2F0CB),
+                        child: const Center(
+                          child: Text('🤰', style: TextStyle(fontSize: 36)),
+                        ),
+                      ),
+                    ),
             ),
             const SizedBox(width: 14),
             Expanded(

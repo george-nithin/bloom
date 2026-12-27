@@ -35,6 +35,11 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
       vsync: this,
       duration: const Duration(milliseconds: 500),
     )..forward();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<BloomState>().syncSubscriptionFromSupabase();
+      }
+    });
   }
 
   @override

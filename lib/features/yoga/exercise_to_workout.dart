@@ -119,21 +119,5 @@ List<YogaExercise> _parseInstructionSteps(
 String _resolveImage(Exercise ex) {
   if (ex.imageUrl.isNotEmpty) return ex.imageUrl;
   if (ex.thumbnailUrl.isNotEmpty) return ex.thumbnailUrl;
-  final name = ex.name.toLowerCase();
-  if (name.contains('relax') || name.contains('sleep') || name.contains('rest')) {
-    return 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=900&auto=format&fit=crop';
-  }
-  if (name.contains('flow') || name.contains('morning') || name.contains('yoga')) {
-    return 'https://images.unsplash.com/photo-1599901860904-17e6ed7083a0?q=80&w=900&auto=format&fit=crop';
-  }
-  if (name.contains('strength') || name.contains('core') || name.contains('hiit')) {
-    return 'https://images.unsplash.com/photo-1518611012118-696072aa579a?q=80&w=900&auto=format&fit=crop';
-  }
-  if (name.contains('stretch') || name.contains('flex')) {
-    return 'https://images.unsplash.com/photo-1506629082955-511b1aa562c8?q=80&w=900&auto=format&fit=crop';
-  }
-  if (name.contains('breath') || name.contains('meditat')) {
-    return 'https://images.unsplash.com/photo-1506126613408-eca07ce68773?q=80&w=900&auto=format&fit=crop';
-  }
-  return 'https://images.unsplash.com/photo-1518611012118-696072aa579a?q=80&w=900&auto=format&fit=crop';
+  return '';
 }

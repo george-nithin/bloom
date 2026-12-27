@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../theme/bloom_theme.dart';
 import 'act_insight_view.dart';
+import 'insight_access_gate.dart';
 import 'frag_insights.dart';
 
 class InsightSearchScreen extends StatefulWidget {
@@ -378,13 +379,18 @@ class _InsightSearchScreenState extends State<InsightSearchScreen> {
                                         enriched['featured_image'] =
                                             resolvedThumb;
                                       }
-                                      Navigator.push(
+                                      InsightAccessGate.openInsight(
                                         context,
-                                        MaterialPageRoute(
-                                          builder: (_) => InsightViewScreen(
-                                            insightData: enriched,
-                                          ),
-                                        ),
+                                        onAllowed: () {
+                                          Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (_) => InsightViewScreen(
+                                                insightData: enriched,
+                                              ),
+                                            ),
+                                          );
+                                        },
                                       );
                                     },
                                     child: Container(

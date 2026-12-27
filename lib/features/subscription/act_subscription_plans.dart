@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../models/subscription_plan.dart';
 import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
+import 'wgt_razorpay_checkout_sheet.dart';
 
 // ── Bloom Color Palette ──────────────────────────────────────────────────────
 const Color kBloomPink = BloomColors.primary; // Color(0xFFF9388F)
@@ -219,6 +220,16 @@ class SubscriptionPlansScreen extends StatefulWidget {
 
 class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
   bool _isYearly = true; // Yearly recommended by default
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<BloomState>().syncSubscriptionFromSupabase();
+      }
+    });
+  }
 
   Future<void> _confirmCancelSubscription(BuildContext context) async {
     final confirmed = await showDialog<bool>(
@@ -1121,19 +1132,19 @@ class _PremiumFeatureBottomSheetState extends State<PremiumFeatureBottomSheet> {
     });
 
     try {
-      final state = context.read<BloomState>();
       final nav = Navigator.of(context);
-      await state.purchasePlan(BloomPlanTier.premium, isYearly: _isYearly);
-
-      if (!mounted) return;
-      setState(() => _isPurchasing = false);
-
-      nav.pop(); // Close bottom sheet
+      final rootContext = nav.context;
+      nav.pop(); // Close feature info sheet before opening Razorpay checkout
+      await showRazorpayCheckoutSheet(
+        rootContext,
+        plan: BloomPlans.premium,
+        isYearly: _isYearly,
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _isPurchasing = false;
-        _errorMessage = 'Upgrade failed. Please try again.';
+        _errorMessage = 'Could not open checkout. Please try again.';
       });
     }
   }

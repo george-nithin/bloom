@@ -296,6 +296,7 @@ class _WorkoutSessionPlayerScreenState extends State<WorkoutSessionPlayerScreen>
                     if (isUrl)
                       Image.network(
                         ex.illustration,
+                        key: ValueKey(ex.illustration),
                         fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => _editorialFallbackStage(ex),
                       )
@@ -380,6 +381,7 @@ class _WorkoutSessionPlayerScreenState extends State<WorkoutSessionPlayerScreen>
                                               child: nextEx.illustration.startsWith('http')
                                                   ? Image.network(
                                                       nextEx.illustration,
+                                                      key: ValueKey(nextEx.illustration),
                                                       fit: BoxFit.cover,
                                                       errorBuilder: (_, __, ___) =>
                                                           const Icon(
@@ -1004,6 +1006,7 @@ class _WorkoutSessionPlayerScreenState extends State<WorkoutSessionPlayerScreen>
                             ? ClipOval(
                                 child: Image.network(
                                   ex.illustration,
+                                  key: ValueKey(ex.illustration),
                                   width: art,
                                   height: art,
                                   fit: BoxFit.cover,

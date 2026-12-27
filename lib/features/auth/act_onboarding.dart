@@ -403,25 +403,6 @@ class _AccountTypeSelectionScreenState
                             )
                           else
                             const SizedBox.shrink(),
-                          TextButton(
-                            onPressed: _isSubmitting
-                                ? null
-                                : () => context.read<BloomState>().signOut(),
-                            style: TextButton.styleFrom(
-                              foregroundColor: const Color(0xFF5E5666),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                            ),
-                            child: Text(
-                              'Sign out',
-                              style: GoogleFonts.roboto(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
                         ],
                       ),
 

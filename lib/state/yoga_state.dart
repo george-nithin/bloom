@@ -223,10 +223,8 @@ class YogaState extends ChangeNotifier with SafeChangeNotifier {
           postpartum: {},
           menopause: {},
           videoUrl: '',
-          imageUrl:
-              'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=800&auto=format&fit=crop',
-          thumbnailUrl:
-              'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=800&auto=format&fit=crop',
+          imageUrl: '',
+          thumbnailUrl: '',
           searchKeywords: [],
           cyclePersonalizationNote: '',
           pregnancySafetyNote: '',

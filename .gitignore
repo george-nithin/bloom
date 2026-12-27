@@ -48,3 +48,10 @@ app.*.map.json
 /android/key.properties
 *.jks
 *.keystore
+
+# Local environment & API secrets (never commit!)
+.env
+.env.*
+!.env.example
+supabase/.env
+supabase/.env.*

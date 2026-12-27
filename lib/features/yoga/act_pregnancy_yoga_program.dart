@@ -262,7 +262,7 @@ class PregnancyYogaProgramScreen extends StatelessWidget {
                         final ex = prenatalSessions[i];
                         final img = ex.imageUrl.isNotEmpty
                             ? ex.imageUrl
-                            : 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=600&auto=format&fit=crop';
+                            : ex.thumbnailUrl;
                         return GestureDetector(
                           onTap: () => Navigator.push(
                             context,
@@ -290,20 +290,31 @@ class PregnancyYogaProgramScreen extends StatelessWidget {
                                 ClipRRect(
                                   borderRadius: const BorderRadius.vertical(
                                       top: Radius.circular(20)),
-                                  child: Image.network(
-                                    img,
-                                    height: 100,
-                                    width: double.infinity,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => Container(
-                                      height: 100,
-                                      color: meta.$4[0].withOpacity(0.2),
-                                      child: Center(
-                                        child: Icon(Icons.favorite,
-                                            color: meta.$4[0]),
-                                      ),
-                                    ),
-                                  ),
+                                  child: img.isEmpty
+                                      ? Container(
+                                          height: 100,
+                                          color: meta.$4[0].withOpacity(0.2),
+                                          child: Center(
+                                            child: Icon(Icons.favorite,
+                                                color: meta.$4[0]),
+                                          ),
+                                        )
+                                      : Image.network(
+                                          img,
+                                          key: ValueKey(img),
+                                          height: 100,
+                                          width: double.infinity,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, __, ___) =>
+                                              Container(
+                                            height: 100,
+                                            color: meta.$4[0].withOpacity(0.2),
+                                            child: Center(
+                                              child: Icon(Icons.favorite,
+                                                  color: meta.$4[0]),
+                                            ),
+                                          ),
+                                        ),
                                 ),
                                 Padding(
                                   padding: const EdgeInsets.all(10),

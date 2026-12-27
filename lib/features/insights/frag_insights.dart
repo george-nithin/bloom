@@ -9,6 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../state/bloom_state.dart';
 import 'act_insight_view.dart';
+import 'insight_access_gate.dart';
 import 'act_insight_search.dart';
 import 'package:shimmer/shimmer.dart';
 import 'act_category_grid.dart';
@@ -872,14 +873,19 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
     return GestureDetector(
       key: const ValueKey('insights_featured_hero'),
       onTap: () {
-        Navigator.push(
+        InsightAccessGate.openInsight(
           context,
-          MaterialPageRoute(
-            builder: (_) => InsightViewScreen(
-              allInsights: sectionItems.map((e) => e.rawData).toList(),
-              initialIndex: 0,
-            ),
-          ),
+          onAllowed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => InsightViewScreen(
+                  allInsights: sectionItems.map((e) => e.rawData).toList(),
+                  initialIndex: 0,
+                ),
+              ),
+            );
+          },
         );
       },
       child: Container(
@@ -1151,14 +1157,20 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
     final imageUrl = _resolvePhotoImageUrl(item.title, item.featuredImage);
     return GestureDetector(
       onTap: () {
-        Navigator.push(
+        InsightAccessGate.openInsight(
           context,
-          MaterialPageRoute(
-            builder: (_) => InsightViewScreen(
-              allInsights: allItems?.map((e) => e.rawData).toList() ?? [item.rawData],
-              initialIndex: index,
-            ),
-          ),
+          onAllowed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => InsightViewScreen(
+                  allInsights:
+                      allItems?.map((e) => e.rawData).toList() ?? [item.rawData],
+                  initialIndex: index,
+                ),
+              ),
+            );
+          },
         );
       },
       child: Container(
@@ -1422,14 +1434,19 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
     }
 
     void openArticle() {
-      Navigator.push(
+      InsightAccessGate.openInsight(
         context,
-        MaterialPageRoute(
-          builder: (_) => InsightViewScreen(
-            allInsights: resolvedInsights(),
-            initialIndex: index,
-          ),
-        ),
+        onAllowed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => InsightViewScreen(
+                allInsights: resolvedInsights(),
+                initialIndex: index,
+              ),
+            ),
+          );
+        },
       );
     }
 

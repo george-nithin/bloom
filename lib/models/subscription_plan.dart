@@ -43,12 +43,16 @@ class UserSubscription {
   final bool isYearly;
   final DateTime startDate;
   final DateTime renewalDate;
+  final String? razorpayPaymentId;
+  final String? razorpayOrderId;
 
   const UserSubscription({
     required this.tier,
     required this.isYearly,
     required this.startDate,
     required this.renewalDate,
+    this.razorpayPaymentId,
+    this.razorpayOrderId,
   });
 
   String get planName => BloomPlans.fromTier(tier).name;
@@ -65,6 +69,8 @@ class UserSubscription {
         'isYearly': isYearly,
         'startDate': startDate.toIso8601String(),
         'renewalDate': renewalDate.toIso8601String(),
+        if (razorpayPaymentId != null) 'razorpayPaymentId': razorpayPaymentId,
+        if (razorpayOrderId != null) 'razorpayOrderId': razorpayOrderId,
       };
 
   factory UserSubscription.fromJson(Map<String, dynamic> json) => UserSubscription(
@@ -72,6 +78,8 @@ class UserSubscription {
         isYearly: json['isYearly'] as bool,
         startDate: DateTime.parse(json['startDate'] as String),
         renewalDate: DateTime.parse(json['renewalDate'] as String),
+        razorpayPaymentId: json['razorpayPaymentId'] as String?,
+        razorpayOrderId: json['razorpayOrderId'] as String?,
       );
 }
 

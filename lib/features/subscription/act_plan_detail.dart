@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../models/subscription_plan.dart';
 import '../../state/bloom_state.dart';
-import 'act_my_subscription.dart';
+import 'wgt_razorpay_checkout_sheet.dart';
 import 'package:provider/provider.dart';
 
 class PlanDetailScreen extends StatefulWidget {
@@ -40,23 +40,13 @@ class _PlanDetailScreenState extends State<PlanDetailScreen>
 
   Future<void> _onSubscribe() async {
     setState(() => _isLoading = true);
-    await Future.delayed(
-      const Duration(milliseconds: 1200),
-    ); // Simulate payment
-    if (!mounted) return;
-    await context.read<BloomState>().purchasePlan(
-      widget.plan.tier,
+    await showRazorpayCheckoutSheet(
+      context,
+      plan: widget.plan,
       isYearly: _isYearly,
     );
     if (!mounted) return;
     setState(() => _isLoading = false);
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(
-        builder: (_) => MySubscriptionScreen(showCelebration: true),
-      ),
-      (route) => route.isFirst,
-    );
   }
 
   @override

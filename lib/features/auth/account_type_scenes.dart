@@ -49,12 +49,6 @@ final List<AccountScene> individualScenes = [
     art: _calendarArt,
   ),
   AccountScene(
-    label: 'Pregnancy journey',
-    caption: 'Follow your baby week by week',
-    icon: Icons.pregnant_woman_rounded,
-    art: _pregnancyArt,
-  ),
-  AccountScene(
     label: 'Pregnancy test',
     caption: 'Log tests and results privately',
     icon: Icons.science_rounded,
@@ -139,7 +133,6 @@ class _AccountHeroAnimationState extends State<AccountHeroAnimation>
     return [
       (individualScenes[0], _rose),
       (individualScenes[1], _rose),
-      (individualScenes[2], _rose),
       (partnerScenes[0], _lavender),
       (partnerScenes[2], _lavender),
       (partnerScenes[3], _lavender),
