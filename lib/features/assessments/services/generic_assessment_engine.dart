@@ -23,8 +23,11 @@ class AssessmentEngine extends ChangeNotifier {
 
   late final String _saveKey;
 
-  AssessmentEngine(this.config) {
-    _saveKey = 'assessment_save_${config.id}';
+  AssessmentEngine(this.config, {String? userId}) {
+    final owner = (userId != null && userId.trim().isNotEmpty)
+        ? userId.trim()
+        : 'local';
+    _saveKey = 'assessment_save_${owner}_${config.id}';
     _currentQuestion = config.firstQuestion;
   }
 

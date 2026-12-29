@@ -27,8 +27,10 @@ class _AdBannerWidgetState extends State<AdBannerWidget> {
     _loadBannerAd();
   }
 
-  void _loadBannerAd() {
+  Future<void> _loadBannerAd() async {
     if (kIsWeb) return;
+    await AdService.instance.init();
+    if (!mounted) return;
 
     _bannerAd = BannerAd(
       adUnitId: AdService.bannerAdUnitId,
@@ -43,9 +45,9 @@ class _AdBannerWidgetState extends State<AdBannerWidget> {
           }
         },
         onAdFailedToLoad: (ad, error) {
-          if (kDebugMode) {
-            print("❌ Banner Ad Failed to load: ${error.message}");
-          }
+          debugPrint(
+            "❌ Banner Ad Failed to load (code ${error.code}): ${error.message}",
+          );
           ad.dispose();
           _bannerAd = null;
         },

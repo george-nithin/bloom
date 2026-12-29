@@ -590,10 +590,14 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                             Align(
                               alignment: Alignment.topLeft,
                               child: Text(
-                                'Your subscription renews on ${DateFormat('MMM d, yyyy').format(sub.renewalDate)}',
+                                sub.isCancelled
+                                    ? 'Cancelled • Access until ${DateFormat('MMM d, yyyy').format(sub.renewalDate)}'
+                                    : 'Your subscription renews on ${DateFormat('MMM d, yyyy').format(sub.renewalDate)}',
                                 style: GoogleFonts.roboto(
                                   fontSize: 13,
-                                  color: BloomColors.textMuted,
+                                  color: sub.isCancelled
+                                      ? const Color(0xFFB45309)
+                                      : BloomColors.textMuted,
                                 ),
                               ),
                             ),
@@ -609,10 +613,10 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                                 ),
                                 const SizedBox(width: 16),
                                 _PlanInfoTile(
-                                  label: 'RENEWAL',
+                                  label: sub.isCancelled ? 'ENDS ON' : 'RENEWAL',
                                   icon: Icons.calendar_today_rounded,
                                   value: DateFormat(
-                                    'MMM, yyyy',
+                                    'MMM d, yyyy',
                                   ).format(sub.renewalDate),
                                 ),
                               ],
@@ -736,28 +740,54 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                       const SizedBox(height: 12),
                     ],
 
-                    if (!isFree) ...[
-                      GestureDetector(
-                        onTap: () => _showCancelDialog(context),
-                        child: Container(
+                    if (!isFree && sub != null) ...[
+                      if (sub.isCancelled)
+                        Container(
                           width: double.infinity,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 14,
+                            horizontal: 16,
+                          ),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: const Color(0xFFFFFBEB),
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: const Color(0xFFF0E5E5)),
+                            border: Border.all(
+                              color: const Color(0xFFFDE68A),
+                            ),
                           ),
                           alignment: Alignment.center,
                           child: Text(
-                            'Cancel Subscription',
+                            'Auto-renewal cancelled • Premium active until ${DateFormat('MMM d, yyyy').format(sub.renewalDate)}',
+                            textAlign: TextAlign.center,
                             style: GoogleFonts.roboto(
-                              fontSize: 15,
+                              fontSize: 13.5,
                               fontWeight: FontWeight.w600,
-                              color: const Color(0xFFD94F4F),
+                              color: const Color(0xFF92400E),
+                            ),
+                          ),
+                        )
+                      else
+                        GestureDetector(
+                          onTap: () => _showCancelDialog(context),
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: const Color(0xFFF0E5E5)),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              'Cancel Subscription',
+                              style: GoogleFonts.roboto(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFFD94F4F),
+                              ),
                             ),
                           ),
                         ),
-                      ),
                       const SizedBox(height: 16),
                     ],
                   ],
@@ -821,13 +851,20 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
       onSecondaryPressed: () => Navigator.pop(context),
       primaryButtonLabel: 'Cancel Plan',
       onPrimaryPressed: () async {
-        await context.read<BloomState>().cancelSubscription();
+        final state = context.read<BloomState>();
+        final renewalDate = state.activeSubscription?.renewalDate;
+        await state.cancelSubscription();
         if (!mounted || !context.mounted) return;
         final messenger = ScaffoldMessenger.of(context);
+        final dateLabel = renewalDate != null
+            ? ' until ${DateFormat('MMM d, yyyy').format(renewalDate)}'
+            : '';
         Navigator.pop(context);
         messenger.showSnackBar(
-          const SnackBar(
-            content: Text('Subscription canceled.'),
+          SnackBar(
+            content: Text(
+              'Subscription cancelled. Access continues$dateLabel.',
+            ),
             backgroundColor: BloomColors.textDark,
           ),
         );

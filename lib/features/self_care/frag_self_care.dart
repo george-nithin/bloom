@@ -214,11 +214,11 @@ class _SelfCareTabState extends State<SelfCareTab> {
   Widget _buildSegmentedControl() {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(5),
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: ScColors.petal,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: ScColors.line),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFF0E4E8)),
       ),
       child: Row(
         children: List.generate(_segments.length, (i) {
@@ -231,21 +231,14 @@ class _SelfCareTabState extends State<SelfCareTab> {
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 padding: const EdgeInsets.symmetric(
-                  vertical: 11,
+                  vertical: 10,
                   horizontal: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: selected ? Colors.white : Colors.transparent,
-                  borderRadius: BorderRadius.circular(17),
-                  boxShadow: selected
-                      ? [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.06),
-                            blurRadius: 10,
-                            offset: const Offset(0, 3),
-                          ),
-                        ]
-                      : null,
+                  color: selected
+                      ? const Color(0xFFFFF0F5)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(14),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -262,9 +255,9 @@ class _SelfCareTabState extends State<SelfCareTab> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: scText(
-                          11.5,
-                          weight: selected ? FontWeight.w800 : FontWeight.w600,
-                          color: selected ? ScColors.ink : ScColors.inkSoft,
+                          12,
+                          weight: selected ? FontWeight.w700 : FontWeight.w600,
+                          color: selected ? ScColors.rose : ScColors.inkSoft,
                         ),
                       ),
                     ),
@@ -379,7 +372,7 @@ class _SelfCareTabState extends State<SelfCareTab> {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(color: ScColors.line),
             boxShadow: [
               BoxShadow(
@@ -460,23 +453,27 @@ class _SelfCareTabState extends State<SelfCareTab> {
 
         // ── Full-Width Symmetrical Diary Card
         ScCard(
-          surface: ScSurface.lavender,
+          surface: ScSurface.white,
           radius: ScRadius.soft,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           onTap: _openDiary,
           child: Row(
             children: [
-              SizedBox(
-                width: 54,
-                height: 54,
+              Container(
+                width: 48,
+                height: 48,
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF3EEFF),
+                  borderRadius: BorderRadius.circular(14),
+                ),
                 child: SvgPicture.asset(
                   'assets/images/self_care/diary.svg',
                   fit: BoxFit.contain,
-                  placeholderBuilder: (_) => ScIconBadge(
-                    icon: Icons.menu_book_rounded,
-                    size: 44,
-                    background: ScSurface.lavender.chipBg,
-                    foreground: ScSurface.lavender.chipFg,
+                  placeholderBuilder: (_) => const Icon(
+                    Icons.menu_book_rounded,
+                    size: 24,
+                    color: ScColors.plum,
                   ),
                 ),
               ),
@@ -491,8 +488,8 @@ class _SelfCareTabState extends State<SelfCareTab> {
                       overflow: TextOverflow.ellipsis,
                       style: scText(
                         15.5,
-                        weight: FontWeight.w800,
-                        color: ScSurface.lavender.fg,
+                        weight: FontWeight.w700,
+                        color: ScColors.ink,
                       ),
                     ),
                     const SizedBox(height: 3),
@@ -505,7 +502,7 @@ class _SelfCareTabState extends State<SelfCareTab> {
                       style: scText(
                         12,
                         weight: FontWeight.w500,
-                        color: ScSurface.lavender.sub,
+                        color: ScColors.inkSoft,
                       ),
                     ),
                   ],
@@ -515,14 +512,14 @@ class _SelfCareTabState extends State<SelfCareTab> {
               Container(
                 width: 32,
                 height: 32,
-                decoration: BoxDecoration(
-                  color: ScSurface.lavender.chipBg,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFF6F2F4),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
+                child: const Icon(
                   Icons.chevron_right_rounded,
                   size: 18,
-                  color: ScSurface.lavender.chipFg,
+                  color: ScColors.inkSoft,
                 ),
               ),
             ],

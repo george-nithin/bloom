@@ -239,7 +239,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
         _LegalSection(
           title: '6. Your Rights & Data Deletion',
           body:
-              'You can sign out at any time (which wipes all local cached data from your device), update or delete individual logs, revoke health-data consent, or request permanent deletion of your account and cloud records via privacy@bloomwellness.app.',
+              'You can sign out at any time (which wipes all local cached data from your device), update or delete individual logs, revoke health-data consent, or permanently delete your account and cloud records directly in-app (Profile → Delete Account) or via privacy@bloomwellness.app.',
         ),
       ],
     );

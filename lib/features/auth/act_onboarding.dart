@@ -57,7 +57,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Future<void> _loadPrivacyConsent() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final accepted = prefs.getBool('privacy_consent_accepted') ?? false;
+      final uid = Supabase.instance.client.auth.currentUser?.id ?? 'local';
+      final accepted = prefs.getBool('privacy_consent_accepted_$uid') ?? false;
       if (mounted && accepted) {
         setState(() => _hasAcceptedPrivacy = true);
       }

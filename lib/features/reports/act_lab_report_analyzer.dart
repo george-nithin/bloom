@@ -35,10 +35,6 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen> {
   bool _isProcessing = false;
   String _processingMessage = 'Reading your report...';
 
-  /// Injected at build time via `--dart-define=GEMINI_API_KEY=...` (or proxy via
-  /// Supabase Edge Function in production). Never hardcode secret keys in source.
-  final String _geminiApiKey = const String.fromEnvironment('GEMINI_API_KEY');
-
   LabReport? _currentReport;
   String _selectedSeverityFilter = 'All';
 
@@ -92,7 +88,6 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen> {
           fileName: file.name,
           fileBytes: file.bytes,
           filePath: file.path,
-          geminiApiKey: _geminiApiKey,
         );
 
         // Upload file to Supabase storage if signed in and path is available

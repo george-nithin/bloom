@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:syncfusion_flutter_pdf/pdf.dart';
 import '../models/lab_report.dart';
 
@@ -580,16 +581,14 @@ class LabOcrService {
       }
     }
 
-    // 2. Fallback to Gemini AI if API key is provided and local extraction needs AI assistance
+    // 2. Fallback to authenticated Supabase Edge Function if local extraction needs AI assistance
     if ((report == null || report.biomarkers.length < 3) &&
-        geminiApiKey != null &&
-        geminiApiKey.trim().isNotEmpty) {
+        Supabase.instance.client.auth.currentSession != null) {
       try {
         return await analyzeWithGeminiAI(
           fileName: fileName,
           text: text,
           fileBytes: fileBytes,
-          apiKey: geminiApiKey.trim(),
         );
       } catch (e) {
         debugPrint("Gemini AI fallback error: $e");
@@ -605,157 +604,56 @@ class LabOcrService {
     );
   }
 
-  /// Analyze report using Google Gemini 1.5 / 2.0 Flash REST API
+  /// Analyze report via authenticated Supabase Edge Function (`analyze-lab-report`).
   static Future<LabReport> analyzeWithGeminiAI({
     required String fileName,
     required String text,
     List<int>? fileBytes,
-    required String apiKey,
   }) async {
-    // Truncate text to avoid huge payloads causing timeouts (keep first 12000 chars which covers most lab reports)
     final truncatedText = text.length > 12000 ? text.substring(0, 12000) : text;
+    String? fileBase64;
+    String? mimeType;
 
-    final promptText = """
-You are a board-certified clinical laboratory pathologist and medical AI analyzer.
-First, verify if this document is actually a medical or diagnostic lab report. If it is NOT a medical report (e.g., it's a resume, a bill, a normal letter, or random text), set "isMedicalReport" to false and return empty arrays. Do not try to extract names, ages, dates, or non-medical parameters as biomarkers.
-If it is a medical report, set "isMedicalReport" to true and extract ALL diagnostic test markers, their values, units, reference ranges, and health statuses.
-
-Report Filename: $fileName
-Extracted Document Text:
-$truncatedText
-
-Return strict JSON only (no markdown wrapping, no extra text) matching this JSON structure:
-{
-  "isMedicalReport": true,
-  "title": "Comprehensive Diagnostic Lab Report",
-  "overallScore": 80,
-  "overallStatus": "Good — Minor Biomarker Adjustments Needed",
-  "biomarkers": [
-    {
-      "name": "Test Name",
-      "value": 12.6,
-      "unit": "g/dL",
-      "referenceRange": "11.5 - 16.5",
-      "status": "normal",
-      "category": "Blood & Iron",
-      "clinicalInsight": "Detailed medical explanation of this marker result."
-    }
-  ],
-  "keyFindings": [
-    "Key finding bullet point 1",
-    "Key finding bullet point 2"
-  ],
-  "dietRecommendations": [
-    "Diet recommendation 1"
-  ],
-  "supplementRecommendations": [
-    "Supplement recommendation 1"
-  ],
-  "lifestyleRecommendations": [
-    "Lifestyle recommendation 1"
-  ],
-  "questionsForDoctor": [
-    "Question for doctor 1"
-  ]
-}
-
-Note: For status, use strictly one of: "normal", "high", "low", "borderline".
-Category should be one of: "Blood & Iron", "Thyroid", "Hormones", "Vitamins", "Metabolic", "Lipids", "Liver Function", "Kidney Function", "General Diagnostics".
-""";
-
-    Map<String, dynamic> requestBody;
-
-    if (text.trim().isNotEmpty) {
-      requestBody = {
-        "contents": [
-          {
-            "parts": [
-              {"text": promptText}
-            ]
-          }
-        ],
-        "generationConfig": {
-          "responseMimeType": "application/json"
-        }
-      };
-    } else if (fileBytes != null && fileBytes.isNotEmpty) {
-      final mimeType = fileName.toLowerCase().endsWith(".pdf")
+    if (truncatedText.trim().isEmpty) {
+      if (fileBytes == null || fileBytes.isEmpty) {
+        throw Exception("No text or image data available for AI analysis.");
+      }
+      mimeType = fileName.toLowerCase().endsWith(".pdf")
           ? "application/pdf"
           : fileName.toLowerCase().endsWith(".png")
               ? "image/png"
               : "image/jpeg";
-
-      final base64Data = base64Encode(fileBytes);
-
-      requestBody = {
-        "contents": [
-          {
-            "parts": [
-              {"text": promptText},
-              {
-                "inline_data": {
-                  "mime_type": mimeType,
-                  "data": base64Data
-                }
-              }
-            ]
-          }
-        ],
-        "generationConfig": {
-          "responseMimeType": "application/json"
-        }
-      };
-    } else {
-      throw Exception("No text or image data available for Gemini AI analysis.");
+      fileBase64 = base64Encode(fileBytes);
     }
 
-    // Support both AQ. auth keys (x-goog-api-key header) and AIza standard API keys (?key= param)
-    final isAuthKey = apiKey.startsWith('AQ.');
-    final Uri uri;
-    final Map<String, String> headers;
-
-    if (isAuthKey) {
-      uri = Uri.parse(
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent",
-      );
-      headers = {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey,
-      };
-    } else {
-      uri = Uri.parse(
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=$apiKey",
-      );
-      headers = {"Content-Type": "application/json"};
-    }
-
-    http.Response response;
+    final FunctionResponse response;
     try {
-      response = await http.post(
-        uri,
-        headers: headers,
-        body: jsonEncode(requestBody),
-      ).timeout(const Duration(seconds: 60));
+      response = await Supabase.instance.client.functions
+          .invoke(
+            'analyze-lab-report',
+            body: {
+              'fileName': fileName,
+              'text': truncatedText,
+              if (fileBase64 != null) 'fileBase64': fileBase64,
+              if (mimeType != null) 'mimeType': mimeType,
+            },
+          )
+          .timeout(const Duration(seconds: 60));
     } on TimeoutException {
-      throw Exception("Gemini AI timed out. The report may be too large. Please try again or use a smaller/clearer PDF.");
+      throw Exception("Lab analyzer timed out. The report may be too large. Please try again or use a smaller/clearer PDF.");
+    } on FunctionException catch (e) {
+      final msg = (e.details is Map && e.details['error'] != null)
+          ? e.details['error'].toString()
+          : 'Lab analyzer AI error (${e.status})';
+      throw Exception(msg);
     }
 
-    if (response.statusCode == 200) {
-      final resJson = jsonDecode(response.body);
-      String rawJson = "";
-      if (resJson['candidates'] != null &&
-          (resJson['candidates'] as List).isNotEmpty) {
-        final cand = resJson['candidates'][0];
-        if (cand['content'] != null && cand['content']['parts'] != null) {
-          rawJson = cand['content']['parts'][0]['text'] ?? '';
-        }
-      }
-
-      if (rawJson.startsWith("```")) {
-        rawJson = rawJson.replaceAll(RegExp(r'^```json\s*|^```\s*|```$'), '').trim();
-      }
-
-      final parsedData = jsonDecode(rawJson) as Map<String, dynamic>;
+    if (response.status == 200 &&
+        response.data is Map &&
+        response.data['report'] is Map) {
+      final parsedData = Map<String, dynamic>.from(
+        response.data['report'] as Map,
+      );
 
       final isMedicalReport = parsedData['isMedicalReport'] as bool? ?? true;
       if (!isMedicalReport) {
@@ -819,9 +717,9 @@ Category should be one of: "Blood & Iron", "Thyroid", "Hormones", "Vitamins", "M
         rawExtractedText: text,
         createdAt: DateTime.now(),
       );
-    } else {
-      throw Exception("Gemini AI API Error (${response.statusCode}): ${response.body}");
     }
+
+    throw Exception("Lab analyzer AI returned an unexpected response.");
   }
 
   /// Extract text from PDF bytes using Syncfusion PDF page by page

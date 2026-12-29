@@ -943,6 +943,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
             titleColor: const Color(0xFFD94F4F),
             onTap: () => _confirmLogout(context),
           ),
+          _buildSimpleTile(
+            icon: Icons.delete_forever_rounded,
+            accentColor: const Color(0xFFB91C1C),
+            title: "Delete Account",
+            subtitle: "Permanently delete your account & all health data.",
+            titleColor: const Color(0xFFB91C1C),
+            onTap: () => _confirmDeleteAccount(context),
+          ),
 
           const SizedBox(height: 32),
         ],
@@ -995,6 +1003,66 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (context.mounted && !widget.isTab) {
         Navigator.of(context).popUntil((route) => route.isFirst);
       }
+    }
+  }
+
+  Future<void> _confirmDeleteAccount(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          "Delete Account Permanently?",
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+            color: BloomColors.textDark,
+          ),
+        ),
+        content: const Text(
+          "This will permanently delete your Bloom account, cycle history, journals, lab reports, and profile data. This action cannot be undone.",
+          style: TextStyle(color: Color(0xFF5D4F5A), height: 1.45),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text(
+              "Cancel",
+              style: TextStyle(color: Color(0xFF6B5E59)),
+            ),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFB91C1C),
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text("Delete Permanently"),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !context.mounted) return;
+
+    final error = await context.read<BloomState>().deleteAccount();
+    if (!context.mounted) return;
+
+    if (error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error),
+          backgroundColor: const Color(0xFFB91C1C),
+        ),
+      );
+      return;
+    }
+
+    if (!widget.isTab) {
+      Navigator.of(context).popUntil((route) => route.isFirst);
     }
   }
 

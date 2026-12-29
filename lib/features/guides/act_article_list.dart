@@ -194,97 +194,129 @@ class _ArticleListScreenState extends State<ArticleListScreen> {
   }
 
   Widget _buildArticleCard(Article article) {
-    return GestureDetector(
-      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ArticleViewScreen(article: article))),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 12, offset: const Offset(0, 4))],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Hero image
-            if (article.heroImageUrl != null)
-              ClipRRect(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-                child: Image.network(
-                  article.heroImageUrl!,
-                  height: 160,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => _buildImagePlaceholder(160),
-                ),
-              )
-            else
-              ClipRRect(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-                child: _buildImagePlaceholder(100),
-              ),
+    final firstPhase = article.phase.isNotEmpty
+        ? _phases.firstWhere(
+            (e) => e['key'] == article.phase.first,
+            orElse: () => {'emoji': '🌸', 'label': article.phase.first, 'color': 0xFFF9388F},
+          )
+        : null;
 
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Phase badges
-                  Wrap(
-                    spacing: 6,
-                    children: article.phase.map((p) {
-                      final phase = _phases.firstWhere((e) => e['key'] == p, orElse: () => {'emoji': '🌸', 'label': p, 'color': 0xFFB07FD4});
-                      return Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Color(phase['color'] as int).withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          '${phase['emoji']} ${phase['label']}',
-                          style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: Color(phase['color'] as int)),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(article.title,
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: BloomColors.textDark, height: 1.3)),
-                  if (article.description != null) ...[
-                    const SizedBox(height: 6),
-                    Text(article.description!,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 14, color: BloomColors.textMuted, height: 1.5)),
-                  ],
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      if (article.products.isNotEmpty) ...[
-                        const Icon(Icons.shopping_bag_outlined, size: 14, color: BloomColors.textMuted),
-                        const SizedBox(width: 4),
-                        Text('${article.products.length} product${article.products.length > 1 ? 's' : ''}',
-                            style: TextStyle(fontSize: 12, color: BloomColors.textMuted)),
-                        const SizedBox(width: 12),
-                      ],
-                      if (article.extraImages.isNotEmpty) ...[
-                        const Icon(Icons.photo_library_outlined, size: 14, color: BloomColors.textMuted),
-                        const SizedBox(width: 4),
-                        Text('${article.extraImages.length} image${article.extraImages.length > 1 ? 's' : ''}',
-                            style: TextStyle(fontSize: 12, color: BloomColors.textMuted)),
-                        const SizedBox(width: 12),
-                      ],
-                      const Spacer(),
-                      Text('Read →', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: BloomColors.primary)),
-                    ],
-                  ),
-                ],
-              ),
+    return GestureDetector(
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => ArticleViewScreen(article: article)),
+      ),
+      child: Container(
+        height: 214,
+        margin: const EdgeInsets.only(bottom: 14),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF2D1B14).withValues(alpha: 0.08),
+              blurRadius: 14,
+              offset: const Offset(0, 6),
             ),
           ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(22),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // Background image or Bloom gradient fallback
+              Container(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [Color(0xFFFFD6E2), Color(0xFFFFE9DD)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                ),
+                child: article.heroImageUrl != null &&
+                        article.heroImageUrl!.isNotEmpty
+                    ? Image.network(
+                        article.heroImageUrl!,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => _buildImagePlaceholder(214),
+                      )
+                    : _buildImagePlaceholder(214),
+              ),
+
+              // Editorial dark gradient scrim for crisp white text
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      Colors.black.withValues(alpha: 0.08),
+                      Colors.black.withValues(alpha: 0.25),
+                      Colors.black.withValues(alpha: 0.82),
+                    ],
+                    stops: const [0.0, 0.45, 1.0],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                  ),
+                ),
+              ),
+
+              // Top phase pill & bottom headline
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (firstPhase != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.24),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Text(
+                          '${firstPhase['emoji']} ${firstPhase['label']}',
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    const Spacer(),
+                    Text(
+                      article.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                        height: 1.25,
+                      ),
+                    ),
+                    if (article.description != null &&
+                        article.description!.isNotEmpty) ...[
+                      const SizedBox(height: 5),
+                      Text(
+                        article.description!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: Colors.white.withValues(alpha: 0.84),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -294,14 +326,20 @@ class _ArticleListScreenState extends State<ArticleListScreen> {
     return Container(
       height: height,
       width: double.infinity,
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         gradient: LinearGradient(
-          colors: [BloomColors.primary.withValues(alpha: 0.2), BloomColors.primary.withValues(alpha: 0.05)],
+          colors: [Color(0xFFFFD6E2), Color(0xFFFFE9DD)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
       ),
-      child: const Center(child: Icon(Icons.article_outlined, color: BloomColors.primary, size: 40)),
+      child: Center(
+        child: Icon(
+          Icons.auto_stories_rounded,
+          color: BloomColors.primary.withValues(alpha: 0.45),
+          size: 44,
+        ),
+      ),
     );
   }
 }

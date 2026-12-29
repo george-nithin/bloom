@@ -60,29 +60,17 @@ class PregnancyYogaProgramScreen extends StatelessWidget {
     final tKey = trimester.toLowerCase().contains('first')
         ? 'first'
         : (trimester.toLowerCase().contains('second') ? 'second' : 'third');
+    final altKey = trimester.toLowerCase().contains('first')
+        ? 'trimester_1'
+        : (trimester.toLowerCase().contains('second')
+            ? 'trimester_2'
+            : 'trimester_3');
 
-    final direct = state.exercises.where((s) {
-      if (s.pregnancy.containsKey(tKey)) {
-        return s.pregnancy[tKey]!.status != 'avoid';
-      }
-      return false;
-    }).toList();
-
-    if (direct.length >= 3) return direct;
-
-    // Fallback to safe prenatal & gentle exercises
     return state.exercises.where((s) {
-      final name = s.name.toLowerCase();
-      final tags = s.womenWellnessTags.map((t) => t.toLowerCase()).toList();
-      return name.contains('prenatal') ||
-          name.contains('gentle') ||
-          name.contains('relax') ||
-          name.contains('stretch') ||
-          name.contains('yin') ||
-          tags.contains('prenatal') ||
-          tags.contains('pregnancy_safe') ||
-          s.intensity.toLowerCase() == 'low';
-    }).take(6).toList();
+      final mod = s.pregnancy[tKey] ?? s.pregnancy[altKey];
+      if (mod == null) return false;
+      return mod.status == 'recommended' || mod.status == 'modify';
+    }).toList();
   }
 
   @override

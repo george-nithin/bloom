@@ -103,7 +103,7 @@ class YogaState extends ChangeNotifier with SafeChangeNotifier {
                 ? Exercise.fromJson({'pregnancy': rawPregnancy}).pregnancy
                 : (seed?.pregnancy.isNotEmpty == true
                       ? seed!.pregnancy
-                      : _defaultPregnancy(e['exercise_type'] ?? 'Yoga', name));
+                      : const <String, WellnessModification>{});
 
             final img =
                 (e['image_url'] != null && e['image_url'].toString().isNotEmpty)
@@ -492,49 +492,5 @@ class YogaState extends ChangeNotifier with SafeChangeNotifier {
     };
   }
 
-  Map<String, WellnessModification> _defaultPregnancy(
-    String type,
-    String name,
-  ) {
-    final lower = name.toLowerCase();
-    final isSafe =
-        type.toLowerCase() == 'yoga' ||
-        lower.contains('prenatal') ||
-        lower.contains('gentle') ||
-        lower.contains('stretch') ||
-        lower.contains('relax');
-    final isAvoid =
-        lower.contains('hiit') ||
-        lower.contains('jump') ||
-        lower.contains('heavy') ||
-        lower.contains('intense');
-
-    final status = isAvoid ? 'avoid' : (isSafe ? 'recommended' : 'modify');
-    return {
-      'trimester_1': WellnessModification(
-        status: status,
-        modification: 'Listen to body, stay hydrated',
-      ),
-      'trimester_2': WellnessModification(
-        status: status,
-        modification: 'Avoid lying flat on back',
-      ),
-      'trimester_3': WellnessModification(
-        status: isAvoid ? 'avoid' : 'modify',
-        modification: 'Use props and support',
-      ),
-      'first': WellnessModification(
-        status: status,
-        modification: 'Listen to body',
-      ),
-      'second': WellnessModification(
-        status: status,
-        modification: 'Avoid supine position',
-      ),
-      'third': WellnessModification(
-        status: isAvoid ? 'avoid' : 'modify',
-        modification: 'Use chair or wall for balance',
-      ),
-    };
-  }
+  // Missing prenatal metadata must fail closed (not recommended until reviewed).
 }

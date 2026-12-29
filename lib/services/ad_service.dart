@@ -7,12 +7,19 @@ class AdService {
   AdService._internal();
 
   bool _isInitialized = false;
+  Future<void>? _initFuture;
   RewardedAd? _rewardedAd;
   bool _isRewardedAdLoading = false;
+  InterstitialAd? _interstitialAd;
+  bool _isInterstitialAdLoading = false;
 
-  /// Initialize Google Mobile Ads SDK
-  Future<void> init() async {
-    if (_isInitialized) return;
+  /// Initialize Google Mobile Ads SDK (idempotent; safe to await anywhere).
+  Future<void> init() {
+    if (_isInitialized) return Future.value();
+    return _initFuture ??= _performInit();
+  }
+
+  Future<void> _performInit() async {
     try {
       await MobileAds.instance.initialize();
       if (kDebugMode) {
@@ -24,17 +31,18 @@ class AdService {
         debugPrint("Google Mobile Ads SDK Initialized Successfully!");
       }
       _isInitialized = true;
-      // Pre-load a rewarded video ad
-      loadRewardedAd();
+      // Pre-load rewarded and interstitial ads once SDK is ready
+      await Future.wait([loadRewardedAd(), loadInterstitialAd()]);
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint("Error initializing Mobile Ads: $e");
-      }
+      _initFuture = null;
+      debugPrint("Error initializing Mobile Ads: $e");
     }
   }
 
   DateTime? _lastRewardedAdFailTime;
   int _rewardedAdRetryAttempts = 0;
+  DateTime? _lastInterstitialAdFailTime;
+  int _interstitialAdRetryAttempts = 0;
 
   // ── Ad Unit IDs (Production & Test Google AdMob Unit IDs) ──
 
@@ -46,11 +54,11 @@ class AdService {
           : 'ca-app-pub-3940256099942544/2934735716';
     }
     if (Platform.isAndroid) {
-      return 'ca-app-pub-2513150872120788/5591480826';
+      return 'ca-app-pub-9687138626220280/9481127820';
     } else if (Platform.isIOS) {
-      return 'ca-app-pub-2513150872120788/7404090096';
+      return 'ca-app-pub-9687138626220280/9481127820';
     }
-    return 'ca-app-pub-2513150872120788/5591480826';
+    return 'ca-app-pub-9687138626220280/9481127820';
   }
 
   static String get rewardedAdUnitId {
@@ -61,11 +69,11 @@ class AdService {
           : 'ca-app-pub-3940256099942544/1712485313';
     }
     if (Platform.isAndroid) {
-      return 'ca-app-pub-2513150872120788/4338943057';
+      return 'ca-app-pub-9687138626220280/9700143343';
     } else if (Platform.isIOS) {
-      return 'ca-app-pub-2513150872120788/1999720171';
+      return 'ca-app-pub-9687138626220280/9700143343';
     }
-    return 'ca-app-pub-2513150872120788/4338943057';
+    return 'ca-app-pub-9687138626220280/9700143343';
   }
 
   static String get interstitialAdUnitId {
@@ -76,17 +84,21 @@ class AdService {
           : 'ca-app-pub-3940256099942544/4411468910';
     }
     if (Platform.isAndroid) {
-      return 'ca-app-pub-2513150872120788/1033173712';
+      return 'ca-app-pub-9687138626220280/9864271204';
     } else if (Platform.isIOS) {
-      return 'ca-app-pub-3940256099942544/4411468910';
+      return 'ca-app-pub-9687138626220280/9864271204';
     }
-    return 'ca-app-pub-3940256099942544/1033173712';
+    return 'ca-app-pub-9687138626220280/9864271204';
   }
 
   // ── Rewarded Video Ad Handling ──
 
-  void loadRewardedAd() {
+  Future<void> loadRewardedAd() async {
     if (kIsWeb || _isRewardedAdLoading || _rewardedAd != null) return;
+    if (!_isInitialized) {
+      await init();
+      if (!_isInitialized || _rewardedAd != null) return;
+    }
 
     // Exponential Backoff / Cooldown Check to prevent spamming Google AdMob
     if (_lastRewardedAdFailTime != null) {
@@ -118,7 +130,9 @@ class AdService {
           _isRewardedAdLoading = false;
           _lastRewardedAdFailTime = DateTime.now();
           _rewardedAdRetryAttempts++;
-          if (kDebugMode) print("❌ Rewarded Video Ad Failed to load: ${error.message} (Attempt $_rewardedAdRetryAttempts)");
+          debugPrint(
+            "❌ Rewarded Video Ad Failed to load (code ${error.code}): ${error.message} (Attempt $_rewardedAdRetryAttempts)",
+          );
         },
       ),
     );
@@ -160,5 +174,76 @@ class AdService {
         onUserEarnedReward(reward);
       },
     );
+  }
+
+  // ── Interstitial Ad Handling ──
+
+  Future<void> loadInterstitialAd() async {
+    if (kIsWeb || _isInterstitialAdLoading || _interstitialAd != null) return;
+    if (!_isInitialized) {
+      await init();
+      if (!_isInitialized || _interstitialAd != null) return;
+    }
+
+    if (_lastInterstitialAdFailTime != null) {
+      final cooldownDuration = Duration(
+        seconds: (10 * (1 << _interstitialAdRetryAttempts)).clamp(10, 120),
+      );
+      final timeSinceFail = DateTime.now().difference(
+        _lastInterstitialAdFailTime!,
+      );
+      if (timeSinceFail < cooldownDuration) return;
+    }
+
+    _isInterstitialAdLoading = true;
+
+    InterstitialAd.load(
+      adUnitId: interstitialAdUnitId,
+      request: const AdRequest(),
+      adLoadCallback: InterstitialAdLoadCallback(
+        onAdLoaded: (ad) {
+          _interstitialAd = ad;
+          _isInterstitialAdLoading = false;
+          _interstitialAdRetryAttempts = 0;
+          _lastInterstitialAdFailTime = null;
+          if (kDebugMode) print("🎬 Interstitial Ad Loaded Successfully!");
+        },
+        onAdFailedToLoad: (error) {
+          _interstitialAd = null;
+          _isInterstitialAdLoading = false;
+          _lastInterstitialAdFailTime = DateTime.now();
+          _interstitialAdRetryAttempts++;
+          debugPrint(
+            "❌ Interstitial Ad Failed to load (code ${error.code}): ${error.message} (Attempt $_interstitialAdRetryAttempts)",
+          );
+        },
+      ),
+    );
+  }
+
+  /// Show an Interstitial Ad if loaded; otherwise triggers a preload and calls [onAdClosed].
+  void showInterstitialAd({VoidCallback? onAdClosed}) {
+    if (_interstitialAd == null) {
+      loadInterstitialAd();
+      onAdClosed?.call();
+      return;
+    }
+
+    _interstitialAd!.fullScreenContentCallback = FullScreenContentCallback(
+      onAdDismissedFullScreenContent: (ad) {
+        ad.dispose();
+        _interstitialAd = null;
+        onAdClosed?.call();
+        loadInterstitialAd();
+      },
+      onAdFailedToShowFullScreenContent: (ad, error) {
+        ad.dispose();
+        _interstitialAd = null;
+        onAdClosed?.call();
+        loadInterstitialAd();
+      },
+    );
+
+    _interstitialAd!.show();
   }
 }

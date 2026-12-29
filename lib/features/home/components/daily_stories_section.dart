@@ -49,11 +49,15 @@ class _DailyStoriesSectionState extends State<DailyStoriesSection> {
       ]);
 
       if (mounted) {
+        final stories = results[0] as List<DailyStory>;
         setState(() {
-          _dailyStories = results[0] as List<DailyStory>;
+          _dailyStories = stories;
           _viewedStoryIds = Set<String>.from(results[1] as Set<String>);
           _isLoadingStories = false;
         });
+        for (final s in stories.take(6)) {
+          _repository.prefetchNextStorySlides(s);
+        }
       }
     } catch (e) {
       debugPrint('Error fetching daily stories: $e');

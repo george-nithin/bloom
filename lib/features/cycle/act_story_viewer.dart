@@ -213,14 +213,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
 
   void _handleStoryCompleted() {
     if (!mounted) return;
-    if (_currentStoryIndex + 1 < _storyQueue.length) {
-      setState(() {
-        _currentStoryIndex += 1;
-      });
-      _loadActiveStory();
-    } else {
-      Navigator.of(context).maybePop();
-    }
+    Navigator.of(context).maybePop();
   }
 
   void _goToPreviousStory() {
@@ -386,6 +379,46 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
                       ],
                     ),
                   ],
+                ),
+              ),
+            ),
+
+            // Educational & Medical Disclaimer Footer
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: MediaQuery.of(context).padding.bottom + 12,
+              child: IgnorePointer(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.42),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.info_outline_rounded,
+                        size: 13,
+                        color: Colors.white70,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'For educational purposes only. Not medical advice — consult a doctor for medical concerns.',
+                          style: GoogleFonts.roboto(
+                            color: Colors.white.withValues(alpha: 0.88),
+                            fontSize: 10.5,
+                            height: 1.3,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

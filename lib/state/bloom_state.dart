@@ -1104,7 +1104,8 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
 
   Map<String, List<AssessmentResult>> get assessmentHistory =>
       _assessmentController?.assessmentHistory ?? _assessmentHistory;
-  String? get avatarId => _avatarId;
+  String get avatarId =>
+      (_avatarId != null && _avatarId!.isNotEmpty) ? _avatarId! : 'bloom_rose';
   Map<String, List<String>> get sc => _sc;
 
   /// Raw user-configured fallback cycle length preference.
@@ -1148,9 +1149,12 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
   List<YogaHistoryRecord> get yogaHistory => _yogaController?.yogaHistory ?? [];
   List<YogaSavedSession> get yogaSavedSessions =>
       _yogaController?.yogaSavedSessions ?? [];
-  UserSubscription? get activeSubscription => _activeSubscription;
+  UserSubscription? get activeSubscription =>
+      (_activeSubscription != null && !_activeSubscription!.isExpired)
+      ? _activeSubscription
+      : null;
   BloomPlanTier get currentTier =>
-      _activeSubscription?.tier ?? BloomPlanTier.free;
+      activeSubscription?.tier ?? BloomPlanTier.free;
   bool get isPremium => currentTier == BloomPlanTier.premium;
   bool get hasCyclePlan => currentTier == BloomPlanTier.cycle || isPremium;
   bool get hasPregnancyPlan =>
@@ -2494,6 +2498,7 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
   }
 
   /// Syncs the latest verified subscription from Supabase `user_subscriptions`.
+  /// Includes cancelled subscriptions whose `renewal_date` has not yet passed.
   Future<void> syncSubscriptionFromSupabase() async {
     final user = currentUser;
     if (user == null) return;
@@ -2502,14 +2507,30 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
           .from('user_subscriptions')
           .select()
           .eq('user_id', user.id)
-          .eq('status', 'active')
+          .inFilter('status', ['active', 'cancelled'])
           .order('renewal_date', ascending: false)
           .limit(1)
           .maybeSingle();
 
-      if (row == null) return;
+      if (row == null) {
+        // Server authoritatively reports no active/cancelled entitlement; clear any stale local cache.
+        if (_activeSubscription != null) {
+          _activeSubscription = null;
+          await _saveState();
+          notifyListeners();
+        }
+        return;
+      }
+
       final renewal = DateTime.parse(row['renewal_date'] as String);
-      if (renewal.isBefore(DateTime.now())) return;
+      if (renewal.isBefore(DateTime.now())) {
+        if (_activeSubscription != null) {
+          _activeSubscription = null;
+          await _saveState();
+          notifyListeners();
+        }
+        return;
+      }
 
       final tierName = row['tier'] as String;
       final tier = BloomPlanTier.values.firstWhere(
@@ -2518,6 +2539,9 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       );
       if (tier == BloomPlanTier.free) return;
 
+      final isCancelled = row['status'] == 'cancelled';
+      final updatedAtRaw = row['updated_at'] as String?;
+
       _activeSubscription = UserSubscription(
         tier: tier,
         isYearly: row['is_yearly'] as bool? ?? false,
@@ -2525,6 +2549,10 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         renewalDate: renewal,
         razorpayPaymentId: row['razorpay_payment_id'] as String?,
         razorpayOrderId: row['razorpay_order_id'] as String?,
+        isCancelled: isCancelled,
+        cancelledAt: isCancelled && updatedAtRaw != null
+            ? DateTime.tryParse(updatedAtRaw)
+            : null,
       );
       await _saveState();
       notifyListeners();
@@ -2533,10 +2561,29 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
     }
   }
 
+  /// Cancels auto-renewal while preserving access until `renewalDate`.
   Future<void> cancelSubscription() async {
-    _activeSubscription = null;
+    final current = _activeSubscription;
+    if (current == null) return;
+
+    if (current.isExpired) {
+      _activeSubscription = null;
+    } else {
+      _activeSubscription = current.copyWith(
+        isCancelled: true,
+        cancelledAt: DateTime.now(),
+      );
+    }
     await _saveState();
     notifyListeners();
+
+    if (currentUser != null) {
+      try {
+        await Supabase.instance.client.functions.invoke('cancel-subscription');
+      } catch (e) {
+        debugPrint('cancelSubscription remote sync error: $e');
+      }
+    }
   }
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -5433,11 +5480,17 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
     }
   }
 
+  bool _isSessionStillCurrent(String expectedUserId, int expectedGen) {
+    return _accountSessionGeneration == expectedGen &&
+        currentUser?.id == expectedUserId;
+  }
+
   Future<void> _performFetchUserDataFromSupabase() async {
     final user = currentUser;
     if (user == null) return;
 
-    isolateCacheForUser(user.id);
+    final expectedUserId = user.id;
+    isolateCacheForUser(expectedUserId);
     final sessionGen = _accountSessionGeneration;
 
     try {
@@ -5446,9 +5499,9 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         final profileRes = await Supabase.instance.client
             .from('profiles')
             .select()
-            .eq('id', user.id)
+            .eq('id', expectedUserId)
             .maybeSingle();
-        if (_accountSessionGeneration != sessionGen) return;
+        if (!_isSessionStillCurrent(expectedUserId, sessionGen)) return;
 
         if (profileRes != null) {
           applyCloudProfileSnapshot(
@@ -5462,16 +5515,16 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
 
       // 1a. Sync verified Razorpay subscription from Supabase
       await syncSubscriptionFromSupabase();
-      if (_accountSessionGeneration != sessionGen) return;
+      if (!_isSessionStillCurrent(expectedUserId, sessionGen)) return;
 
       // 1b. Fetch Pregnancy Outcomes (Stage 2 cloud persistence)
       try {
         final outcomesRes = await Supabase.instance.client
             .from('pregnancy_outcomes')
             .select()
-            .eq('user_id', user.id)
+            .eq('user_id', expectedUserId)
             .order('timestamp', ascending: false);
-        if (_accountSessionGeneration != sessionGen) return;
+        if (!_isSessionStillCurrent(expectedUserId, sessionGen)) return;
         final cloudOutcomes = (outcomesRes as List)
             .map((e) => PregnancyOutcome.fromJson(Map<String, dynamic>.from(e)))
             .toList();
@@ -5493,7 +5546,8 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         final moodsResponse = await Supabase.instance.client
             .from('mood_logs')
             .select()
-            .eq('user_id', user.id);
+            .eq('user_id', expectedUserId);
+        if (!_isSessionStillCurrent(expectedUserId, sessionGen)) return;
         fetchedMoods = (moodsResponse as List)
             .map((json) => MoodLog.fromJson(json))
             .toList();
@@ -5508,7 +5562,8 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         final periodsResponse = await Supabase.instance.client
             .from('period_logs')
             .select()
-            .eq('user_id', user.id);
+            .eq('user_id', expectedUserId);
+        if (!_isSessionStillCurrent(expectedUserId, sessionGen)) return;
         fetchedCycles = (periodsResponse as List)
             .map(
               (json) => Cycle.fromJson(Map<String, dynamic>.from(json as Map)),
@@ -5522,7 +5577,7 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       // Retry any pending offline deletions before merging cloud cycles.
       if (_pendingDeletedCycleIds.isNotEmpty) {
         await flushAllPendingCycleDeletions();
-        if (_accountSessionGeneration != sessionGen) return;
+        if (!_isSessionStillCurrent(expectedUserId, sessionGen)) return;
       }
 
       // Merge with existing local cycles using timestamp-aware conflict
@@ -5536,7 +5591,8 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         final dailyLogsResponse = await Supabase.instance.client
             .from('daily_logs')
             .select()
-            .eq('user_id', user.id);
+            .eq('user_id', expectedUserId);
+        if (!_isSessionStillCurrent(expectedUserId, sessionGen)) return;
         final List dailyLogsList = dailyLogsResponse as List;
         for (var item in dailyLogsList) {
           final rawDate = (item['date'] ?? '').toString();
@@ -5618,7 +5674,8 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         final journalsResponse = await Supabase.instance.client
             .from('journals')
             .select()
-            .eq('user_id', user.id);
+            .eq('user_id', expectedUserId);
+        if (!_isSessionStillCurrent(expectedUserId, sessionGen)) return;
         final fetchedJournal = (journalsResponse as List)
             .map((json) => JournalEntry.fromJson(json))
             .toList();
@@ -5638,12 +5695,14 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         final labReportsResponse = await Supabase.instance.client
             .from('lab_report')
             .select()
-            .eq('user_id', user.id);
+            .eq('user_id', expectedUserId);
+        if (!_isSessionStillCurrent(expectedUserId, sessionGen)) return;
 
         final biomarkersResponse = await Supabase.instance.client
             .from('lab_biomarker')
             .select()
-            .eq('user_id', user.id);
+            .eq('user_id', expectedUserId);
+        if (!_isSessionStillCurrent(expectedUserId, sessionGen)) return;
 
         final List<LabReport> fetchedReports = [];
         for (var json in (labReportsResponse as List)) {
@@ -5674,7 +5733,8 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         final remindersResponse = await Supabase.instance.client
             .from('reminders_v2')
             .select()
-            .eq('user_id', user.id);
+            .eq('user_id', expectedUserId);
+        if (!_isSessionStillCurrent(expectedUserId, sessionGen)) return;
         _reminders = (remindersResponse as List)
             .map((json) => Reminder.fromJson(json))
             .toList();
@@ -5687,7 +5747,8 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         final selfCareResponse = await Supabase.instance.client
             .from('self_care_logs')
             .select()
-            .eq('user_id', user.id);
+            .eq('user_id', expectedUserId);
+        if (!_isSessionStillCurrent(expectedUserId, sessionGen)) return;
         _selfCareLogs = (selfCareResponse as List)
             .map((json) => SelfCareLog.fromJson(json))
             .toList();
@@ -5700,7 +5761,8 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         final habitsResponse = await Supabase.instance.client
             .from('care_habits_logs')
             .select()
-            .eq('user_id', user.id);
+            .eq('user_id', expectedUserId);
+        if (!_isSessionStillCurrent(expectedUserId, sessionGen)) return;
         final List habitsList = habitsResponse as List;
         final restoredSc = _emptyCareHabitsMap();
         for (var item in habitsList) {
@@ -5720,7 +5782,8 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         final savedProductsResponse = await Supabase.instance.client
             .from('saved_products')
             .select('product_id')
-            .eq('user_id', user.id);
+            .eq('user_id', expectedUserId);
+        if (!_isSessionStillCurrent(expectedUserId, sessionGen)) return;
         final List savedList = savedProductsResponse as List;
         _savedProductIds = savedList
             .map((e) => e['product_id'] as String)
@@ -5734,8 +5797,9 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         final assessmentsResponse = await Supabase.instance.client
             .from('assessment_results')
             .select()
-            .eq('user_id', user.id)
+            .eq('user_id', expectedUserId)
             .order('timestamp', ascending: false);
+        if (!_isSessionStillCurrent(expectedUserId, sessionGen)) return;
         final List assessmentsList = assessmentsResponse as List;
         _assessmentHistory.clear();
         for (var item in assessmentsList) {
@@ -5757,26 +5821,31 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         final feedingResponse = await Supabase.instance.client
             .from('baby_feeding_logs')
             .select()
-            .eq('user_id', user.id)
+            .eq('user_id', expectedUserId)
             .order('timestamp', ascending: false);
-        _feedingLogs = (feedingResponse as List)
+        if (!_isSessionStillCurrent(expectedUserId, sessionGen)) return;
+        final fetchedFeeding = (feedingResponse as List)
             .map((json) => FeedingLog.fromMap(Map<String, dynamic>.from(json)))
             .toList();
 
         final diaperResponse = await Supabase.instance.client
             .from('baby_diaper_logs')
             .select()
-            .eq('user_id', user.id)
+            .eq('user_id', expectedUserId)
             .order('timestamp', ascending: false);
-        _diaperLogs = (diaperResponse as List)
+        if (!_isSessionStillCurrent(expectedUserId, sessionGen)) return;
+        final fetchedDiaper = (diaperResponse as List)
             .map((json) => DiaperLog.fromMap(Map<String, dynamic>.from(json)))
             .toList();
 
         final babySleepResponse = await Supabase.instance.client
             .from('baby_sleep_logs')
             .select()
-            .eq('user_id', user.id)
+            .eq('user_id', expectedUserId)
             .order('start_time', ascending: false);
+        if (!_isSessionStillCurrent(expectedUserId, sessionGen)) return;
+        _feedingLogs = fetchedFeeding;
+        _diaperLogs = fetchedDiaper;
         _babySleepLogs = (babySleepResponse as List)
             .map(
               (json) => BabySleepLog.fromMap(Map<String, dynamic>.from(json)),
@@ -5808,30 +5877,39 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         final memberGroupsResponse = await Supabase.instance.client
             .from('group_members')
             .select('group_id')
-            .eq('user_id', user.id);
+            .eq('user_id', expectedUserId);
+        if (!_isSessionStillCurrent(expectedUserId, sessionGen)) return;
         final List groupIds = (memberGroupsResponse as List)
             .map((g) => g['group_id'])
             .toList();
 
         if (groupIds.isNotEmpty) {
           final activeGroupId = groupIds[0].toString();
-          _squadGroupId = activeGroupId;
 
           final groupDetails = await Supabase.instance.client
               .from('groups')
               .select()
               .eq('id', activeGroupId)
               .maybeSingle();
-
-          if (groupDetails != null) {
-            _squadGroupName = groupDetails['name'] as String;
-            _squadInviteCode = groupDetails['invite_code'] as String;
-          }
+          if (!_isSessionStillCurrent(expectedUserId, sessionGen)) return;
 
           final membersResponse = await Supabase.instance.client
               .from('group_members')
               .select('*, profiles(id, name, email)')
               .eq('group_id', activeGroupId);
+          if (!_isSessionStillCurrent(expectedUserId, sessionGen)) return;
+
+          final eventsResponse = await Supabase.instance.client
+              .from('shared_events')
+              .select('*, event_responses(*)')
+              .inFilter('group_id', groupIds);
+          if (!_isSessionStillCurrent(expectedUserId, sessionGen)) return;
+
+          _squadGroupId = activeGroupId;
+          if (groupDetails != null) {
+            _squadGroupName = groupDetails['name'] as String;
+            _squadInviteCode = groupDetails['invite_code'] as String;
+          }
 
           final List membersData = membersResponse as List;
           _squadMembers = membersData.map((m) {
@@ -5845,7 +5923,7 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
           }).toList();
 
           _friends = _squadMembers.map((m) {
-            final isMe = m['user_id'] == user.id;
+            final isMe = m['user_id'] == expectedUserId;
             return Bestie(
               id: m['user_id'],
               name: m['name'],
@@ -5855,11 +5933,6 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
               on: true,
             );
           }).toList();
-
-          final eventsResponse = await Supabase.instance.client
-              .from('shared_events')
-              .select('*, event_responses(*)')
-              .inFilter('group_id', groupIds);
 
           _events = (eventsResponse as List).map((json) {
             Map<String, String> responsesMap = {};
@@ -5882,8 +5955,10 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
     } catch (e) {
       debugPrint("Fetch User Data Error: $e");
     } finally {
-      _saveState();
-      notifyListeners();
+      if (_isSessionStillCurrent(expectedUserId, sessionGen)) {
+        _saveState();
+        notifyListeners();
+      }
     }
   }
 
@@ -6151,12 +6226,50 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
     await prefs.remove("doctor_appointments");
     await prefs.remove("bloom_hydration_settings");
     for (final key in prefs.getKeys().toList()) {
-      if (key.startsWith("bloom_hydration_daily_")) {
+      if (key.startsWith("bloom_hydration_daily_") ||
+          key.startsWith("assessment_save_") ||
+          key.startsWith("pcos_assessment_save") ||
+          key.startsWith("read_notification_ids_") ||
+          key.startsWith("viewed_story_ids") ||
+          key.startsWith("bloom_daily_stories_viewed_ids") ||
+          key.startsWith("privacy_consent_")) {
         await prefs.remove(key);
       }
     }
 
     notifyListeners();
+  }
+
+  /// Permanently deletes the authenticated user's cloud data, files, and auth
+  /// account via the `delete-account` Edge Function, then wipes local state.
+  Future<String?> deleteAccount() async {
+    final user = currentUser;
+    if (user == null) {
+      await signOut();
+      return null;
+    }
+
+    try {
+      final response = await Supabase.instance.client.functions.invoke(
+        'delete-account',
+      );
+      if (response.status != 200) {
+        final msg = (response.data is Map && response.data['error'] != null)
+            ? response.data['error'].toString()
+            : 'Unable to delete account right now. Please try again.';
+        return msg;
+      }
+    } on FunctionException catch (e) {
+      final details = e.details;
+      return (details is Map && details['error'] != null)
+          ? details['error'].toString()
+          : 'Unable to delete account (${e.status}).';
+    } catch (e) {
+      return 'Could not connect to delete your account. Please try again.';
+    }
+
+    await signOut();
+    return null;
   }
 
   @override

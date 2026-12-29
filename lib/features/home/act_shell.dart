@@ -158,7 +158,7 @@ class _ShellScreenState extends State<ShellScreen> with WidgetsBindingObserver {
         }
 
         return Scaffold(
-          backgroundColor: Colors.transparent, // Let gradient show through
+          backgroundColor: BloomColors.scaffoldBg,
           body: PartnerNudgeListener(
             child: GlobalGradientBackground(
               child: Stack(

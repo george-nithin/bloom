@@ -294,9 +294,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     _loadReadIds();
   }
 
+  String _readKey(BuildContext context) {
+    final uid = context.read<BloomState>().currentUser?.id ?? 'local';
+    return '${NotificationsScreen.prefKeyReadIds}_$uid';
+  }
+
   Future<void> _loadReadIds() async {
     final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getStringList(NotificationsScreen.prefKeyReadIds) ?? [];
+    if (!mounted) return;
+    final saved = prefs.getStringList(_readKey(context)) ?? [];
     if (mounted) {
       setState(() => _readIds = saved.toSet());
     }
@@ -305,11 +311,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Future<void> _markRead(String id) async {
     if (_readIds.contains(id)) return;
     setState(() => _readIds.add(id));
+    final key = _readKey(context);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(
-      NotificationsScreen.prefKeyReadIds,
-      _readIds.toList(),
-    );
+    await prefs.setStringList(key, _readIds.toList());
   }
 
   Future<void> _markAllRead(List<AppNotificationItem> all) async {
@@ -317,11 +321,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     setState(() {
       _readIds.addAll(all.map((e) => e.id));
     });
+    final key = _readKey(context);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(
-      NotificationsScreen.prefKeyReadIds,
-      _readIds.toList(),
-    );
+    await prefs.setStringList(key, _readIds.toList());
   }
 
   void _handleItemTap(AppNotificationItem item) {

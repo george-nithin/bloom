@@ -183,6 +183,8 @@ const List<BloomAvatarSpec> kBloomAvatars = [
   ),
 ];
 
+const String kDefaultBloomAvatarId = 'bloom_rose';
+
 BloomAvatarSpec? findBloomAvatar(String? id) {
   if (id == null || id.isEmpty) return null;
   for (final avatar in kBloomAvatars) {
@@ -191,8 +193,8 @@ BloomAvatarSpec? findBloomAvatar(String? id) {
   return null;
 }
 
-/// Renders either the user's chosen Bloom vector character avatar or falls back
-/// smoothly to the signature Bloom gradient initials circle.
+/// Renders the user's chosen Bloom vector character avatar, defaulting to
+/// [kDefaultBloomAvatarId] when no custom avatar has been selected yet.
 class BloomAvatarWidget extends StatelessWidget {
   final String? avatarId;
   final double size;
@@ -209,30 +211,10 @@ class BloomAvatarWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final spec = findBloomAvatar(avatarId);
-    if (spec == null) {
-      return Container(
-        width: size,
-        height: size,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [BloomColors.primary, BloomColors.gradientBottom],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          shape: BoxShape.circle,
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          fallbackInitials,
-          style: GoogleFonts.roboto(
-            fontSize: initialsFontSize ?? (size * 0.34),
-            fontWeight: FontWeight.w800,
-            color: Colors.white,
-          ),
-        ),
-      );
-    }
+    final spec =
+        findBloomAvatar(avatarId) ??
+        findBloomAvatar(kDefaultBloomAvatarId) ??
+        kBloomAvatars.first;
 
     return SizedBox(
       width: size,
@@ -604,7 +586,10 @@ class _BloomAvatarPickerSheetState extends State<_BloomAvatarPickerSheet> {
   @override
   void initState() {
     super.initState();
-    _selectedId = widget.initialAvatarId ?? kBloomAvatars.first.id;
+    _selectedId = (widget.initialAvatarId != null &&
+            widget.initialAvatarId!.isNotEmpty)
+        ? widget.initialAvatarId
+        : kDefaultBloomAvatarId;
   }
 
   @override

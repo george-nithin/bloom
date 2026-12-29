@@ -283,11 +283,17 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
 
     if (confirmed == true && mounted && context.mounted) {
       final state = context.read<BloomState>();
+      final renewalDate = state.activeSubscription?.renewalDate;
       await state.cancelSubscription();
       if (!mounted || !context.mounted) return;
+      final dateLabel = renewalDate != null
+          ? ' until ${DateFormat('MMM d, yyyy').format(renewalDate)}'
+          : '';
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        const SnackBar(
-          content: Text('Your subscription has been cancelled.'),
+        SnackBar(
+          content: Text(
+            'Subscription cancelled. You will keep Premium access$dateLabel.',
+          ),
           backgroundColor: BloomColors.textDark,
         ),
       );
@@ -427,6 +433,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
   Widget _buildActiveSubscriptionCard(BuildContext context, BloomState state) {
     final sub = state.activeSubscription;
     final isYearly = sub?.isYearly ?? false;
+    final isCancelled = sub?.isCancelled ?? false;
     final renewalDate = sub?.renewalDate;
     final formattedDate = renewalDate != null
         ? DateFormat('MMMM d, yyyy').format(renewalDate)
@@ -454,8 +461,8 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
             children: [
               Container(
                 padding: const EdgeInsets.all(10),
-                decoration: const BoxDecoration(
-                  color: kBloomPink,
+                decoration: BoxDecoration(
+                  color: isCancelled ? const Color(0xFFF59E0B) : kBloomPink,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -470,7 +477,9 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Bloom Premium Active ✨',
+                      isCancelled
+                          ? 'Bloom Premium (Cancelled)'
+                          : 'Bloom Premium Active ✨',
                       style: GoogleFonts.roboto(
                         fontSize: 17,
                         fontWeight: FontWeight.w800,
@@ -479,12 +488,16 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      isYearly
-                          ? 'Yearly Plan • Billed annually'
-                          : 'Monthly Plan • Billed monthly',
+                      isCancelled
+                          ? 'Active until $formattedDate'
+                          : (isYearly
+                                ? 'Yearly Plan • Billed annually'
+                                : 'Monthly Plan • Billed monthly'),
                       style: GoogleFonts.roboto(
                         fontSize: 13,
-                        color: kBloomPink,
+                        color: isCancelled
+                            ? const Color(0xFFB45309)
+                            : kBloomPink,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -500,7 +513,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Next renewal date:',
+                isCancelled ? 'Access ends on:' : 'Next renewal date:',
                 style: GoogleFonts.roboto(
                   fontSize: 13,
                   color: BloomColors.textMuted,
@@ -518,28 +531,47 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
           ),
           const SizedBox(height: 16),
 
-          // Cancel Subscription button right here on the same page
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton(
-              onPressed: () => _confirmCancelSubscription(context),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFFD32F2F),
-                side: const BorderSide(color: Color(0xFFFFCDD2)),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                padding: const EdgeInsets.symmetric(vertical: 12),
+          if (isCancelled)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFFBEB),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFFDE68A)),
               ),
               child: Text(
-                'Cancel Subscription',
+                'Auto-renewal is off. You can continue using all Premium features until $formattedDate.',
                 style: GoogleFonts.roboto(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 12.5,
+                  color: const Color(0xFF92400E),
+                  height: 1.4,
+                ),
+              ),
+            )
+          else
+            // Cancel Subscription button right here on the same page
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: () => _confirmCancelSubscription(context),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFFD32F2F),
+                  side: const BorderSide(color: Color(0xFFFFCDD2)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+                child: Text(
+                  'Cancel Subscription',
+                  style: GoogleFonts.roboto(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ),
-          ),
         ],
       ),
     );
@@ -1676,14 +1708,20 @@ class _ManageSubscriptionBottomSheetState
     if (confirmed == true && mounted && context.mounted) {
       setState(() => _isCancelling = true);
       final state = context.read<BloomState>();
+      final renewalDate = state.activeSubscription?.renewalDate;
       await state.cancelSubscription();
       if (!mounted || !context.mounted) return;
       setState(() => _isCancelling = false);
       final messenger = ScaffoldMessenger.maybeOf(context);
+      final dateLabel = renewalDate != null
+          ? ' until ${DateFormat('MMM d, yyyy').format(renewalDate)}'
+          : '';
       Navigator.pop(context); // Close bottom sheet
       messenger?.showSnackBar(
-        const SnackBar(
-          content: Text('Your subscription has been cancelled.'),
+        SnackBar(
+          content: Text(
+            'Subscription cancelled. You will keep Premium access$dateLabel.',
+          ),
           backgroundColor: BloomColors.textDark,
         ),
       );
@@ -1695,6 +1733,7 @@ class _ManageSubscriptionBottomSheetState
     final state = context.watch<BloomState>();
     final sub = state.activeSubscription;
     final isYearly = sub?.isYearly ?? false;
+    final isCancelled = sub?.isCancelled ?? false;
     final renewalDate = sub?.renewalDate;
     final formattedDate = renewalDate != null
         ? DateFormat('MMMM d, yyyy').format(renewalDate)
@@ -1795,15 +1834,19 @@ class _ManageSubscriptionBottomSheetState
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE8F5E9),
+                        color: isCancelled
+                            ? const Color(0xFFFFF3E0)
+                            : const Color(0xFFE8F5E9),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        'Active',
+                        isCancelled ? 'Cancelled (Active)' : 'Active',
                         style: GoogleFonts.roboto(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
-                          color: const Color(0xFF2E7D32),
+                          color: isCancelled
+                              ? const Color(0xFFB45309)
+                              : const Color(0xFF2E7D32),
                         ),
                       ),
                     ),
@@ -1835,7 +1878,7 @@ class _ManageSubscriptionBottomSheetState
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Next Renewal',
+                      isCancelled ? 'Access Ends On' : 'Next Renewal',
                       style: GoogleFonts.roboto(
                         fontSize: 13,
                         color: BloomColors.textMuted,
@@ -1855,36 +1898,56 @@ class _ManageSubscriptionBottomSheetState
             ),
           ),
           const SizedBox(height: 24),
-          SizedBox(
-            width: double.infinity,
-            height: 50,
-            child: OutlinedButton(
-              onPressed: _isCancelling ? null : () => _handleCancel(context),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFFD32F2F),
-                side: const BorderSide(color: Color(0xFFFFCDD2)),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+          if (isCancelled)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFFBEB),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFFDE68A)),
+              ),
+              child: Text(
+                'Auto-renewal is cancelled. You can continue using all Premium features until $formattedDate.',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.roboto(
+                  fontSize: 13,
+                  color: const Color(0xFF92400E),
+                  height: 1.4,
                 ),
               ),
-              child: _isCancelling
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Color(0xFFD32F2F),
+            )
+          else
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: OutlinedButton(
+                onPressed: _isCancelling ? null : () => _handleCancel(context),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFFD32F2F),
+                  side: const BorderSide(color: Color(0xFFFFCDD2)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                child: _isCancelling
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Color(0xFFD32F2F),
+                        ),
+                      )
+                    : Text(
+                        'Cancel Subscription',
+                        style: GoogleFonts.roboto(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    )
-                  : Text(
-                      'Cancel Subscription',
-                      style: GoogleFonts.roboto(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+              ),
             ),
-          ),
           const SizedBox(height: 10),
           Center(
             child: TextButton(

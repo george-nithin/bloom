@@ -20,9 +20,13 @@ class AssessmentEngine extends ChangeNotifier {
   bool _isTyping = false;
   String? _pendingSupportiveMessage;
 
-  static const String _saveKey = 'pcos_assessment_save';
+  late final String _saveKey;
 
-  AssessmentEngine() {
+  AssessmentEngine({String? userId}) {
+    final owner = (userId != null && userId.trim().isNotEmpty)
+        ? userId.trim()
+        : 'local';
+    _saveKey = 'pcos_assessment_save_$owner';
     _currentQuestion = PcosQuestions.first;
   }
 

@@ -82,48 +82,19 @@ class ScGradients {
   );
 }
 
+/// Uniform, calm rounded radii for the Self Care editorial layout.
 class ScRadius {
   ScRadius._();
 
-  static const BorderRadius leaf = BorderRadius.only(
-    topLeft: Radius.circular(34),
-    topRight: Radius.circular(10),
-    bottomRight: Radius.circular(34),
-    bottomLeft: Radius.circular(10),
-  );
-  static const BorderRadius leafAlt = BorderRadius.only(
-    topLeft: Radius.circular(10),
-    topRight: Radius.circular(34),
-    bottomRight: Radius.circular(10),
-    bottomLeft: Radius.circular(34),
-  );
-  static const BorderRadius soft = BorderRadius.only(
-    topLeft: Radius.circular(26),
-    topRight: Radius.circular(26),
-    bottomRight: Radius.circular(26),
-    bottomLeft: Radius.circular(8),
-  );
-  static const BorderRadius softAlt = BorderRadius.only(
-    topLeft: Radius.circular(8),
-    topRight: Radius.circular(26),
-    bottomRight: Radius.circular(26),
-    bottomLeft: Radius.circular(26),
-  );
-  static const BorderRadius tileA = BorderRadius.only(
-    topLeft: Radius.circular(22),
-    topRight: Radius.circular(8),
-    bottomRight: Radius.circular(22),
-    bottomLeft: Radius.circular(8),
-  );
-  static const BorderRadius tileB = BorderRadius.only(
-    topLeft: Radius.circular(8),
-    topRight: Radius.circular(22),
-    bottomRight: Radius.circular(8),
-    bottomLeft: Radius.circular(22),
-  );
+  static const BorderRadius leaf = BorderRadius.all(Radius.circular(20));
+  static const BorderRadius leafAlt = BorderRadius.all(Radius.circular(20));
+  static const BorderRadius soft = BorderRadius.all(Radius.circular(20));
+  static const BorderRadius softAlt = BorderRadius.all(Radius.circular(20));
+  static const BorderRadius tileA = BorderRadius.all(Radius.circular(16));
+  static const BorderRadius tileB = BorderRadius.all(Radius.circular(16));
 }
 
-/// One typeface for the whole Self Care area. Change it here only.
+/// One typeface for the whole Self Care area, matching Bloom's typography.
 TextStyle scText(
   double size, {
   FontWeight weight = FontWeight.w600,
@@ -131,7 +102,7 @@ TextStyle scText(
   double? height,
   double? spacing,
 }) {
-  return GoogleFonts.plusJakartaSans(
+  return GoogleFonts.roboto(
     fontSize: size,
     fontWeight: weight,
     color: color,
@@ -316,41 +287,22 @@ class ScCard extends StatelessWidget {
         color: s.gradient == null ? s.color : null,
         gradient: s.gradient,
         borderRadius: radius,
-        border: s.border == null ? null : Border.all(color: s.border!),
-        boxShadow: s.glow == null
-            ? null
-            : [
-                BoxShadow(
-                  color: s.glow!.withValues(alpha: 0.26),
-                  blurRadius: 22,
-                  offset: const Offset(0, 10),
-                ),
-              ],
+        border: s.border == null
+            ? Border.all(color: Colors.black.withValues(alpha: 0.04))
+            : Border.all(color: s.border!),
+        boxShadow: [
+          BoxShadow(
+            color: (s.glow ?? Colors.black).withValues(
+              alpha: s.glow != null ? 0.14 : 0.035,
+            ),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: ClipRRect(
         borderRadius: radius,
-        child: Stack(
-          children: [
-            if (watermark != null)
-              Positioned.fill(
-                child: Align(
-                  alignment: watermarkAlignment,
-                  child: Transform.translate(
-                    offset: watermarkShift,
-                    child: Transform.rotate(
-                      angle: -0.22,
-                      child: Icon(
-                        watermark,
-                        size: watermarkSize,
-                        color: s.mark,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            Padding(padding: padding, child: child),
-          ],
-        ),
+        child: Padding(padding: padding, child: child),
       ),
     );
 
@@ -363,7 +315,7 @@ class ScCard extends StatelessWidget {
   }
 }
 
-/// Icon chip with a notched (asymmetric) squircle shape.
+/// Clean rounded squircle icon badge.
 class ScIconBadge extends StatelessWidget {
   final IconData icon;
   final double size;
@@ -390,12 +342,7 @@ class ScIconBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: gradient == null ? background : null,
         gradient: gradient,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(size * 0.42),
-          topRight: Radius.circular(size * 0.2),
-          bottomRight: Radius.circular(size * 0.42),
-          bottomLeft: Radius.circular(size * 0.2),
-        ),
+        borderRadius: BorderRadius.circular(size * 0.34),
       ),
       child: Icon(icon, size: iconSize ?? size * 0.48, color: foreground),
     );

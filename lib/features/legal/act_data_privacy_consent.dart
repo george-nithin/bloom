@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../theme/bloom_theme.dart';
 import 'act_legal_documents.dart';
 
@@ -74,9 +75,11 @@ class _DataPrivacyConsentScreenState extends State<DataPrivacyConsentScreen>
     HapticFeedback.mediumImpact();
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool('privacy_consent_accepted', true);
+      final uid = Supabase.instance.client.auth.currentUser?.id ?? 'local';
+      await prefs.setBool('privacy_consent_accepted_$uid', true);
+      await prefs.setString('privacy_consent_version_$uid', 'v1');
       await prefs.setString(
-        'privacy_consent_timestamp',
+        'privacy_consent_timestamp_$uid',
         DateTime.now().toIso8601String(),
       );
     } catch (_) {}

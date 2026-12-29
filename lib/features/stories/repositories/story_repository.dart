@@ -55,6 +55,17 @@ class StoryRepository {
   final Map<String, List<DailyStorySlide>> _memorySlides = {};
   final Set<String> _viewedIds = {};
   bool _viewedLoaded = false;
+  String? _viewedOwnerId;
+
+  String _currentViewedOwner() {
+    try {
+      return Supabase.instance.client.auth.currentUser?.id ?? 'local';
+    } catch (_) {
+      return 'local';
+    }
+  }
+
+  String _viewedKeyFor(String owner) => '${_viewedStoriesKey}_$owner';
 
   /// Filters stories using Bloom's already-computed reproductive state
   /// (SSOT consumer — does NOT compute phases independently).
@@ -179,13 +190,22 @@ class StoryRepository {
     }
   }
 
-  /// Lazily fetches ordered slides for a v2 story, using memory + disk cache.
+  /// Lazily fetches ordered slides for a v2 story, using memory + disk cache first.
   Future<List<DailyStorySlide>> fetchSlidesForStory(
     String storyId, {
     bool forceRefresh = false,
   }) async {
     if (!forceRefresh && _memorySlides.containsKey(storyId)) {
       return List.unmodifiable(_memorySlides[storyId]!);
+    }
+
+    if (!forceRefresh) {
+      final cached = await _loadSlidesCache(storyId);
+      if (cached.isNotEmpty) {
+        _putMemorySlides(storyId, cached);
+        unawaited(_refreshSlidesInBackground(storyId));
+        return cached;
+      }
     }
 
     try {
@@ -210,6 +230,18 @@ class StoryRepository {
     }
   }
 
+  Future<void> _refreshSlidesInBackground(String storyId) async {
+    try {
+      final rows = _slidesFetcher != null
+          ? await _slidesFetcher(storyId)
+          : await _fetchSlidesFromSupabase(storyId);
+      final slides = rows.map(DailyStorySlide.fromJson).toList()
+        ..sort((a, b) => a.slideOrder.compareTo(b.slideOrder));
+      _putMemorySlides(storyId, slides);
+      await _persistSlidesCache(storyId, slides);
+    } catch (_) {}
+  }
+
   Future<List<Map<String, dynamic>>> _fetchSlidesFromSupabase(
     String storyId,
   ) async {
@@ -231,13 +263,17 @@ class StoryRepository {
   }
 
   Future<Set<String>> getViewedStoryIds() async {
-    if (_viewedLoaded) return Set.unmodifiable(_viewedIds);
+    final owner = _currentViewedOwner();
+    if (_viewedLoaded && _viewedOwnerId == owner) {
+      return Set.unmodifiable(_viewedIds);
+    }
     try {
       final prefs = await SharedPreferences.getInstance();
-      final list = prefs.getStringList(_viewedStoriesKey) ?? const [];
+      final list = prefs.getStringList(_viewedKeyFor(owner)) ?? const [];
       _viewedIds
         ..clear()
         ..addAll(list);
+      _viewedOwnerId = owner;
       _viewedLoaded = true;
     } catch (_) {}
     return Set.unmodifiable(_viewedIds);
@@ -245,11 +281,16 @@ class StoryRepository {
 
   Future<void> markStoryViewed(String storyId) async {
     if (storyId.isEmpty) return;
+    final owner = _currentViewedOwner();
+    if (_viewedOwnerId != owner) {
+      _viewedIds.clear();
+      _viewedOwnerId = owner;
+    }
     _viewedIds.add(storyId);
     _viewedLoaded = true;
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setStringList(_viewedStoriesKey, _viewedIds.toList());
+      await prefs.setStringList(_viewedKeyFor(owner), _viewedIds.toList());
     } catch (_) {}
   }
 

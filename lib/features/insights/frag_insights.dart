@@ -762,20 +762,23 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
                 ),
               ],
 
-              const SizedBox(height: 34),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                child: _buildDoctorQnaHeader(),
-              ),
-              const SizedBox(height: 16),
-
-              // ── Doctor Q&A (real or seed fallback) ───────────────
-              ..._doctorQnas.map(
-                (q) => Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-                  child: _DoctorQnaCard(data: q),
+              // Ask the Experts section hidden for now
+              if (false) ...[
+                const SizedBox(height: 34),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  child: _buildDoctorQnaHeader(),
                 ),
-              ),
+                const SizedBox(height: 16),
+
+                // ── Doctor Q&A (real or seed fallback) ───────────────
+                ..._doctorQnas.map(
+                  (q) => Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                    child: _DoctorQnaCard(data: q),
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
             ],
           ),
@@ -1303,7 +1306,7 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
                         builder: (_) => CategoryGridScreen<dynamic>(
                           title: title,
                           items: articles,
-                          isGrid: false,
+                          isGrid: true,
                           searchMatcher: (item) {
                             if (item is _PhotoCardData) return item.title;
                             if (item is _ArticleData) return item.title;
@@ -1332,9 +1335,9 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         SizedBox(
-          height: 228,
+          height: 214,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
@@ -1343,13 +1346,12 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
             itemCount: displayCount,
             itemBuilder: (context, index) {
               if (index == 10) {
-                return _buildViewAllCard(title, articles, isGrid: false);
+                return _buildViewAllCard(title, articles, isGrid: true);
               }
               return _buildArticleCard(
                 articles[index],
                 index: index,
                 allItems: articles,
-                isMainFeature: index == 0,
               );
             },
           ),
@@ -1450,213 +1452,83 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
       );
     }
 
-    // Main lead article of each section stands out as a full-bleed editorial photo card
-    if (isMainFeature) {
-      return GestureDetector(
-        onTap: openArticle,
-        child: Container(
-          width: 248,
-          margin: const EdgeInsets.only(right: 14, bottom: 6),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF2D1B14).withValues(alpha: 0.10),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(24),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Container(
-                  color: article.color.withValues(alpha: 0.18),
-                  child: CachedNetworkImage(
-                    imageUrl: imageUrl,
-                    fit: BoxFit.cover,
-                    placeholder: (_, __) => const SizedBox.shrink(),
-                    errorWidget: (_, __, ___) => Center(
-                      child: Icon(
-                        article.icon,
-                        color: Colors.white.withValues(alpha: 0.8),
-                        size: 40,
-                      ),
-                    ),
-                  ),
-                ),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        Colors.black.withValues(alpha: 0.08),
-                        Colors.black.withValues(alpha: 0.30),
-                        Colors.black.withValues(alpha: 0.84),
-                      ],
-                      stops: const [0.0, 0.45, 1.0],
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.24),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.35),
-                          ),
-                        ),
-                        child: Text(
-                          'MAIN READ',
-                          style: GoogleFonts.roboto(
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white,
-                            letterSpacing: 0.8,
-                          ),
-                        ),
-                      ),
-                      const Spacer(),
-                      Text(
-                        article.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.roboto(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                          height: 1.24,
-                          letterSpacing: -0.2,
-                        ),
-                      ),
-                      if (article.subtitle.isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          article.subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.roboto(
-                            fontSize: 12,
-                            color: Colors.white.withValues(alpha: 0.82),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    // Standard photo-thumbnail article card (every article has a photo thumbnail)
+    // Render article cards with the exact same full-bleed photo layout as _buildPhotoCard.
     return GestureDetector(
       onTap: openArticle,
       child: Container(
-        width: 196,
-        margin: const EdgeInsets.only(right: 12, bottom: 6),
+        width: 168,
+        margin: const EdgeInsets.only(right: 12),
         decoration: BoxDecoration(
-          color: Colors.white,
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: const Color(0xFFF2E7EB)),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF2D1B14).withValues(alpha: 0.04),
-              blurRadius: 12,
-              offset: const Offset(0, 5),
+              color: const Color(0xFF2D1B14).withValues(alpha: 0.08),
+              blurRadius: 14,
+              offset: const Offset(0, 6),
             ),
           ],
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(22),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Stack(
+            fit: StackFit.expand,
             children: [
-              // Top photo thumbnail
-              SizedBox(
-                height: 112,
-                width: double.infinity,
-                child: Container(
-                  color: article.color.withValues(alpha: 0.14),
-                  child: CachedNetworkImage(
-                    imageUrl: imageUrl,
-                    fit: BoxFit.cover,
-                    placeholder: (_, __) => const SizedBox.shrink(),
-                    errorWidget: (_, __, ___) => Center(
-                      child: Icon(
-                        article.icon,
-                        color: article.color,
-                        size: 28,
-                      ),
+              Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      article.color,
+                      article.color.withValues(alpha: 0.72),
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                ),
+                child: CachedNetworkImage(
+                  imageUrl: imageUrl,
+                  fit: BoxFit.cover,
+                  placeholder: (_, __) => const SizedBox.shrink(),
+                  errorWidget: (_, __, ___) => Center(
+                    child: Icon(
+                      article.icon,
+                      size: 40,
+                      color: Colors.white.withValues(alpha: 0.85),
                     ),
                   ),
                 ),
               ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        article.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.roboto(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w800,
-                          color: const Color(0xFF2D1B14),
-                          height: 1.24,
-                          letterSpacing: -0.1,
-                        ),
-                      ),
-                      if (article.subtitle.isNotEmpty) ...[
-                        const SizedBox(height: 3),
-                        Text(
-                          article.subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.roboto(
-                            fontSize: 11.5,
-                            color: const Color(0xFF8C7E77),
-                          ),
-                        ),
-                      ],
-                      const Spacer(),
-                      Row(
-                        children: [
-                          Text(
-                            'Read',
-                            style: GoogleFonts.roboto(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: article.color,
-                            ),
-                          ),
-                          const SizedBox(width: 3),
-                          Icon(
-                            Icons.arrow_forward_rounded,
-                            size: 12,
-                            color: article.color,
-                          ),
-                        ],
-                      ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      Colors.transparent,
+                      Colors.black.withValues(alpha: 0.20),
+                      Colors.black.withValues(alpha: 0.78),
                     ],
+                    stops: const [0.35, 0.62, 1.0],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
                   ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(13),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Text(
+                      article.title,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.roboto(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                        height: 1.25,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

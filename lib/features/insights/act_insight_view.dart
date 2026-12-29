@@ -440,7 +440,10 @@ class _InsightViewScreenState extends State<InsightViewScreen> {
                         ],
                       ),
 
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 10),
+                      const AdBannerWidget(
+                        margin: EdgeInsets.only(bottom: 12),
+                      ),
 
                       // Editorial Headline
                       Text(
@@ -557,9 +560,7 @@ class _InsightViewScreenState extends State<InsightViewScreen> {
                         );
                       }),
 
-                      const SizedBox(height: 8),
-                      const AdBannerWidget(),
-                      const SizedBox(height: 22),
+                      const SizedBox(height: 16),
 
                       // Next / Previous Article Navigation
                       if (_insights.length > 1) ...[

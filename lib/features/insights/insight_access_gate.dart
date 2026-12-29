@@ -8,19 +8,19 @@ import '../../state/bloom_state.dart';
 import '../../theme/bloom_theme.dart';
 import '../subscription/act_subscription_plans.dart';
 
-/// Gates access to Insights for free users:
+/// Gates access to Insights:
 /// - Premium users: unlimited ad-free access.
-/// - Free users: 2 insights free initially, then must watch a rewarded video ad
-///   (or upgrade to Premium) to unlock each subsequent batch of 3 insights.
+/// - Free users: start with 5 free insight views (2500 internal credits at
+///   500 per insight). When depleted, watching a rewarded video ad grants
+///   1000 credits (2 insights at 500 each). Credit amounts are never shown.
 class InsightAccessGate {
-  static const String _remainingKey = 'bloom_insight_remaining_free';
-  static const String _hasWatchedAdKey = 'bloom_insight_has_watched_ad';
-
-  static const int _initialFreeInsights = 2;
-  static const int _insightsPerRewardedAd = 3;
+  static const String _creditsKey = 'bloom_insight_reward_credits';
+  static const int _costPerInsight = 500;
+  static const int _defaultRewardAmount = 1000;
+  static const int _initialFreeCredits = 2500; // 5 free insights
 
   /// Checks access before opening an insight. Calls [onAllowed] immediately
-  /// for Premium users or when free/unlocked views remain; otherwise presents
+  /// for Premium users or when sufficient credits remain; otherwise presents
   /// the Watch Ad / Go Premium sheet.
   static Future<void> openInsight(
     BuildContext context, {
@@ -33,10 +33,10 @@ class InsightAccessGate {
     }
 
     final prefs = await SharedPreferences.getInstance();
-    final remaining = prefs.getInt(_remainingKey) ?? _initialFreeInsights;
+    final credits = prefs.getInt(_creditsKey) ?? _initialFreeCredits;
 
-    if (remaining > 0) {
-      await prefs.setInt(_remainingKey, remaining - 1);
+    if (credits >= _costPerInsight) {
+      await prefs.setInt(_creditsKey, credits - _costPerInsight);
       onAllowed();
       return;
     }
@@ -44,7 +44,7 @@ class InsightAccessGate {
     if (!context.mounted) return;
     AdService.instance.loadRewardedAd();
 
-    final unlocked = await showModalBottomSheet<bool>(
+    final rewardedAmount = await showModalBottomSheet<int>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -52,10 +52,10 @@ class InsightAccessGate {
       builder: (_) => const _InsightUnlockSheet(),
     );
 
-    if (unlocked == true && context.mounted) {
-      // One of the newly unlocked 3 insights is opened immediately below.
-      await prefs.setBool(_hasWatchedAdKey, true);
-      await prefs.setInt(_remainingKey, _insightsPerRewardedAd - 1);
+    if (rewardedAmount != null && rewardedAmount > 0 && context.mounted) {
+      final newCredits =
+          (credits + rewardedAmount - _costPerInsight).clamp(0, 1000000);
+      await prefs.setInt(_creditsKey, newCredits);
       onAllowed();
     }
   }
@@ -79,21 +79,22 @@ class _InsightUnlockSheetState extends State<_InsightUnlockSheet> {
       _statusMessage = null;
     });
 
-    bool earnedReward = false;
+    int earnedAmount = 0;
 
     AdService.instance.showRewardedAd(
-      onUserEarnedReward: (_) {
-        earnedReward = true;
+      onUserEarnedReward: (reward) {
+        final raw = reward.amount.toInt();
+        earnedAmount = raw > 0 ? raw : InsightAccessGate._defaultRewardAmount;
       },
       onAdClosed: () {
         if (!mounted) return;
-        if (earnedReward) {
-          Navigator.of(context).pop(true);
+        if (earnedAmount > 0) {
+          Navigator.of(context).pop(earnedAmount);
         } else {
           setState(() {
             _isShowingAd = false;
             _statusMessage =
-                'Please watch the full video ad to unlock 3 insights.';
+                'Please watch the full video ad to continue reading.';
           });
         }
       },
@@ -109,7 +110,7 @@ class _InsightUnlockSheetState extends State<_InsightUnlockSheet> {
 
   void _onGoPremium() {
     final nav = Navigator.of(context);
-    nav.pop(false);
+    nav.pop(null);
     nav.push(
       MaterialPageRoute(builder: (_) => const SubscriptionPlansScreen()),
     );
@@ -128,7 +129,6 @@ class _InsightUnlockSheetState extends State<_InsightUnlockSheet> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Drag handle
           Container(
             width: 44,
             height: 5,
@@ -155,7 +155,7 @@ class _InsightUnlockSheetState extends State<_InsightUnlockSheet> {
           const SizedBox(height: 16),
 
           Text(
-            'Unlock 3 More Insights',
+            'Unlock More Insights',
             textAlign: TextAlign.center,
             style: GoogleFonts.roboto(
               fontSize: 21,
@@ -166,7 +166,7 @@ class _InsightUnlockSheetState extends State<_InsightUnlockSheet> {
           const SizedBox(height: 8),
 
           Text(
-            'Watch a short video ad to unlock your next 3 insights for free, or upgrade to Bloom Premium for unlimited ad-free reading.',
+            'Watch a short video ad to continue reading for free, or upgrade to Bloom Premium for unlimited ad-free insights.',
             textAlign: TextAlign.center,
             style: GoogleFonts.roboto(
               fontSize: 13.5,
@@ -198,7 +198,6 @@ class _InsightUnlockSheetState extends State<_InsightUnlockSheet> {
 
           const SizedBox(height: 22),
 
-          // Watch Rewarded Ad Button
           SizedBox(
             width: double.infinity,
             height: 52,
@@ -215,9 +214,7 @@ class _InsightUnlockSheetState extends State<_InsightUnlockSheet> {
                     )
                   : const Icon(Icons.play_circle_fill_rounded, size: 22),
               label: Text(
-                _isShowingAd
-                    ? 'Loading video ad...'
-                    : 'Watch Video Ad • Unlock 3',
+                _isShowingAd ? 'Loading video ad...' : 'Watch Video Ad',
                 style: GoogleFonts.roboto(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
@@ -235,7 +232,6 @@ class _InsightUnlockSheetState extends State<_InsightUnlockSheet> {
           ),
           const SizedBox(height: 10),
 
-          // Upgrade to Premium Button
           SizedBox(
             width: double.infinity,
             height: 50,
@@ -263,7 +259,7 @@ class _InsightUnlockSheetState extends State<_InsightUnlockSheet> {
           TextButton(
             onPressed: _isShowingAd
                 ? null
-                : () => Navigator.of(context).pop(false),
+                : () => Navigator.of(context).pop(null),
             child: Text(
               'Not now',
               style: GoogleFonts.roboto(

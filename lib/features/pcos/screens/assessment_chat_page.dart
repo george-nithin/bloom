@@ -1,6 +1,8 @@
 // lib/features/pcos/screens/assessment_chat_page.dart
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../../state/bloom_state.dart';
 import '../../../theme/bloom_theme.dart';
 import '../models/question.dart';
 import '../services/assessment_engine.dart';
@@ -34,7 +36,9 @@ class _PcosAssessmentChatPageState extends State<PcosAssessmentChatPage>
   @override
   void initState() {
     super.initState();
-    _engine = AssessmentEngine();
+    _engine = AssessmentEngine(
+      userId: context.read<BloomState>().currentUser?.id,
+    );
     _engine.addListener(_onEngineUpdate);
     
     // Animate the first question in

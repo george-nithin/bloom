@@ -38,11 +38,12 @@ Deno.serve(async (req) => {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const razorpayKeyId = Deno.env.get('RAZORPAY_KEY_ID');
     const razorpayKeySecret = Deno.env.get('RAZORPAY_KEY_SECRET');
 
-    if (!razorpayKeySecret) {
+    if (!razorpayKeyId || !razorpayKeySecret) {
       return new Response(
-        JSON.stringify({ error: 'Razorpay secret not configured on server.' }),
+        JSON.stringify({ error: 'Razorpay credentials not configured on server.' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
       );
     }
@@ -100,49 +101,65 @@ Deno.serve(async (req) => {
       );
     }
 
-    const now = new Date();
-    const renewalDate = new Date(now.getTime());
-    renewalDate.setUTCDate(renewalDate.getUTCDate() + (order.is_yearly ? 365 : 30));
-
-    await adminClient
-      .from('razorpay_orders')
-      .update({
-        razorpay_payment_id,
-        status: 'paid',
-        paid_at: now.toISOString(),
-      })
-      .eq('id', order.id);
-
-    const { error: subError } = await adminClient.from('user_subscriptions').upsert(
+    // Verify captured payment state, amount, currency, and order match directly with Razorpay
+    const basicAuth = btoa(`${razorpayKeyId}:${razorpayKeySecret}`);
+    const rzpRes = await fetch(
+      `https://api.razorpay.com/v1/payments/${encodeURIComponent(String(razorpay_payment_id))}`,
       {
-        user_id: userData.user.id,
-        tier: order.tier,
-        is_yearly: order.is_yearly,
-        status: 'active',
-        razorpay_order_id,
-        razorpay_payment_id,
-        start_date: now.toISOString(),
-        renewal_date: renewalDate.toISOString(),
-        updated_at: now.toISOString(),
+        method: 'GET',
+        headers: { Authorization: `Basic ${basicAuth}` },
       },
-      { onConflict: 'user_id' },
     );
 
-    if (subError) {
+    if (!rzpRes.ok) {
       return new Response(
-        JSON.stringify({ error: 'Failed to activate subscription.' }),
+        JSON.stringify({ error: 'Unable to confirm payment status with Razorpay.' }),
+        { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      );
+    }
+
+    const payment = await rzpRes.json();
+    if (
+      payment.order_id !== razorpay_order_id ||
+      payment.status !== 'captured' ||
+      Number(payment.amount) !== Number(order.amount_paise) ||
+      String(payment.currency).toUpperCase() !== String(order.currency).toUpperCase()
+    ) {
+      return new Response(
+        JSON.stringify({
+          error: `Payment not captured or mismatched (status: ${payment.status ?? 'unknown'}).`,
+        }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      );
+    }
+
+    // Atomically mark order paid & upsert entitlement (idempotent on duplicate callbacks)
+    const { data: activatedRows, error: rpcError } = await adminClient.rpc(
+      'activate_razorpay_subscription',
+      {
+        p_user_id: userData.user.id,
+        p_order_id: String(razorpay_order_id),
+        p_payment_id: String(razorpay_payment_id),
+      },
+    );
+
+    if (rpcError || !Array.isArray(activatedRows) || activatedRows.length === 0) {
+      return new Response(
+        JSON.stringify({ error: rpcError?.message ?? 'Failed to activate subscription.' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
       );
     }
 
+    const activated = activatedRows[0];
     return new Response(
       JSON.stringify({
         verified: true,
-        tier: order.tier,
-        is_yearly: order.is_yearly,
-        razorpay_order_id,
-        razorpay_payment_id,
-        renewal_date: renewalDate.toISOString(),
+        already_processed: Boolean(activated.already_processed),
+        tier: activated.tier,
+        is_yearly: activated.is_yearly,
+        razorpay_order_id: activated.razorpay_order_id,
+        razorpay_payment_id: activated.razorpay_payment_id,
+        renewal_date: activated.renewal_date,
       }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
     );

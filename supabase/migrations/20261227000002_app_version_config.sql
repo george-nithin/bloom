@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS public.app_version_config (
 ALTER TABLE public.app_version_config ENABLE ROW LEVEL SECURITY;
 
 -- Anyone (including signed-out guests) can read the current app version config.
+DROP POLICY IF EXISTS "Public read app_version_config" ON public.app_version_config;
 CREATE POLICY "Public read app_version_config"
   ON public.app_version_config FOR SELECT
   USING (true);

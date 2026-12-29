@@ -45,6 +45,8 @@ class UserSubscription {
   final DateTime renewalDate;
   final String? razorpayPaymentId;
   final String? razorpayOrderId;
+  final bool isCancelled;
+  final DateTime? cancelledAt;
 
   const UserSubscription({
     required this.tier,
@@ -53,7 +55,34 @@ class UserSubscription {
     required this.renewalDate,
     this.razorpayPaymentId,
     this.razorpayOrderId,
+    this.isCancelled = false,
+    this.cancelledAt,
   });
+
+  /// True once the current billing period has ended.
+  bool get isExpired => DateTime.now().isAfter(renewalDate);
+
+  UserSubscription copyWith({
+    BloomPlanTier? tier,
+    bool? isYearly,
+    DateTime? startDate,
+    DateTime? renewalDate,
+    String? razorpayPaymentId,
+    String? razorpayOrderId,
+    bool? isCancelled,
+    DateTime? cancelledAt,
+  }) {
+    return UserSubscription(
+      tier: tier ?? this.tier,
+      isYearly: isYearly ?? this.isYearly,
+      startDate: startDate ?? this.startDate,
+      renewalDate: renewalDate ?? this.renewalDate,
+      razorpayPaymentId: razorpayPaymentId ?? this.razorpayPaymentId,
+      razorpayOrderId: razorpayOrderId ?? this.razorpayOrderId,
+      isCancelled: isCancelled ?? this.isCancelled,
+      cancelledAt: cancelledAt ?? this.cancelledAt,
+    );
+  }
 
   String get planName => BloomPlans.fromTier(tier).name;
   String get billingText {
@@ -71,6 +100,8 @@ class UserSubscription {
         'renewalDate': renewalDate.toIso8601String(),
         if (razorpayPaymentId != null) 'razorpayPaymentId': razorpayPaymentId,
         if (razorpayOrderId != null) 'razorpayOrderId': razorpayOrderId,
+        'isCancelled': isCancelled,
+        if (cancelledAt != null) 'cancelledAt': cancelledAt!.toIso8601String(),
       };
 
   factory UserSubscription.fromJson(Map<String, dynamic> json) => UserSubscription(
@@ -80,6 +111,10 @@ class UserSubscription {
         renewalDate: DateTime.parse(json['renewalDate'] as String),
         razorpayPaymentId: json['razorpayPaymentId'] as String?,
         razorpayOrderId: json['razorpayOrderId'] as String?,
+        isCancelled: json['isCancelled'] as bool? ?? false,
+        cancelledAt: json['cancelledAt'] != null
+            ? DateTime.tryParse(json['cancelledAt'] as String)
+            : null,
       );
 }
 

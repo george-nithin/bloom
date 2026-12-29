@@ -12,6 +12,7 @@ import '../widgets/chat_bubble.dart';
 import '../widgets/typing_indicator.dart';
 import '../widgets/answer_card.dart';
 import '../widgets/severity_selector.dart';
+import '../../../state/bloom_state.dart';
 import '../widgets/body_part_selector.dart';
 import 'assessment_result_page.dart';
 import 'package:provider/provider.dart';
@@ -40,7 +41,10 @@ class _AssessmentChatPageState extends State<AssessmentChatPage>
   @override
   void initState() {
     super.initState();
-    _engine = AssessmentEngine(widget.config);
+    _engine = AssessmentEngine(
+      widget.config,
+      userId: context.read<BloomState>().currentUser?.id,
+    );
     _engine.addListener(_onEngineUpdate);
     
     // Animate the first question in

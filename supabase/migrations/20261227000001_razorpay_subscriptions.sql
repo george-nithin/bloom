@@ -35,10 +35,12 @@ CREATE INDEX IF NOT EXISTS idx_user_subscriptions_user_id ON public.user_subscri
 ALTER TABLE public.razorpay_orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_subscriptions ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Users can view their own razorpay orders" ON public.razorpay_orders;
 CREATE POLICY "Users can view their own razorpay orders"
   ON public.razorpay_orders FOR SELECT
   USING (auth.uid() = user_id);
 
+DROP POLICY IF EXISTS "Users can view their own subscription" ON public.user_subscriptions;
 CREATE POLICY "Users can view their own subscription"
   ON public.user_subscriptions FOR SELECT
   USING (auth.uid() = user_id);
