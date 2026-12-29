@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -44,7 +46,7 @@ class _DailyStoriesSectionState extends State<DailyStoriesSection> {
   Future<void> _fetchStories() async {
     try {
       final results = await Future.wait([
-        _repository.fetchPublishedStories(limit: 30, offset: 0),
+        _repository.fetchPublishedStories(limit: 100, offset: 0),
         _repository.getViewedStoryIds(),
       ]);
 
@@ -55,9 +57,6 @@ class _DailyStoriesSectionState extends State<DailyStoriesSection> {
           _viewedStoryIds = Set<String>.from(results[1] as Set<String>);
           _isLoadingStories = false;
         });
-        for (final s in stories.take(6)) {
-          _repository.prefetchNextStorySlides(s);
-        }
       }
     } catch (e) {
       debugPrint('Error fetching daily stories: $e');
@@ -70,13 +69,33 @@ class _DailyStoriesSectionState extends State<DailyStoriesSection> {
   }
 
   List<DailyStory> _getFilteredStories(BloomState state) {
-    return StoryRepository.filterStoriesForReproductiveState(
+    final filtered = StoryRepository.filterStoriesForReproductiveState(
       stories: _dailyStories,
       isPregnant: state.isPregnant,
       currentPhaseRaw: state.cycInfo().phase,
       isPostpartum: state.isPostpartum,
       tryingToConceive: state.tryingToConceive,
     );
+    if (filtered.isEmpty) return const [];
+
+    // Deterministic daily + user + phase seed so the 10-story selection
+    // changes randomly every day (even within the same phase) and on phase change.
+    final now = DateTime.now();
+    final dayKey = '${now.year}-${now.month}-${now.day}';
+    final seedInput =
+        '$dayKey|${state.currentUser?.id ?? 'local'}|${state.cycInfo().phase}|'
+        '${state.isPregnant}|${state.isPostpartum}|${state.tryingToConceive}';
+    var seed = 0;
+    for (final code in seedInput.codeUnits) {
+      seed = (seed * 31 + code) & 0x7FFFFFFF;
+    }
+
+    final shuffled = List<DailyStory>.from(filtered)..shuffle(Random(seed));
+    final selected = shuffled.take(10).toList();
+    for (final s in selected.take(5)) {
+      _repository.prefetchNextStorySlides(s);
+    }
+    return selected;
   }
 
   @override

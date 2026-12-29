@@ -19,6 +19,7 @@ import 'dialogs/log_period_dialog.dart';
 import 'dialogs/delete_period_dialog.dart';
 import 'dialogs/confirmation_dialog.dart';
 import 'calendar_widget.dart';
+import '../home/components/daily_stories_section.dart';
 import 'cycle_repository.dart';
 import '../../intelligence/health_intelligence_service.dart';
 import 'package:provider/provider.dart';
@@ -274,6 +275,10 @@ class _CycleTabState extends State<CycleTab> {
                   duration: const Duration(milliseconds: 650),
                   child: _buildActionButtons(),
                 ),
+                const SizedBox(height: 20),
+
+                // ── Daily Stories (10 daily randomized phase-matched stories) ──
+                const DailyStoriesSection(padding: EdgeInsets.zero),
                 const SizedBox(height: 16),
 
                 // ── Upcoming period banner ──

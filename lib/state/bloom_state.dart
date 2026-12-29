@@ -2410,8 +2410,10 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
 
   // Save to Shared Preferences
   Future<void> _saveState() async {
+    final saveGen = _accountSessionGeneration;
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (_accountSessionGeneration != saveGen) return;
       final ownerUserId = currentUser?.id ?? _cachedUserId;
       final data = {
         'userId': ownerUserId,
@@ -2490,6 +2492,7 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         prefs,
         userScope: ownerUserId,
       );
+      if (_accountSessionGeneration != saveGen) return;
       await prefs.setString("bloom_v2", encrypted);
     } catch (e) {
       debugPrint("Error saving state: $e");

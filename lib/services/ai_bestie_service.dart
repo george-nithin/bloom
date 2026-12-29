@@ -16,7 +16,12 @@ class ChatMessage {
 
 class AIBestieService {
   static Future<String> sendMessage(List<ChatMessage> conversationHistory) async {
-    final supabase = Supabase.instance.client;
+    final SupabaseClient supabase;
+    try {
+      supabase = Supabase.instance.client;
+    } catch (_) {
+      return "AI Bestie isn't configured yet on this build. Please try again later. 🌷";
+    }
     if (supabase.auth.currentSession == null) {
       return 'Please sign in to chat with AI Bestie. 🌷';
     }

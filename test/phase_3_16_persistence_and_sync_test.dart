@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:bloom/domain/reproductive/reproductive.dart';
+import 'package:bloom/services/local_encryption_service.dart';
 import 'package:bloom/models/cycle.dart';
 import 'package:bloom/models/daily_log.dart';
 import 'package:bloom/state/assessment_state.dart';
@@ -71,7 +72,11 @@ void main() {
       // Wait briefly for async _saveState()
       await Future<void>.delayed(const Duration(milliseconds: 50));
       final prefs = await SharedPreferences.getInstance();
-      final saved = json.decode(prefs.getString('bloom_v2')!) as Map<String, dynamic>;
+      final decrypted = await LocalEncryptionService.decrypt(
+        prefs.getString('bloom_v2')!,
+        prefs,
+      );
+      final saved = json.decode(decrypted!) as Map<String, dynamic>;
 
       // Persisted raw preferences must remain 32 / 6 (NOT overwritten by 26 / 4)
       expect(saved['preferredCycleLength'], 32);
