@@ -47,6 +47,8 @@ class _InsightSearchScreenState extends State<InsightSearchScreen> {
     return _allResults.sublist(start, end);
   }
 
+  int _searchRequestId = 0;
+
   @override
   void initState() {
     super.initState();
@@ -60,6 +62,7 @@ class _InsightSearchScreenState extends State<InsightSearchScreen> {
   }
 
   Future<void> _loadDefaultArticles() async {
+    final reqId = ++_searchRequestId;
     setState(() => _isLoading = true);
     try {
       final supabase = Supabase.instance.client;
@@ -68,13 +71,14 @@ class _InsightSearchScreenState extends State<InsightSearchScreen> {
             .from('insight_article')
             .select('*')
             .order('created_at', ascending: false)
-            .limit(160),
+            .limit(300),
         supabase
             .from('insight_photo_card')
             .select('*')
             .order('created_at', ascending: false)
-            .limit(80),
+            .limit(300),
       ]);
+      if (!mounted || reqId != _searchRequestId) return;
 
       final combined = _combineResults(
         articles: responses[0] as List,
@@ -82,16 +86,14 @@ class _InsightSearchScreenState extends State<InsightSearchScreen> {
       );
       _cachedBrowseItems = combined;
 
-      if (mounted) {
-        setState(() {
-          _allResults = combined;
-          _currentPage = 1;
-          _isLoading = false;
-        });
-      }
+      setState(() {
+        _allResults = combined;
+        _currentPage = 1;
+        _isLoading = false;
+      });
     } catch (e) {
       debugPrint('Default article load error: $e');
-      if (mounted) {
+      if (mounted && reqId == _searchRequestId) {
         setState(() => _isLoading = false);
       }
     }
@@ -124,6 +126,7 @@ class _InsightSearchScreenState extends State<InsightSearchScreen> {
   }
 
   Future<void> _performSearch(String query) async {
+    final reqId = ++_searchRequestId;
     final trimmed = query.trim();
 
     // If initialItems were injected, filter locally
@@ -138,7 +141,7 @@ class _InsightSearchScreenState extends State<InsightSearchScreen> {
                   .toLowerCase();
               return t.contains(lower) || d.contains(lower);
             }).toList();
-      if (mounted) {
+      if (mounted && reqId == _searchRequestId) {
         setState(() {
           _allResults = filtered;
           _currentPage = 1;
@@ -165,34 +168,34 @@ class _InsightSearchScreenState extends State<InsightSearchScreen> {
 
     try {
       final supabase = Supabase.instance.client;
+      final safe = trimmed.replaceAll(',', ' ').replaceAll('%', '');
       final responses = await Future.wait([
         supabase
             .from('insight_article')
             .select('*')
-            .ilike('title', '%$trimmed%')
-            .limit(128),
+            .or('title.ilike.%$safe%,subtitle.ilike.%$safe%')
+            .limit(300),
         supabase
             .from('insight_photo_card')
             .select('*')
-            .ilike('title', '%$trimmed%')
-            .limit(64),
+            .or('title.ilike.%$safe%,subtitle.ilike.%$safe%')
+            .limit(300),
       ]);
+      if (!mounted || reqId != _searchRequestId) return;
 
       final combined = _combineResults(
         articles: responses[0] as List,
         photoCards: responses[1] as List,
       );
 
-      if (mounted) {
-        setState(() {
-          _allResults = combined;
-          _currentPage = 1;
-          _isLoading = false;
-        });
-      }
+      setState(() {
+        _allResults = combined;
+        _currentPage = 1;
+        _isLoading = false;
+      });
     } catch (e) {
       debugPrint('Search error: $e');
-      if (mounted) {
+      if (mounted && reqId == _searchRequestId) {
         setState(() => _isLoading = false);
       }
     }

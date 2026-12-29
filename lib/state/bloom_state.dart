@@ -42,6 +42,7 @@ import '../models/pregnancy_outcome.dart';
 import '../domain/reproductive/reproductive.dart';
 import '../utils/cycle_validator.dart';
 import '../utils/sync_merge_helper.dart';
+import '../services/local_encryption_service.dart';
 import 'reproductive_input_adapter.dart';
 import 'reproductive_statistics_cache.dart';
 
@@ -517,6 +518,10 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
   // Offline sync safety: local tombstones for cycles deleted offline and local
   // profile mutation timestamp so stale cloud pulls do not clobber newer offline edits.
   final Set<String> _pendingDeletedCycleIds = {};
+  final Set<String> _pendingDeletedReminderIds = {};
+  final Set<String> _pendingUpsertReminderIds = {};
+  final Set<String> _pendingDeletedSelfCareIds = {};
+  final Set<String> _pendingUpsertSelfCareIds = {};
   String? _localProfileUpdatedAt;
 
   // Monotonically increasing session generation bumped on account switch / sign-out
@@ -1685,7 +1690,14 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
     try {
       _hasCompletedOnboardingDevice =
           prefs.getBool("onboarding_completed_device") ?? false;
-      final raw = prefs.getString("bloom_v2");
+      final rawStored = prefs.getString("bloom_v2");
+      final raw = rawStored != null
+          ? await LocalEncryptionService.decrypt(
+              rawStored,
+              prefs,
+              userScope: currentUser?.id,
+            )
+          : null;
       if (raw != null) {
         final decoded = json.decode(raw) as Map<String, dynamic>;
 
@@ -1712,6 +1724,42 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
             ..clear()
             ..addAll(
               (decoded['pendingDeletedCycleIds'] as List).map(
+                (e) => e.toString(),
+              ),
+            );
+        }
+        if (decoded['pendingDeletedReminderIds'] is List) {
+          _pendingDeletedReminderIds
+            ..clear()
+            ..addAll(
+              (decoded['pendingDeletedReminderIds'] as List).map(
+                (e) => e.toString(),
+              ),
+            );
+        }
+        if (decoded['pendingUpsertReminderIds'] is List) {
+          _pendingUpsertReminderIds
+            ..clear()
+            ..addAll(
+              (decoded['pendingUpsertReminderIds'] as List).map(
+                (e) => e.toString(),
+              ),
+            );
+        }
+        if (decoded['pendingDeletedSelfCareIds'] is List) {
+          _pendingDeletedSelfCareIds
+            ..clear()
+            ..addAll(
+              (decoded['pendingDeletedSelfCareIds'] as List).map(
+                (e) => e.toString(),
+              ),
+            );
+        }
+        if (decoded['pendingUpsertSelfCareIds'] is List) {
+          _pendingUpsertSelfCareIds
+            ..clear()
+            ..addAll(
+              (decoded['pendingUpsertSelfCareIds'] as List).map(
                 (e) => e.toString(),
               ),
             );
@@ -2373,6 +2421,10 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         'cyLen': preferredCycleLength,
         'pLen': preferredPeriodLength,
         'pendingDeletedCycleIds': _pendingDeletedCycleIds.toList(),
+        'pendingDeletedReminderIds': _pendingDeletedReminderIds.toList(),
+        'pendingUpsertReminderIds': _pendingUpsertReminderIds.toList(),
+        'pendingDeletedSelfCareIds': _pendingDeletedSelfCareIds.toList(),
+        'pendingUpsertSelfCareIds': _pendingUpsertSelfCareIds.toList(),
         'localProfileUpdatedAt': _localProfileUpdatedAt,
         'calM': _calM,
         'calY': _calY,
@@ -2433,7 +2485,12 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         'wellnessProfile': _wellnessProfile.toJson(),
       };
       final String jsonStr = json.encode(data);
-      await prefs.setString("bloom_v2", jsonStr);
+      final String encrypted = await LocalEncryptionService.encrypt(
+        jsonStr,
+        prefs,
+        userScope: ownerUserId,
+      );
+      await prefs.setString("bloom_v2", encrypted);
     } catch (e) {
       debugPrint("Error saving state: $e");
     }
@@ -2705,10 +2762,20 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
     }
   }
 
+  String _generateSecureGroupInviteCode() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    final rng = Random.secure();
+    final suffix = List.generate(
+      8,
+      (_) => chars[rng.nextInt(chars.length)],
+    ).join();
+    return 'BLOOM-$suffix';
+  }
+
   Future<void> createGroup(String groupName) async {
     final user = currentUser;
     final groupId = "group_${DateTime.now().millisecondsSinceEpoch}";
-    final inviteCode = "BLOOM-${(1000 + DateTime.now().millisecond % 9000)}";
+    final inviteCode = _generateSecureGroupInviteCode();
 
     _squadGroupId = groupId;
     _squadGroupName = groupName;
@@ -2718,7 +2785,6 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         'user_id': user?.id ?? "You",
         'role': 'owner',
         'name': _name,
-        'email': user?.email ?? '',
       },
     ];
 
@@ -2772,6 +2838,17 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       if (groupRecord == null) return false;
 
       final groupId = groupRecord['id'] as String;
+
+      // Enforce 10-member cap before joining
+      final existingMembers = await Supabase.instance.client
+          .from('group_members')
+          .select('user_id')
+          .eq('group_id', groupId);
+      final memberList = existingMembers as List;
+      final alreadyMember = memberList.any((m) => m['user_id'] == user.id);
+      if (!alreadyMember && memberList.length >= 10) {
+        return false;
+      }
 
       await Supabase.instance.client.from('group_members').upsert({
         'group_id': groupId,
@@ -5185,6 +5262,10 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       _cachedPLen = 5;
       _cachedTryingToConceive = false;
       _pendingDeletedCycleIds.clear();
+    _pendingDeletedReminderIds.clear();
+    _pendingUpsertReminderIds.clear();
+    _pendingDeletedSelfCareIds.clear();
+    _pendingUpsertSelfCareIds.clear();
       _localProfileUpdatedAt = null;
       _name = '';
       _dob = null;
@@ -5728,30 +5809,115 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         debugPrint("Fetch Lab Reports Error: $e");
       }
 
-      // 6. Fetch Reminders (isolated)
+      // 6. Flush pending reminder outbox & fetch Reminders (isolated)
       try {
+        for (final delId in _pendingDeletedReminderIds.toList()) {
+          try {
+            await Supabase.instance.client
+                .from('reminders_v2')
+                .delete()
+                .eq('id', delId)
+                .eq('user_id', expectedUserId);
+            _pendingDeletedReminderIds.remove(delId);
+          } catch (_) {}
+        }
+        for (final upId in _pendingUpsertReminderIds.toList()) {
+          final match = _reminders.where((r) => r.id == upId).firstOrNull;
+          if (match == null) {
+            _pendingUpsertReminderIds.remove(upId);
+            continue;
+          }
+          try {
+            await Supabase.instance.client.from('reminders_v2').upsert({
+              'id': match.id,
+              'user_id': expectedUserId,
+              'title': match.title,
+              'description': match.description,
+              'category': match.category,
+              'repeat_interval': match.repeat_interval,
+              'scheduled_time': match.scheduled_time,
+              'notifications_enabled': match.notifications_enabled,
+              'is_active': match.is_active,
+              'completed_dates': match.completed_dates,
+              'skipped_dates': match.skipped_dates,
+              'missed_dates': match.missed_dates,
+            });
+            _pendingUpsertReminderIds.remove(upId);
+          } catch (_) {}
+        }
+
         final remindersResponse = await Supabase.instance.client
             .from('reminders_v2')
             .select()
             .eq('user_id', expectedUserId);
         if (!_isSessionStillCurrent(expectedUserId, sessionGen)) return;
-        _reminders = (remindersResponse as List)
+        final cloudReminders = (remindersResponse as List)
             .map((json) => Reminder.fromJson(json))
+            .where((r) => !_pendingDeletedReminderIds.contains(r.id))
             .toList();
+        final mergedReminders = <String, Reminder>{
+          for (final r in cloudReminders) r.id: r,
+        };
+        for (final pendingId in _pendingUpsertReminderIds) {
+          final local = _reminders.where((r) => r.id == pendingId).firstOrNull;
+          if (local != null) mergedReminders[local.id] = local;
+        }
+        _reminders = mergedReminders.values.toList();
       } catch (e) {
         debugPrint("Fetch Reminders Error: $e");
       }
 
-      // 7. Fetch Self Care Logs (isolated)
+      // 7. Flush pending self-care outbox & fetch Self Care Logs (isolated)
       try {
+        for (final delId in _pendingDeletedSelfCareIds.toList()) {
+          try {
+            await Supabase.instance.client
+                .from('self_care_logs')
+                .delete()
+                .eq('id', delId)
+                .eq('user_id', expectedUserId);
+            _pendingDeletedSelfCareIds.remove(delId);
+          } catch (_) {}
+        }
+        for (final upId in _pendingUpsertSelfCareIds.toList()) {
+          final match = _selfCareLogs.where((s) => s.id == upId).firstOrNull;
+          if (match == null) {
+            _pendingUpsertSelfCareIds.remove(upId);
+            continue;
+          }
+          try {
+            await Supabase.instance.client.from('self_care_logs').upsert({
+              'id': match.id,
+              'user_id': expectedUserId,
+              'activity_name': match.activityName,
+              'category': match.category,
+              'last_done': match.lastDone,
+              'next_due': match.nextDue,
+              'frequency_days': match.frequencyDays,
+              'photo_urls': match.photoUrls,
+              'notes': match.notes,
+            });
+            _pendingUpsertSelfCareIds.remove(upId);
+          } catch (_) {}
+        }
+
         final selfCareResponse = await Supabase.instance.client
             .from('self_care_logs')
             .select()
             .eq('user_id', expectedUserId);
         if (!_isSessionStillCurrent(expectedUserId, sessionGen)) return;
-        _selfCareLogs = (selfCareResponse as List)
+        final cloudSelfCare = (selfCareResponse as List)
             .map((json) => SelfCareLog.fromJson(json))
+            .where((s) => !_pendingDeletedSelfCareIds.contains(s.id))
             .toList();
+        final mergedSelfCare = <String, SelfCareLog>{
+          for (final s in cloudSelfCare) s.id: s,
+        };
+        for (final pendingId in _pendingUpsertSelfCareIds) {
+          final local = _selfCareLogs.where((s) => s.id == pendingId).firstOrNull;
+          if (local != null) mergedSelfCare[local.id] = local;
+        }
+        _selfCareLogs = mergedSelfCare.values.toList();
       } catch (e) {
         debugPrint("Fetch Self Care Logs Error: $e");
       }
@@ -5895,7 +6061,7 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
 
           final membersResponse = await Supabase.instance.client
               .from('group_members')
-              .select('*, profiles(id, name, email)')
+              .select('*, profiles(id, name)')
               .eq('group_id', activeGroupId);
           if (!_isSessionStillCurrent(expectedUserId, sessionGen)) return;
 
@@ -5918,7 +6084,6 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
               'user_id': m['user_id'],
               'role': m['role'],
               'name': profile['name'] ?? 'Bestie',
-              'email': profile['email'] ?? '',
             };
           }).toList();
 
@@ -6024,6 +6189,8 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
     } else {
       _reminders.add(reminder);
     }
+    _pendingDeletedReminderIds.remove(reminder.id);
+    _pendingUpsertReminderIds.add(reminder.id);
     _saveState();
     notifyListeners();
 
@@ -6044,14 +6211,18 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
           'skipped_dates': reminder.skipped_dates,
           'missed_dates': reminder.missed_dates,
         });
+        _pendingUpsertReminderIds.remove(reminder.id);
+        _saveState();
       } catch (e) {
-        debugPrint("Reminder Supabase Sync Error: $e");
+        debugPrint("Reminder Supabase Sync Error (queued in outbox): $e");
       }
     }
   }
 
   Future<void> deleteReminderV2(String id) async {
     _reminders.removeWhere((r) => r.id == id);
+    _pendingUpsertReminderIds.remove(id);
+    _pendingDeletedReminderIds.add(id);
     _saveState();
     notifyListeners();
 
@@ -6063,8 +6234,10 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
             .delete()
             .eq('id', id)
             .eq('user_id', user.id);
+        _pendingDeletedReminderIds.remove(id);
+        _saveState();
       } catch (e) {
-        debugPrint("Reminder Supabase Delete Error: $e");
+        debugPrint("Reminder Supabase Delete Error (queued tombstone): $e");
       }
     }
   }
@@ -6076,6 +6249,8 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
     } else {
       _selfCareLogs.add(activity);
     }
+    _pendingDeletedSelfCareIds.remove(activity.id);
+    _pendingUpsertSelfCareIds.add(activity.id);
     _saveState();
     notifyListeners();
 
@@ -6093,14 +6268,18 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
           'photo_urls': activity.photoUrls,
           'notes': activity.notes,
         });
+        _pendingUpsertSelfCareIds.remove(activity.id);
+        _saveState();
       } catch (e) {
-        debugPrint("Self Care Supabase Sync Error: $e");
+        debugPrint("Self Care Supabase Sync Error (queued in outbox): $e");
       }
     }
   }
 
   Future<void> deleteSelfCareLog(String id) async {
     _selfCareLogs.removeWhere((s) => s.id == id);
+    _pendingUpsertSelfCareIds.remove(id);
+    _pendingDeletedSelfCareIds.add(id);
     _saveState();
     notifyListeners();
 
@@ -6112,8 +6291,10 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
             .delete()
             .eq('id', id)
             .eq('user_id', user.id);
+        _pendingDeletedSelfCareIds.remove(id);
+        _saveState();
       } catch (e) {
-        debugPrint("Self Care Supabase Delete Error: $e");
+        debugPrint("Self Care Supabase Delete Error (queued tombstone): $e");
       }
     }
   }
@@ -6214,6 +6395,10 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
     // and advance reproductive revision so prior-account data cannot survive sign-out.
     _statisticsCache.reset();
     _pendingDeletedCycleIds.clear();
+    _pendingDeletedReminderIds.clear();
+    _pendingUpsertReminderIds.clear();
+    _pendingDeletedSelfCareIds.clear();
+    _pendingUpsertSelfCareIds.clear();
     _localProfileUpdatedAt = null;
     _bumpReproductiveDataRevision();
 

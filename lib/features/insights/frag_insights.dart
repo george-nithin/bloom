@@ -162,73 +162,107 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
     }
   }
 
+  Future<List<Map<String, dynamic>>> _safeQuery(
+    Future<dynamic> Function() run,
+    String label,
+  ) async {
+    try {
+      final res = await run();
+      return (res as List)
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
+    } catch (e) {
+      debugPrint('[Insights] $label fetch failed: $e');
+      return const [];
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> _fetchAllPhotoCards(
+    SupabaseClient client,
+  ) async {
+    final all = <Map<String, dynamic>>[];
+    const pageSize = 750;
+    for (var offset = 0; offset < 2250; offset += pageSize) {
+      final batch = await _safeQuery(
+        () => client
+            .from('insight_photo_card')
+            .select('*')
+            .order('created_at', ascending: false)
+            .range(offset, offset + pageSize - 1),
+        'insight_photo_card[$offset]',
+      );
+      all.addAll(batch);
+      if (batch.length < pageSize) break;
+    }
+    return all;
+  }
+
   Future<void> _fetchInsightData({bool silent = false}) async {
     try {
       final client = Supabase.instance.client;
 
-      // Fetch data concurrently with high limit for photo cards to cover all categories
-      final responses = await Future.wait([
-        client.from('insight_category').select('*').order('order_index', ascending: true),
-        client.from('community_insight').select('*').order('created_at', ascending: false).limit(20),
-        client.from('insight_photo_card').select('*').order('created_at', ascending: false).limit(500),
-        client.from('insight_article').select('*').order('created_at', ascending: false).limit(500),
-        client.from('doctor_qna').select('*').order('created_at', ascending: false).limit(10),
+      final results = await Future.wait([
+        _safeQuery(
+          () => client
+              .from('insight_category')
+              .select('*')
+              .order('order_index', ascending: true),
+          'insight_category',
+        ),
+        _safeQuery(
+          () => client
+              .from('community_insight')
+              .select('*')
+              .order('created_at', ascending: false)
+              .limit(20),
+          'community_insight',
+        ),
+        _fetchAllPhotoCards(client),
+        _safeQuery(
+          () => client
+              .from('insight_article')
+              .select('*')
+              .order('created_at', ascending: false)
+              .limit(750),
+          'insight_article',
+        ),
       ]);
 
-      final categories = (responses[0] as List)
-          .map((e) => Map<String, dynamic>.from(e as Map))
-          .toList();
-      final communityList = (responses[1] as List)
-          .map((e) => Map<String, dynamic>.from(e as Map))
-          .toList();
-      final photoItems = (responses[2] as List)
-          .map((e) => Map<String, dynamic>.from(e as Map))
-          .toList();
-      final articleItems = (responses[3] as List)
-          .map((e) => Map<String, dynamic>.from(e as Map))
-          .toList();
-      final doctorList = (responses[4] as List)
-          .map((e) => Map<String, dynamic>.from(e as Map))
-          .toList();
+      final categories = results[0];
+      final communityList = results[1];
+      final photoItems = results[2];
+      final articleItems = results[3];
 
-      debugPrint('[Insights] categories fetched: ${categories.length}');
-      debugPrint('[Insights] community_insight fetched: ${communityList.length}');
-      debugPrint('[Insights] insight_photo_card fetched: ${photoItems.length}');
-      debugPrint('[Insights] insight_article fetched: ${articleItems.length}');
-      debugPrint('[Insights] doctor_qna fetched: ${doctorList.length}');
+      if (categories.isEmpty &&
+          communityList.isEmpty &&
+          photoItems.isEmpty &&
+          articleItems.isEmpty) {
+        if (mounted && !silent) {
+          setState(() => _loading = false);
+        }
+        return;
+      }
 
       _applyRawInsightPayload(
         categories: categories,
         communityList: communityList,
         photoItems: photoItems,
         articleItems: articleItems,
-        doctorList: doctorList,
+        doctorList: const [],
         cachedTimestamp: DateTime.now(),
       );
 
-      // Persist fresh payload to disk cache
       await _saveToDiskCache(
         categories: categories,
         community: communityList,
         photos: photoItems,
         articles: articleItems,
-        doctors: doctorList,
+        doctors: const [],
       );
     } catch (e) {
       debugPrint('InsightsTab: error fetching data: $e');
       if (mounted && !silent) {
-        setState(() {
-          if (_photoCardSections.isEmpty) {
-            _photoCardSections = _seedPhotoCardSections();
-          }
-          if (_communityInsights.isEmpty) {
-            _communityInsights = _seedInsights();
-          }
-          if (_doctorQnas.isEmpty) {
-            _doctorQnas = _seedDoctorQna();
-          }
-          _loading = false;
-        });
+        setState(() => _loading = false);
       }
     }
   }

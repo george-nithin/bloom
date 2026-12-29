@@ -74,6 +74,8 @@ class _DailyStoriesSectionState extends State<DailyStoriesSection> {
       stories: _dailyStories,
       isPregnant: state.isPregnant,
       currentPhaseRaw: state.cycInfo().phase,
+      isPostpartum: state.isPostpartum,
+      tryingToConceive: state.tryingToConceive,
     );
   }
 

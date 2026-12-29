@@ -154,7 +154,7 @@ class DailyStory {
       ),
       isPublished: json['is_published'] is bool
           ? json['is_published'] as bool
-          : true,
+          : parsedSlides.isEmpty, // fail closed for v2 stories lacking explicit flag
       sortOrder: (json['sort_order'] as num?)?.toInt() ?? 0,
       contentVersion: (json['content_version'] as num?)?.toInt() ?? 1,
       createdAt: json['created_at'] != null

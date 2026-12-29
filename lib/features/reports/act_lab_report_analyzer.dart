@@ -49,36 +49,88 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen> {
     }
   }
 
+  static const int _maxUploadBytes = 10 * 1024 * 1024; // 10 MB
+
+  Future<bool> _confirmAiLabTransfer() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          'Analyze Lab Report',
+          style: GoogleFonts.roboto(
+            fontWeight: FontWeight.w800,
+            color: BloomColors.textDark,
+          ),
+        ),
+        content: Text(
+          'Your report will be scanned on-device first. If AI assistance is needed to read unclear biomarkers, extracted text or the file will be sent securely to Bloom’s server-side analyzer. Results are for educational awareness only, not a medical diagnosis.',
+          style: GoogleFonts.roboto(
+            fontSize: 13.5,
+            height: 1.45,
+            color: BloomColors.textMuted,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: BloomColors.primary,
+              foregroundColor: Colors.white,
+              elevation: 0,
+            ),
+            child: const Text('I Understand & Continue'),
+          ),
+        ],
+      ),
+    );
+    return confirmed ?? false;
+  }
+
   Future<void> _pickAndProcessFile() async {
     try {
-      FilePickerResult? result;
-      try {
-        result = await FilePicker.pickFiles(
-          type: FileType.custom,
-          allowedExtensions: [
-            'pdf',
-            'png',
-            'jpg',
-            'jpeg',
-            'PDF',
-            'PNG',
-            'JPG',
-            'JPEG',
-          ],
-          withData: true,
-        );
-      } catch (e) {
-        debugPrint(
-          'Custom file picking failed, retrying with FileType.any: $e',
-        );
-        result = await FilePicker.pickFiles(
-          type: FileType.any,
-          withData: true,
-        );
-      }
+      final result = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['pdf', 'png', 'jpg', 'jpeg'],
+        withData: true,
+      );
 
       if (result != null && result.files.isNotEmpty) {
         final file = result.files.first;
+        final ext = file.name.split('.').last.toLowerCase();
+        if (!const {'pdf', 'png', 'jpg', 'jpeg'}.contains(ext)) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Please select a PDF, PNG, or JPG lab report.'),
+                backgroundColor: Color(0xFFD32F2F),
+              ),
+            );
+          }
+          return;
+        }
+
+        final fileSize = file.bytes?.length ?? file.size;
+        if (fileSize > _maxUploadBytes) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('File exceeds the 10 MB limit. Please upload a smaller report.'),
+                backgroundColor: Color(0xFFD32F2F),
+              ),
+            );
+          }
+          return;
+        }
+
+        if (!mounted) return;
+        final consented = await _confirmAiLabTransfer();
+        if (!consented || !mounted) return;
+
         setState(() {
           _isProcessing = true;
           _processingMessage = 'Reading ${file.name}...';

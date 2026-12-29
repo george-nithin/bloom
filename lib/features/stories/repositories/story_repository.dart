@@ -43,15 +43,18 @@ class StoryRepository {
 
   static final StoryRepository instance = StoryRepository._internal();
 
-  static const String _storiesCacheKey = 'bloom_daily_stories_v2_cache';
+  static const String _storiesCacheKey = 'bloom_daily_stories_v3_cache';
   static const String _slidesCachePrefix = 'bloom_daily_story_slides_v2_';
+  static const String _slidesLruOrderKey = 'bloom_daily_story_slides_lru_v2';
   static const String _viewedStoriesKey = 'bloom_daily_stories_viewed_ids';
   static const int _maxCachedSlideStories = 20;
+  static const Duration _storiesCacheTtl = Duration(minutes: 15);
 
   final StoriesFetcher? _storiesFetcher;
   final SlidesFetcher? _slidesFetcher;
 
   List<DailyStory>? _memoryStories;
+  DateTime? _memoryStoriesFetchedAt;
   final Map<String, List<DailyStorySlide>> _memorySlides = {};
   final Set<String> _viewedIds = {};
   bool _viewedLoaded = false;
@@ -73,8 +76,19 @@ class StoryRepository {
     required List<DailyStory> stories,
     required bool isPregnant,
     required String currentPhaseRaw,
+    bool isPostpartum = false,
+    bool tryingToConceive = false,
   }) {
     final published = stories.where((s) => s.isPublished).toList();
+    if (isPostpartum) {
+      return published
+          .where(
+            (s) =>
+                s.phases.isEmpty ||
+                s.phases.map((p) => p.toLowerCase()).contains('postpartum'),
+          )
+          .toList();
+    }
     if (isPregnant) {
       return published
           .where(
@@ -84,9 +98,20 @@ class StoryRepository {
           )
           .toList();
     }
+    if (tryingToConceive) {
+      return published
+          .where(
+            (s) =>
+                s.phases.isEmpty ||
+                s.phases.map((p) => p.toLowerCase()).any(
+                      (p) => p == 'ttc' || p == 'ovulation' || p == 'fertility',
+                    ),
+          )
+          .toList();
+    }
 
     final lower = currentPhaseRaw.toLowerCase();
-    String normalizedPhase = 'follicular';
+    String? normalizedPhase;
     if (lower.contains('period') || lower.contains('menstru')) {
       normalizedPhase = 'menstruation';
     } else if (lower.contains('follicular') || lower.contains('building up')) {
@@ -99,6 +124,7 @@ class StoryRepository {
 
     return published.where((s) {
       if (s.phases.isEmpty) return true;
+      if (normalizedPhase == null) return false;
       return s.phases.map((p) => p.toLowerCase()).contains(normalizedPhase);
     }).toList();
   }
@@ -110,11 +136,13 @@ class StoryRepository {
     String? category,
     bool forceRefresh = false,
   }) async {
-    if (!forceRefresh &&
-        offset == 0 &&
-        category == null &&
+    final isFreshMemory =
         _memoryStories != null &&
-        _memoryStories!.isNotEmpty) {
+        _memoryStories!.isNotEmpty &&
+        _memoryStoriesFetchedAt != null &&
+        DateTime.now().difference(_memoryStoriesFetchedAt!) < _storiesCacheTtl;
+
+    if (!forceRefresh && offset == 0 && category == null && isFreshMemory) {
       return List.unmodifiable(_memoryStories!);
     }
 
@@ -138,6 +166,7 @@ class StoryRepository {
 
       if (offset == 0 && category == null) {
         _memoryStories = parsed;
+        _memoryStoriesFetchedAt = DateTime.now();
         await _persistStoriesCache(parsed);
       }
       return parsed;
@@ -150,7 +179,7 @@ class StoryRepository {
           return cached;
         }
       }
-      return _memoryStories ?? const [];
+      return const [];
     }
   }
 
@@ -339,6 +368,16 @@ class StoryRepository {
       final prefs = await SharedPreferences.getInstance();
       final encoded = jsonEncode(slides.map((s) => s.toJson()).toList());
       await prefs.setString('$_slidesCachePrefix$storyId', encoded);
+
+      final order = (prefs.getStringList(_slidesLruOrderKey) ?? const [])
+          .where((id) => id != storyId)
+          .toList()
+        ..add(storyId);
+      while (order.length > _maxCachedSlideStories) {
+        final evicted = order.removeAt(0);
+        await prefs.remove('$_slidesCachePrefix$evicted');
+      }
+      await prefs.setStringList(_slidesLruOrderKey, order);
     } catch (_) {}
   }
 

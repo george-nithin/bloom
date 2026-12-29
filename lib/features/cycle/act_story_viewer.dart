@@ -175,6 +175,31 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
     final ordered = List<DailyStorySlide>.from(slides)
       ..sort((a, b) => a.slideOrder.compareTo(b.slideOrder));
 
+    // Present the story's cover/thumbnail + title as the first slide when not already a cover.
+    final hasCoverSlide =
+        ordered.isNotEmpty && ordered.first.slideType == StorySlideType.cover;
+    final hasCoverData =
+        (story.coverImageUrl ?? '').trim().isNotEmpty ||
+        story.title.trim().isNotEmpty;
+    if (!hasCoverSlide && hasCoverData) {
+      ordered.insert(
+        0,
+        DailyStorySlide(
+          id: '${story.id}_cover',
+          storyId: story.id,
+          slideOrder: -1,
+          heading: story.title,
+          content: story.description,
+          illustrationUrl: story.coverImageUrl,
+          backgroundColor: story.coverBackgroundColor,
+          backgroundStyle: story.backgroundStyle,
+          textColor: story.coverTextColor,
+          slideType: StorySlideType.cover,
+          durationSeconds: 4,
+        ),
+      );
+    }
+
     _sessionPalettesByStoryId.putIfAbsent(
       story.id,
       () => StoryPaletteEngine.createSessionPalettes(

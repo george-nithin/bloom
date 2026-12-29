@@ -190,6 +190,15 @@ class _WorkoutSessionPlayerScreenState extends State<WorkoutSessionPlayerScreen>
     await _audioPlayer.setSourceAsset(assetPath);
   }
 
+  int _estimatedActiveCalories() {
+    final plannedMinutes =
+        widget.workout.durationMinutes > 0 ? widget.workout.durationMinutes : 10;
+    final plannedCalories = widget.workout.calories;
+    if (plannedCalories <= 0 || _totalElapsed <= 0) return 0;
+    final ratio = (_totalElapsed / (plannedMinutes * 60)).clamp(0.0, 1.5);
+    return (plannedCalories * ratio).round();
+  }
+
   void _finishWorkout() {
     _exerciseTimer?.cancel();
     _sessionTimer?.cancel();
@@ -201,7 +210,7 @@ class _WorkoutSessionPlayerScreenState extends State<WorkoutSessionPlayerScreen>
         pageBuilder: (c, a, b) => WorkoutCompletionScreen(
           workout: widget.workout,
           totalSeconds: _totalElapsed,
-          caloriesBurned: widget.workout.calories,
+          caloriesBurned: _estimatedActiveCalories(),
         ),
         transitionsBuilder: (c, anim, _, child) =>
             FadeTransition(opacity: anim, child: child),

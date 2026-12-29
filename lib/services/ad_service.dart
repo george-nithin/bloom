@@ -21,6 +21,18 @@ class AdService {
 
   Future<void> _performInit() async {
     try {
+      if (!kIsWeb) {
+        final params = ConsentRequestParameters();
+        ConsentInformation.instance.requestConsentInfoUpdate(
+          params,
+          () {
+            ConsentForm.loadAndShowConsentFormIfRequired((_) {});
+          },
+          (error) {
+            debugPrint('UMP consent update notice: ${error.message}');
+          },
+        );
+      }
       await MobileAds.instance.initialize();
       if (kDebugMode) {
         await MobileAds.instance.updateRequestConfiguration(
