@@ -873,7 +873,7 @@ class PartnerState extends ChangeNotifier with SafeChangeNotifier {
       return "This code belongs to another individual account. You can only enter a partner account's code, or share your own code with your partner.";
     }
     if (currentUserIsPartner && codeCreatorIsPartner) {
-      return "This code belongs to another partner account. A partner account can only connect using an individual Bloom user's code.";
+      return "This code belongs to another partner account. A partner account can only connect using an individual Woma user's code.";
     }
     return null;
   }

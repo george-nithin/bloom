@@ -233,7 +233,7 @@ const List<CuratedProduct> CURATED_PRODUCTS = [
   ),
   CuratedProduct(
     name: "Glow Vitamin C Serum",
-    brand: "Bloom Beauty",
+    brand: "Woma Beauty",
     description:
         "Hydrates and boosts radiance as estrogen levels rise in your follicular phase.",
     suitability: "Best for: Follicular Phase (Days 6-11)",

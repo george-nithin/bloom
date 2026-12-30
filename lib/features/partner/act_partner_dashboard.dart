@@ -147,7 +147,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
               onPressed: () => Navigator.pop(ctx),
             ),
             title: Text(
-'Bloom Shop',
+'Woma Shop',
               style: GoogleFonts.roboto(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
@@ -1109,7 +1109,7 @@ class _SavedProductsShareCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-'Save skincare or cycle essentials in Bloom Shop so $partnerName knows what you’d love.',
+'Save skincare or cycle essentials in Woma Shop so $partnerName knows what you’d love.',
                           style: GoogleFonts.roboto(
                             fontSize: 12,
                             color: const Color(0xFF6E5D64),
@@ -1245,7 +1245,7 @@ class _SavedProductsShareCard extends StatelessWidget {
                 ),
                 icon: const Icon(Icons.add_shopping_cart_rounded, size: 15),
                 label: Text(
-'Add more from Bloom Shop',
+'Add more from Woma Shop',
                   style: GoogleFonts.roboto(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,

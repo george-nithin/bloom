@@ -212,7 +212,7 @@ class _PartnerOnboardingScreenState extends State<PartnerOnboardingScreen> {
                 const SizedBox(height: 48),
                 Text('Enter her code', style: GoogleFonts.roboto(fontSize: 32, fontWeight: FontWeight.w900, color: BloomColors.textDark)),
                 const SizedBox(height: 8),
-                Text('Ask her to share her 6-digit partner code from the Bloom app', style: GoogleFonts.roboto(fontSize: 15, color: BloomColors.textMuted, height: 1.5)),
+                Text('Ask her to share her 6-digit partner code from the Woma app', style: GoogleFonts.roboto(fontSize: 15, color: BloomColors.textMuted, height: 1.5)),
                 const SizedBox(height: 48),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,

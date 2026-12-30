@@ -290,7 +290,7 @@ class IrregularCycleCard extends StatelessWidget {
             const SizedBox(width: 6),
             Flexible(
               child: Text(
-                'Bloom is not a diagnostic tool or medical device',
+                'Woma is not a diagnostic tool or medical device',
                 textAlign: TextAlign.center,
                 style: scText(
                   11.5,

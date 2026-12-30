@@ -95,7 +95,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
                           context,
                           featureName: 'Unlimited Reminders',
                           description:
-                              'Free accounts include up to ${PremiumGate.freeReminderLimit} reminders. Upgrade to Bloom Premium for unlimited alerts.',
+                              'Free accounts include up to ${PremiumGate.freeReminderLimit} reminders. Upgrade to Woma Premium for unlimited alerts.',
                           icon: Icons.notifications_active_rounded,
                         )) {
                       return;
@@ -253,7 +253,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
     }
     
     final title = "${r.category.toUpperCase()} Reminder: ${r.title}";
-    final description = r.description ?? "Reminder scheduled via Bloom App.";
+    final description = r.description ?? "Reminder scheduled via Woma App.";
     
     await CalendarUtils.syncEvent(
       title: title,

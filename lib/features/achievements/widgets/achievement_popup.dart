@@ -148,7 +148,7 @@ class AchievementPopup extends StatelessWidget {
                       ),
                       onPressed: () {
                         Share.share(
-                          'I just unlocked the "${achievement.name}" achievement in Bloom! 🌸✨\n\nCelebrate every step towards a healthier you. Download Bloom today!',
+                          'I just unlocked the "${achievement.name}" achievement in Woma! 🌸✨\n\nCelebrate every step towards a healthier you. Download Woma today!',
                         );
                       },
                       icon: const Icon(Icons.ios_share, color: Colors.white),

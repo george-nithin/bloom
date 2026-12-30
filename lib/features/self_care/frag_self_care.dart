@@ -1137,7 +1137,7 @@ class _SelfCareTabState extends State<SelfCareTab> {
                         context,
                         featureName: 'Unlimited Reminders',
                         description:
-                            'Free accounts include up to ${PremiumGate.freeReminderLimit} reminders. Upgrade to Bloom Premium for unlimited cycle, hydration & medicine alerts.',
+                            'Free accounts include up to ${PremiumGate.freeReminderLimit} reminders. Upgrade to Woma Premium for unlimited cycle, hydration & medicine alerts.',
                         icon: Icons.notifications_active_rounded,
                       )) {
                     return;

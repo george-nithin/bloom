@@ -72,7 +72,7 @@ class PartnerInviteCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      "Invite your\npartner to Bloom",
+                      "Invite your\npartner to Woma",
                       style: GoogleFonts.roboto(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,

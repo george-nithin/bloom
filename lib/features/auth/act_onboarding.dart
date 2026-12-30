@@ -177,7 +177,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     if (_isOptimizing) {
       return BloomOptimizingScreen(
         titlePrefix: 'Personalizing ',
-        titleHighlight: 'Bloom',
+        titleHighlight: 'Woma',
         titleSuffix: '\nfor your unique rhythm',
         onComplete: () {
           if (!mounted) return;
@@ -485,7 +485,7 @@ class _AccountTypeSelectionScreenState
 
                       // Centered title & subtitle directly below the animation
                       Text(
-                        'How would you like to use Bloom?',
+                        'How would you like to use Woma?',
                         textAlign: TextAlign.center,
                         style: GoogleFonts.roboto(
                           fontSize: 23,
@@ -497,7 +497,7 @@ class _AccountTypeSelectionScreenState
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Your account type is permanently linked to your Bloom account.',
+                        'Your account type is permanently linked to your Woma account.',
                         textAlign: TextAlign.center,
                         style: GoogleFonts.roboto(
                           fontSize: 13,
@@ -640,7 +640,7 @@ class _AccountTypeSelectionScreenState
                       const SizedBox(height: 14),
                       Center(
                         child: Text(
-                          'Bloom is private & end-to-end encrypted',
+                          'Woma is private & end-to-end encrypted',
                           style: GoogleFonts.roboto(
                             fontSize: 12,
                             color: const Color(0xFF7A6D76),
@@ -1671,7 +1671,7 @@ class _Step4StressLevel extends StatelessWidget {
       ),
       insightBadge: const _InsightBadge(
         icon: Icons.favorite_outline_rounded,
-        text: 'Tracking stress helps Bloom tailor mindfulness and self-care tips.',
+        text: 'Tracking stress helps Woma tailor mindfulness and self-care tips.',
       ),
       primaryButtonLabel: 'Continue',
       onPrimaryPressed: onNext,

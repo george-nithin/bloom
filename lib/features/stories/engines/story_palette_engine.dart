@@ -175,7 +175,7 @@ class StoryPaletteEngine {
     ),
     StoryPalette(
       id: 'crimson_bloom',
-      name: 'Crimson Bloom',
+      name: 'Crimson Woma',
       primary: Color(0xFFB91C1C),
       secondary: Color(0xFFEF4444),
       accent: Color(0xFFFCD34D),

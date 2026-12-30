@@ -169,7 +169,7 @@ class _BestieLocationViewState extends State<BestieLocationView> {
       builder: (context) {
         return AlertDialog(
           title: const Text("Allow Location Sharing?", style: TextStyle(fontWeight: FontWeight.bold)),
-          content: const Text("Allow Bloom to share your live location with Bestie Circle members?"),
+          content: const Text("Allow Woma to share your live location with Bestie Circle members?"),
           actions: [
             TextButton(
               onPressed: () {

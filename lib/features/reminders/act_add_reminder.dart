@@ -192,8 +192,8 @@ class _AddReminderScreenState extends State<AddReminderScreen>
     
     // Privacy-safe generic title/description so sensitive health details
     // are not sent to external calendar URLs/apps by default.
-    const title = "Bloom Wellness Reminder";
-    const description = "Scheduled reminder from Bloom App.";
+    const title = "Woma Wellness Reminder";
+    const description = "Scheduled reminder from Woma App.";
     
     await CalendarUtils.syncEvent(
       title: title,

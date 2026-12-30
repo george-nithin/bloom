@@ -190,7 +190,7 @@ class _AiGuidedWorkoutScreenState extends State<AiGuidedWorkoutScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Bloom AI',
+                const Text('Woma AI',
                     style: TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,

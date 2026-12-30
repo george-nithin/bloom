@@ -124,7 +124,7 @@ class AppUpdateService {
         currentBuildNumber: currentBuild,
         title: (row['title'] as String?) ?? 'Update Available',
         message: (row['message'] as String?) ??
-            'A new version of Bloom ($latestVersion) is available. Update now for the latest improvements and fixes.',
+            'A new version of Woma ($latestVersion) is available. Update now for the latest improvements and fixes.',
         storeUrl: resolvedUrl,
         isForceUpdate: isForceUpdate,
       );

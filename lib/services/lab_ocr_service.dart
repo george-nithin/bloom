@@ -1331,7 +1331,7 @@ class LabOcrService {
         ],
         lifestyleRecommendations: const [
           "Pace daily activities and avoid intense endurance cardio until hemoglobin recovers.",
-          "Track menstrual blood flow intensity using the Bloom daily flow log.",
+          "Track menstrual blood flow intensity using the Woma daily flow log.",
         ],
         questionsForDoctor: const [
           "Would gentle iron bisglycinate or liquid iron supplement be best for my stomach?",

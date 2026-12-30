@@ -106,7 +106,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          "Bloom Premium",
+                          "Woma Premium",
                           style: GoogleFonts.roboto(
                             fontSize: 34,
                             fontWeight: FontWeight.w800,
@@ -182,7 +182,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                         _buildFeatureRow(
                           Icons.desktop_mac_rounded,
                           "Cross-Platform Access",
-                          "Access Bloom anywhere",
+                          "Access Woma anywhere",
                           true,
                           true,
                         ),
@@ -262,7 +262,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    "Bloom Premium now",
+                                    "Woma Premium now",
                                     style: GoogleFonts.roboto(
                                       fontSize: 18,
                                       fontWeight: FontWeight.w800,
@@ -728,7 +728,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen>
                           ),
                           alignment: Alignment.center,
                           child: Text(
-                            '✨  Upgrade to Bloom Premium',
+                            '✨  Upgrade to Woma Premium',
                             style: GoogleFonts.roboto(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,

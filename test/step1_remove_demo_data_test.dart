@@ -107,7 +107,7 @@ void main() {
 
       final dbProduct = CuratedProduct(
         name: 'Real Cloud Cleanser',
-        brand: 'Bloom Lab',
+        brand: 'Woma Lab',
         description: 'Gentle cleanser',
         suitability: 'Best for: follicular',
         price: '\$18.00',

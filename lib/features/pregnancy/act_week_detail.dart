@@ -164,7 +164,7 @@ class _WeekDetailScreenState extends State<WeekDetailScreen>
               onTap: () => openBloomGuidanceChat(
                 ctx,
                 title: 'Partner Tips',
-                headerTag: 'Bloom Guide\nFor Your Partner',
+                headerTag: 'Woma Guide\nFor Your Partner',
                 subtitle:
                     'Thoughtful ways to stay connected and supportive together this week.',
                 icon: Icons.handshake_rounded,

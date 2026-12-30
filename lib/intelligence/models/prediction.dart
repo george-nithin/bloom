@@ -272,7 +272,7 @@ class RiskPattern {
     required this.name,
     required this.confidence,
     required this.matchedFactors,
-    this.disclaimer = 'Bloom is not a diagnostic tool. Please consult a healthcare provider.',
+    this.disclaimer = 'Woma is not a diagnostic tool. Please consult a healthcare provider.',
   });
 }
 

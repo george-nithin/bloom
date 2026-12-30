@@ -221,7 +221,7 @@ void main() {
       expect(offlineSlides.map((s) => s.heading).toList(), ['Slide A', 'Slide B']);
     });
 
-    test('filters stories by Bloom reproductive phase and pregnancy state', () {
+    test('filters stories by Woma reproductive phase and pregnancy state', () {
       final stories = [
         _buildSampleV2Story(id: 's-foll', phases: ['Follicular']),
         _buildSampleV2Story(id: 's-mens', phases: ['Menstruation']),

@@ -274,7 +274,7 @@ void showDeletePeriodDialog(BuildContext context, BloomState state, VoidCallback
                                   iconColor: CycleColors.textGray,
                                   title: 'Can\'t Remove Last Period',
                                   description:
-                                      'Bloom needs at least one period entry to predict your cycle, fertility windows, and next period date.\n\nYou can edit this period\'s dates instead.',
+                                      'Woma needs at least one period entry to predict your cycle, fertility windows, and next period date.\n\nYou can edit this period\'s dates instead.',
                                   primaryButtonLabel: 'Got It',
                                   onPrimaryPressed: () => Navigator.pop(context),
                                 );
@@ -357,7 +357,7 @@ void showDeletePeriodDialog(BuildContext context, BloomState state, VoidCallback
                                       iconColor: CycleColors.textGray,
                                       title: 'Can\'t Remove Last Period',
                                       description:
-                                          'Bloom needs at least one period entry to predict your cycle, fertility windows, and next period date.',
+                                          'Woma needs at least one period entry to predict your cycle, fertility windows, and next period date.',
                                       primaryButtonLabel: 'Got It',
                                       onPrimaryPressed: () => Navigator.pop(context),
                                     );

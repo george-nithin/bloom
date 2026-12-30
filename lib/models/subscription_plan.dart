@@ -155,7 +155,7 @@ abstract class BloomPlans {
 
   static const BloomPlan cycle = BloomPlan(
     tier: BloomPlanTier.cycle,
-    name: 'Bloom Cycle+',
+    name: 'Woma Cycle+',
     tagline: 'Master your menstrual health',
     emoji: '🌙',
     monthlyPriceINR: 99,
@@ -186,7 +186,7 @@ abstract class BloomPlans {
 
   static const BloomPlan pregnancy = BloomPlan(
     tier: BloomPlanTier.pregnancy,
-    name: 'Bloom Pregnancy+',
+    name: 'Woma Pregnancy+',
     tagline: 'Every moment of your journey',
     emoji: '🤰',
     monthlyPriceINR: 149,
@@ -220,7 +220,7 @@ abstract class BloomPlans {
 
   static const BloomPlan postpartum = BloomPlan(
     tier: BloomPlanTier.postpartum,
-    name: 'Bloom Postpartum+',
+    name: 'Woma Postpartum+',
     tagline: 'Your recovery & baby journey',
     emoji: '👶',
     monthlyPriceINR: 149,
@@ -250,7 +250,7 @@ abstract class BloomPlans {
 
   static const BloomPlan premium = BloomPlan(
     tier: BloomPlanTier.premium,
-    name: 'Bloom Premium',
+    name: 'Woma Premium',
     tagline: 'Everything. Unlimited. Yours.',
     emoji: '✨',
     monthlyPriceINR: 299,

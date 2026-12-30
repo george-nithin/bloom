@@ -15,7 +15,7 @@ import 'package:bloom/widgets/bloom_avatar.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('ProfileScreen opens Bloom avatar picker and persists selected avatar', (tester) async {
+  testWidgets('ProfileScreen opens Woma avatar picker and persists selected avatar', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final cycleState = CycleState();
     final yogaState = YogaState();

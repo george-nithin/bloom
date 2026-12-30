@@ -1642,7 +1642,7 @@ class _AiInsightsLoadingScreenState extends State<_AiInsightsLoadingScreen>
   static const List<String> _stages = [
     'Analyzing your cycle rhythm & phase',
     'Correlating symptoms, mood & fertility signals',
-    'Preparing personalized Bloom insights',
+    'Preparing personalized Woma insights',
   ];
 
   late AnimationController _spinCtrl;
@@ -1785,7 +1785,7 @@ class _AiInsightsLoadingScreenState extends State<_AiInsightsLoadingScreen>
                 ),
                 const SizedBox(height: 28),
                 Text(
-                  'Bloom Intelligence',
+                  'Woma Intelligence',
                   textAlign: TextAlign.center,
                   style: GoogleFonts.roboto(
                     fontSize: 22,

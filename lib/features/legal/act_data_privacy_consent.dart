@@ -288,7 +288,7 @@ class _DataPrivacyConsentScreenState extends State<DataPrivacyConsentScreen>
                               setState(() => _agreeHealthData = v);
                             },
                             label: Text(
-                              'I consent to Bloom processing my health & cycle data to personalize my experience',
+                              'I consent to Woma processing my health & cycle data to personalize my experience',
                               style: GoogleFonts.roboto(
                                 fontSize: 13.5,
                                 color: const Color(0xFF4A3D45),

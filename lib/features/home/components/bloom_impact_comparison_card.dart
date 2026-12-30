@@ -105,7 +105,7 @@ class BloomImpactComparisonCard extends StatelessWidget {
                       top: 66,
                       child: Center(
                         child: Text(
-                          'Without Bloom',
+                          'Without Woma',
                           style: GoogleFonts.roboto(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
@@ -134,7 +134,7 @@ class BloomImpactComparisonCard extends StatelessWidget {
                               end: Alignment.bottomRight,
                             ).createShader(bounds),
                             child: Text(
-                              'Bloom',
+                              'Woma',
                               style: GoogleFonts.roboto(
                                 fontSize: 24,
                                 fontWeight: FontWeight.w900,

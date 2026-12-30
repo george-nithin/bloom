@@ -389,7 +389,7 @@ class _IrregularityAnalysisScreenState
               ),
               const SizedBox(height: 8),
               Text(
-                'Log at least two period start dates so Bloom can measure your cycle spread, stability score, and phase regularity.',
+                'Log at least two period start dates so Woma can measure your cycle spread, stability score, and phase regularity.',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.roboto(
                   fontSize: 13.5,

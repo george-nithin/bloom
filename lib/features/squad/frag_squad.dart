@@ -146,7 +146,7 @@ class SquadTab extends StatelessWidget {
                   const Text("👯‍♀️", style: TextStyle(fontSize: 48)),
                   const SizedBox(height: 14),
                   const Text(
-                    "Bloom Squad Planner",
+                    "Woma Squad Planner",
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w900,
@@ -258,7 +258,7 @@ class SquadTab extends StatelessWidget {
                             onTap: () {
                               final code = state.squadInviteCode ?? '';
                               if (code.isNotEmpty) {
-                                Share.share('Join my Squad on Bloom! Use my invite code: $code 🌸');
+                                Share.share('Join my Squad on Woma! Use my invite code: $code 🌸');
                               }
                             },
                             child: const Icon(Icons.send_rounded, size: 14, color: BloomColors.primary),

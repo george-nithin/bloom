@@ -453,7 +453,7 @@ class _RazorpayCheckoutSheetState extends State<RazorpayCheckoutSheet> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'By paying, you agree to Bloom’s Terms of Service & Privacy Policy.',
+                  'By paying, you agree to Woma’s Terms of Service & Privacy Policy.',
                   textAlign: TextAlign.center,
                   style: GoogleFonts.roboto(
                     fontSize: 11,

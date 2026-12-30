@@ -64,7 +64,7 @@ class _LabReportAnalyzerScreenState extends State<LabReportAnalyzerScreen> {
           ),
         ),
         content: Text(
-          'Your report will be scanned on-device first. If AI assistance is needed to read unclear biomarkers, extracted text or the file will be sent securely to Bloom’s server-side analyzer. Results are for educational awareness only, not a medical diagnosis.',
+          'Your report will be scanned on-device first. If AI assistance is needed to read unclear biomarkers, extracted text or the file will be sent securely to Woma’s server-side analyzer. Results are for educational awareness only, not a medical diagnosis.',
           style: GoogleFonts.roboto(
             fontSize: 13.5,
             height: 1.45,

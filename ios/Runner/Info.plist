@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Bloom</string>
+	<string>Woma</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>bloom</string>
+	<string>Woma</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -63,15 +63,15 @@
 		</dict>
 	</array>
 	<key>NSCalendarsUsageDescription</key>
-	<string>Bloom needs access to your calendar to schedule appointments and health reminders.</string>
+	<string>Woma needs access to your calendar to schedule appointments and health reminders.</string>
 	<key>NSContactsUsageDescription</key>
-	<string>Bloom needs access to contacts for Apple Calendar support.</string>
+	<string>Woma needs access to contacts for Apple Calendar support.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Bloom needs full access to add events to your Apple Calendar.</string>
+	<string>Woma needs full access to add events to your Apple Calendar.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Bloom needs access to your photo library to upload lab reports and journal photos.</string>
+	<string>Woma needs access to your photo library to upload lab reports and journal photos.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Bloom needs access to your camera to scan medical lab reports.</string>
+	<string>Woma needs access to your camera to scan medical lab reports.</string>
 	<key>NSUserTrackingUsageDescription</key>
 	<string>This identifier will be used to deliver personalized ads to you.</string>
 </dict>

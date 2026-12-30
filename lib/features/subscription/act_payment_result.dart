@@ -174,7 +174,7 @@ class PaymentResultScreen extends StatelessWidget {
                   onPressed: () =>
                       Navigator.of(context).popUntil((r) => r.isFirst),
                   child: Text(
-                    'Continue to Bloom',
+                    'Continue to Woma',
                     style: GoogleFonts.roboto(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,

@@ -311,7 +311,7 @@ final List<PartnerGiftItem> kPartnerGiftsCatalog = const [
   PartnerGiftItem(
     id: 'g1',
     name: 'Heating Pad & Hug Pillow',
-    brand: 'Bloom Care',
+    brand: 'Woma Care',
     price: '\$24.99',
     icon: Icons.spa_rounded,
     accentColor: Color(0xFFFC5C82),
@@ -359,7 +359,7 @@ final List<PartnerGiftItem> kPartnerGiftsCatalog = const [
   PartnerGiftItem(
     id: 'g5',
     name: 'Self-Care Spa Pamper Basket',
-    brand: 'Bloom Luxe',
+    brand: 'Woma Luxe',
     price: '\$39.99',
     icon: Icons.favorite_rounded,
     accentColor: Color(0xFFF59E0B),

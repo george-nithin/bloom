@@ -146,7 +146,7 @@ class _BloomAppState extends State<BloomApp> {
             builder: () => TtsAudioHandler(),
             config: const AudioServiceConfig(
               androidNotificationChannelId: 'com.bloom.audio',
-              androidNotificationChannelName: 'Bloom Audio Playback',
+              androidNotificationChannelName: 'Woma Audio Playback',
               androidNotificationOngoing: true,
             ),
           )
@@ -201,7 +201,7 @@ class _BloomAppState extends State<BloomApp> {
       ],
       child: MaterialApp(
         navigatorKey: navigatorKey,
-        title: 'Bloom — Your Cycle Bestie',
+        title: 'Woma — Your Cycle Bestie',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           useMaterial3: true,
@@ -592,7 +592,7 @@ class _SplashScreenState extends State<SplashScreen>
                   child: Column(
                     children: [
                       Text(
-                        'Bloom',
+                        'Woma',
                         style: GoogleFonts.poppins(
                           fontSize: 38,
                           fontWeight: FontWeight.w800,

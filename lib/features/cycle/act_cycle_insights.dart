@@ -391,7 +391,7 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
         'Day ${t.dayNumber} of ${t.cycleLength} · $title\n'
         'Fertility: ${t.fertilityLabel}\n'
         'Next period: ${t.nextPeriodLabel}\n\n'
-        'Shared from Bloom';
+        'Shared from Woma';
     Clipboard.setData(ClipboardData(text: text));
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Summary copied to clipboard')),
@@ -1094,7 +1094,7 @@ class _CycleInsightsScreenState extends State<CycleInsightsScreen>
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'How estrogen and progesterone commonly affect how you feel. Bloom estimates these patterns; it does not measure your hormone levels.',
+                    'How estrogen and progesterone commonly affect how you feel. Woma estimates these patterns; it does not measure your hormone levels.',
                     style: TextStyle(
                       fontSize: 13,
                       height: 1.45,

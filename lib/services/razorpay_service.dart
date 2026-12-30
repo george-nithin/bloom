@@ -168,7 +168,7 @@ class RazorpayService {
       'order_id': orderId,
       'amount': amountPaise,
       'currency': currency,
-      'name': 'Bloom',
+      'name': 'Woma',
       'description':
           '${plan.name} (${isYearly ? 'Yearly' : 'Monthly'} Subscription)',
       'theme': {'color': '#F9388F'},

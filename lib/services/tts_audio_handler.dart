@@ -76,8 +76,8 @@ class TtsAudioHandler extends BaseAudioHandler {
     } else if (name == 'setMediaItem') {
       mediaItem.add(MediaItem(
         id: extras?['id'] ?? '1',
-        title: extras?['title'] ?? 'Bloom Audio',
-        artist: 'Bloom',
+        title: extras?['title'] ?? 'Woma Audio',
+        artist: 'Woma',
       ));
     }
   }

@@ -156,19 +156,19 @@ class TermsOfUseScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return const _LegalDocumentScaffold(
       title: 'Terms of Use',
-      subtitle: 'Bloom Wellness Terms & Guidelines',
+      subtitle: 'Woma Wellness Terms & Guidelines',
       updatedDate: 'December 2026',
       headerIcon: Icons.description_outlined,
       sections: [
         _LegalSection(
           title: '1. Acceptance of Terms',
           body:
-              'By creating an account or using Bloom, you agree to these Terms of Use and our Privacy Policy. If you do not agree, please do not use the application.',
+              'By creating an account or using Woma, you agree to these Terms of Use and our Privacy Policy. If you do not agree, please do not use the application.',
         ),
         _LegalSection(
           title: '2. Medical Disclaimer (Important)',
           body:
-              'Bloom is a personal wellness, cycle-tracking, and educational companion. Bloom is NOT a medical device, diagnostic tool, or method of contraception. Predictions for periods, ovulation, fertility windows, pregnancy milestones, and self-assessment results are estimates only and must never replace professional medical advice, diagnosis, or treatment. Always consult a qualified healthcare provider for medical concerns.',
+              'Woma is a personal wellness, cycle-tracking, and educational companion. Woma is NOT a medical device, diagnostic tool, or method of contraception. Predictions for periods, ovulation, fertility windows, pregnancy milestones, and self-assessment results are estimates only and must never replace professional medical advice, diagnosis, or treatment. Always consult a qualified healthcare provider for medical concerns.',
         ),
         _LegalSection(
           title: '3. Account & Eligibility',
@@ -188,7 +188,7 @@ class TermsOfUseScreen extends StatelessWidget {
         _LegalSection(
           title: '6. Acceptable Use & Intellectual Property',
           body:
-              'All Bloom designs, illustrations, guides, and software are owned by Bloom. You agree not to misuse, reverse-engineer, or attempt unauthorized access to other users’ accounts or data.',
+              'All Woma designs, illustrations, guides, and software are owned by Woma. You agree not to misuse, reverse-engineer, or attempt unauthorized access to other users’ accounts or data.',
         ),
         _LegalSection(
           title: '7. Contact Us',
@@ -214,12 +214,12 @@ class PrivacyPolicyScreen extends StatelessWidget {
         _LegalSection(
           title: '1. Our Privacy Promise',
           body:
-              'We believe reproductive and personal health data is deeply private. Bloom NEVER sells, rents, or trades your personal health logs, cycle history, pregnancy details, or diary entries to advertisers or third-party data brokers.',
+              'We believe reproductive and personal health data is deeply private. Woma NEVER sells, rents, or trades your personal health logs, cycle history, pregnancy details, or diary entries to advertisers or third-party data brokers.',
         ),
         _LegalSection(
           title: '2. Data You Choose to Log',
           body:
-              'Depending on the features you use, Bloom stores the information you voluntarily enter: account profile details (name, email, date of birth, height, weight), menstrual cycle dates, daily symptoms, moods, hydration, pregnancy/postpartum milestones, reminders, diary reflections, and optional lab report uploads.',
+              'Depending on the features you use, Woma stores the information you voluntarily enter: account profile details (name, email, date of birth, height, weight), menstrual cycle dates, daily symptoms, moods, hydration, pregnancy/postpartum milestones, reminders, diary reflections, and optional lab report uploads.',
         ),
         _LegalSection(
           title: '3. How We Use Your Data',

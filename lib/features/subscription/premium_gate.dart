@@ -324,7 +324,7 @@ class _PremiumLockCard extends StatelessWidget {
           ],
           const SizedBox(height: 22),
           BloomDarkButton(
-            label: 'Unlock Bloom Premium',
+            label: 'Unlock Woma Premium',
             icon: const Icon(
               Icons.workspace_premium_rounded,
               size: 18,
@@ -406,7 +406,7 @@ class _PremiumUpgradeSheet extends StatelessWidget {
             ),
             const SizedBox(height: 22),
             BloomDarkButton(
-              label: 'Unlock Bloom Premium',
+              label: 'Unlock Woma Premium',
               icon: const Icon(
                 Icons.workspace_premium_rounded,
                 size: 18,

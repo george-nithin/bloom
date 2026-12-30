@@ -122,7 +122,7 @@ class _WorkoutMusicScreenState extends State<WorkoutMusicScreen>
                             fontWeight: FontWeight.bold,
                             fontSize: 18)),
                     const SizedBox(height: 4),
-                    Text('Bloom Curated',
+                    Text('Woma Curated',
                         style: TextStyle(
                             color: Colors.white.withOpacity(0.8),
                             fontSize: 13)),

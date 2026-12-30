@@ -139,7 +139,7 @@ class _BestieOnboardingViewState extends State<BestieOnboardingView> {
   }
 
   Widget _buildCreateGroup() {
-    final suggestions = ["Weekend Queens", "Gym Bros", "Travel Gang", "Bloom Girls"];
+    final suggestions = ["Weekend Queens", "Gym Bros", "Travel Gang", "Woma Girls"];
     
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -372,7 +372,7 @@ class _BestieOnboardingViewState extends State<BestieOnboardingView> {
                     ),
                     TextButton.icon(
                       onPressed: () {
-                        Clipboard.setData(ClipboardData(text: "Join my Bestie Group on Bloom! Code: $_generatedInviteCode"));
+                        Clipboard.setData(ClipboardData(text: "Join my Bestie Group on Woma! Code: $_generatedInviteCode"));
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(content: Text("Link copied to clipboard! 🌸")),
                         );

@@ -140,7 +140,7 @@ const List<PremiumFeatureInfo> kBloomPremiumFeatures = [
     title: 'Ad-free experience',
     shortDescription: '100% distraction-free, peaceful wellness tracking',
     detailedExplanation:
-        'Enjoy an uninterrupted, peaceful Bloom experience without any banner, interstitial, or rewarded advertisements throughout the entire app.',
+        'Enjoy an uninterrupted, peaceful Woma experience without any banner, interstitial, or rewarded advertisements throughout the entire app.',
     benefits: [
       '100% distraction-free interface across all tabs',
       'Faster, smoother screen loading and transitions',
@@ -244,7 +244,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
           ),
         ),
         content: Text(
-          'Are you sure you want to cancel your Bloom Premium subscription? You will still retain access until the end of your current billing period.',
+          'Are you sure you want to cancel your Woma Premium subscription? You will still retain access until the end of your current billing period.',
           style: GoogleFonts.roboto(
             fontSize: 14,
             color: BloomColors.textDark.withValues(alpha: 0.8),
@@ -381,7 +381,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
 
                     // Header Title & Subtitle
                     Text(
-                      'Unlock Your Bloom Experience',
+                      'Unlock Your Woma Experience',
                       style: GoogleFonts.roboto(
                         fontSize: 26,
                         fontWeight: FontWeight.w800,
@@ -478,8 +478,8 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
                   children: [
                     Text(
                       isCancelled
-                          ? 'Bloom Premium (Cancelled)'
-                          : 'Bloom Premium Active ✨',
+                          ? 'Woma Premium (Cancelled)'
+                          : 'Woma Premium Active ✨',
                       style: GoogleFonts.roboto(
                         fontSize: 17,
                         fontWeight: FontWeight.w800,
@@ -1366,7 +1366,7 @@ class _PremiumFeatureBottomSheetState extends State<PremiumFeatureBottomSheet> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Bloom Premium Plans',
+                              'Woma Premium Plans',
                               style: GoogleFonts.roboto(
                                 fontSize: 20,
                                 fontWeight: FontWeight.w800,
@@ -1668,7 +1668,7 @@ class _ManageSubscriptionBottomSheetState
           ),
         ),
         content: Text(
-          'Are you sure you want to cancel your Bloom Premium subscription? You will continue to have access until the end of your current billing period.',
+          'Are you sure you want to cancel your Woma Premium subscription? You will continue to have access until the end of your current billing period.',
           style: GoogleFonts.roboto(
             fontSize: 14,
             color: BloomColors.textDark.withValues(alpha: 0.8),

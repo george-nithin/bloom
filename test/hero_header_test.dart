@@ -30,7 +30,7 @@ void main() {
     );
   }
 
-  group('HeroHeader Design & Bloom Content Tests', () {
+  group('HeroHeader Design & Woma Content Tests', () {
     testWidgets('Does not render inner appbar section (greeting, user name, date, bell icon)', (tester) async {
       await tester.pumpWidget(buildHero(phaseLabel: 'OVULATION PHASE'));
       await tester.pumpAndSettle();
@@ -39,7 +39,7 @@ void main() {
       expect(find.byIcon(Icons.notifications_none_rounded), findsNothing);
     });
 
-    testWidgets('Displays Bloom phaseLabel and cycleDayNumber in the overline', (tester) async {
+    testWidgets('Displays Woma phaseLabel and cycleDayNumber in the overline', (tester) async {
       await tester.pumpWidget(buildHero(
         phaseLabel: 'OVULATION PHASE',
         cycleDayNumber: 14,
@@ -49,7 +49,7 @@ void main() {
       expect(find.text('OVULATION PHASE • DAY 14'), findsOneWidget);
     });
 
-    testWidgets('Displays Bloom phaseDescription as the headline', (tester) async {
+    testWidgets('Displays Woma phaseDescription as the headline', (tester) async {
       await tester.pumpWidget(buildHero(
         phaseLabel: 'MENSTRUAL PHASE',
         cycleDayNumber: 2,
@@ -61,7 +61,7 @@ void main() {
       expect(find.text('Time to rest and reflect.'), findsOneWidget);
     });
 
-    testWidgets('Renders Follicular Phase with Bloom description', (tester) async {
+    testWidgets('Renders Follicular Phase with Woma description', (tester) async {
       await tester.pumpWidget(buildHero(
         phaseLabel: 'FOLLICULAR PHASE',
         cycleDayNumber: 8,
@@ -73,7 +73,7 @@ void main() {
       expect(find.text('Energy levels are rising.'), findsOneWidget);
     });
 
-    testWidgets('Renders Luteal Phase with Bloom description', (tester) async {
+    testWidgets('Renders Luteal Phase with Woma description', (tester) async {
       await tester.pumpWidget(buildHero(
         phaseLabel: 'LUTEAL PHASE',
         cycleDayNumber: 22,
@@ -85,7 +85,7 @@ void main() {
       expect(find.text('Winding down, focus on self-care.'), findsOneWidget);
     });
 
-    testWidgets('Renders 7 weekday labels and 3 bottom cards using Bloom cycle metrics', (tester) async {
+    testWidgets('Renders 7 weekday labels and 3 bottom cards using Woma cycle metrics', (tester) async {
       await tester.pumpWidget(buildHero(
         phaseLabel: 'OVULATION PHASE',
         daysUntilPeriod: 14,

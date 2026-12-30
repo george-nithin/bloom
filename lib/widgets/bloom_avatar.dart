@@ -637,7 +637,7 @@ class _BloomAvatarPickerSheetState extends State<_BloomAvatarPickerSheet> {
             ),
             const SizedBox(height: 4),
             Text(
-              'Pick a Bloom character for your profile',
+              'Pick a Woma character for your profile',
               textAlign: TextAlign.center,
               style: GoogleFonts.roboto(
                 fontSize: 13,

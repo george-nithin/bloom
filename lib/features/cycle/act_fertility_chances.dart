@@ -1400,7 +1400,7 @@ class _FertilityChancesScreenState extends State<FertilityChancesScreen>
         Icons.favorite_rounded,
         BloomColors.primary,
         'Improving Prediction Accuracy',
-        'Logging each period start date consistently helps Bloom refine your personal luteal phase and predict future fertile windows more accurately.',
+        'Logging each period start date consistently helps Woma refine your personal luteal phase and predict future fertile windows more accurately.',
       ),
     ];
 

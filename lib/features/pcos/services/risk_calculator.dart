@@ -139,7 +139,7 @@ class RiskCalculator {
       recs.add('Consider speaking with a mental health professional');
     }
 
-    recs.add('Continue tracking symptoms in the Bloom app');
+    recs.add('Continue tracking symptoms in the Woma app');
     return recs;
   }
 }

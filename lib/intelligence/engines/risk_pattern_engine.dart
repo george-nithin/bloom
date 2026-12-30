@@ -15,7 +15,7 @@ class RiskPatternEngine {
   final StabilityEngine stabilityEngine;
 
   static const String _disclaimer =
-      'Bloom is not a diagnostic tool or medical device. '
+      'Woma is not a diagnostic tool or medical device. '
       'This is a detected pattern only. Please consult a qualified healthcare provider.';
 
   RiskPatternEngine({

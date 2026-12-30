@@ -166,7 +166,7 @@ class _InsightUnlockSheetState extends State<_InsightUnlockSheet> {
           const SizedBox(height: 8),
 
           Text(
-            'Watch a short video ad to continue reading for free, or upgrade to Bloom Premium for unlimited ad-free insights.',
+            'Watch a short video ad to continue reading for free, or upgrade to Woma Premium for unlimited ad-free insights.',
             textAlign: TextAlign.center,
             style: GoogleFonts.roboto(
               fontSize: 13.5,

@@ -61,7 +61,7 @@ void main() {
         ),
       );
 
-      expect(find.text('How would you like to use Bloom?'), findsOneWidget);
+      expect(find.text('How would you like to use Woma?'), findsOneWidget);
       expect(find.text('Individual'), findsOneWidget);
       expect(find.text('Partner'), findsOneWidget);
       expect(

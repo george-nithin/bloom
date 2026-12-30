@@ -66,8 +66,8 @@ class _PairingCodeScreenState extends State<PairingCodeScreen>
   Future<void> _shareCode() async {
     final code = context.read<BloomState>().partner.myCode ?? '';
     await Share.share(
-      'Join me on Bloom! Enter this code to connect with me:\n\n$code\n\nDownload Bloom: https://bloom.app',
-      subject: 'Connect with me on Bloom',
+      'Join me on Woma! Enter this code to connect with me:\n\n$code\n\nDownload Woma: https://bloom.app',
+      subject: 'Connect with me on Woma',
     );
     if (!mounted) return;
     Navigator.pushReplacement(

@@ -54,7 +54,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
 
       // Loading experience is active
-      expect(find.text('Bloom Intelligence'), findsOneWidget);
+      expect(find.text('Woma Intelligence'), findsOneWidget);
       expect(find.text('Analyzing your cycle rhythm & phase'), findsWidgets);
 
       // Advance through all 3 stages + transition into FertilityChancesScreen

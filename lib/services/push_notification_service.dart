@@ -382,7 +382,7 @@ class PushNotificationService {
       notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(
           'bloom_high_importance_channel',
-          'Bloom Notifications',
+          'Woma Notifications',
           importance: Importance.max,
           priority: Priority.high,
         ),
@@ -586,7 +586,7 @@ class PushNotificationService {
       try {
         await _localNotifications.zonedSchedule(
           id: notifId,
-          title: 'Bloom Reminder',
+          title: 'Woma Reminder',
           body: r.title,
           scheduledDate: tz.TZDateTime.from(scheduled, tz.local),
           notificationDetails: const NotificationDetails(
@@ -625,7 +625,7 @@ class PushNotificationService {
       await _localNotifications.periodicallyShow(
         id: quizNotificationId,
         title: 'Daily Couple Quiz is Ready',
-        body: 'Open Bloom to answer today\'s question with your partner.',
+        body: 'Open Woma to answer today\'s question with your partner.',
         repeatInterval: RepeatInterval.daily,
         notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails(

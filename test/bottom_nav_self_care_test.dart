@@ -137,7 +137,7 @@ void main() {
       },
     );
 
-    testWidgets('ProfileScreen exposes Bloom Shop and Log Out entry', (
+    testWidgets('ProfileScreen exposes Woma Shop and Log Out entry', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -158,7 +158,7 @@ void main() {
 
       expect(profileScrollable, findsOneWidget);
 
-      final shopFinder = find.text('Bloom Shop');
+      final shopFinder = find.text('Woma Shop');
       await tester.scrollUntilVisible(
         shopFinder,
         300,

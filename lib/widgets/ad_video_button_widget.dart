@@ -36,7 +36,7 @@ class AdVideoButtonWidget extends StatelessWidget {
             onUserEarnedReward: (reward) {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text("🎉 Premium Insight Unlocked! Thanks for supporting Bloom."),
+                  content: Text("🎉 Premium Insight Unlocked! Thanks for supporting Woma."),
                   backgroundColor: Colors.teal,
                 ),
               );

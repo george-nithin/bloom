@@ -136,7 +136,7 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
                     const SizedBox(height: 8),
                     Text(
                       state.isPartnerUser
-                          ? "Enter the 6-character code shared by an individual Bloom user"
+                          ? "Enter the 6-character code shared by an individual Woma user"
                           : "Enter the 6-character code shared from a partner account",
                       style: GoogleFonts.roboto(
                         fontSize: 15,
@@ -326,7 +326,7 @@ class _PartnerConnectedScreen extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 32),
               child: Text(
-                "You and $partnerName are now connected on Bloom. You'll both stay in sync, together.",
+                "You and $partnerName are now connected on Woma. You'll both stay in sync, together.",
                 style: GoogleFonts.roboto(
                   fontSize: 16,
                   color: BloomColors.textDark.withOpacity(0.7),

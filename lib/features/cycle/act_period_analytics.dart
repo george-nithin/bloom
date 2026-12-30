@@ -1428,7 +1428,7 @@ class _PeriodAnalyticsScreenState extends State<PeriodAnalyticsScreen>
     required List<String> topSymptoms,
   }) {
     if (!hasCycles) {
-      return 'Once you log your period dates and symptoms, Bloom automatically correlates your cycle length, phase shifts, and recurring symptoms here.';
+      return 'Once you log your period dates and symptoms, Woma automatically correlates your cycle length, phase shifts, and recurring symptoms here.';
     }
     final symPart = topSymptoms.isNotEmpty
         ? ' Your most frequent logged signals are ${topSymptoms.join(', ')}.'

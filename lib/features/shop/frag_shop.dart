@@ -163,7 +163,7 @@ class _ShopTabState extends State<ShopTab> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          "Bloom Shop ✨",
+                          "Woma Shop ✨",
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w800,

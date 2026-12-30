@@ -419,7 +419,7 @@ final List<WellnessTopic> kWellnessTopics = [
     question: 'What breast examinations have you had?',
     guidanceNote:
         'We recommend: monthly breast self-examination, ultrasound when indicated, and biennial mammograms after age 40.',
-    teaser: 'Share your screening history so Bloom can offer gentle preventive care reminders.',
+    teaser: 'Share your screening history so Woma can offer gentle preventive care reminders.',
     multiSelect: true,
     icon: Icons.favorite_rounded,
     accentColor: const Color(0xFFE85D8A),
@@ -486,7 +486,7 @@ final List<WellnessTopic> kWellnessTopics = [
     categoryTag: 'Conception Support',
     question: 'How long have you been trying to get pregnant?',
     guidanceNote:
-        'Helps Bloom tailor fertility timing guidance and supportive milestones.',
+        'Helps Woma tailor fertility timing guidance and supportive milestones.',
     teaser: 'Share your conception timeline so we can personalize your fertile window insights.',
     multiSelect: false,
     requiresTryingToConceive: true,
@@ -593,7 +593,7 @@ final List<WellnessTopic> kWellnessTopics = [
     shortLabel: 'Movement',
     categoryTag: 'Energy & Fitness',
     question: 'How do you like to move your body?',
-    teaser: 'Help Bloom match phase-synced workouts and gentle recovery sessions to you.',
+    teaser: 'Help Woma match phase-synced workouts and gentle recovery sessions to you.',
     multiSelect: false,
     icon: Icons.self_improvement_rounded,
     accentColor: const Color(0xFF4EB89B),
@@ -825,7 +825,7 @@ class WellnessInsightEngine {
             badge: 'Medication Context',
             title: 'Noted: $medsSummary',
             body:
-                'Antibiotics, antihistamines, sedatives, or hormonal meds can subtly influence cervical mucus, sleep, or cycle timing. Bloom factors this into your wellness notes.',
+                'Antibiotics, antihistamines, sedatives, or hormonal meds can subtly influence cervical mucus, sleep, or cycle timing. Woma factors this into your wellness notes.',
             icon: Icons.medication_rounded,
             accentColor: const Color(0xFFD96B8A),
             bgColor: const Color(0xFFFDF2F6),
@@ -921,7 +921,7 @@ class WellnessInsightEngine {
             title: 'Relief plan for $topSymptom',
             body: hasCramps
                 ? 'Gentle hip-opening yoga, warmth, and magnesium-rich foods can ease pelvic tension before and during your period.'
-                : 'Logging when $topSymptom appears across 2–3 cycles helps Bloom warn you ahead of time with tailored self-care.',
+                : 'Logging when $topSymptom appears across 2–3 cycles helps Woma warn you ahead of time with tailored self-care.',
             icon: Icons.spa_rounded,
             accentColor: const Color(0xFFE85D75),
             bgColor: const Color(0xFFFFEEF2),

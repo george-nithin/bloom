@@ -280,7 +280,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 const Text(
-                                  'Unlock Bloom Premium',
+                                  'Unlock Woma Premium',
                                   style: TextStyle(
                                     fontSize: 17,
                                     fontWeight: FontWeight.w800,
@@ -779,7 +779,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _buildHeader("Account details", showAction: true),
           _buildPremiumBanner(context),
 
-          _buildHeader("My Bloom"),
+          _buildHeader("My Woma"),
           _buildSimpleTile(
             icon: Icons.person_rounded,
             accentColor: BloomColors.primary,
@@ -807,7 +807,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _buildSimpleTile(
             icon: Icons.shopping_bag_rounded,
             accentColor: const Color(0xFFE59A28),
-            title: "Bloom Shop",
+            title: "Woma Shop",
             subtitle: "Curated wellness, skincare & cycle essentials.",
             onTap: () {
               Navigator.push(
@@ -823,7 +823,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         onPressed: () => Navigator.pop(context),
                       ),
                       title: const Text(
-                        "Bloom Shop",
+                        "Woma Shop",
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
@@ -910,7 +910,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             icon: Icons.chat_bubble_rounded,
             accentColor: const Color(0xFF8C5CF2),
             title: "Feedback",
-            subtitle: "Help us improve Bloom for you.",
+            subtitle: "Help us improve Woma for you.",
             onTap: () {},
           ),
           _buildSimpleTile(
@@ -939,7 +939,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             icon: Icons.logout_rounded,
             accentColor: const Color(0xFFD94F4F),
             title: "Log Out",
-            subtitle: "Sign out of your Bloom account.",
+            subtitle: "Sign out of your Woma account.",
             titleColor: const Color(0xFFD94F4F),
             onTap: () => _confirmLogout(context),
           ),
@@ -971,7 +971,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
         content: const Text(
-          "Are you sure you want to sign out of your Bloom account?",
+          "Are you sure you want to sign out of your Woma account?",
           style: TextStyle(color: Color(0xFF5D4F5A)),
         ),
         actions: [
@@ -1019,7 +1019,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
         content: const Text(
-          "This will permanently delete your Bloom account, cycle history, journals, lab reports, and profile data. This action cannot be undone.",
+          "This will permanently delete your Woma account, cycle history, journals, lab reports, and profile data. This action cannot be undone.",
           style: TextStyle(color: Color(0xFF5D4F5A), height: 1.45),
         ),
         actions: [
@@ -1452,7 +1452,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Text(
                         tier == BloomPlanTier.free
                             ? "Free Plan"
-                            : "Bloom Premium",
+                            : "Woma Premium",
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
@@ -1682,7 +1682,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    "Bloom Premium",
+                    "Woma Premium",
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 18,
@@ -1693,7 +1693,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   Text(
                     isPremium
                         ? "Manage your active subscription"
-                        : "Unlock your full Bloom experience",
+                        : "Unlock your full Woma experience",
                     style: TextStyle(
                       color: Colors.white.withOpacity(0.9),
                       fontSize: 13,
@@ -1870,7 +1870,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               {
                 'icon': '✨',
                 'title': '24-Hour Premium Pass',
-                'desc': 'Unlock all Bloom Premium AI features for 1 day',
+                'desc': 'Unlock all Woma Premium AI features for 1 day',
                 'cost': 500,
               },
             ];
@@ -2159,7 +2159,7 @@ class _VideoAdDialogState extends State<_VideoAdDialog>
                     ),
                     const SizedBox(width: 8),
                     const Text(
-                      'Bloom Partner',
+                      'Woma Partner',
                       style: TextStyle(fontSize: 12, color: Colors.white70),
                     ),
                   ],
@@ -2299,7 +2299,7 @@ class _VideoAdDialogState extends State<_VideoAdDialog>
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Added to your Bloom wallet',
+                          'Added to your Woma wallet',
                           style: TextStyle(
                             fontSize: 13,
                             color: Colors.white.withOpacity(0.8),

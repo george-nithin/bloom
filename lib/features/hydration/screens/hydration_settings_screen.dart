@@ -80,7 +80,7 @@ class _HydrationSettingsScreenState extends State<HydrationSettingsScreen> {
           ),
           const SizedBox(height: 8),
           const Text(
-            "Leave blank or match the recommended goal to let Bloom automatically adjust it based on your cycle and pregnancy.",
+            "Leave blank or match the recommended goal to let Woma automatically adjust it based on your cycle and pregnancy.",
             style: TextStyle(color: Colors.black54, fontSize: 13),
           ),
           const SizedBox(height: 40),

@@ -40,12 +40,12 @@ void main() {
   }
 
   group('Simplified Subscription Screen & Manage Flow', () {
-    testWidgets('Displays single screen with Unlock Your Bloom Experience header', (tester) async {
+    testWidgets('Displays single screen with Unlock Your Woma Experience header', (tester) async {
       await tester.pumpWidget(buildTestableWidget(const SubscriptionPlansScreen()));
       await tester.pumpAndSettle();
 
       // Verify Header
-      expect(find.text('Unlock Your Bloom Experience'), findsOneWidget);
+      expect(find.text('Unlock Your Woma Experience'), findsOneWidget);
       expect(find.text('Discover more ways to understand and support your health.'), findsOneWidget);
       expect(find.text('BLOOM MEMBERSHIP'), findsOneWidget);
 
@@ -116,7 +116,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verifies active card shown right on the page
-      expect(find.text('Bloom Premium Active ✨'), findsOneWidget);
+      expect(find.text('Woma Premium Active ✨'), findsOneWidget);
       expect(find.text('Yearly Plan • Billed annually'), findsOneWidget);
       expect(find.text('Cancel Subscription'), findsOneWidget);
 
@@ -137,7 +137,7 @@ void main() {
       // State is now cancelled but retains Premium access until end of billing period
       expect(bloomState.isPremium, isTrue);
       expect(bloomState.activeSubscription?.isCancelled, isTrue);
-      expect(find.text('Bloom Premium (Cancelled)'), findsOneWidget);
+      expect(find.text('Woma Premium (Cancelled)'), findsOneWidget);
       expect(find.text('Cancel Subscription'), findsNothing);
     });
 

@@ -20,7 +20,7 @@ class BloomOptimizingScreen extends StatefulWidget {
   const BloomOptimizingScreen({
     super.key,
     this.titlePrefix = 'Personalizing ',
-    this.titleHighlight = 'Bloom',
+    this.titleHighlight = 'Woma',
     this.titleSuffix = '\nfor your unique rhythm',
     this.statusOverride,
     this.duration = const Duration(milliseconds: 2200),
@@ -64,8 +64,8 @@ class _BloomOptimizingScreenState extends State<BloomOptimizingScreen>
     }
     if (progress < 0.35) return 'Analyzing your answers...';
     if (progress < 0.72) return 'Calibrating your cycle & wellness insights...';
-    if (progress < 0.98) return 'Optimizing Bloom for you...';
-    return 'All set — welcome to your personalized Bloom';
+    if (progress < 0.98) return 'Optimizing Woma for you...';
+    return 'All set — welcome to your personalized Woma';
   }
 
   @override

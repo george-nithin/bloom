@@ -214,7 +214,7 @@ class AssessmentIntroPage extends StatelessWidget {
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        'Bloom',
+                        'Woma',
                         style: GoogleFonts.roboto(
                           fontSize: 21,
                           fontWeight: FontWeight.w800,
@@ -242,7 +242,7 @@ class AssessmentIntroPage extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     child: Text(
-                      'Bloom helps you understand your symptoms with a gentle self-assessment.',
+                      'Woma helps you understand your symptoms with a gentle self-assessment.',
                       textAlign: TextAlign.center,
                       style: GoogleFonts.roboto(
                         fontSize: 14.5,
@@ -292,7 +292,7 @@ class AssessmentIntroPage extends StatelessWidget {
                   const SizedBox(height: 12),
 
                   Text(
-                    'Take charge of your health journey with Bloom',
+                    'Take charge of your health journey with Woma',
                     textAlign: TextAlign.center,
                     style: GoogleFonts.roboto(
                       fontSize: 18,
