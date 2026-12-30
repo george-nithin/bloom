@@ -7,6 +7,13 @@ const corsHeaders = {
 
 const MAX_TEXT_CHARS = 12000;
 const MAX_BASE64_CHARS = 8_000_000; // ~6 MB binary payload
+const ALLOWED_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'application/pdf',
+]);
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -49,11 +56,19 @@ Deno.serve(async (req) => {
     const fileName = String(body?.fileName ?? 'report').slice(0, 200);
     const rawText = typeof body?.text === 'string' ? body.text.trim() : '';
     const fileBase64 = typeof body?.fileBase64 === 'string' ? body.fileBase64 : '';
-    const mimeType = typeof body?.mimeType === 'string' ? body.mimeType : 'image/jpeg';
+    const rawMime = typeof body?.mimeType === 'string' ? body.mimeType.trim().toLowerCase() : 'image/jpeg';
+    const mimeType = ALLOWED_MIME_TYPES.has(rawMime) ? rawMime : '';
 
     if (!rawText && !fileBase64) {
       return new Response(
         JSON.stringify({ error: 'No text or image data provided for analysis.' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      );
+    }
+
+    if (fileBase64 && !mimeType) {
+      return new Response(
+        JSON.stringify({ error: 'Unsupported file type. Upload a PDF, JPEG, PNG, or WebP.' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
       );
     }

@@ -101,12 +101,12 @@ void main() {
       bloomState.dispose();
     });
 
-    testWidgets('BloomApp transitions off SplashScreen immediately without 2800ms artificial delay', (tester) async {
+    testWidgets('BloomApp transitions off SplashScreen after splash animation completes', (tester) async {
       SharedPreferences.setMockInitialValues({});
       await tester.pumpWidget(const BloomApp());
 
-      // Pump briefly (far less than the old 2800ms hardcoded delay)
-      await tester.pump(const Duration(milliseconds: 200));
+      // Pump past kMinSplashDuration (2600ms)
+      await tester.pump(const Duration(milliseconds: 2700));
       await tester.pump(const Duration(milliseconds: 400));
 
       // Should have transitioned past SplashScreen to LoginScreen (Continue with Google)

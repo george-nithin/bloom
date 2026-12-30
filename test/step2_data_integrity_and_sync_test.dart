@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:bloom/services/local_encryption_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:bloom/features/assessments/models/assessment_result.dart';
@@ -75,7 +76,8 @@ void main() {
       // Verify local persistence preserves user name and partner nickname independently
       await Future<void>.delayed(const Duration(milliseconds: 20));
       final prefs = await SharedPreferences.getInstance();
-      final decoded = jsonDecode(prefs.getString('bloom_v2')!) as Map<String, dynamic>;
+      final decrypted = await LocalEncryptionService.decrypt(prefs.getString('bloom_v2')!, prefs);
+      final decoded = jsonDecode(decrypted!) as Map<String, dynamic>;
       expect(decoded['name'], 'Elena');
       expect(decoded['partnerNickname'], 'Sammy');
       expect((decoded['partner'] as Map)['partnerName'], 'Sammy');
@@ -215,7 +217,8 @@ void main() {
 
       // Serialized bloom_v2 must contain the newly saved assessment result
       final prefs = await SharedPreferences.getInstance();
-      final decoded = jsonDecode(prefs.getString('bloom_v2')!) as Map<String, dynamic>;
+      final decrypted = await LocalEncryptionService.decrypt(prefs.getString('bloom_v2')!, prefs);
+      final decoded = jsonDecode(decrypted!) as Map<String, dynamic>;
       final savedHistory = decoded['assessmentHistory'] as Map<String, dynamic>;
       expect((savedHistory['pcos'] as List).length, 1);
       expect(((savedHistory['pcos'] as List).first as Map)['id'], 'res-pcos-1');
@@ -244,7 +247,8 @@ void main() {
       // Local SharedPreferences persistence must reflect the latest theme
       await Future<void>.delayed(const Duration(milliseconds: 20));
       final prefs = await SharedPreferences.getInstance();
-      final decoded = jsonDecode(prefs.getString('bloom_v2')!) as Map<String, dynamic>;
+      final decrypted = await LocalEncryptionService.decrypt(prefs.getString('bloom_v2')!, prefs);
+      final decoded = jsonDecode(decrypted!) as Map<String, dynamic>;
       expect(decoded['journalThemeId'], 'midnight_botanical');
       expect(decoded['journalBgImage'], 'assets/bg/botanical.png');
 

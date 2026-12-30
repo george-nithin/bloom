@@ -175,13 +175,12 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
     final ordered = List<DailyStorySlide>.from(slides)
       ..sort((a, b) => a.slideOrder.compareTo(b.slideOrder));
 
-    // Present the story's cover/thumbnail + title as the first slide when not already a cover.
+    // Present the story's cover/thumbnail + title as the first slide when a
+    // dedicated cover image is present and not already a cover slide.
     final hasCoverSlide =
         ordered.isNotEmpty && ordered.first.slideType == StorySlideType.cover;
-    final hasCoverData =
-        (story.coverImageUrl ?? '').trim().isNotEmpty ||
-        story.title.trim().isNotEmpty;
-    if (!hasCoverSlide && hasCoverData) {
+    final hasCoverImage = (story.coverImageUrl ?? '').trim().isNotEmpty;
+    if (!hasCoverSlide && hasCoverImage) {
       ordered.insert(
         0,
         DailyStorySlide(

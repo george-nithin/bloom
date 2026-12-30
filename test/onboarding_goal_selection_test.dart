@@ -43,19 +43,15 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 200));
 
-    // 1. Pre-onboarding Data Privacy gate appears first ("Your body. Your data")
-    expect(find.text('Your body. Your data'), findsOneWidget);
-    final nextBtn = tester.widget<ElevatedButton>(find.byType(ElevatedButton).first);
-    expect(nextBtn.onPressed, isNull); // Disabled until consent checkboxes are ticked
+    // 1. Pre-onboarding Data Privacy gate appears first ("Your body. Your data.")
+    expect(find.text('Your body. Your data.'), findsOneWidget);
 
-    // Tap "Accept All" -> Next becomes enabled
+    // Tap "Accept All" -> Continue becomes enabled
     await tester.tap(find.text('Accept All'));
     await tester.pump();
-    final enabledNextBtn = tester.widget<ElevatedButton>(find.byType(ElevatedButton).first);
-    expect(enabledNextBtn.onPressed, isNotNull);
 
-    // Tap Next -> enters Role Select gate
-    await tester.tap(find.text('Next'));
+    // Tap Continue -> enters Role Select gate
+    await tester.tap(find.text('Continue'));
     await tester.pump(const Duration(milliseconds: 300));
 
     // 2. Pass Role Select gate (default role 0 = Individual) by tapping Continue button

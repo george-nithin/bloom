@@ -37,12 +37,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final Set<String> _selectedExtraGoals = {};
   int _selectedPeriodLength = 5;
   DateTime _lastPeriodDate = DateTime.now().subtract(const Duration(days: 15));
+  bool _hasConfirmedLastPeriodDate = false;
+  bool _skippedLastPeriodDate = false;
   DateTime _dob = DateTime.now().subtract(const Duration(days: 365 * 25)); // Default to 25yo
+  bool _hasConfirmedDob = false;
+  bool _skippedDob = false;
 
   bool _heightInCm = true;
   double _selectedHeightCm = 165.0;
   bool _weightInKg = true;
   double _selectedWeightKg = 60.0;
+  bool _skippedHeightWeight = false;
 
   int _selectedStressLevel = 2; // 0 = Extreme ... 4 = Calm
 
@@ -107,39 +112,52 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   void _finishOnboarding() {
     final bloomState = context.read<BloomState>();
-    bloomState.updateHeightWeight(_selectedHeightCm, _selectedWeightKg);
+    if (!_skippedHeightWeight) {
+      bloomState.updateHeightWeight(_selectedHeightCm, _selectedWeightKg);
+    } else {
+      bloomState.updateHeightWeight(null, null);
+    }
     bloomState.updateStressLevel(_selectedStressLevel);
     bloomState.updateCyclePreferences(_selectedPeriodLength, cycleLength: 28);
-    bloomState.updateDob(_dob.toIso8601String().split('T')[0]);
+    if (_hasConfirmedDob && !_skippedDob) {
+      bloomState.updateDob(_dob.toIso8601String().split('T')[0]);
+    }
     // Only enable "Get Pregnant" / conception tracking if the user explicitly chose it
     bloomState.setTryingToConceive(_isPregnant ? false : _tryingToConceive);
-    
+
+    final confirmedDate =
+        (_hasConfirmedLastPeriodDate && !_skippedLastPeriodDate)
+            ? _lastPeriodDate
+            : null;
+
     if (_isPregnant) {
-      bloomState.updatePregnancyState(true, _lastPeriodDate);
+      bloomState.updatePregnancyState(true, confirmedDate);
     } else {
-      // Create the initial cycle from Step 2 using DST-safe UTC date math
-      final startUtc = DateTime.utc(
-        _lastPeriodDate.year,
-        _lastPeriodDate.month,
-        _lastPeriodDate.day,
-      );
-      final safePeriodLen = _selectedPeriodLength.clamp(1, 15);
-      final endUtc = DateTime.utc(
-        startUtc.year,
-        startUtc.month,
-        startUtc.day + safePeriodLen - 1,
-      );
-      String fmtUtc(DateTime d) =>
-          '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-      final cycle = Cycle(
-        id: const Uuid().v4(),
-        startDate: fmtUtc(startUtc),
-        endDate: fmtUtc(endUtc),
-        periodLength: safePeriodLen,
-        cycleLength: 28,
-        createdAt: DateTime.now().toIso8601String(),
-      );
-      bloomState.addOrUpdateCycle(cycle);
+      if (confirmedDate != null) {
+        // Create the initial cycle from Step 2 using DST-safe UTC date math
+        final startUtc = DateTime.utc(
+          confirmedDate.year,
+          confirmedDate.month,
+          confirmedDate.day,
+        );
+        final safePeriodLen = _selectedPeriodLength.clamp(1, 15);
+        final endUtc = DateTime.utc(
+          startUtc.year,
+          startUtc.month,
+          startUtc.day + safePeriodLen - 1,
+        );
+        String fmtUtc(DateTime d) =>
+            '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+        final cycle = Cycle(
+          id: const Uuid().v4(),
+          startDate: fmtUtc(startUtc),
+          endDate: fmtUtc(endUtc),
+          periodLength: safePeriodLen,
+          cycleLength: 28,
+          createdAt: DateTime.now().toIso8601String(),
+        );
+        bloomState.addOrUpdateCycle(cycle);
+      }
       bloomState.updatePregnancyState(false, null);
     }
 
@@ -249,19 +267,50 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         }
                       }),
                       selected: _lastPeriodDate,
-                      onChanged: (d) => setState(() => _lastPeriodDate = d),
-                      onNext: _nextPage,
+                      hasConfirmedDate: _hasConfirmedLastPeriodDate,
+                      onChanged: (d) => setState(() {
+                        _lastPeriodDate = d;
+                        _hasConfirmedLastPeriodDate = true;
+                        _skippedLastPeriodDate = false;
+                      }),
+                      onConfirmDate: () {
+                        setState(() {
+                          _hasConfirmedLastPeriodDate = true;
+                          _skippedLastPeriodDate = false;
+                        });
+                        _nextPage();
+                      },
+                      onSkipDate: () {
+                        setState(() {
+                          _hasConfirmedLastPeriodDate = false;
+                          _skippedLastPeriodDate = true;
+                        });
+                        _nextPage();
+                      },
                     ),
                     _Step3HeightWeight(
                       heightCm: _selectedHeightCm,
                       weightKg: _selectedWeightKg,
                       heightInCm: _heightInCm,
                       weightInKg: _weightInKg,
-                      onHeightChanged: (v) => setState(() => _selectedHeightCm = v),
-                      onWeightChanged: (v) => setState(() => _selectedWeightKg = v),
+                      onHeightChanged: (v) => setState(() {
+                        _selectedHeightCm = v;
+                        _skippedHeightWeight = false;
+                      }),
+                      onWeightChanged: (v) => setState(() {
+                        _selectedWeightKg = v;
+                        _skippedHeightWeight = false;
+                      }),
                       onHeightUnitToggle: () => setState(() => _heightInCm = !_heightInCm),
                       onWeightUnitToggle: () => setState(() => _weightInKg = !_weightInKg),
-                      onNext: _nextPage,
+                      onNext: () {
+                        setState(() => _skippedHeightWeight = false);
+                        _nextPage();
+                      },
+                      onSkip: () {
+                        setState(() => _skippedHeightWeight = true);
+                        _nextPage();
+                      },
                     ),
                     _Step4StressLevel(
                       selected: _selectedStressLevel,
@@ -270,8 +319,25 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     ),
                     _Step5DOB(
                       selected: _dob,
-                      onChanged: (d) => setState(() => _dob = d),
-                      onNext: _finishOnboarding,
+                      onChanged: (d) => setState(() {
+                        _dob = d;
+                        _hasConfirmedDob = true;
+                        _skippedDob = false;
+                      }),
+                      onNext: () {
+                        setState(() {
+                          _hasConfirmedDob = true;
+                          _skippedDob = false;
+                        });
+                        _finishOnboarding();
+                      },
+                      onSkip: () {
+                        setState(() {
+                          _hasConfirmedDob = false;
+                          _skippedDob = true;
+                        });
+                        _finishOnboarding();
+                      },
                     ),
                   ],
                 ),
@@ -1028,14 +1094,18 @@ class _Step2LastPeriod extends StatefulWidget {
   final bool isPregnant;
   final ValueChanged<bool> onPregnantChanged;
   final DateTime selected;
+  final bool hasConfirmedDate;
   final ValueChanged<DateTime> onChanged;
-  final VoidCallback onNext;
+  final VoidCallback onConfirmDate;
+  final VoidCallback onSkipDate;
   const _Step2LastPeriod({
     required this.isPregnant,
     required this.onPregnantChanged,
     required this.selected,
+    required this.hasConfirmedDate,
     required this.onChanged,
-    required this.onNext});
+    required this.onConfirmDate,
+    required this.onSkipDate});
 
   @override
   State<_Step2LastPeriod> createState() => _Step2LastPeriodState();
@@ -1327,7 +1397,36 @@ class _Step2LastPeriodState extends State<_Step2LastPeriod>
         text: 'This helps us calculate your next cycle and fertile window.',
       ),
       primaryButtonLabel: 'Continue',
-      onPrimaryPressed: widget.onNext,
+      onPrimaryPressed: () {
+        if (widget.hasConfirmedDate) {
+          widget.onConfirmDate();
+          return;
+        }
+        final formatted =
+            '${_months[widget.selected.month - 1]} ${widget.selected.day}, ${widget.selected.year}';
+        showBloomDialog(
+          context: context,
+          icon: Icons.calendar_today_rounded,
+          iconColor: BloomColors.primary,
+          title: widget.isPregnant
+              ? 'Confirm Pregnancy Start Date'
+              : 'Confirm Last Period Date',
+          description:
+              'Use $formatted as your ${widget.isPregnant ? 'pregnancy start date' : 'last period start date'}, or skip if you are unsure.',
+          secondaryButtonLabel: 'Not sure (Skip)',
+          onSecondaryPressed: () {
+            Navigator.pop(context);
+            widget.onSkipDate();
+          },
+          primaryButtonLabel: 'Confirm Date',
+          onPrimaryPressed: () {
+            Navigator.pop(context);
+            widget.onConfirmDate();
+          },
+        );
+      },
+      secondaryButtonLabel: 'Not sure / Skip',
+      onSecondaryPressed: widget.onSkipDate,
     );
   }
 }
@@ -1339,7 +1438,7 @@ class _Step3HeightWeight extends StatefulWidget {
   final double heightCm, weightKg;
   final bool heightInCm, weightInKg;
   final ValueChanged<double> onHeightChanged, onWeightChanged;
-  final VoidCallback onHeightUnitToggle, onWeightUnitToggle, onNext;
+  final VoidCallback onHeightUnitToggle, onWeightUnitToggle, onNext, onSkip;
 
   const _Step3HeightWeight({
     required this.heightCm,
@@ -1350,7 +1449,8 @@ class _Step3HeightWeight extends StatefulWidget {
     required this.onWeightChanged,
     required this.onHeightUnitToggle,
     required this.onWeightUnitToggle,
-    required this.onNext});
+    required this.onNext,
+    required this.onSkip});
 
   @override
   State<_Step3HeightWeight> createState() => _Step3HeightWeightState();
@@ -1466,7 +1566,7 @@ class _Step3HeightWeightState extends State<_Step3HeightWeight> {
       primaryButtonLabel: 'Continue',
       onPrimaryPressed: widget.onNext,
       secondaryButtonLabel: 'Skip for now',
-      onSecondaryPressed: widget.onNext,
+      onSecondaryPressed: widget.onSkip,
     );
   }
 }
@@ -1586,11 +1686,13 @@ class _Step5DOB extends StatefulWidget {
   final DateTime selected;
   final ValueChanged<DateTime> onChanged;
   final VoidCallback onNext;
+  final VoidCallback onSkip;
 
   const _Step5DOB({
     required this.selected,
     required this.onChanged,
-    required this.onNext});
+    required this.onNext,
+    required this.onSkip});
 
   @override
   State<_Step5DOB> createState() => _Step5DOBState();
@@ -1748,6 +1850,8 @@ class _Step5DOBState extends State<_Step5DOB> {
       ),
       primaryButtonLabel: 'Get Started',
       onPrimaryPressed: () => _handleFinish(context),
+      secondaryButtonLabel: 'Skip for now',
+      onSecondaryPressed: widget.onSkip,
     );
   }
 }

@@ -8,7 +8,7 @@ class CalendarUtils {
   /// Syncs an event to the appropriate calendar based on the platform.
   /// - On Android, uses the Google Calendar Web URL (per requirements).
   /// - On iOS, uses the native Apple Calendar integration (via add_2_calendar).
-  static Future<void> syncEvent({
+  static Future<bool> syncEvent({
     required String title,
     required String description,
     required DateTime startDate,
@@ -18,7 +18,7 @@ class CalendarUtils {
   }) async {
     if (kIsWeb || Platform.isAndroid) {
       // Use Google Calendar Web for Android/Web
-      _syncToGoogleCalendarWeb(
+      return _syncToGoogleCalendarWeb(
         title: title,
         description: description,
         startDate: startDate,
@@ -28,7 +28,7 @@ class CalendarUtils {
       );
     } else {
       // Use Apple Calendar / Native calendar for iOS
-      _syncToNativeCalendar(
+      return _syncToNativeCalendar(
         title: title,
         description: description,
         startDate: startDate,
@@ -39,7 +39,7 @@ class CalendarUtils {
     }
   }
 
-  static void _syncToGoogleCalendarWeb({
+  static Future<bool> _syncToGoogleCalendarWeb({
     required String title,
     required String description,
     required DateTime startDate,
@@ -47,8 +47,8 @@ class CalendarUtils {
     String? location,
     String? recurrenceRule,
   }) async {
-    final fmtDate = DateFormat("yyyyMMdd'T'HHmmss").format(startDate.toUtc());
-    final fmtEndDate = DateFormat("yyyyMMdd'T'HHmmss").format(endDate.toUtc());
+    final fmtDate = DateFormat("yyyyMMdd'T'HHmmss'Z'").format(startDate.toUtc());
+    final fmtEndDate = DateFormat("yyyyMMdd'T'HHmmss'Z'").format(endDate.toUtc());
 
     String recurParam = "";
     if (recurrenceRule != null && recurrenceRule.isNotEmpty) {
@@ -70,23 +70,24 @@ class CalendarUtils {
 
     try {
       if (await canLaunchUrl(uri)) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
+        return await launchUrl(uri, mode: LaunchMode.externalApplication);
       } else {
-        await launchUrl(uri);
+        return await launchUrl(uri);
       }
     } catch (e) {
       debugPrint("Failed to launch Google Calendar Web: $e");
+      return false;
     }
   }
 
-  static void _syncToNativeCalendar({
+  static Future<bool> _syncToNativeCalendar({
     required String title,
     required String description,
     required DateTime startDate,
     required DateTime endDate,
     String? location,
     String? recurrenceRule,
-  }) {
+  }) async {
     Recurrence? recurrence;
     if (recurrenceRule != null) {
       if (recurrenceRule.contains('FREQ=DAILY')) {
@@ -112,6 +113,11 @@ class CalendarUtils {
       recurrence: recurrence,
     );
 
-    Add2Calendar.addEvent2Cal(event);
+    try {
+      return await Add2Calendar.addEvent2Cal(event);
+    } catch (e) {
+      debugPrint("Failed to add event to native calendar: $e");
+      return false;
+    }
   }
 }

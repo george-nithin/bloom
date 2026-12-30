@@ -72,6 +72,8 @@ Deno.serve(async (req) => {
       );
     }
 
+    const nvidiaModel = Deno.env.get('NVIDIA_MODEL') ?? 'moonshotai/kimi-k3.1-pro';
+
     const upstreamRes = await fetch(
       'https://integrate.api.nvidia.com/v1/chat/completions',
       {
@@ -81,7 +83,7 @@ Deno.serve(async (req) => {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          model: 'deepseek-ai/deepseek-v4-pro',
+          model: nvidiaModel,
           messages: [
             { role: 'system', content: SYSTEM_PROMPT },
             ...sanitizedMessages,
@@ -89,7 +91,7 @@ Deno.serve(async (req) => {
           temperature: 0.7,
           top_p: 0.95,
           max_tokens: 4000,
-          chat_template_kwargs: { thinking: false },
+          reasoning_effort: 'low',
           stream: false,
         }),
       },

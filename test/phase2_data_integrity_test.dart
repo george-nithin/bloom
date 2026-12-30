@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:bloom/services/local_encryption_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:bloom/features/doctors/services/appointment_service.dart';
@@ -125,7 +126,8 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       final savedRaw = prefs.getString('bloom_v2');
       expect(savedRaw, isNotNull);
-      final decoded = jsonDecode(savedRaw!) as Map<String, dynamic>;
+      final decrypted = await LocalEncryptionService.decrypt(savedRaw!, prefs);
+      final decoded = jsonDecode(decrypted!) as Map<String, dynamic>;
       final savedJournals = decoded['journal'] as List<dynamic>;
       expect(savedJournals.length, 1);
       expect(savedJournals.first['id'], 'j-1');

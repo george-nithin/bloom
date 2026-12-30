@@ -74,6 +74,7 @@ class _AddReminderScreenState extends State<AddReminderScreen>
   String    _selectedRepeat   = 'daily';
   TimeOfDay _selectedTime     = TimeOfDay.now();
   bool      _notifEnabled     = true;
+  bool      _exportToExternalCalendar = false;
   bool      _saving           = false;
 
   bool get _isEdit => widget.editReminder != null;
@@ -157,13 +158,15 @@ class _AddReminderScreenState extends State<AddReminderScreen>
 
     context.read<BloomState>().addReminder(reminder);
 
-    _syncReminderToGoogleCalendar(reminder);
+    if (_exportToExternalCalendar) {
+      await _syncReminderToGoogleCalendar(reminder);
+    }
 
     await Future.delayed(const Duration(milliseconds: 500));
     if (mounted) Navigator.pop(context);
   }
 
-  void _syncReminderToGoogleCalendar(Reminder r) async {
+  Future<void> _syncReminderToGoogleCalendar(Reminder r) async {
     final now = DateTime.now();
     final timeParts = r.scheduled_time.split(':');
     int hour = 9;
@@ -187,8 +190,10 @@ class _AddReminderScreenState extends State<AddReminderScreen>
       recurParam = 'FREQ=YEARLY';
     }
     
-    final title = "${r.category.toUpperCase()} Reminder: ${r.title}";
-    final description = r.description ?? "Reminder scheduled via Bloom App.";
+    // Privacy-safe generic title/description so sensitive health details
+    // are not sent to external calendar URLs/apps by default.
+    const title = "Bloom Wellness Reminder";
+    const description = "Scheduled reminder from Bloom App.";
     
     await CalendarUtils.syncEvent(
       title: title,
@@ -512,6 +517,55 @@ class _AddReminderScreenState extends State<AddReminderScreen>
                           ],
                         ),
                       ),
+
+                      if (!_isEdit) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: BloomColors.primary.withOpacity(0.1)),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 38,
+                                height: 38,
+                                decoration: BoxDecoration(
+                                  color: _cat.bg,
+                                  borderRadius: BorderRadius.circular(11),
+                                ),
+                                child: Icon(Icons.event_available_rounded, color: _cat.accent, size: 19),
+                              ),
+                              const SizedBox(width: 12),
+                              const Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Export to Device Calendar',
+                                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                                    ),
+                                    Text(
+                                      'Opt-in: adds a generic reminder event',
+                                      style: TextStyle(fontSize: 11, color: BloomColors.textMuted),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Switch.adaptive(
+                                value: _exportToExternalCalendar,
+                                onChanged: (v) {
+                                  HapticFeedback.selectionClick();
+                                  setState(() => _exportToExternalCalendar = v);
+                                },
+                                activeColor: BloomColors.primary,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
 
                       const SizedBox(height: 32),
 

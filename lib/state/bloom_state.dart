@@ -1020,15 +1020,7 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
   bool _isPartnerUser =
       false; // true when this account entered via partner code
   String _partnerNickname = 'Babe';
-  Map<String, QuizAnswer> _partnerQuizAnswers = {
-    'quiz_love_language': QuizAnswer(
-      quizId: 'quiz_love_language',
-      userAnswer: 'Through actions',
-      partnerAnswer: 'All of the above',
-      userAnsweredAt: DateTime.now(),
-      partnerAnsweredAt: DateTime.now(),
-    ),
-  };
+  Map<String, QuizAnswer> _partnerQuizAnswers = {};
   List<SentPartnerGift> _sentPartnerGifts = [];
 
   // Supabase dynamic lists
@@ -1695,7 +1687,6 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
           ? await LocalEncryptionService.decrypt(
               rawStored,
               prefs,
-              userScope: currentUser?.id,
             )
           : null;
       if (raw != null) {
@@ -2490,7 +2481,6 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       final String encrypted = await LocalEncryptionService.encrypt(
         jsonStr,
         prefs,
-        userScope: ownerUserId,
       );
       if (_accountSessionGeneration != saveGen) return;
       await prefs.setString("bloom_v2", encrypted);
@@ -3164,7 +3154,7 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       }
     }
     _bumpReproductiveDataRevision();
-    _saveState();
+    await _saveState();
     try {
       _partnerController?.broadcastHealthDataUpdated().catchError((_) {});
     } catch (_) {}
@@ -5630,7 +5620,9 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         final moodsResponse = await Supabase.instance.client
             .from('mood_logs')
             .select()
-            .eq('user_id', expectedUserId);
+            .eq('user_id', expectedUserId)
+            .order('date', ascending: false)
+            .limit(180);
         if (!_isSessionStillCurrent(expectedUserId, sessionGen)) return;
         fetchedMoods = (moodsResponse as List)
             .map((json) => MoodLog.fromJson(json))
@@ -5645,8 +5637,12 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       try {
         final periodsResponse = await Supabase.instance.client
             .from('period_logs')
-            .select()
-            .eq('user_id', expectedUserId);
+            .select(
+              'id, start_date, end_date, period_length, cycle_length, created_at, updated_at',
+            )
+            .eq('user_id', expectedUserId)
+            .order('start_date', ascending: false)
+            .limit(60);
         if (!_isSessionStillCurrent(expectedUserId, sessionGen)) return;
         fetchedCycles = (periodsResponse as List)
             .map(
@@ -5674,8 +5670,12 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
       try {
         final dailyLogsResponse = await Supabase.instance.client
             .from('daily_logs')
-            .select()
-            .eq('user_id', expectedUserId);
+            .select(
+              'date, cycle_id, is_period_day, period_day_number, flow, clots, pain_level, symptoms, medicines, weight, temperature, mood, water_intake, sleep, activity, notes, libido, lh_test_result, pregnancy_test_result, sex_activities, cervical_mucus, travel_status, illness_status, created_at, updated_at',
+            )
+            .eq('user_id', expectedUserId)
+            .order('date', ascending: false)
+            .limit(365);
         if (!_isSessionStillCurrent(expectedUserId, sessionGen)) return;
         final List dailyLogsList = dailyLogsResponse as List;
         for (var item in dailyLogsList) {
@@ -5758,7 +5758,8 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         final journalsResponse = await Supabase.instance.client
             .from('journals')
             .select()
-            .eq('user_id', expectedUserId);
+            .eq('user_id', expectedUserId)
+            .limit(200);
         if (!_isSessionStillCurrent(expectedUserId, sessionGen)) return;
         final fetchedJournal = (journalsResponse as List)
             .map((json) => JournalEntry.fromJson(json))
@@ -5779,13 +5780,16 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
         final labReportsResponse = await Supabase.instance.client
             .from('lab_report')
             .select()
-            .eq('user_id', expectedUserId);
+            .eq('user_id', expectedUserId)
+            .order('created_at', ascending: false)
+            .limit(50);
         if (!_isSessionStillCurrent(expectedUserId, sessionGen)) return;
 
         final biomarkersResponse = await Supabase.instance.client
             .from('lab_biomarker')
             .select()
-            .eq('user_id', expectedUserId);
+            .eq('user_id', expectedUserId)
+            .limit(500);
         if (!_isSessionStillCurrent(expectedUserId, sessionGen)) return;
 
         final List<LabReport> fetchedReports = [];
@@ -5851,8 +5855,11 @@ class BloomState extends ChangeNotifier with SafeChangeNotifier {
 
         final remindersResponse = await Supabase.instance.client
             .from('reminders_v2')
-            .select()
-            .eq('user_id', expectedUserId);
+            .select(
+              'id, title, description, category, repeat_interval, scheduled_time, notifications_enabled, is_active, completed_dates, skipped_dates, missed_dates, created_at',
+            )
+            .eq('user_id', expectedUserId)
+            .limit(100);
         if (!_isSessionStillCurrent(expectedUserId, sessionGen)) return;
         final cloudReminders = (remindersResponse as List)
             .map((json) => Reminder.fromJson(json))

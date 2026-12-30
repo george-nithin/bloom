@@ -39,6 +39,20 @@ class AppUpdateService {
 
   static const String _defaultAndroidStoreUrl =
       'https://play.google.com/store/apps/details?id=com.bloom.app.bloom';
+  static const Set<String> _allowedStoreHosts = {
+    'play.google.com',
+    'apps.apple.com',
+    'itunes.apple.com',
+  };
+  static final RegExp _semVerRegex = RegExp(r'^\d+\.\d+\.\d+$');
+
+  @visibleForTesting
+  static bool isAllowedStoreUrl(String url) {
+    final uri = Uri.tryParse(url.trim());
+    if (uri == null || !uri.hasAuthority) return false;
+    if (uri.scheme.toLowerCase() != 'https') return false;
+    return _allowedStoreHosts.contains(uri.host.toLowerCase());
+  }
 
   /// Fetches remote version info for the current platform and returns
   /// [AppUpdateInfo] if an update is available, or `null` otherwise.
@@ -61,14 +75,19 @@ class AppUpdateService {
 
       final row = await Supabase.instance.client
           .from('app_version_config')
-          .select()
+          .select(
+            'latest_version, latest_build_number, min_supported_build_number, store_url, title, message',
+          )
           .eq('platform', platform)
           .eq('is_active', true)
           .maybeSingle();
 
       if (row == null) return null;
 
-      final latestVersion = (row['latest_version'] as String?) ?? currentVersion;
+      final rawLatestVersion = (row['latest_version'] as String?)?.trim() ?? '';
+      final latestVersion = _semVerRegex.hasMatch(rawLatestVersion)
+          ? rawLatestVersion
+          : currentVersion;
       final latestBuild = (row['latest_build_number'] as num?)?.toInt() ?? 0;
       final minSupportedBuild =
           (row['min_supported_build_number'] as num?)?.toInt() ?? 0;
@@ -78,7 +97,8 @@ class AppUpdateService {
           _compareSemVer(latestVersion, currentVersion) > 0;
       if (!isOutdated) return null;
 
-      final isForceUpdate = currentBuild < minSupportedBuild;
+      final isForceUpdate =
+          minSupportedBuild > 0 && currentBuild < minSupportedBuild;
       final versionKey = '$latestVersion+$latestBuild';
 
       if (respectDismissed && !isForceUpdate) {
@@ -88,10 +108,14 @@ class AppUpdateService {
       }
 
       final storeUrl = (row['store_url'] as String?)?.trim();
-      final resolvedUrl = (storeUrl != null && storeUrl.isNotEmpty)
-          ? storeUrl
-          : (platform == 'android' ? _defaultAndroidStoreUrl : '');
-      if (resolvedUrl.isEmpty) return null;
+      final String resolvedUrl;
+      if (storeUrl != null && isAllowedStoreUrl(storeUrl)) {
+        resolvedUrl = storeUrl;
+      } else if (platform == 'android') {
+        resolvedUrl = _defaultAndroidStoreUrl;
+      } else {
+        return null;
+      }
 
       return AppUpdateInfo(
         latestVersion: latestVersion,
@@ -135,6 +159,10 @@ class AppUpdateService {
 
   /// Opens the Play Store or App Store listing for the update.
   static Future<bool> openStore(String storeUrl) async {
+    if (!isAllowedStoreUrl(storeUrl)) {
+      debugPrint('[AppUpdateService] Blocked non-allowlisted store URL');
+      return false;
+    }
     final uri = Uri.tryParse(storeUrl);
     if (uri == null) return false;
     return launchUrl(uri, mode: LaunchMode.externalApplication);

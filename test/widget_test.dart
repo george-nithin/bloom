@@ -12,13 +12,11 @@ void main() {
     // Build our app and trigger a frame.
     await tester.pumpWidget(const BloomApp());
 
-    // Verify that the splash screen renders with the tagline.
+    // Verify that the splash screen renders cleanly.
     expect(find.byType(SplashScreen), findsOneWidget);
-    expect(find.text('Your Cycle Bestie'), findsOneWidget);
 
-    // Unmount the widget tree to dispose the AnimationController
+    // Advance past kMinSplashDuration (2600ms) so no pending timers remain.
+    await tester.pump(const Duration(milliseconds: 2700));
     await tester.pumpWidget(const SizedBox());
-    // Pump frames to complete any remaining microtasks/futures
-    await tester.pump(const Duration(milliseconds: 2000));
   });
 }

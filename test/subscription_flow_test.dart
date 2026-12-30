@@ -87,7 +87,7 @@ void main() {
       expect(find.textContaining('Upgrade Now'), findsOneWidget);
     });
 
-    testWidgets('Tapping Upgrade Now in bottom sheet successfully purchases and updates entitlement', (tester) async {
+    testWidgets('Tapping Upgrade Now in bottom sheet opens RazorpayCheckoutSheet', (tester) async {
       expect(bloomState.isPremium, isFalse);
 
       await tester.pumpWidget(buildTestableWidget(
@@ -101,11 +101,10 @@ void main() {
 
       await tester.tap(upgradeBtn);
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
-      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 300));
 
-      expect(bloomState.isPremium, isTrue);
-      expect(bloomState.currentTier, BloomPlanTier.premium);
+      expect(find.text('Checkout Summary'), findsOneWidget);
+      expect(find.text('Pay ₹$yearlyPrice with Razorpay'), findsOneWidget);
     });
 
     testWidgets('Subscribed user sees active subscription on the same page with Cancel option', (tester) async {
@@ -135,10 +134,11 @@ void main() {
       await tester.tap(confirmBtn);
       await tester.pumpAndSettle();
 
-      // State is now cancelled and reactively back to free on the SAME page!
-      expect(bloomState.isPremium, isFalse);
-      expect(find.text('Bloom Premium Active ✨'), findsNothing);
-      expect(find.text('Upgrade to Premium'), findsOneWidget);
+      // State is now cancelled but retains Premium access until end of billing period
+      expect(bloomState.isPremium, isTrue);
+      expect(bloomState.activeSubscription?.isCancelled, isTrue);
+      expect(find.text('Bloom Premium (Cancelled)'), findsOneWidget);
+      expect(find.text('Cancel Subscription'), findsNothing);
     });
 
     testWidgets('ManageSubscriptionBottomSheet allows cancellation via pop-up without extra page', (tester) async {
@@ -161,7 +161,8 @@ void main() {
       await tester.tap(confirmBtn);
       await tester.pumpAndSettle();
 
-      expect(bloomState.isPremium, isFalse);
+      expect(bloomState.isPremium, isTrue);
+      expect(bloomState.activeSubscription?.isCancelled, isTrue);
     });
   });
 }

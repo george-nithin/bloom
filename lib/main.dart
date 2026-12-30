@@ -44,8 +44,9 @@ void main() async {
     DeviceOrientation.portraitUp,
   ]);
 
-  // Only run essential backend/auth initialization in parallel before runApp().
-  // Non-essential SDKs (AdMob, AudioService, FCM) are deferred until after first frame.
+  // Only run essential backend/auth initialization before runApp().
+  // Non-essential SDKs (Firebase/FCM, AdMob, AudioService) are nonfatal so
+  // missing Firebase config or offline startup never crashes launch.
   await Future.wait([
     Supabase.initialize(
       url: 'https://mzlrqjlcoyczztpkqikb.supabase.co',
@@ -56,9 +57,12 @@ void main() async {
     }),
     Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
-    ).catchError((Object e) {
-      debugPrint('Firebase initialization failed: $e');
-      return Firebase.apps.first;
+    )
+        .timeout(const Duration(seconds: 4))
+        .then<FirebaseApp?>((app) => app)
+        .catchError((Object e) {
+      debugPrint('Firebase initialization failed (nonfatal): $e');
+      return Firebase.apps.isNotEmpty ? Firebase.apps.first : null;
     }),
   ]);
 

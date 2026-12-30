@@ -10,6 +10,7 @@ import 'package:bloom/state/journal_state.dart';
 import 'package:bloom/state/partner_state.dart';
 import 'package:bloom/state/pregnancy_state.dart';
 import 'package:bloom/state/yoga_state.dart';
+import 'package:bloom/services/local_encryption_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -35,6 +36,8 @@ void main() {
     test('1 & 2. saveDailyLog persists to SharedPreferences (bloom_v2) with single notification and survives reload', () async {
       SharedPreferences.setMockInitialValues({});
       final bloom = _wiredBloomState();
+      // Let constructor async initialization settle before counting saveDailyLog notifications.
+      await Future<void>.delayed(const Duration(milliseconds: 50));
 
       int notifications = 0;
       bloom.addListener(() => notifications++);
@@ -65,7 +68,8 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       final rawJson = prefs.getString('bloom_v2');
       expect(rawJson, isNotNull);
-      final decoded = json.decode(rawJson!) as Map<String, dynamic>;
+      final decrypted = await LocalEncryptionService.decrypt(rawJson!, prefs);
+      final decoded = json.decode(decrypted!) as Map<String, dynamic>;
       final persistedLogs = decoded['dailyLogs'] as Map<String, dynamic>;
       expect(persistedLogs.containsKey('2026-06-12'), isTrue);
 
@@ -218,8 +222,9 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       final rawJson = prefs.getString('bloom_v2');
       expect(rawJson, isNotNull);
+      final decrypted = await LocalEncryptionService.decrypt(rawJson!, prefs);
       final persisted =
-          (json.decode(rawJson!)['dailyLogs'] as Map<String, dynamic>);
+          (json.decode(decrypted!)['dailyLogs'] as Map<String, dynamic>);
       expect(persisted.containsKey('2026-06-15'), isTrue);
     });
   });
