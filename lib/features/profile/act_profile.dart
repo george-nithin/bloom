@@ -583,7 +583,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       color: Colors.transparent,
                       child: InkWell(
                         borderRadius: BorderRadius.circular(18),
-                        onTap: () => _showWatchAdDialog(context),
+                        onTap: _watchPending
+                            ? null
+                            : () => _showWatchAdDialog(context),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
                             vertical: 13,
@@ -596,17 +598,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Row(
+                              Row(
                                 children: [
-                                  Icon(
+                                  const Icon(
                                     Icons.play_circle_fill_rounded,
                                     color: Color(0xFF6366F1),
                                     size: 20,
                                   ),
-                                  SizedBox(width: 8),
+                                  const SizedBox(width: 8),
                                   Text(
-                                    'Watch Ad for +100',
-                                    style: TextStyle(
+                                    _watchPending
+                                        ? 'Loading video…'
+                                        : 'Watch Ad for +100',
+                                    style: const TextStyle(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 13.5,
                                       color: Color(0xFF3F3D8A),
@@ -922,6 +926,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
               context,
               MaterialPageRoute(builder: (_) => const TermsOfUseScreen()),
             ),
+          ),
+          if (AdService.inspectorEnabled)
+            ValueListenableBuilder<bool>(
+              valueListenable: AdService.instance.gate.ready,
+              builder: (_, ready, _) => ready
+                  ? _buildSimpleTile(
+                      icon: Icons.bug_report_outlined,
+                      title: "Ad Inspector",
+                      onTap: AdService.instance.inspectAds,
+                    )
+                  : const SizedBox.shrink(),
+            ),
+          ValueListenableBuilder<bool>(
+            valueListenable: AdService.instance.privacyRequired,
+            builder: (_, showOptions, _) => showOptions
+                ? _buildSimpleTile(
+                    icon: Icons.privacy_tip_outlined,
+                    accentColor: const Color(0xFF56A86B),
+                    title: "Ad privacy options",
+                    subtitle: "Review or change your advertising choices.",
+                    onTap: AdService.instance.gate.showOptions,
+                  )
+                : const SizedBox.shrink(),
           ),
           _buildSimpleTile(
             icon: Icons.shield_rounded,
@@ -1807,8 +1834,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  void _showWatchAdDialog(BuildContext context) {
-    AdService.instance.showRewardedAd(
+  bool _watchPending = false;
+
+  Future<void> _showWatchAdDialog(BuildContext context) async {
+    if (_watchPending) return;
+    setState(() => _watchPending = true);
+    await AdService.instance.showRewardedAd(
+      context: context,
       onUserEarnedReward: (reward) {
         context.read<BloomState>().addGems(100);
         if (mounted) setState(() {});
@@ -1834,6 +1866,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         );
       },
     );
+    if (mounted) setState(() => _watchPending = false);
   }
 
   void _showRedeemRewardsSheet(BuildContext context) {

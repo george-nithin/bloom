@@ -1,261 +1,188 @@
+import 'dart:async';
 import 'dart:io';
+
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
+import 'ad_consent_gate.dart';
+
 class AdService {
-  static final AdService instance = AdService._internal();
-  AdService._internal();
+  static final instance = AdService._();
+  AdService._();
 
-  bool _isInitialized = false;
-  Future<void>? _initFuture;
-  RewardedAd? _rewardedAd;
-  bool _isRewardedAdLoading = false;
-  InterstitialAd? _interstitialAd;
-  bool _isInterstitialAdLoading = false;
+  static const _testDevice = String.fromEnvironment('ADMOB_TEST_DEVICE_ID');
+  static const inspectorEnabled = kDebugMode && _testDevice != '';
 
-  /// Initialize Google Mobile Ads SDK (idempotent; safe to await anywhere).
-  Future<void> init() {
-    if (_isInitialized) return Future.value();
-    return _initFuture ??= _performInit();
+  void inspectAds() {
+    if (inspectorEnabled && gate.ready.value) {
+      MobileAds.instance.openAdInspector((_) {});
+    }
   }
 
-  Future<void> _performInit() async {
-    try {
-      if (!kIsWeb) {
-        final params = ConsentRequestParameters();
-        ConsentInformation.instance.requestConsentInfoUpdate(
-          params,
-          () {
-            ConsentForm.loadAndShowConsentFormIfRequired((_) {});
-          },
-          (error) {
-            debugPrint('UMP consent update notice: ${error.message}');
-          },
+  final privacyRequired = ValueNotifier(false);
+  late final gate = AdConsentGate(
+    collect: _collect,
+    canRequest: () => ConsentInformation.instance.canRequestAds(),
+    initialize: () async {
+      if (inspectorEnabled) {
+        await MobileAds.instance.updateRequestConfiguration(
+          RequestConfiguration(testDeviceIds: [_testDevice]),
         );
       }
       await MobileAds.instance.initialize();
-      if (kDebugMode) {
-        await MobileAds.instance.updateRequestConfiguration(
-          RequestConfiguration(
-            testDeviceIds: <String>['3151368C5517C1461A0329679FE4C79E'],
-          ),
+    },
+  );
+
+  Future<void> init() => gate.init();
+
+  Future<void> _collect(bool options) async {
+    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) {
+      throw UnsupportedError('Mobile only');
+    }
+    final info = ConsentInformation.instance;
+    try {
+      if (!options) {
+        final update = Completer<bool>();
+        info.requestConsentInfoUpdate(
+          ConsentRequestParameters(),
+          () => update.complete(true),
+          (_) => update.complete(false),
         );
-        debugPrint("Google Mobile Ads SDK Initialized Successfully!");
+        if (!await update.future.timeout(const Duration(seconds: 30))) {
+          throw StateError('Consent update failed');
+        }
       }
-      _isInitialized = true;
-      // Pre-load rewarded and interstitial ads once SDK is ready
-      await Future.wait([loadRewardedAd(), loadInterstitialAd()]);
-    } catch (e) {
-      _initFuture = null;
-      debugPrint("Error initializing Mobile Ads: $e");
+      bool failed = false;
+      void dismissed(FormError? error) {
+        failed = error != null;
+      }
+
+      if (options) {
+        await ConsentForm.showPrivacyOptionsForm(dismissed);
+      } else {
+        await ConsentForm.loadAndShowConsentFormIfRequired(dismissed);
+      }
+      if (failed) throw StateError('Consent form unavailable');
+    } finally {
+      privacyRequired.value =
+          await info.getPrivacyOptionsRequirementStatus() ==
+          PrivacyOptionsRequirementStatus.required;
     }
   }
 
-  DateTime? _lastRewardedAdFailTime;
-  int _rewardedAdRetryAttempts = 0;
-  DateTime? _lastInterstitialAdFailTime;
-  int _interstitialAdRetryAttempts = 0;
-
-  // ── Ad Unit IDs (Production & Test Google AdMob Unit IDs) ──
+  // Never include screen names, health data, keywords, or user identifiers.
+  static const request = AdRequest(nonPersonalizedAds: true);
 
   static String get bannerAdUnitId {
     if (kIsWeb) return '';
-    if (kDebugMode) {
+    if (!kReleaseMode) {
       return Platform.isAndroid
-          ? 'ca-app-pub-3940256099942544/6300978111' // Google Banner Test ID
-          : 'ca-app-pub-3940256099942544/2934735716';
-    }
-    if (Platform.isAndroid) {
-      return 'ca-app-pub-9687138626220280/9481127820';
-    } else if (Platform.isIOS) {
-      return 'ca-app-pub-9687138626220280/9481127820';
+          ? 'ca-app-pub-3940256099942544/9214589741' // Google Banner Test ID
+          : 'ca-app-pub-3940256099942544/2435281174';
     }
     return 'ca-app-pub-9687138626220280/9481127820';
   }
 
   static String get rewardedAdUnitId {
     if (kIsWeb) return '';
-    if (kDebugMode) {
+    if (!kReleaseMode) {
       return Platform.isAndroid
           ? 'ca-app-pub-3940256099942544/5224354917' // Google Rewarded Video Test ID
           : 'ca-app-pub-3940256099942544/1712485313';
     }
-    if (Platform.isAndroid) {
-      return 'ca-app-pub-9687138626220280/9700143343';
-    } else if (Platform.isIOS) {
-      return 'ca-app-pub-9687138626220280/9700143343';
-    }
     return 'ca-app-pub-9687138626220280/9700143343';
   }
 
-  static String get interstitialAdUnitId {
-    if (kIsWeb) return '';
-    if (kDebugMode) {
-      return Platform.isAndroid
-          ? 'ca-app-pub-3940256099942544/1033173712' // Google Interstitial Test ID
-          : 'ca-app-pub-3940256099942544/4411468910';
-    }
-    if (Platform.isAndroid) {
-      return 'ca-app-pub-9687138626220280/9864271204';
-    } else if (Platform.isIOS) {
-      return 'ca-app-pub-9687138626220280/9864271204';
-    }
-    return 'ca-app-pub-9687138626220280/9864271204';
-  }
+  bool _rewardBusy = false;
+  DateTime? _retryAfter;
 
-  // ── Rewarded Video Ad Handling ──
+  Future<void> showRewardedAd({
+    required BuildContext context,
+    required void Function(RewardItem reward) onUserEarnedReward,
+    VoidCallback? onAdClosed,
+    void Function(String msg)? onAdNotReady,
+  }) async {
+    const unavailable = 'Video unavailable. Please try again later.';
+    if (_rewardBusy || (_retryAfter?.isAfter(DateTime.now()) ?? false)) {
+      onAdNotReady?.call(unavailable);
+      return;
+    }
+    _rewardBusy = true;
+    final route = ModalRoute.of(context);
+    bool active() =>
+        context.mounted &&
+        (route?.isCurrent ?? true) &&
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+    RewardedAd? loaded;
+    bool finished = false;
+    void finish({bool failed = false}) {
+      if (finished) return;
+      finished = true;
+      _rewardBusy = false;
+      loaded?.dispose();
+      if (failed) _retryAfter = DateTime.now().add(const Duration(seconds: 30));
+      if (!context.mounted) return;
+      if (failed && active()) {
+        onAdNotReady?.call(unavailable);
+      } else {
+        onAdClosed?.call();
+      }
+    }
 
-  Future<void> loadRewardedAd() async {
-    if (kIsWeb || _isRewardedAdLoading || _rewardedAd != null) return;
-    if (!_isInitialized) {
+    try {
       await init();
-      if (!_isInitialized || _rewardedAd != null) return;
-    }
-
-    // Exponential Backoff / Cooldown Check to prevent spamming Google AdMob
-    if (_lastRewardedAdFailTime != null) {
-      final cooldownDuration = Duration(seconds: (10 * (1 << _rewardedAdRetryAttempts)).clamp(10, 120));
-      final timeSinceFail = DateTime.now().difference(_lastRewardedAdFailTime!);
-      if (timeSinceFail < cooldownDuration) {
-        if (kDebugMode) {
-          print("⏳ Waiting ${(cooldownDuration.inSeconds - timeSinceFail.inSeconds)}s before retrying Rewarded Ad request...");
-        }
+      final revision = gate.revision;
+      bool eligible() =>
+          gate.ready.value && revision == gate.revision && active();
+      if (!eligible()) {
+        finish(failed: true);
         return;
       }
-    }
-
-    _isRewardedAdLoading = true;
-
-    RewardedAd.load(
-      adUnitId: rewardedAdUnitId,
-      request: const AdRequest(),
-      rewardedAdLoadCallback: RewardedAdLoadCallback(
-        onAdLoaded: (ad) {
-          _rewardedAd = ad;
-          _isRewardedAdLoading = false;
-          _rewardedAdRetryAttempts = 0;
-          _lastRewardedAdFailTime = null;
-          if (kDebugMode) print("🎬 Rewarded Video Ad Loaded Successfully!");
+      final result = Completer<RewardedAd?>();
+      unawaited(
+        RewardedAd.load(
+          adUnitId: rewardedAdUnitId,
+          request: request,
+          rewardedAdLoadCallback: RewardedAdLoadCallback(
+            onAdLoaded: (ad) {
+              if (result.isCompleted) {
+                ad.dispose();
+              } else {
+                result.complete(ad);
+              }
+            },
+            onAdFailedToLoad: (_) {
+              if (!result.isCompleted) result.complete(null);
+            },
+          ),
+        ).catchError((Object _) {
+          if (!result.isCompleted) result.complete(null);
+        }),
+      );
+      final ad = await result.future.timeout(
+        const Duration(seconds: 20),
+        onTimeout: () {
+          result.complete(null);
+          return null;
         },
-        onAdFailedToLoad: (error) {
-          _rewardedAd = null;
-          _isRewardedAdLoading = false;
-          _lastRewardedAdFailTime = DateTime.now();
-          _rewardedAdRetryAttempts++;
-          debugPrint(
-            "❌ Rewarded Video Ad Failed to load (code ${error.code}): ${error.message} (Attempt $_rewardedAdRetryAttempts)",
-          );
-        },
-      ),
-    );
-  }
-
-  /// Show Rewarded Video Ad to the user
-  void showRewardedAd({
-    required Function(RewardItem reward) onUserEarnedReward,
-    VoidCallback? onAdClosed,
-    Function(String msg)? onAdNotReady,
-  }) {
-    if (_rewardedAd == null) {
-      if (kDebugMode) print("⚠️ Rewarded Ad not ready yet, triggering load with backoff...");
-      loadRewardedAd();
-      if (onAdNotReady != null) {
-        onAdNotReady("Ad is loading, please try again in a few seconds...");
+      );
+      loaded = ad;
+      if (ad == null || !eligible()) {
+        finish(failed: ad == null);
+        return;
       }
-      return;
-    }
-
-    _rewardedAd!.fullScreenContentCallback = FullScreenContentCallback(
-      onAdDismissedFullScreenContent: (ad) {
-        ad.dispose();
-        _rewardedAd = null;
-        if (onAdClosed != null) onAdClosed();
-        loadRewardedAd(); // Preload next ad
-      },
-      onAdFailedToShowFullScreenContent: (ad, error) {
-        ad.dispose();
-        _rewardedAd = null;
-        if (onAdClosed != null) onAdClosed();
-        loadRewardedAd();
-      },
-    );
-
-    _rewardedAd!.show(
-      onUserEarnedReward: (ad, reward) {
-        if (kDebugMode) print("🎉 User watched video ad and earned reward: ${reward.amount} ${reward.type}");
-        onUserEarnedReward(reward);
-      },
-    );
-  }
-
-  // ── Interstitial Ad Handling ──
-
-  Future<void> loadInterstitialAd() async {
-    if (kIsWeb || _isInterstitialAdLoading || _interstitialAd != null) return;
-    if (!_isInitialized) {
-      await init();
-      if (!_isInitialized || _interstitialAd != null) return;
-    }
-
-    if (_lastInterstitialAdFailTime != null) {
-      final cooldownDuration = Duration(
-        seconds: (10 * (1 << _interstitialAdRetryAttempts)).clamp(10, 120),
+      ad.fullScreenContentCallback = FullScreenContentCallback(
+        onAdDismissedFullScreenContent: (_) => finish(),
+        onAdFailedToShowFullScreenContent: (_, _) => finish(failed: true),
       );
-      final timeSinceFail = DateTime.now().difference(
-        _lastInterstitialAdFailTime!,
+      await ad.show(
+        onUserEarnedReward: (_, reward) {
+          if (context.mounted) onUserEarnedReward(reward);
+        },
       );
-      if (timeSinceFail < cooldownDuration) return;
+    } catch (_) {
+      finish(failed: true);
     }
-
-    _isInterstitialAdLoading = true;
-
-    InterstitialAd.load(
-      adUnitId: interstitialAdUnitId,
-      request: const AdRequest(),
-      adLoadCallback: InterstitialAdLoadCallback(
-        onAdLoaded: (ad) {
-          _interstitialAd = ad;
-          _isInterstitialAdLoading = false;
-          _interstitialAdRetryAttempts = 0;
-          _lastInterstitialAdFailTime = null;
-          if (kDebugMode) print("🎬 Interstitial Ad Loaded Successfully!");
-        },
-        onAdFailedToLoad: (error) {
-          _interstitialAd = null;
-          _isInterstitialAdLoading = false;
-          _lastInterstitialAdFailTime = DateTime.now();
-          _interstitialAdRetryAttempts++;
-          debugPrint(
-            "❌ Interstitial Ad Failed to load (code ${error.code}): ${error.message} (Attempt $_interstitialAdRetryAttempts)",
-          );
-        },
-      ),
-    );
-  }
-
-  /// Show an Interstitial Ad if loaded; otherwise triggers a preload and calls [onAdClosed].
-  void showInterstitialAd({VoidCallback? onAdClosed}) {
-    if (_interstitialAd == null) {
-      loadInterstitialAd();
-      onAdClosed?.call();
-      return;
-    }
-
-    _interstitialAd!.fullScreenContentCallback = FullScreenContentCallback(
-      onAdDismissedFullScreenContent: (ad) {
-        ad.dispose();
-        _interstitialAd = null;
-        onAdClosed?.call();
-        loadInterstitialAd();
-      },
-      onAdFailedToShowFullScreenContent: (ad, error) {
-        ad.dispose();
-        _interstitialAd = null;
-        onAdClosed?.call();
-        loadInterstitialAd();
-      },
-    );
-
-    _interstitialAd!.show();
   }
 }

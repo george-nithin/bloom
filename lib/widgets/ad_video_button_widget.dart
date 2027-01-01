@@ -33,6 +33,7 @@ class AdVideoButtonWidget extends StatelessWidget {
         ),
         onPressed: () {
           AdService.instance.showRewardedAd(
+            context: context,
             onUserEarnedReward: (reward) {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
@@ -41,9 +42,6 @@ class AdVideoButtonWidget extends StatelessWidget {
                 ),
               );
               onRewardUnlocked();
-            },
-            onAdClosed: () {
-              // Preload next ad
             },
             onAdNotReady: (msg) {
               ScaffoldMessenger.of(context).showSnackBar(

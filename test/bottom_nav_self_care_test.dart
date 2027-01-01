@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:bloom/features/home/act_shell.dart';
 import 'package:bloom/features/profile/act_profile.dart';
 import 'package:bloom/features/self_care/frag_self_care.dart';
+import 'package:bloom/services/ad_service.dart';
 import 'package:bloom/state/assessment_state.dart';
 import 'package:bloom/state/bloom_state.dart';
 import 'package:bloom/state/cycle_state.dart';
@@ -136,6 +137,30 @@ void main() {
         );
       },
     );
+
+    testWidgets('Profile shows ad privacy options only when UMP requires them', (
+      tester,
+    ) async {
+      final required = AdService.instance.privacyRequired;
+      addTearDown(() => required.value = false);
+      await tester.pumpWidget(
+        wrapWithProviders(const ProfileScreen(isTab: true)),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.scrollUntilVisible(
+        find.text('Privacy Policy'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      final options = find.text('Ad privacy options');
+      expect(options, findsNothing);
+      required.value = true;
+      await tester.pumpAndSettle();
+      expect(options, findsOneWidget);
+      required.value = false;
+      await tester.pumpAndSettle();
+      expect(options, findsNothing);
+    });
 
     testWidgets('ProfileScreen exposes Woma Shop and Log Out entry', (
       tester,

@@ -42,7 +42,6 @@ class InsightAccessGate {
     }
 
     if (!context.mounted) return;
-    AdService.instance.loadRewardedAd();
 
     final rewardedAmount = await showModalBottomSheet<int>(
       context: context,
@@ -82,6 +81,7 @@ class _InsightUnlockSheetState extends State<_InsightUnlockSheet> {
     int earnedAmount = 0;
 
     AdService.instance.showRewardedAd(
+      context: context,
       onUserEarnedReward: (reward) {
         final raw = reward.amount.toInt();
         earnedAmount = raw > 0 ? raw : InsightAccessGate._defaultRewardAmount;
